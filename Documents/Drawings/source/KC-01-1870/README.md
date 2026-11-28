@@ -1,6 +1,6 @@
 # KC-01-1870 Throttle Module: drawing sources
 
-Source files for the Rev D drawings (draft, 2026-11-28; Rev C released 2026-11-25) of the Throttle Module, board V2.1 (assembly KC-01-1870,
+Source files for the Rev D drawings (released 2026-11-28, owner; supersedes Rev C) of the Throttle Module, board V2.1 (assembly KC-01-1870,
 schematic KC-01-1871, PCB KC-01-1872, BOM KC-01-1873, placement KC-01-1874). The released
 PDFs are in `Documents/Drawings`.
 
