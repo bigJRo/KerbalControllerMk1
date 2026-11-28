@@ -1,6 +1,6 @@
 # KC-01-1830 Joystick Module: drawing sources
 
-Source files for the Rev E drawings (draft, 2026-11-28; Rev D released 2026-11-26) of the Joystick Module, board V2.1 (assembly KC-01-1830,
+Source files for the Rev E drawings (released 2026-11-28, owner; supersedes Rev D) of the Joystick Module, board V2.1 (assembly KC-01-1830,
 schematic KC-01-1831, PCB KC-01-1832, BOM KC-01-1833, placement KC-01-1834). The released
 PDFs are in `Documents/Drawings`.
 

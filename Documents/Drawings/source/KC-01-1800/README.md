@@ -1,6 +1,6 @@
 # KC-01-1800 Button Module: drawing sources
 
-Source files for the Rev C drawings (draft, 2026-11-28; Rev B released 2026-11-24) of the Button Module, board V2.1 (assembly KC-01-1800,
+Source files for the Rev C drawings (released 2026-11-28, owner; supersedes Rev B) of the Button Module, board V2.1 (assembly KC-01-1800,
 schematic KC-01-1801, PCB KC-01-1802, BOM KC-01-1803, placement KC-01-1804). The released
 PDFs are in `Documents/Drawings`.
 

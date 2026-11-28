@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 2.17  
+**Version:** 2.18  
 **Date:** 2026-11-28  
 **Document type:** Developer — Hardware
 
@@ -41,6 +41,7 @@
 | 2.15 | 2026-11-27 | **§2:** the optional mods and their tested versions, TAC Life Support 0.18.0.0 and Community Resource Pack 112.01 (owner). |
 | 2.16 | 2026-11-28 | Ctrl Module drawings Rev D (pre-order review, `Preorder_Review.md` 1.1–1.6 and 1.11): **§5.1, §6.1:** 12 V input on a 2-way 5.08 mm screw terminal DC1 (DORABO DB127S, C2997519), wired from the rear-panel jack; the DC-042Z 2.5 mm jack did not take the 5.5 × 2.1 mm plug. **§6.2:** load switch Q1 IRF4905S (was IRF9540NS), latch transistor Q2 2N7002 (was AO3400A), hold resistor R12 150 kΩ (was 300 kΩ): hold to turn off about 3.6 s. MPM3610 EN pulled up from 12 V through 100 kΩ R2 (was tied to 12 V), input capacitor 10 µF, output 22 µF. Power-button lamp feed fused: PTC F1 (C269108) between VCC and H1-2. Resistors renumbered: the new R2 moves R2–R26 up by one. **§6.5, §8.4:** designators updated (LED resistors R8–R11; RST series R15; EXT_INT_1 pull-up R16, series R17). |
 | 2.17 | 2026-11-28 | Pre-order review converter fix released on three more boards: 7" TFT Display Driver drawings Rev C, 2" TFT Display Driver Rev C, Panel Hub Rev B. MPM3610 EN pulled up from 12 V through 100 kΩ (was tied to 12 V), 10 µF input and 22 µF output capacitors. **§5.2:** the Panel Hub also gets a 10 kΩ V_3P3 bleeder (R5), since the AP2112K cannot sink leakage back from the modules. |
+| 2.18 | 2026-11-28 | Pre-order review changes released on the ATtiny modules: Button and Wide Button Modules Rev C, Joystick Module Rev E, 7-Segment Display Module Rev C. MPM3610 EN pulled up through 100 kΩ, 10 µF in, 22 µF out (Button, Wide Button, Joystick: the converter is now a reusable sub-sheet, `$CBB15`, and the level shifter `$CBB14`). **§8:** the modules' I²C pull-ups on the 5 V side of the PCA9306 are 47 kΩ (were 4.7 kΩ): the PCA9306 is a pass switch, so every module's pull-up loads SDA_BUS when it is pulled low; with 22 module positions filled the total sink is about 3.0 mA (4.7 kΩ: about 24 mA). **§5.4:** the Joystick Module has no BAT54C (D2): the ATtiny runs from +5V, the same supply as the stick pots, so the axes read their full range; a programmer's 5 V powers the board's 5 V rail (a few mA). The 7-Segment Display Module's MAX7219 bulk capacitor C10 is 10 µF 0805 25 V. |
 
 ---
 
@@ -529,7 +530,7 @@ Differential pair routing: 6.5mil traces, 8mil separation, 90Ω differential imp
 | Bus accelerator | LTC4311 on Ctrl Module |
 | Pull-up voltage | 3.3V (master side) |
 | Module voltage | 5V (ATtiny816 modules); 3.3V (Teensy 4.1 and XIAO RP2350 display drivers) |
-| Level shifting | I2C: a PCA9306 level shifter on each ATtiny816 module between the 3.3V bus (VREF1 = slot V_3P3) and the 5V ATtiny. VREF2 and EN are joined and pulled up to +5V through 200 kΩ, with 100 pF on VREF2 (TI SCPS113O §10); fitted on every V2.1 ATtiny816 module (Button, Wide Button, Throttle, Joystick, 7-Segment Display, Dual Encoder). INT: passive resistor divider on each ATtiny816 module — see §8.2. Display drivers connect directly at 3.3V |
+| Level shifting | I2C: a PCA9306 level shifter on each ATtiny816 module between the 3.3V bus (VREF1 = slot V_3P3) and the 5V ATtiny. VREF2 and EN are joined and pulled up to +5V through 200 kΩ, with 100 pF on VREF2 (TI SCPS113O §10); the module-side SDA / SCL pull-ups to +5V are 47 kΩ, so that with every module position filled the bus-side sink stays near 3 mA; fitted on every V2.1 ATtiny816 module (Button, Wide Button, Throttle, Joystick, 7-Segment Display, Dual Encoder). INT: passive resistor divider on each ATtiny816 module — see §8.2. Display drivers connect directly at 3.3V |
 | Master pins | `Wire` SDA 18 / SCL 19 (BUS); `Wire1` SDA 17 / SCL 16 (EXT) |
 
 The main controller provides two I2C buses:
