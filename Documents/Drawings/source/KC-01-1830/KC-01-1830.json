@@ -3,18 +3,18 @@
   "name": "Joystick Module",
   "title": "Joystick Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "D",
+  "rev": "E",
   "board_version": "V2.1",
-  "date": "2026-11-25",
-  "status": "RELEASED",
+  "date": "2026-11-28",
+  "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
-    "0": "RELEASED",
-    "1": "RELEASED",
-    "2": "RELEASED",
-    "3": "RELEASED",
-    "4": "RELEASED"
+    "0": "DRAFT",
+    "1": "DRAFT",
+    "2": "DRAFT",
+    "3": "DRAFT",
+    "4": "DRAFT"
   },
   "revisions": [
     [
@@ -40,12 +40,18 @@
       "Stick part in the notes corrected to JH-D400X-R4",
       "2026-11-26",
       "J. Kerman"
+    ],
+    [
+      "E",
+      "D2 removed; EN pull-up, 10/22 µF; I²C pull-ups 47 kΩ",
+      "2026-11-28",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1831_Joystick_Module_2026-11-24.pdf",
-  "gerber_zip": "Gerber_KC-01-1832_Joystick_Module_PCB_2026-11-24.zip",
-  "bom_csv": "BOM_KC-01-1832_Joystick_Module_PCB_2026-11-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1832_Joystick_Module_PCB_2026-11-24.csv",
+  "sch_pdf": "SCH_KC-01-1831_Joystick_Module_2026-11-28.pdf",
+  "gerber_zip": "Gerber_KC-01-1832_Joystick_Module_PCB_2026-11-28.zip",
+  "bom_csv": "BOM_KC-01-1832_Joystick_Module_PCB_2026-11-28.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1832_Joystick_Module_PCB_2026-11-28.csv",
   "assy_pdf": "Fusion_KC-01-1830_Joystick_Module_2026-11-24.pdf",
   "doc_title": {
     "0": "Joystick Module Complete"
@@ -67,7 +73,7 @@
                 593,
                 187
               ],
-              "label": "Microcontroller (U5 ATtiny816), programming supply OR (D2), INT_BUS divider (R9, R10)"
+              "label": "Microcontroller (U5 ATtiny816, on +5V), INT_BUS divider (R9, R10)"
             }
           ],
           [
@@ -105,7 +111,7 @@
                 608,
                 275
               ],
-              "label": "I²C level converter block (sheet 3)"
+              "label": "I²C level converter and 5 V converter blocks (sheet 3)"
             }
           ],
           [
@@ -117,7 +123,7 @@
                 818,
                 279
               ],
-              "label": "Power: 12 V to 5 V (U2)"
+              "label": "Power: 12 V to 5 V (U1$CBB15)"
             }
           ],
           [
@@ -167,14 +173,14 @@
           ],
           [
             {
-              "page": 3,
+              "page": 6,
               "crop": [
                 83,
                 80,
                 512,
                 238
               ],
-              "label": "5 V converter (U2)"
+              "label": "5 V converter block (U1$CBB15 MPM3610, EN pull-up R3$CBB15)"
             }
           ]
         ]
@@ -186,19 +192,19 @@
         [
           [
             {
-              "page": 6,
+              "page": 5,
               "crop": [
                 83,
                 73,
                 497,
                 224
               ],
-              "label": "I²C level converter (U1$CBB15 PCA9306, R3$CBB15 200 kΩ on VREF2/EN)"
+              "label": "I²C level converter block (U1$CBB14 PCA9306, R3$CBB14 200 kΩ on VREF2/EN, pull-ups R1$CBB14 / R2$CBB14)"
             }
           ],
           [
             {
-              "page": 4,
+              "page": 3,
               "crop": [
                 247,
                 58,
@@ -334,7 +340,7 @@
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
     "3. The PB26 switches SW1, SW2 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1830 item 2.",
-    "4. Designators ending $CBB15 belong to the I²C level converter block (schematic sheet 3); R3$CBB15 is a different part from R3.",
+    "4. Designators ending $CBB14 belong to the I²C level converter block and $CBB15 to the 5 V converter block (schematic sheet 3); R3$CBB14 and R3$CBB15 are different parts.",
     "5. U6 is the stick terminal block; the SaiDian JH-D400X-R4 stick (three of its four axes) is wired to it in the panel.",
     "6. Substitutes need the approval of the design authority."
   ],
@@ -417,7 +423,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "LEFT VIEW"
+          "label": "LEFT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -432,7 +439,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "TOP VIEW"
+          "label": "TOP VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -447,7 +455,8 @@
             162.0
           ],
           "k": 1.0,
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -459,11 +468,12 @@
           ],
           "at": [
             240.0,
-            40.0
+            48.0
           ],
           "k": 1.0,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale"
+          "sublabel": "Not to scale",
+          "line_scale": 0.35
         }
       ]
     },
@@ -483,7 +493,8 @@
             90.0,
             84.0
           ],
-          "k": 1.0
+          "k": 1.0,
+          "line_scale": 0.35
         }
       ]
     }
