@@ -1,6 +1,6 @@
 # KC-01-1860 Dual Encoder Module: drawing sources
 
-Source files for the Rev C drawings (draft, 2026-11-28; Rev B released 2026-11-25) of the Dual Encoder Module, board V2.1 (assembly KC-01-1860,
+Source files for the Rev C drawings (released 2026-11-28, owner; supersedes Rev B) of the Dual Encoder Module, board V2.1 (assembly KC-01-1860,
 schematic KC-01-1861, PCB KC-01-1862, BOM KC-01-1863, placement KC-01-1864). The released
 PDFs are in `Documents/Drawings`.
 
