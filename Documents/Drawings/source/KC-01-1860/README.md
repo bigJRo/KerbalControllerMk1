@@ -43,7 +43,7 @@ The pre-order review changes (`Documents/Developer/Preorder_Review.md` 1.1, 1.2,
 - Renumbered by the export: C1 / C2 swapped (100 pF on VREF2 now C2, V_3P3 decoupling now C1); C3 / C4 swapped (input now C4, output C3); R1 (200 kΩ VREF2/EN) → R3, R2 (SCL_MOD pull-up) → R1, R3 (SDA_MOD pull-up) → R2. U2, R4, R5 and the converter capacitors moved about 2.8 mm.
 - Checked against Rev B (IPC netlists by net and pin, with the renames above): only the EN change; BOM matches; inner planes (+5 V, GND) clear every plated hole of another net by at least 0.41 mm; every outer-layer pour carries one net.
 - The schematic export now has the level converter on page 3 and the MPM3610 on page 4; the config follows. Assembly views at 0.35 line weight.
-- Retention (pre-order review 1.13, closed): the board hangs on the two PEC11R-4220F-S0024 bushings through the 3 mm panel; the owner confirmed the fitted part's thread leaves room for the panel nut, so no mounting holes are needed.
+- Retention (pre-order review 1.13, closed): the board hangs on the two PEC11R-4220F-S0024 bushings through the 3 mm panel; the fitted part's thread is 7 mm (owner), about 4 mm above the panel, and each encoder comes with its own nut, so no mounting holes are needed.
 
 ## Regenerating the drawings
 
