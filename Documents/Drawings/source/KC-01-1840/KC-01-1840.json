@@ -3,18 +3,18 @@
   "name": "7-Segment Display Module",
   "title": "7-Segment Display Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "B",
+  "rev": "C",
   "board_version": "V2.1",
-  "date": "2026-11-25",
+  "date": "2026-11-28",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
-    "0": "RELEASED",
-    "1": "RELEASED",
-    "2": "RELEASED",
-    "3": "RELEASED",
-    "4": "RELEASED"
+    "0": "DRAFT",
+    "1": "DRAFT",
+    "2": "DRAFT",
+    "3": "DRAFT",
+    "4": "DRAFT"
   },
   "revisions": [
     [
@@ -28,12 +28,18 @@
       "Board V2.1: 200 kΩ pull-up on PCA9306 VREF2/EN; KC drawing frame",
       "2026-11-25",
       "J. Kerman"
+    ],
+    [
+      "C",
+      "EN pull-up R20, 10/22 µF; I²C pull-ups 47 kΩ; C10 0805",
+      "2026-11-28",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1841_7-Segment_Display_Module_2026-11-24.pdf",
-  "gerber_zip": "Gerber_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.zip",
-  "bom_csv": "BOM_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.csv",
+  "sch_pdf": "SCH_KC-01-1841_7-Segment_Display_Module_2026-11-28.pdf",
+  "gerber_zip": "Gerber_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.zip",
+  "bom_csv": "BOM_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.csv",
   "assy_pdf": "Fusion_KC-01-1840_7-Segment_Display_Module_2026-11-24.pdf",
   "doc_title": {
     "0": "7-Segment Display Module Complete"
@@ -124,7 +130,7 @@
                 368,
                 629
               ],
-              "label": "Display driver U4 (MAX7219, R13 sets segment current) and display LED4"
+              "label": "Display driver U4 (MAX7219, R13 sets segment current, C10 bulk) and display LED4"
             }
           ],
           [
@@ -176,26 +182,26 @@
         [
           [
             {
-              "page": 3,
+              "page": 4,
               "crop": [
                 83,
                 80,
                 512,
                 238
               ],
-              "label": "5 V converter (U2)"
+              "label": "5 V converter (U2), EN pull-up R20"
             }
           ],
           [
             {
-              "page": 4,
+              "page": 3,
               "crop": [
                 83,
                 73,
                 497,
                 224
               ],
-              "label": "I²C level converter (U1 PCA9306, R19 200 kΩ on VREF2/EN, C2 100 pF)"
+              "label": "I²C level converter (U1 PCA9306, R3 200 kΩ on VREF2/EN, C2 100 pF; pull-ups R1 / R2)"
             }
           ]
         ]
@@ -408,7 +414,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "LEFT VIEW"
+          "label": "LEFT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -423,7 +430,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "TOP VIEW"
+          "label": "TOP VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -438,7 +446,8 @@
             158.0
           ],
           "k": 1.0,
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -454,7 +463,8 @@
           ],
           "k": 0.9,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale"
+          "sublabel": "Not to scale",
+          "line_scale": 0.35
         }
       ]
     },
@@ -474,7 +484,8 @@
             100.0,
             92.0
           ],
-          "k": 1.0
+          "k": 1.0,
+          "line_scale": 0.35
         }
       ]
     }

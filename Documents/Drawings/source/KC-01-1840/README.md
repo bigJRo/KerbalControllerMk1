@@ -1,6 +1,6 @@
 # KC-01-1840 7-Segment Display Module: drawing sources
 
-Source files for the Rev B drawings of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
+Source files for the Rev C drawings (draft, 2026-11-28; Rev B released 2026-11-25) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
 schematic KC-01-1841, PCB KC-01-1842, BOM KC-01-1843, placement KC-01-1844). The released
 PDFs are in `Documents/Drawings`.
 
@@ -8,13 +8,13 @@ PDFs are in `Documents/Drawings`.
 |---|---|---|
 | `KC-01-1840.json` | Drawing package config: titles, revisions, release status, notes, schematic blocks, assembly views and parts list, layer colours | all drawings |
 | `Fusion_KC-01-1840_..._2026-11-24.pdf` | Fusion 360 assembly drawing (views and parts list); views as Rev A | 1840 ASSY |
-| `SCH_KC-01-1841_..._2026-11-24.pdf` | EasyEDA Pro schematic export | 1841 SCH |
-| `Gerber_KC-01-1842_..._2026-11-24.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files, probe-test data | 1842 PWB, 1844 PLACE |
-| `IPC-D-356A_KC-01-1842_..._2026-11-24.356a` | IPC-D-356A netlist (copper connectivity check) | reference |
-| `BOM_KC-01-1842_..._2026-11-24.csv` | EasyEDA BOM export (UTF-16, tab separated) | 1843 BOM, 1844 PLACE |
-| `DRC_KC-01-1842_..._2026-11-24.txt` | EasyEDA design rule check report: 12 SK6812MINI-EA pad-to-cutout clearances (0.10 mm), accepted by design (PWB fab note 8) | reference |
-| `PickAndPlace_KC-01-1842_..._2026-11-24.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 1844 PLACE |
-| `ProPrj_KC-01-1840_..._2026-11-24.epro2` | EasyEDA Pro project | reference |
+| `SCH_KC-01-1841_..._2026-11-28.pdf` | EasyEDA Pro schematic export | 1841 SCH |
+| `Gerber_KC-01-1842_..._2026-11-28.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files, probe-test data | 1842 PWB, 1844 PLACE |
+| `IPC-D-356A_KC-01-1842_..._2026-11-28.356a` | IPC-D-356A netlist (copper connectivity check) | reference |
+| `BOM_KC-01-1842_..._2026-11-28.csv` | EasyEDA BOM export (UTF-16, tab separated) | 1843 BOM, 1844 PLACE |
+| `DRC_KC-01-1842_..._2026-11-28.txt` | EasyEDA design rule check report: 12 SK6812MINI-EA pad-to-cutout clearances (0.10 mm), accepted by design (PWB fab note 8) | reference |
+| `PickAndPlace_KC-01-1842_..._2026-11-28.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 1844 PLACE |
+| `ProPrj_KC-01-1840_..._2026-11-28.epro2` | EasyEDA Pro project | reference |
 
 The assembly parts list is written in the config (`assy_parts`), from the Rev A Fusion list
 with the board number corrected to KC-01-1842.
@@ -33,6 +33,17 @@ with the board number corrected to KC-01-1842.
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
+
+## Rev C (2026-11-28)
+
+The pre-order review changes (`Documents/Developer/Preorder_Review.md` 1.1, 1.2, 1.2a, 1.3, 1.12), from the owner's 2026-11-28 export:
+
+- MPM3610 U2: EN (pin 17) pulled up from IN through R20, 100 kΩ (C25741), instead of tied to IN. Input capacitor 10 µF (C3039694; was 4.7 µF), output 22 µF (C45783; was 10 µF).
+- I²C pull-ups R1 / R2 (SCL_MOD / SDA_MOD to +5 V) 47 kΩ (C25792; were 4.7 kΩ).
+- MAX7219 bulk capacitor C10: 10 µF 0805 25 V (C3039694), was 0402 6.3 V (C15525), which kept only about 2–3 µF at 5 V.
+- Renumbered by the export: input capacitor C3 → C4 and output C4 → C3 (swapped); feedback resistors R3 → R4 and R4 → R19; the PCA9306 VREF2/EN pull-up R19 → R3. U2 and its parts moved about 2 mm.
+- Checked against Rev B (IPC netlists by net and pin, with the renames above): only the EN change; BOM matches; inner planes (+5 V, GND) clear every plated hole of another net by at least 0.41 mm; every outer-layer pour carries one net. DRC: the same 12 SK6812MINI-EA pad-to-cutout entries as Rev B (fab note 8), nothing else.
+- The schematic export now has the level converter on page 3 and the MPM3610 on page 4; the config follows. Assembly views at 0.35 line weight.
 
 ## Regenerating the drawings
 
