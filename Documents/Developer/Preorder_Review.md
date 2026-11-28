@@ -75,7 +75,7 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 
 | # | Change | Where | Status |
 |---|---|---|---|
-| 3.2.1 | Rear USB-C: Adafruit **4218** (USB-C round panel-mount extension, plug inside) ×2 replaces the 4259. Fits the Ø22.7 holes and panels up to 16 mm. Its wire list does not show the jack's second USB 2 pair: test both plug orientations on arrival. | KC-01-1000 item 13, Table 21-1, Table 23-1 | Decided; KC-01-1000 done (Rev B), manual pending |
+| 3.2.1 | Rear USB-C: Adafruit **4218** (USB-C round panel-mount extension, plug inside) ×2 replaces the 4259. Fits the Ø22.7 holes and panels up to 16 mm. Its wire list does not show the jack's second USB 2 pair: test both plug orientations on arrival. | KC-01-1000 item 13, Table 21-1, Table 23-1 | Done (KC-01-1000 Rev B, manual r21) |
 | 3.2.2 | Joystick screws M2 × 12, 8 (4 per stick), missing from the lists. | KC-01-1030, 1050, Table 21-1 | Decided |
 | 3.2.3 | Power input: the 5607's leads go to the new Control Module terminal (1.6); add the power lead to Table 23-1. | KC-01-1000, Table 23-1 | Done (manual r20, KC-01-1000 Rev B) |
 | 3.2.4 | Board part changes 1.3–1.6 in the BOM drawings (KC-01-xxx3) and Table 21-1 where listed. | drawings, manual | After 1.x |
