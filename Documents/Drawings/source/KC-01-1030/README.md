@@ -107,7 +107,7 @@ owner's Fusion export of 2026-11-29 and the production file of the same date:
   The owner confirmed which screw is where in the model (Fusion lists them as its items 17 and 6).
 - **Fusion renumbering:** its parts list now runs Button Module 14, 16 mm buttons 15, 2" driver 16,
   M3 × 6 17, Throttle 18, ULP screws 19. Relabels: sheet 3 front 15 → 14; sheet 4 rear 14 → 13, 15 → 14,
-  16 → 15, 18 → 17. The new export has no balloons on the two screw items (6, 16).
+  16 → 15, 18 → 17. The new export has no balloons on the two screw items, so the generator draws them on the sheet 3 front view (`balloons`): 16 to the 2" display's top-right screw, 6 to the 7-Segment's top-right screw.
 - **View placement:** Fusion moved the views on its sheets; every crop, part outline and hand mask
   follows by the measured offset (front / side / iso sheets 1 and 2 by up to 7.6 mm across and
   15.7 mm down; the balloon front view by 3.6, 8.1). The stray masks were regenerated
