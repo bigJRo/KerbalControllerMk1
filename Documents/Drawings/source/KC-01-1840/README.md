@@ -21,8 +21,9 @@ with the board number corrected to KC-01-1842.
 
 ## Board V2.1
 
-- The PCA9306 level converter has VREF2 and EN joined and pulled up to +5V through R19
-  (200 kΩ), with C2 (100 pF) on that node (TI SCPS113O §10). Flat designators on this board.
+- The PCA9306 level converter has VREF2 and EN joined and pulled up to +5V through R3
+  (200 kΩ; R19 before Rev C), with C2 (100 pF) on that node (TI SCPS113O §10). Flat
+  designators on this board.
 - Every ATtiny816 pin matches `Kerbal7SegmentCore` (`K7SC_Config.h`).
 - The three key switches SW2–SW4 (Kailh Choc V1 White, CPG135001D03) are not in the EasyEDA
   BOM; the BOM drawing adds them as a line fitted after delivery. Their keycaps are the MBK

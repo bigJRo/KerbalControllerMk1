@@ -37,24 +37,24 @@
  *
  *              Button-to-KBC index mapping (AG number is resolved
  *              controller-side; the module reports button events only):
- *                BUTTON01 (PCB) → KBC index 0  → AG 6
- *                BUTTON02 (PCB) → KBC index 1  → AG 12
- *                BUTTON03 (PCB) → KBC index 2  → AG 5
- *                BUTTON04 (PCB) → KBC index 3  → AG 11
- *                BUTTON05 (PCB) → KBC index 4  → AG 4
- *                BUTTON06 (PCB) → KBC index 5  → AG 10
- *                BUTTON07 (PCB) → KBC index 6  → AG 3
- *                BUTTON08 (PCB) → KBC index 7  → AG 9
- *                BUTTON09 (PCB) → KBC index 8  → AG 2
- *                BUTTON10 (PCB) → KBC index 9  → AG 8
- *                BUTTON11 (PCB) → KBC index 10 → AG 1
- *                BUTTON12 (PCB) → KBC index 11 → AG 7
- *                BUTTON13–16    → KBC index 12-15 → Not installed
+ *                BUTTON00 (PCB) → KBC index 0  → AG 6
+ *                BUTTON01 (PCB) → KBC index 1  → AG 12
+ *                BUTTON02 (PCB) → KBC index 2  → AG 5
+ *                BUTTON03 (PCB) → KBC index 3  → AG 11
+ *                BUTTON04 (PCB) → KBC index 4  → AG 4
+ *                BUTTON05 (PCB) → KBC index 5  → AG 10
+ *                BUTTON06 (PCB) → KBC index 6  → AG 3
+ *                BUTTON07 (PCB) → KBC index 7  → AG 9
+ *                BUTTON08 (PCB) → KBC index 8  → AG 2
+ *                BUTTON09 (PCB) → KBC index 9  → AG 8
+ *                BUTTON10 (PCB) → KBC index 10 → AG 1
+ *                BUTTON11 (PCB) → KBC index 11 → AG 7
+ *                BUTTON12–15    → KBC index 12-15 → Not installed
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
  *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)

@@ -3,7 +3,7 @@
 **Version:** 2.4.0  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1831/1832 Joystick Module v2.0  
+**Hardware:** KC-01-1831/1832 Joystick Module, board V2.1  
 **Target MCU:** ATtiny816 (megaTinyCore)  
 **Protocol:** I2C_Protocol_Specification.md v2.22 (conformant)  
 
@@ -169,7 +169,9 @@ Do not touch the joystick during the first ~80ms after power-on. Calibration rea
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz or higher |
 | tinyNeoPixel Port | **Port C** — NeoPixel is on PC1 |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
+
+The UPDI header is H1 (pin 1 UPDI, 2 GND, 3 +5V). With the module powered in its slot, connect UPDI and GND only: H1-3 is the module's +5V rail itself, so the programmer's VCC would sit in parallel with the 5 V converter's output. On the bench, the programmer's 5 V on H1-3 may power the module.
 
 ---
 

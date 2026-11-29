@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1841 7-Segment Display Module v2.0  
+**Hardware:** KC-01-1841/1842 7-Segment Display Module, board V2.1  
 **Library:** Kerbal7SegmentCore v2.1.0 or later  
 
 ---
@@ -185,13 +185,13 @@ Flight scene exit / serial loss → DISABLE → all dark, defaults reset
 |---|---|
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 20 MHz internal |
-| Programmer | serialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_GPWS_Input.ino`
 2. Confirm settings above
-3. Connect UPDI programmer to module UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Upload
 
 ---

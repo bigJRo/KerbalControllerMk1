@@ -30,24 +30,24 @@
  *                      CORAL      TEAL       TEAL       GREEN      AMBER      RED
  *
  *              Button-to-KBC index mapping:
- *                BUTTON01 (PCB) → KBC index 0  → Screenshot
- *                BUTTON02 (PCB) → KBC index 1  → Debug
- *                BUTTON03 (PCB) → KBC index 2  → UI Toggle
- *                BUTTON04 (PCB) → KBC index 3  → Nav Ball Toggle
- *                BUTTON05 (PCB) → KBC index 4  → Map Reset
- *                BUTTON06 (PCB) → KBC index 5  → Cycle Nav
- *                BUTTON07 (PCB) → KBC index 6  → Map Forward
- *                BUTTON08 (PCB) → KBC index 7  → Ship Forward
- *                BUTTON09 (PCB) → KBC index 8  → Map Back
- *                BUTTON10 (PCB) → KBC index 9  → Ship Back
- *                BUTTON11 (PCB) → KBC index 10 → Map Enable
- *                BUTTON12 (PCB) → KBC index 11 → IVA
- *                BUTTON13-16    → KBC index 12-15 → Not installed
+ *                BUTTON00 (PCB) → KBC index 0  → Screenshot
+ *                BUTTON01 (PCB) → KBC index 1  → Debug
+ *                BUTTON02 (PCB) → KBC index 2  → UI Toggle
+ *                BUTTON03 (PCB) → KBC index 3  → Nav Ball Toggle
+ *                BUTTON04 (PCB) → KBC index 4  → Map Reset
+ *                BUTTON05 (PCB) → KBC index 5  → Cycle Nav
+ *                BUTTON06 (PCB) → KBC index 6  → Map Forward
+ *                BUTTON07 (PCB) → KBC index 7  → Ship Forward
+ *                BUTTON08 (PCB) → KBC index 8  → Map Back
+ *                BUTTON09 (PCB) → KBC index 9  → Ship Back
+ *                BUTTON10 (PCB) → KBC index 10 → Map Enable
+ *                BUTTON11 (PCB) → KBC index 11 → IVA
+ *                BUTTON12-15    → KBC index 12-15 → Not installed
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
  *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)

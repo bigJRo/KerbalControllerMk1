@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1862 Dual Encoder Module v2.0  
+**Hardware:** KC-01-1861/1862 Dual Encoder Module, board V2.1  
 
 ---
 
@@ -131,13 +131,13 @@ I2C.h / .cpp             — protocol handler, packet build, INT management
 |---|---|
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz or higher |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Dual_Encoder.ino` in Arduino IDE
 2. Confirm IDE settings
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation

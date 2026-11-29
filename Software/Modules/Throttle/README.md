@@ -5,13 +5,13 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1871/1872 Throttle Module v2.0  
+**Hardware:** KC-01-1871/1872 Throttle Module, board V2.1  
 
 ---
 
 ## Overview
 
-The Throttle Module provides motorized throttle control for Kerbal Space Program. A 10k motorized slide potentiometer provides physical position control and feedback. A capacitive touch sensor (AT42QT1010) detects pilot contact, stopping the motor immediately when the pilot grabs the slider. Four discrete LED buttons (FULL, THRTL +, THRTL −, IDLE) are reported to the master; the module does not act on them itself. The master moves the lever (100%, 0%, or a 10% step) and ignores the buttons in ENGINE SAFE, in FINE and under an autopilot (Module UI Reference §12.2). The module must be explicitly enabled by the system controller before it becomes active.
+The Throttle Module provides motorized throttle control for Kerbal Space Program. A 10k motorized slide potentiometer provides physical position control and feedback. A capacitive touch sensor (AT42QT1010) detects pilot contact, stopping the motor immediately when the pilot grabs the slider. Four illuminated panel buttons (FULL, THRTL +, THRTL −, IDLE) are reported to the master; the module does not act on them itself. The master moves the lever (100%, 0%, or a 10% step) and ignores the buttons in ENGINE SAFE, in FINE and under an autopilot (Module UI Reference §12.2). The module must be explicitly enabled by the system controller before it becomes active.
 
 This is a standalone sketch with tab-based organisation. It is not a KerbalButtonCore or library-based module.
 
@@ -27,7 +27,7 @@ This is a standalone sketch with tab-based organisation. It is not a KerbalButto
 | Identity | 8 bytes (I2C spec §6): type `0x0D`, version major, minor, caps `0x20`, patch, then the sketch version major, minor, patch. A standalone sketch has no library, so both carry the sketch version, 2.5.0 (`THR_FIRMWARE_*` in `Config.h`) |
 | Data Packet Size | 7 bytes (3-byte header + 4-byte payload) |
 | Buttons | 4 discrete (active high, hardware pull-downs) |
-| LEDs | 4 discrete (2N3904 NPN switched, on/off only) |
+| Lamps | 5 panel-switch lamps on one enable, LED_ENA (2N3904 low-side switches Q1–Q5, on/off only) |
 | Motor driver | L293DD H-bridge |
 | Position sensor | 10k motorized slide potentiometer |
 | Touch sensor | AT42QT1010-TSHR capacitive |
@@ -44,21 +44,18 @@ This is a standalone sketch with tab-based organisation. It is not a KerbalButto
 
 | Button | Pin | Master's action (the module only reports the press) |
 |---|---|---|
-| THRTL_100 (FULL) | PA6 | Drive to 100% throttle |
-| THRTL_UP (THRTL +) | PB2 | Step up 10% |
+| THRTL_100 (FULL) | PB4 | Drive to 100% throttle |
+| THRTL_UP (THRTL +) | PB3 | Step up 10% |
 | THRTL_DOWN (THRTL −) | PC1 | Step down 10% |
-| THRTL_00 (IDLE) | PC3 | Drive to 0% throttle |
+| THRTL_00 (IDLE) | PC2 | Drive to 0% throttle |
 
 ### LED Reference
 
-| LED | Pin | State |
+| Signal | Pin | State |
 |---|---|---|
-| THRTL_100_LED | PA7 | ON when module enabled |
-| THRTL_UP_LED | PC0 | ON when module enabled |
-| THRTL_DOWN_LED | PC2 | ON when module enabled |
-| THRTL_00_LED | PA1 | ON when module enabled |
+| LED_ENA | PC3 | HIGH when module enabled (and during a bulb test) |
 
-All four LEDs illuminate together when the module is enabled, extinguish together when disabled. They do not indicate individual button state.
+There are no per-button LED outputs. LED_ENA drives Q1–Q5 (2N3904), one low-side switch per panel-switch terminal (U5, U7, U8, U10, U11), so all five lamps illuminate together when the module is enabled and extinguish together when disabled. They do not indicate individual button state.
 
 ---
 
@@ -68,11 +65,11 @@ All four LEDs illuminate together when the module is enabled, extinguish togethe
 
 | Signal | Pin | Function |
 |---|---|---|
-| MTR_FWD | PB4 | Direction control — binary HIGH/LOW |
-| MTR_REV | PB5 | Direction control — binary HIGH/LOW |
-| SPEED | PB3 | PWM speed control — L293D ENABLE pin |
+| MTR_FWD | PA7 | Direction control — binary HIGH/LOW |
+| MTR_REV | PA6 | Direction control — binary HIGH/LOW |
+| SPEED | PC0 | PWM speed control — L293D ENABLE pin |
 
-Only SPEED uses PWM. MTR_FWD and MTR_REV are binary direction signals. Only one should be HIGH at a time.
+Only SPEED uses PWM. MTR_FWD and MTR_REV are binary direction signals. Only one should be HIGH at a time. The L293DD (U9) has both halves paralleled; SPEED has a 10 kΩ pull-down (R22, from board Rev E), so the driver stays disabled while the ATtiny is in reset or being programmed.
 
 ### Bang-Bang Position Controller
 
@@ -188,9 +185,9 @@ INT asserts on any button press or throttle value change exceeding THR_WIPER_CHA
 
 | Rail | Source | Used For |
 |---|---|---|
-| +12V | Slot connector (12 V slot supply) | Input to the on-board 5 V converter and the MPM3610 |
-| +5V VCC | On-board converter, from +12V | ATtiny816 logic, button pull-ups |
-| +9V | MPM3610 DC-DC, from +12V | L293D motor supply |
+| +12V | Slot connector (12 V slot supply) | Input to the on-board 5 V converter (U3) and 9 V converter (U1), both MPM3610 |
+| +5V VCC | On-board converter, from +12V | ATtiny816 logic, panel-input pull-downs, L293DD logic supply |
+| +9V | MPM3610 DC-DC (U1), from +12V | L293D motor supply |
 
 Both the +5V logic supply and the +9V motor supply are made on the board from the 12 V slot supply (Power Budget v1.3).
 
@@ -200,22 +197,22 @@ Both the +5V logic supply and the +9V motor supply are made on the board from th
 
 | Signal | ATtiny816 Pin | Function |
 |---|---|---|
-| MTR_FWD | PB4 (pin 10) | Motor forward direction |
-| MTR_REV | PB5 (pin 9) | Motor reverse direction |
-| SPEED | PB3 (pin 11) | Motor PWM speed |
-| THRTL_100_LED | PA7 (pin 8) | FULL button LED |
-| THRTL_100 | PA6 (pin 7) | FULL button input |
+| MTR_FWD | PA7 (pin 8) | Motor forward direction |
+| MTR_REV | PA6 (pin 7) | Motor reverse direction |
+| SPEED | PC0 (pin 15) | Motor PWM speed |
 | INT | PA5 (pin 6) | Interrupt output (active low) |
 | TOUCH_IND | PA3 (pin 2) | Touch sensor output |
 | WIPER | PA2 (pin 1) | Potentiometer analog input |
-| THRTL_UP | PB2 (pin 12) | THRTL + button input |
-| THRTL_UP_LED | PC0 (pin 15) | THRTL + button LED |
-| THRTL_DOWN | PC1 (pin 16) | THRTL − button input |
-| THRTL_DOWN_LED | PC2 (pin 17) | THRTL − button LED |
-| THRTL_00 | PC3 (pin 18) | IDLE button input |
-| THRTL_00_LED | PA1 (pin 20) | IDLE button LED |
+| THRTL_100 | PB4 (pin 10) | FULL button input (terminal U7) |
+| THRTL_UP | PB3 (pin 11) | THRTL + button input (terminal U8) |
+| THRTL_DOWN | PC1 (pin 16) | THRTL − button input (terminal U10) |
+| THRTL_00 | PC2 (pin 17) | IDLE button input (terminal U11) |
+| LED_ENA | PC3 (pin 18) | Shared lamp enable for all five panel switches (Q1–Q5) |
+| THRTL_ENA | PB5 (pin 9) | Throttle-enable terminal U5, with pull-down; not read by the firmware |
 | SCL | PB0 (pin 14) | I2C clock |
 | SDA | PB1 (pin 13) | I2C data |
+
+PA1 (pin 20), PA4 (pin 5) and PB2 (pin 12) are not connected. The ATtiny816 is U4.
 
 ---
 
@@ -245,18 +242,20 @@ I2C.h / I2C.cpp            — protocol handler, state machine, INT management
 |---|---|
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz or higher |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Throttle_Module.ino` in Arduino IDE
 2. Confirm IDE settings
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 +5V). Prefer programming the module in its slot with the controller on, and connect UPDI and GND only: H1-3 is the module's +5V rail itself, so the programmer's VCC would sit in parallel with the 5 V converter's output
 4. Click Upload
+
+On the bench, the programmer's 5 V on H1-3 can power the module, but it also back-feeds about 4.3 V to the 12 V node through the 5 V converter, which may start the 9 V motor converter (`Documents/Developer/Preorder_Review.md` 7.3.6). Program it in its slot where possible.
 
 ### Verify Operation
 
-After flashing all LEDs should be OFF (module starts disabled). Send `CMD_ENABLE` from the controller and confirm all four LEDs illuminate. Move the slider and confirm INT asserts and throttle value changes are reported.
+After flashing all lamps should be OFF (module starts disabled). Send `CMD_ENABLE` from the controller and confirm all five panel-switch lamps illuminate. Move the slider and confirm INT asserts and throttle value changes are reported.
 
 ---
 

@@ -24,8 +24,9 @@ with the board number corrected to KC-01-1862.
 - Both PEC11R encoders (SW1, SW2) now mount on the module, with the A / B RC filters and
   push-button pull-downs on board. V2.0 used two Encoder boards (KC-01-1850) on 5-pin headers.
 - The safe-switch terminal is gone (it drove slot pin 16, which no hub connects).
-- The PCA9306 level converter has VREF2 and EN joined and pulled up to +5V through R1
-  (200 kΩ), with C1 (100 pF) on that node (TI SCPS113O §10).
+- The PCA9306 level converter has VREF2 and EN joined and pulled up to +5V through R3
+  (200 kΩ; R1 before Rev C), with C2 (100 pF; C1 before Rev C) on that node
+  (TI SCPS113O §10).
 - Every ATtiny816 pin matches the Dual Encoder firmware (`Software/Modules/Dual Encoder/Config.h`).
 - No mounting holes. The Fusion parts list has items 1 and 3 only and the board as "KC_01_1862";
   the drawing lists the board (KC-01-1862) and the two knobs as items 1 and 2.

@@ -15,7 +15,7 @@
  *              Connect a USB-UART adapter to the ATtiny816 UPDI/TX pin
  *              and open a serial monitor at 115200 baud.
  *
- * @note        Hardware:  KC-01-1841/1842 v2.0 (ATtiny816)
+ * @note        Hardware:  KC-01-1841/1842 board V2.1 (ATtiny816)
  *              Library:   Kerbal7SegmentCore v2.1.0 or later
  *              IDE settings:
  *                Board:        ATtiny816 (megaTinyCore)

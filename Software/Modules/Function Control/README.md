@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1812 Wide Button Module Base v1.1  
+**Hardware:** KC-01-1811/1812 Wide Button Module, board V2.1  
 **Library:** KerbalButtonCore v2.5.0 or later (24-input)  
 
 ---
@@ -50,21 +50,21 @@ Active state colors shown. All buttons illuminate dim white in the ENABLED state
 
 ### NeoPixel Buttons (KBC indices 0–11)
 
-| KBC Index | PCB Label | Function | Base CAG | Active Color | Color Family |
+| KBC Index | Net | Function | Base CAG | Active Color | Color Family |
 |---|---|---|---|---|---|
-| B0 | BUTTON01 | Fairing Jettison (FAIRING JETT) | 26 | AMBER | Awareness |
-| B1 | BUTTON02 | LES (Launch Escape System) | 25 | RED | Irreversible |
-| B2 | BUTTON03 | Lock Surfaces | 34 | SKY | Awareness |
-| B3 | BUTTON04 | Air Intake | 33 | TEAL | Atmosphere family |
-| B4 | BUTTON05 | Flaps | 39 | SEAFOAM | Atmosphere family |
-| B5 | BUTTON06 | Air Brake | 38 | CYAN | Atmosphere family |
-| B6 | BUTTON07 | Science Collect | 28 | PURPLE | Science family |
-| B7 | BUTTON08 | Engine Alt Mode | 27 | ORANGE | Engine family |
-| B8 | BUTTON09 | Science Group 1 | 30 | INDIGO | Science family |
-| B9 | BUTTON10 | Engine Group 1 | 29 | YELLOW | Engine family |
-| B10 | BUTTON11 | Science Group 2 | 32 | BLUE | Science family |
-| B11 | BUTTON12 | Engine Group 2 | 31 | CHARTREUSE | Engine family |
-| B12–B15 | — | No-connect (PCB) | — | — | — |
+| B0 | BUTTON00 | Fairing Jettison (FAIRING JETT) | 26 | AMBER | Awareness |
+| B1 | BUTTON01 | LES (Launch Escape System) | 25 | RED | Irreversible |
+| B2 | BUTTON02 | Lock Surfaces | 34 | SKY | Awareness |
+| B3 | BUTTON03 | Air Intake | 33 | TEAL | Atmosphere family |
+| B4 | BUTTON04 | Flaps | 39 | SEAFOAM | Atmosphere family |
+| B5 | BUTTON05 | Air Brake | 38 | CYAN | Atmosphere family |
+| B6 | BUTTON06 | Science Collect | 28 | PURPLE | Science family |
+| B7 | BUTTON07 | Engine Alt Mode | 27 | ORANGE | Engine family |
+| B8 | BUTTON08 | Science Group 1 | 30 | INDIGO | Science family |
+| B9 | BUTTON09 | Engine Group 1 | 29 | YELLOW | Engine family |
+| B10 | BUTTON10 | Science Group 2 | 32 | BLUE | Science family |
+| B11 | BUTTON11 | Engine Group 2 | 31 | CHARTREUSE | Engine family |
+| B12–B15 | — | Not wired (U19 inputs E–H grounded) | — | — | — |
 
 Each button toggles its CAG (base + (control group − 1) × 40). The CAG numbers stay with the function, so the swap to the confirmed layout does not change vessels' action-group setups. The B4 panel label still reads RW DISABLE until the FLAPS label is fitted; the artwork is made (`Documents/Labels`, Module UI Reference §15).
 
@@ -107,25 +107,25 @@ This module uses core LED states only. No extended states (WARNING, ALERT, ARMED
 
 ## Wiring
 
-Button inputs are connected to the three-register shift chain (U14/U15/U16):
+Button inputs are connected to the three-register 74HC165 shift chain (U18 nearest the ATtiny: BUTTON00–07; U19: BUTTON08–11 on inputs A–D, E–H grounded; U20: BUTTON16–23):
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | Fairing Jettison |
-| P2 | BUTTON02 | 1 | LES |
-| P2 | BUTTON03 | 2 | Lock Surfaces |
-| P2 | BUTTON04 | 3 | Air Intake |
-| P3 | BUTTON05 | 4 | Flaps |
-| P3 | BUTTON06 | 5 | Air Brake |
-| P3 | BUTTON07 | 6 | Science Collect |
-| P3 | BUTTON08 | 7 | Engine Alt Mode |
-| P4 | BUTTON09 | 8 | Science Group 1 |
-| P4 | BUTTON10 | 9 | Engine Group 1 |
-| P4 | BUTTON11 | 10 | Science Group 2 |
-| P4 | BUTTON12 | 11 | Engine Group 2 |
-| — | (no-connect) | 12–15 | Not connected |
-| DB127S #1 | SW1–4 | 16–19 | Switch Group 1: MSTR, DISP, SCE, UPTLM |
-| DB127S #2 | SW5–8 | 20–23 | Switch Group 1: LTG, A/P, ENGINE, THRTL |
+| SW1 | BUTTON00 | 0 | Fairing Jettison |
+| SW2 | BUTTON01 | 1 | LES |
+| SW3 | BUTTON02 | 2 | Lock Surfaces |
+| SW4 | BUTTON03 | 3 | Air Intake |
+| SW5 | BUTTON04 | 4 | Flaps |
+| SW6 | BUTTON05 | 5 | Air Brake |
+| SW7 | BUTTON06 | 6 | Science Collect |
+| SW8 | BUTTON07 | 7 | Engine Alt Mode |
+| SW9 | BUTTON08 | 8 | Science Group 1 |
+| SW10 | BUTTON09 | 9 | Engine Group 1 |
+| SW11 | BUTTON10 | 10 | Science Group 2 |
+| SW12 | BUTTON11 | 11 | Engine Group 2 |
+| — | — | 12–15 | Not connected (U19 inputs E–H grounded) |
+| U16 (terminal) | BUTTON16–19 | 16–19 | Switch Group 1: MSTR, DISP, SCE, UPTLM |
+| U17 (terminal) | BUTTON20–23 | 20–23 | Switch Group 1: LTG, A/P, ENGINE, THRTL |
 
 ---
 
@@ -145,13 +145,13 @@ Button inputs are connected to the three-register shift chain (U14/U15/U16):
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Function_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation

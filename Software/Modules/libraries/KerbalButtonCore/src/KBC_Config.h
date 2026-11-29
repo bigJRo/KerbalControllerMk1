@@ -24,8 +24,8 @@
  *                - Active-low interrupt output (PIN_PA1)
  *
  *              Button index convention (canonical throughout all library code):
- *                KBC index 0-11  : NeoPixel RGB buttons (BUTTON01-12 on PCB)
- *                KBC index 12-15 : Panel switch inputs (BUTTON13-16 on PCB), no LED
+ *                KBC index 0-11  : NeoPixel RGB buttons (BUTTON00-11 on PCB)
+ *                KBC index 12-15 : Panel switch inputs (BUTTON12-15 on PCB), no LED
  *              All protocol packets, LED state arrays, and ShiftIn remapping
  *              use this 0-15 index exclusively.
  *

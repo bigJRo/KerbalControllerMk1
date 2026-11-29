@@ -15,7 +15,7 @@
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware: KC-01-1841/1842 7-Segment Display Module v2.0
+ * @note        Hardware: KC-01-1841/1842 7-Segment Display Module V2.1
  *              Target:   ATtiny816-MNR (megaTinyCore)
  */
 

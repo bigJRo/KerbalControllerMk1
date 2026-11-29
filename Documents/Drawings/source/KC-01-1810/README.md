@@ -22,8 +22,9 @@ with the board number corrected to KC-01-1812.
 ## Board V2.1
 
 - The PCA9306 level converter is the reusable sub-sheet "I2C Level Converter v2": VREF2 and
-  EN joined and pulled up to +5V through R3$CBB15 (200 kΩ), with C2$CBB15 (100 pF) on that
-  node (TI SCPS113O §10). Its parts carry the `$CBB15` suffix; the netlist calls them UT1–UT6.
+  EN joined and pulled up to +5V through R3$CBB14 (200 kΩ; R3$CBB15 before Rev C), with
+  C2$CBB14 (100 pF; C2$CBB15 before Rev C) on that node (TI SCPS113O §10). Its parts carry
+  the `$CBB14` suffix (`$CBB15` before Rev C); the netlist calls them UT1–UT6.
 - Shift register U19 uses only inputs A–D; E–H (pins 3–6) are grounded. The first V2.1 export
   also grounded pin 7 (/QH, an output), shorting it whenever QH was low. These files are the
   corrected export: pin 7 is unconnected, and only the bottom copper there changed.

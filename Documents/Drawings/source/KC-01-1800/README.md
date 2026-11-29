@@ -23,10 +23,11 @@ with the board number corrected to KC-01-1802.
 
 V2.0 tied the PCA9306 VREF2 and EN pins straight to +5V. TI's datasheet (SCPS113O §8.1.2,
 §9.2.2.1, §10) requires them joined and pulled up through 200 kΩ, with 100 pF on VREF2;
-without it the reference FET carries current from +5V into V_3P3. V2.1 adds R3$CBB15
-(200 kΩ, C25764) and moves C2$CBB15 to the VREF2/EN node. The level converter is now the
-reusable sub-sheet "I2C Level Converter v2", so its parts carry the `$CBB15` suffix in the
-schematic, BOM and placement files (the netlist calls them UT1–UT6). The silkscreen reads V2.1.
+without it the reference FET carries current from +5V into V_3P3. V2.1 adds R3$CBB14
+(200 kΩ, C25764; R3$CBB15 before Rev C) and moves C2$CBB14 (100 pF; C2$CBB15 before Rev C)
+to the VREF2/EN node. The level converter is now the reusable sub-sheet "I2C Level Converter
+v2", so its parts carry the `$CBB14` suffix (`$CBB15` before Rev C) in the schematic, BOM and
+placement files (the netlist calls them UT1–UT6). The silkscreen reads V2.1.
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.

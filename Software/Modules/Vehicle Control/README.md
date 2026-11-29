@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1812 Wide Button Module Base v1.1  
+**Hardware:** KC-01-1811/1812 Wide Button Module, board V2.1  
 **Library:** KerbalButtonCore v2.5.0 or later (24-input)  
 
 ---
@@ -50,22 +50,22 @@ Active state colors shown. All NeoPixel buttons illuminate dim white in the ENAB
 
 ### NeoPixel Buttons (KBC indices 0-11)
 
-| KBC Index | PCB Label | Function | Active Color | Extended States | Notes |
+| KBC Index | Net | Function | Active Color | Extended States | Notes |
 |---|---|---|---|---|---|
-| B0 | BUTTON01 | Brakes | RED | No | High-consequence — red for attention |
-| B1 | BUTTON02 | Lights | YELLOW | No | Natural light association |
-| B2 | BUTTON03 | Antenna | PINK | No | CAG 13 — comms |
-| B3 | BUTTON04 | Gear | GREEN | No | Terrain family |
-| B4 | BUTTON05 | Fuel Cell | CYAN | No | CAG 14 — power generation |
-| B5 | BUTTON06 | Solar Array | GOLD | No | CAG 15 — power / sunlight |
-| B6 | BUTTON07 | Cargo Door | TEAL | No | CAG 16 — terrain family |
-| B7 | BUTTON08 | Radiator | ORANGE | No | CAG 17 — thermal management |
-| B8 | BUTTON09 | Heat Shield | GREEN (deploy) / RED (release) | Yes | CAG 19/20 — state machine |
-| B9 | BUTTON10 | Ladder | LIME | No | CAG 18 — terrain family |
-| B10 | BUTTON11 | Main Chute | GREEN (deploy) / RED (cut) | Yes | CAG 21/22 — state machine, requires CHUTE ARM |
-| B11 | BUTTON12 | Drogue Chute | GREEN (deploy) / RED (cut) | Yes | CAG 23/24 — state machine, requires CHUTE ARM |
+| B0 | BUTTON00 | Brakes | RED | No | High-consequence — red for attention |
+| B1 | BUTTON01 | Lights | YELLOW | No | Natural light association |
+| B2 | BUTTON02 | Antenna | PINK | No | CAG 13 — comms |
+| B3 | BUTTON03 | Gear | GREEN | No | Terrain family |
+| B4 | BUTTON04 | Fuel Cell | CYAN | No | CAG 14 — power generation |
+| B5 | BUTTON05 | Solar Array | GOLD | No | CAG 15 — power / sunlight |
+| B6 | BUTTON06 | Cargo Door | TEAL | No | CAG 16 — terrain family |
+| B7 | BUTTON07 | Radiator | ORANGE | No | CAG 17 — thermal management |
+| B8 | BUTTON08 | Heat Shield | GREEN (deploy) / RED (release) | Yes | CAG 19/20 — state machine |
+| B9 | BUTTON09 | Ladder | LIME | No | CAG 18 — terrain family |
+| B10 | BUTTON10 | Main Chute | GREEN (deploy) / RED (cut) | Yes | CAG 21/22 — state machine, requires CHUTE ARM |
+| B11 | BUTTON11 | Drogue Chute | GREEN (deploy) / RED (cut) | Yes | CAG 23/24 — state machine, requires CHUTE ARM |
 
-KBC indices 12–15 (BUTTON13–16) are no-connects on the PCB.
+KBC indices 12–15 are not wired: the Wide Button Module has no BUTTON12–15 (inputs E–H of the middle shift register, U19, are grounded).
 
 ### Switch Group 2 (KBC indices 16–23, discrete inputs, no LED)
 
@@ -113,23 +113,23 @@ The state machines render deploy as static GREEN (`KBC_LED_ACTIVE`) and the term
 
 ### NeoPixel Button Inputs
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | Brakes |
-| P2 | BUTTON02 | 1 | Lights |
-| P2 | BUTTON03 | 2 | Antenna |
-| P2 | BUTTON04 | 3 | Gear |
-| P3 | BUTTON05 | 4 | Fuel Cell |
-| P3 | BUTTON06 | 5 | Solar Array |
-| P3 | BUTTON07 | 6 | Cargo Door |
-| P3 | BUTTON08 | 7 | Radiator |
-| P4 | BUTTON09 | 8 | Heat Shield |
-| P4 | BUTTON10 | 9 | Ladder |
-| P4 | BUTTON11 | 10 | Main Chute |
-| P4 | BUTTON12 | 11 | Drogue Chute |
-| — | (no-connect) | 12–15 | Not connected |
-| DB127S #1 | SW1–4 | 16–19 | Switch Group 2: CHUTE, GEAR, BRAKE, EXT LT |
-| DB127S #2 | SW5–8 | 20–23 | Switch Group 2: SAS, RCS, THC/RHC, AUDIO |
+| SW1 | BUTTON00 | 0 | Brakes |
+| SW2 | BUTTON01 | 1 | Lights |
+| SW3 | BUTTON02 | 2 | Antenna |
+| SW4 | BUTTON03 | 3 | Gear |
+| SW5 | BUTTON04 | 4 | Fuel Cell |
+| SW6 | BUTTON05 | 5 | Solar Array |
+| SW7 | BUTTON06 | 6 | Cargo Door |
+| SW8 | BUTTON07 | 7 | Radiator |
+| SW9 | BUTTON08 | 8 | Heat Shield |
+| SW10 | BUTTON09 | 9 | Ladder |
+| SW11 | BUTTON10 | 10 | Main Chute |
+| SW12 | BUTTON11 | 11 | Drogue Chute |
+| — | — | 12–15 | Not connected (U19 inputs E–H grounded) |
+| U16 (terminal) | BUTTON16–19 | 16–19 | Switch Group 2: CHUTE, GEAR, BRAKE, EXT LT |
+| U17 (terminal) | BUTTON20–23 | 20–23 | Switch Group 2: SAS, RCS, THC/RHC, AUDIO |
 
 ---
 
@@ -149,13 +149,13 @@ The state machines render deploy as static GREEN (`KBC_LED_ACTIVE`) and the term
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Vehicle_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation

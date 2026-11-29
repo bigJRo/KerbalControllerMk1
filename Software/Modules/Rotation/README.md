@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1831/1832 Joystick Module v2.0  
+**Hardware:** KC-01-1831/1832 Joystick Module, board V2.1  
 **Library:** KerbalJoystickCore v2.4.0 or later  
 
 ---
@@ -148,13 +148,13 @@ The 6-pin screw terminal (DB127S-5.08-6P) carries the physical joystick signals:
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz or higher |
 | tinyNeoPixel Port | **Port C** — NeoPixel is on PC1 |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Joystick_Rotation.ino` in Arduino IDE
 2. Confirm IDE settings — especially **Port C** for NeoPixel
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 +5V). With the module powered in its slot, connect UPDI and GND only: H1-3 is the module's +5V rail itself, so the programmer's VCC would sit in parallel with the 5 V converter's output. On the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 5. Do not touch the joystick at power-on — calibration runs in the first ~80ms
 

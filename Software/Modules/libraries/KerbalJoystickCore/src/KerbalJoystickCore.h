@@ -46,7 +46,7 @@
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware: KC-01-1831/1832 Joystick Module v1.0
+ * @note        Hardware: KC-01-1831/1832 Joystick Module V2.1
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher

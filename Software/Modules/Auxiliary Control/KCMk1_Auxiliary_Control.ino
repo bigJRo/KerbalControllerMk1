@@ -46,24 +46,24 @@
  *
  *              Button-to-KBC index mapping (function resolved controller-side;
  *              the module reports button events only):
- *                BUTTON01 (PCB) -> KBC index 0  -> EVA Lights
- *                BUTTON02 (PCB) -> KBC index 1  -> Jetpack Enable
- *                BUTTON03 (PCB) -> KBC index 2  -> Board Craft
- *                BUTTON04 (PCB) -> KBC index 3  -> EVA Construction
- *                BUTTON05 (PCB) -> KBC index 4  -> Jump / Let Go
- *                BUTTON06 (PCB) -> KBC index 5  -> Grab
- *                BUTTON07 (PCB) -> KBC index 6  -> EVA Chute
- *                BUTTON08 (PCB) -> KBC index 7  -> Helmet Toggle
- *                BUTTON09 (PCB) -> KBC index 8  -> UN DOCK
- *                BUTTON10 (PCB) -> KBC index 9  -> Plant Flag
- *                BUTTON11 (PCB) -> KBC index 10 -> Control point PRI
- *                BUTTON12 (PCB) -> KBC index 11 -> Control point ALT
- *                BUTTON13-16    -> KBC index 12-15 -> Not installed
+ *                BUTTON00 (PCB) -> KBC index 0  -> EVA Lights
+ *                BUTTON01 (PCB) -> KBC index 1  -> Jetpack Enable
+ *                BUTTON02 (PCB) -> KBC index 2  -> Board Craft
+ *                BUTTON03 (PCB) -> KBC index 3  -> EVA Construction
+ *                BUTTON04 (PCB) -> KBC index 4  -> Jump / Let Go
+ *                BUTTON05 (PCB) -> KBC index 5  -> Grab
+ *                BUTTON06 (PCB) -> KBC index 6  -> EVA Chute
+ *                BUTTON07 (PCB) -> KBC index 7  -> Helmet Toggle
+ *                BUTTON08 (PCB) -> KBC index 8  -> UN DOCK
+ *                BUTTON09 (PCB) -> KBC index 9  -> Plant Flag
+ *                BUTTON10 (PCB) -> KBC index 10 -> Control point PRI
+ *                BUTTON11 (PCB) -> KBC index 11 -> Control point ALT
+ *                BUTTON12-15    -> KBC index 12-15 -> Not installed
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
  *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)

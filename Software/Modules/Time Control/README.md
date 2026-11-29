@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1802 Button Module Base v1.1  
+**Hardware:** KC-01-1801/1802 Button Module, board V2.1  
 **Library:** KerbalButtonCore v2.5.0 or later  
 
 ---
@@ -46,20 +46,20 @@ Active state colors shown. All buttons illuminate dim white in the ENABLED state
 
 ## Button Reference
 
-| KBC Index | PCB Label | Function | Active Color | Color Family | Notes |
+| KBC Index | Net | Function | Active Color | Color Family | Notes |
 |---|---|---|---|---|---|
-| B0 | BUTTON01 | ApA | YELLOW | Warp target | Warp to apoapsis |
-| B1 | BUTTON02 | Stop | AMBER | Awareness | Stop time warp |
-| B2 | BUTTON03 | PeA | YELLOW | Warp target | Warp to periapsis |
-| B3 | BUTTON04 | PHYS | CHARTREUSE | Physics warp | Engage physics time warp |
-| B4 | BUTTON05 | MNVR | YELLOW | Warp target | Warp to maneuver node |
-| B5 | BUTTON06 | Fwd | WARM WHITE | Warp rate | Increase time warp |
-| B6 | BUTTON07 | SOI | YELLOW | Warp target | Warp to SOI change |
-| B7 | BUTTON08 | Back | WARM WHITE | Warp rate | Decrease time warp |
-| B8 | BUTTON09 | Morn | YELLOW | Warp target | Warp to morning (sunrise) |
-| B9 | BUTTON10 | Load | MINT | Restoration | Load quicksave |
-| B10 | BUTTON11 | Pause | AMBER | Awareness | Pause game |
-| B11 | BUTTON12 | Save | LIME | Positive | Quicksave |
+| B0 | BUTTON00 | ApA | YELLOW | Warp target | Warp to apoapsis |
+| B1 | BUTTON01 | Stop | AMBER | Awareness | Stop time warp |
+| B2 | BUTTON02 | PeA | YELLOW | Warp target | Warp to periapsis |
+| B3 | BUTTON03 | PHYS | CHARTREUSE | Physics warp | Engage physics time warp |
+| B4 | BUTTON04 | MNVR | YELLOW | Warp target | Warp to maneuver node |
+| B5 | BUTTON05 | Fwd | WARM WHITE | Warp rate | Increase time warp |
+| B6 | BUTTON06 | SOI | YELLOW | Warp target | Warp to SOI change |
+| B7 | BUTTON07 | Back | WARM WHITE | Warp rate | Decrease time warp |
+| B8 | BUTTON08 | Morn | YELLOW | Warp target | Warp to morning (sunrise) |
+| B9 | BUTTON09 | Load | MINT | Restoration | Load quicksave |
+| B10 | BUTTON10 | Pause | AMBER | Awareness | Pause game |
+| B11 | BUTTON11 | Save | LIME | Positive | Quicksave |
 | B12, B13 | Terminal CN2 | Control-mode selector | — | — | B12 = SPC, B13 = RVR, neither = PLN. No LED |
 | B14, B15 | — | Not connected | — | — | — |
 
@@ -88,22 +88,22 @@ This module uses core LED states only. No extended states (WARNING, ALERT, ARMED
 
 ## Wiring
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | ApA |
-| P2 | BUTTON02 | 1 | Stop |
-| P2 | BUTTON03 | 2 | PeA |
-| P2 | BUTTON04 | 3 | PHYS |
-| P3 | BUTTON05 | 4 | MNVR |
-| P3 | BUTTON06 | 5 | Fwd |
-| P3 | BUTTON07 | 6 | SOI |
-| P3 | BUTTON08 | 7 | Back |
-| P4 | BUTTON09 | 8 | Morn |
-| P4 | BUTTON10 | 9 | Load |
-| P4 | BUTTON11 | 10 | Pause |
-| P4 | BUTTON12 | 11 | Save |
-| CN2 (terminal) | B12, B13 | 12-13 | Control-mode selector (SPC / PLN / RVR) |
-| CN1 (terminal) | B14, B15 | 14-15 | Not connected |
+| SW1 | BUTTON00 | 0 | ApA |
+| SW2 | BUTTON01 | 1 | Stop |
+| SW3 | BUTTON02 | 2 | PeA |
+| SW4 | BUTTON03 | 3 | PHYS |
+| SW5 | BUTTON04 | 4 | MNVR |
+| SW6 | BUTTON05 | 5 | Fwd |
+| SW7 | BUTTON06 | 6 | SOI |
+| SW8 | BUTTON07 | 7 | Back |
+| SW9 | BUTTON08 | 8 | Morn |
+| SW10 | BUTTON09 | 9 | Load |
+| SW11 | BUTTON10 | 10 | Pause |
+| SW12 | BUTTON11 | 11 | Save |
+| CN2 (terminal) | BUTTON12, BUTTON13 | 12-13 | Control-mode selector (SPC / PLN / RVR) |
+| CN1 (terminal) | BUTTON14, BUTTON15 | 14-15 | Not connected |
 
 ---
 
@@ -123,13 +123,13 @@ This module uses core LED states only. No extended states (WARNING, ALERT, ARMED
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Time_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation

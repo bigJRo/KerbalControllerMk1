@@ -24,8 +24,9 @@ with the board number corrected to KC-01-1832.
 - Rev C (2026-11-25) only corrects the stick in the notes to the JH-DX400B-R4 (4-axis; three axes wired to U6), as fitted on panels A2 and B2. Sources unchanged from Rev B.
 
 - The PCA9306 level converter is the reusable sub-sheet "I2C Level Converter v2": VREF2 and
-  EN joined and pulled up to +5V through R3$CBB15 (200 kΩ), with C2$CBB15 (100 pF) on that
-  node (TI SCPS113O §10). Its parts carry the `$CBB15` suffix; the netlist calls them UT1–UT6.
+  EN joined and pulled up to +5V through R3$CBB14 (200 kΩ; R3$CBB15 before Rev E), with
+  C2$CBB14 (100 pF; C2$CBB15 before Rev E) on that node (TI SCPS113O §10). Its parts carry
+  the `$CBB14` suffix (`$CBB15` before Rev E); the netlist calls them UT1–UT6.
 - R13 (10 kΩ) pulls BUTTON_JOY low, so the stick button, wired from U6 pin 6 (+5V) to pin 2,
   reads active-high as the firmware expects. The first V2.1 export had no pull-down.
 - BUTTON01 (SW1) is on ATtiny816 PC2 (pin 17). KerbalJoystickCore 2.3.1 reads it there; 2.3.0

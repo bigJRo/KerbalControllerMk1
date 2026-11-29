@@ -40,27 +40,27 @@
  *                B15 - Not wired (was Stage Enable; the master ignores it)
  *
  *              Button-to-KBC index mapping:
- *                BUTTON01 (PCB) -> KBC index 0  -> Target
- *                BUTTON02 (PCB) -> KBC index 1  -> Anti-Target
- *                BUTTON03 (PCB) -> KBC index 2  -> Radial In
- *                BUTTON04 (PCB) -> KBC index 3  -> Radial Out
- *                BUTTON05 (PCB) -> KBC index 4  -> Normal
- *                BUTTON06 (PCB) -> KBC index 5  -> Anti-Normal
- *                BUTTON07 (PCB) -> KBC index 6  -> Prograde
- *                BUTTON08 (PCB) -> KBC index 7  -> Retrograde
- *                BUTTON09 (PCB) -> KBC index 8  -> Stab Assist
- *                BUTTON10 (PCB) -> KBC index 9  -> Maneuver
- *                BUTTON11 (PCB) -> KBC index 10 -> HOLD
- *                BUTTON12 (PCB) -> KBC index 11 -> Invert
- *                BUTTON13 (PCB) -> KBC index 12 -> Not installed
- *                BUTTON14 (PCB) -> KBC index 13 -> Not installed
- *                BUTTON15 (PCB) -> KBC index 14 -> Not wired
- *                BUTTON16 (PCB) -> KBC index 15 -> Not wired
+ *                BUTTON00 (PCB) -> KBC index 0  -> Target
+ *                BUTTON01 (PCB) -> KBC index 1  -> Anti-Target
+ *                BUTTON02 (PCB) -> KBC index 2  -> Radial In
+ *                BUTTON03 (PCB) -> KBC index 3  -> Radial Out
+ *                BUTTON04 (PCB) -> KBC index 4  -> Normal
+ *                BUTTON05 (PCB) -> KBC index 5  -> Anti-Normal
+ *                BUTTON06 (PCB) -> KBC index 6  -> Prograde
+ *                BUTTON07 (PCB) -> KBC index 7  -> Retrograde
+ *                BUTTON08 (PCB) -> KBC index 8  -> Stab Assist
+ *                BUTTON09 (PCB) -> KBC index 9  -> Maneuver
+ *                BUTTON10 (PCB) -> KBC index 10 -> HOLD
+ *                BUTTON11 (PCB) -> KBC index 11 -> Invert
+ *                BUTTON12 (PCB) -> KBC index 12 -> Not installed
+ *                BUTTON13 (PCB) -> KBC index 13 -> Not installed
+ *                BUTTON14 (PCB) -> KBC index 14 -> Not wired
+ *                BUTTON15 (PCB) -> KBC index 15 -> Not wired
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
  *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)

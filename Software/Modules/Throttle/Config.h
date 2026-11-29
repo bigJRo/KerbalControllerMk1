@@ -96,14 +96,14 @@
 #define THR_BIT_00              3
 
 // ============================================================
-//  Pin assignments — ATtiny816, KC-01-1871 schematic / KC-01-1872 board (V2.0)
+//  Pin assignments — ATtiny816 (U4), KC-01-1871 schematic / KC-01-1872 board (V2.1)
 //
-//  Verified against KC-01-1871_V2.0_Throttle Module_SCH. Note that the
+//  Verified against the KC-01-1872 Rev E netlist. Note that the
 //  five illuminated panel switches share a SINGLE backlight-enable line
-//  (LED_ENA, PC3) driven through one 2N3904 per switch — there are no
-//  per-button LED outputs. The throttle-enable switch (THRTL_ENA) is a
-//  local-enable input in the schematic but is NOT wired up in the final
-//  build, so it has no pin here; the local enable is held active in
+//  (LED_ENA, PC3) driven through one 2N3904 per switch (Q1-Q5) — there are no
+//  per-button LED outputs. The throttle-enable switch (THRTL_ENA, terminal
+//  U5) reaches PB5 with a pull-down on the board but is NOT wired up in the
+//  final build, so it has no pin here; the local enable is held active in
 //  firmware (see _localEnable in I2C.cpp).
 // ============================================================
 

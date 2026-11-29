@@ -5,7 +5,7 @@
 **Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1802 Button Module Base v1.1  
+**Hardware:** KC-01-1801/1802 Button Module, board V2.1  
 **Library:** KerbalButtonCore v2.5.0 or later  
 
 ---
@@ -48,29 +48,29 @@ Active state colors shown. All NeoPixel buttons (B0–B11) illuminate dim white 
 
 ### NeoPixel Buttons (KBC indices 0-11)
 
-| KBC Index | PCB Label | Function | Active Color | Notes |
+| KBC Index | Net | Function | Active Color | Notes |
 |---|---|---|---|---|
-| B0 | BUTTON01 | Target | GREEN | SAS mode — one active at a time |
-| B1 | BUTTON02 | Anti-Target | GREEN | SAS mode |
-| B2 | BUTTON03 | Radial In | GREEN | SAS mode |
-| B3 | BUTTON04 | Radial Out | GREEN | SAS mode |
-| B4 | BUTTON05 | Normal | GREEN | SAS mode |
-| B5 | BUTTON06 | Anti-Normal | GREEN | SAS mode |
-| B6 | BUTTON07 | Prograde | GREEN | SAS mode |
-| B7 | BUTTON08 | Retrograde | GREEN | SAS mode |
-| B8 | BUTTON09 | Stab Assist | GREEN | SAS mode |
-| B9 | BUTTON10 | Maneuver | GREEN | SAS mode |
-| B10 | BUTTON11 | HOLD | MAGENTA | HOLD on / off, resolved on the master (Module UI Reference §8.1) |
-| B11 | BUTTON12 | Invert | AMBER | Control modifier |
+| B0 | BUTTON00 | Target | GREEN | SAS mode — one active at a time |
+| B1 | BUTTON01 | Anti-Target | GREEN | SAS mode |
+| B2 | BUTTON02 | Radial In | GREEN | SAS mode |
+| B3 | BUTTON03 | Radial Out | GREEN | SAS mode |
+| B4 | BUTTON04 | Normal | GREEN | SAS mode |
+| B5 | BUTTON05 | Anti-Normal | GREEN | SAS mode |
+| B6 | BUTTON06 | Prograde | GREEN | SAS mode |
+| B7 | BUTTON07 | Retrograde | GREEN | SAS mode |
+| B8 | BUTTON08 | Stab Assist | GREEN | SAS mode |
+| B9 | BUTTON09 | Maneuver | GREEN | SAS mode |
+| B10 | BUTTON10 | HOLD | MAGENTA | HOLD on / off, resolved on the master (Module UI Reference §8.1) |
+| B11 | BUTTON11 | Invert | AMBER | Control modifier |
 
 ### Discrete Positions (KBC indices 12-15)
 
-| KBC Index | PCB Label | Signal | LED | Notes |
+| KBC Index | Net | Signal | LED | Notes |
 |---|---|---|---|---|
-| B12 | BUTTON13 | Not installed | N/A | (was SAS_ENA — moved to Switch Group 2) |
-| B13 | BUTTON14 | Not installed | N/A | (was RCS_ENA — moved to Switch Group 2) |
-| B14 | BUTTON15 | Not wired | N/A | (was Stage — removed; the master ignores this index) |
-| B15 | BUTTON16 | Not wired | N/A | (was Stage Enable — removed; the master ignores this index) |
+| B12 | BUTTON12 | Not installed | N/A | (was SAS_ENA — moved to Switch Group 2) |
+| B13 | BUTTON13 | Not installed | N/A | (was RCS_ENA — moved to Switch Group 2) |
+| B14 | BUTTON14 | Not wired | N/A | (was Stage — removed; the master ignores this index) |
+| B15 | BUTTON15 | Not wired | N/A | (was Stage Enable — removed; the master ignores this index) |
 
 ### Color Design Notes
 
@@ -84,29 +84,31 @@ Active state colors shown. All NeoPixel buttons (B0–B11) illuminate dim white 
 
 ### NeoPixel Button Inputs
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | Target |
-| P2 | BUTTON02 | 1 | Anti-Target |
-| P2 | BUTTON03 | 2 | Radial In |
-| P2 | BUTTON04 | 3 | Radial Out |
-| P3 | BUTTON05 | 4 | Normal |
-| P3 | BUTTON06 | 5 | Anti-Normal |
-| P3 | BUTTON07 | 6 | Prograde |
-| P3 | BUTTON08 | 7 | Retrograde |
-| P4 | BUTTON09 | 8 | Stab Assist |
-| P4 | BUTTON10 | 9 | Maneuver |
-| P4 | BUTTON11 | 10 | HOLD |
-| P4 | BUTTON12 | 11 | Invert |
+| SW1 | BUTTON00 | 0 | Target |
+| SW2 | BUTTON01 | 1 | Anti-Target |
+| SW3 | BUTTON02 | 2 | Radial In |
+| SW4 | BUTTON03 | 3 | Radial Out |
+| SW5 | BUTTON04 | 4 | Normal |
+| SW6 | BUTTON05 | 5 | Anti-Normal |
+| SW7 | BUTTON06 | 6 | Prograde |
+| SW8 | BUTTON07 | 7 | Retrograde |
+| SW9 | BUTTON08 | 8 | Stab Assist |
+| SW10 | BUTTON09 | 9 | Maneuver |
+| SW11 | BUTTON10 | 10 | HOLD |
+| SW12 | BUTTON11 | 11 | Invert |
 
 ### Discrete Positions
 
-| PCB Connector | PCB Label | KBC Index | Signal | LED Pin |
-|---|---|---|---|---|
-| P5 | BUTTON13 | 12 | Not installed | Not connected |
-| P5 | BUTTON14 | 13 | Not installed | Not connected |
-| P5 | BUTTON15 | 14 | Not wired | Not connected |
-| P5 | BUTTON16 | 15 | Not wired | Not connected |
+| Terminal | Net | KBC Index | Signal |
+|---|---|---|---|
+| CN2-3 | BUTTON12 | 12 | Not installed |
+| CN2-4 | BUTTON13 | 13 | Not installed |
+| CN1-1 | BUTTON14 | 14 | Not wired |
+| CN1-2 | BUTTON15 | 15 | Not wired |
+
+These terminal inputs have no LED.
 
 ---
 
@@ -126,13 +128,13 @@ Active state colors shown. All NeoPixel buttons (B0–B11) illuminate dim white 
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Stability_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation
