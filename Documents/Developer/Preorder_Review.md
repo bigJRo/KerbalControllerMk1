@@ -79,8 +79,8 @@ heat-shrink) listed as purchased consumables. Part numbers for the ribbons and c
 16-pin 10 cm B0GJ6FK18V, 20 cm B01D9M4RLS (2-pack), 30 cm B07FZWH9S6; 22 AWG hookup wire kit
 B089D3LVYK. Colour rule (owner): red supply, black GND; signal and lamp wires white,
 yellow, blue or green, a different colour on each pin of a terminal (owner: ABORT / STAGE, switch
-groups, mode selector). Consumables (no part numbers, owner): insulated
-ferrules 0.5 mm² E0508 and 0.25 mm² E0258; 2.54 mm Dupont 2 × 2 housing and female crimp contacts;
+groups, mode selector). Consumables: insulated ferrules 0.5 mm² E0508
+(B0DHRX91G2) and 0.25 mm² E0258 (B0DHRVVP8R), HKS packs (owner); no part numbers (owner) for the 2.54 mm Dupont 2 × 2 housing and female crimp contacts;
 2:1 polyolefin heat-shrink Ø3 and Ø6 mm. Cut lengths: straight run from the STEP × 1.3 + 60 mm,
 rounded up to 50 mm (power button 300, safe switch 200 / 300, switch groups 400 trim on fit,
 Throttle buttons and mode selector 150 mm).

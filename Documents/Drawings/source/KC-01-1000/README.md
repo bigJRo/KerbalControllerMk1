@@ -93,5 +93,5 @@ Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion chang
   STAGE, the switch groups and the mode selector). The switch-group harness is one row per terminal
   (U16 B16–B19, U17 B20–B23). Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
 - **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
-- **Note 1:** the new sheet numbers. Consumables (ferrules, Dupont parts, heat-shrink) carry no
-  part number (owner, 2026-11-29).
+- **Note 1:** the new sheet numbers. The ferrules are the owner's HKS packs (B0DHRX91G2 0.5 mm²,
+  B0DHRVVP8R 0.25 mm²); the Dupont parts and heat-shrink carry no part number (owner, 2026-11-29).
