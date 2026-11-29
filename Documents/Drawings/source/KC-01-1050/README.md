@@ -7,8 +7,8 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1050.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
-| `Fusion_KC-01-1050_Panel_B2_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1050 ASSY |
-| `Fusion_KC-01-1051_Panel_B2_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1051 PART sheet 1 |
+| `Fusion_KC-01-1050_Panel_B2_Complete_2026-11-29.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1050 ASSY |
+| `Fusion_KC-01-1051_Panel_B2_Base_2026-11-29.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1051 PART sheet 1 |
 | `Panel_B2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
 
 ## Review notes (2026-11-26)
@@ -41,6 +41,19 @@ in git history. The released PDFs are in `Documents/Drawings`.
   and B1.
 - **Stray parts:** `tools/kc_strays.py` masks them in the views marked `auto_masks`.
 - **Hole table:** `tools/kc_holes.py` builds it from the cut layer (base sheet 3).
+
+## Rev D of KC-01-1050 and Rev C of KC-01-1051 (2026-11-29, released)
+
+Design review 2 (`Documents/Developer/Preorder_Review.md` 2.3, 2.4, 3.2.9), from the owner's Fusion export of
+2026-11-29 and the production file of the same date:
+
+- **KC-01-1051 Rev C:** 7-segment keycap cut-outs 19.0 × 18.0 (were 18.0 × 17.0, same centres); joystick
+  screw holes on a 33.0 mm square (were 32.5). Hole table rebuilt from the production file.
+- **KC-01-1050 Rev D:** item 3, the 7-Segment Display Module screws, M3 × 6, 92000A116 (were M3 × 5, 92000A114).
+- **Fusion renumbering:** Button Modules 6 and 7 (were 14, 15), Joystick Module 8, joystick 9, Wide Button 10,
+  selector 11, green button 12, cover 13, toggles 14, guards 15. Relabels on sheets 3 and 4 map them to the
+  drawing items (4, 6, 7, 8, 9, 10, 11, 12, 13). The new export has no balloon on item 3, so the generator
+  draws it where Fusion had it, to the 7-Segment's lower-left screw. The views did not move.
 
 ## Regenerating the drawings
 

@@ -7,7 +7,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1040.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
-| `Fusion_KC-01-1040_Panel_B1_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1040 ASSY |
+| `Fusion_KC-01-1040_Panel_B1_Complete_2026-11-29.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1040 ASSY |
 | `Fusion_KC-01-1041_Panel_B1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1041 PART sheet 1 |
 | `Panel_B1_Production_2026-11-26.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1041 PART sheet 2 (preview, hole table); fabrication |
 
@@ -45,3 +45,14 @@ python Documents/Drawings/tools/kc_holes.py  Documents/Drawings/source/KC-01-104
 python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1040/KC-01-1040.json --out <output folder>
 ```
+
+## Rev C of KC-01-1040 (2026-11-29, released)
+
+The base plate KC-01-1041 is not changed and stays at Rev B (`doc_rev`, `doc_revisions`, `doc_date`); the
+Fusion base export of 2026-11-29 has the same views, so the 2026-11-25 file stays.
+
+- **7in display spacers (design review 2, `Documents/Developer/Preorder_Review.md` 7.2.1):** the displays
+  sit on 6 mm spacers (93657A209, KC-01-1910 package) for the touch glass; the 8 panel screws are
+  M3 × 16, 92000A126 (were 90116A160 M3 × 14).
+- New Fusion export (owner, 2026-11-29): Fusion swapped its items 4 and 5 (second driver 4, Dual Encoder 5).
+  Relabels: sheet 3 front Fusion 5 → 4; sheet 4 rear Fusion 4 → 2 and Fusion 5 → 4. The views did not move.

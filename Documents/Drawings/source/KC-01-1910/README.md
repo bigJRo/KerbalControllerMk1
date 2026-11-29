@@ -59,3 +59,18 @@ python Documents/Drawings/tools/kc_package.py \
 `--docs 0,1,2,3,4` limits the run to the assembly, schematic, PWB, BOM or PLACE drawing.
 Paths in the config are relative to the config file. The Gerber zip is unpacked
 for each run.
+
+## Rev D of KC-01-1910 only (2026-11-29, released)
+
+KC-01-1911 to 1914 stay at Rev C (`doc_rev`, `doc_revisions`, `doc_date` give the assembly its own revision).
+
+- **Display spacers (design review 2, `Documents/Developer/Preorder_Review.md` 7.2.1):** the
+  ER-TFT070A2-6-5633's capacitive touch glass stands 5.2 ± 0.3 mm above the display board (datasheet p. 9),
+  more than the 4 mm spacers allowed. Item 5 is now 6 mm, McMaster 93657A209 (was 93657A205, 4 mm); the
+  panel screws (in the panel packages KC-01-1020 / 1040) are M3 × 16. Expected glass-to-panel gap about
+  0.8 ± 0.3 mm.
+- **Model:** no touch-version model of the display exists, so the Fusion model uses the no-touch display
+  with a 1.6 mm plate on the TFT face as the touch glass, sized from the datasheet outline (owner,
+  2026-11-29). In the A1 and B1 STEPs the plate sits 1.0 mm under the panel (the model TFT body is 0.2 mm
+  thinner than the datasheet's 3.6 mm).
+- New Fusion export (owner, 2026-11-29): item numbers and view positions unchanged.
