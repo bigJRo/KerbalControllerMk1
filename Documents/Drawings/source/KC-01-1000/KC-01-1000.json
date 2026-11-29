@@ -41,7 +41,7 @@
     ],
     [
       "C",
-      "Cables, leads and harness materials (items 29–41); sheet 4 parts list continued, cable and harness tables; steps now sheets 5 to 14",
+      "Cables and harness materials, items 29–41; new sheet 4 (steps now sheets 5–14)",
       "2026-11-29",
       "J. Kerman"
     ]
@@ -554,7 +554,7 @@
                 16,
                 31.5
               ],
-              "text": "Wire colours: red supply, black GND, white switch or button signal, yellow lamp drive, blue safe / arm line, green spare.",
+              "text": "Wire colours: red supply, black GND; signal and lamp wires white, yellow, blue or green, a different colour on each pin of a terminal (no colour repeats except red / black).",
               "size": 2.5,
               "anchor": "start",
               "weight": "normal"
@@ -564,7 +564,7 @@
             {
               "at": [
                 16,
-                138
+                136
               ],
               "title": "CABLES (PURCHASED)",
               "cols": [
@@ -650,7 +650,7 @@
             {
               "at": [
                 16,
-                192
+                188
               ],
               "title": "HARNESSES (MADE FROM ITEMS 35 TO 41)",
               "cols": [
@@ -685,13 +685,19 @@
                 [
                   "ABORT (A2), STAGE (B2): toggle / button",
                   "Panel Hub U4",
-                  "1 SW_P +5 V → arming toggle (red); 2 SW_N ← arming toggle (blue); 3 LED_P → button lamp + (blue); 4 LED_N → lamp − (black); 5 BTN_P → push button (blue); 6 BTN_N ← push button (white)",
+                  "1 SW_P +5 V → arming toggle (red); 2 SW_N ← arming toggle (blue); 3 LED_P → button lamp + (yellow); 4 LED_N → lamp − (black); 5 BTN_P → push button (green); 6 BTN_N ← push button (white)",
                   "200 / 300 mm"
                 ],
                 [
-                  "Switch Group 1 (A2), 2 (B2)",
-                  "Wide Button U16, U17",
-                  "U16-1/2 and U17-5/6 +5 V → each toggle's common (red; may be daisy-chained); U16-6 to -3 B16–B19 and U17-4 to -1 B20–B23 ← toggle (white)",
+                  "Switch Group 1 (A2), 2 (B2): B16–B19",
+                  "Wide Button U16",
+                  "1–2 +5 V → toggle commons (red, daisy-chained); 3 B19 ← toggle (green); 4 B18 ← toggle (blue); 5 B17 ← toggle (yellow); 6 B16 ← toggle (white)",
+                  "400 mm"
+                ],
+                [
+                  "Switch Group 1 (A2), 2 (B2): B20–B23",
+                  "Wide Button U17",
+                  "1 B23 ← toggle (green); 2 B22 ← toggle (blue); 3 B21 ← toggle (yellow); 4 B20 ← toggle (white); 5–6 +5 V → toggle commons (red, daisy-chained)",
                   "400 mm"
                 ],
                 [
@@ -703,7 +709,7 @@
                 [
                   "Mode selector (B2)",
                   "Time Control CN2",
-                  "1–2 +5 V → selector common (red); 3 B12 ← SPC (white); 4 B13 ← RVR (white); PLN = neither",
+                  "1–2 +5 V → selector common (red); 3 B12 ← SPC (white); 4 B13 ← RVR (blue); PLN = neither",
                   "150 mm"
                 ],
                 [

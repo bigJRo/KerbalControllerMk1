@@ -88,8 +88,10 @@ Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion chang
 - **Sheet 4 (new; steps move to sheets 5 to 14, owner: parts list on consecutive sheets):** the parts list
   continued, the cable table (every run, from → to, with the purchased leads of items 7,
   12 and 13) and the harness table (pin by pin with wire colours and cut lengths). Colour rule:
-  red supply, black GND, white switch or button signal, yellow lamp drive, blue safe / arm line,
-  green spare. Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
+  red supply, black GND; the signal and lamp wires are white, yellow, blue or green, a different
+  colour on each pin of a terminal so the harnesses are easy to land (owner, 2026-11-29: ABORT /
+  STAGE, the switch groups and the mode selector). The switch-group harness is one row per terminal
+  (U16 B16–B19, U17 B20–B23). Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
 - **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
 - **Note 1:** the new sheet numbers. Consumables (ferrules, Dupont parts, heat-shrink) carry no
   part number (owner, 2026-11-29).
