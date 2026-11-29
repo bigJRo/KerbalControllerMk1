@@ -9,7 +9,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `KC-01-1030.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
 | `Fusion_KC-01-1030_Panel_A2_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1030 ASSY |
 | `Fusion_KC-01-1031_Panel_A2_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1031 PART sheet 1 |
-| `Panel_A2_Production_2026-11-26.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1031 PART sheets 2 (preview) and 3 (hole table); fabrication |
+| `Panel_A2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1031 PART sheets 2 (preview) and 3 (hole table); fabrication |
 
 ## Review notes (2026-11-25)
 
@@ -40,6 +40,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 - Outline: the production file's 425 × 270 mm is correct (owner, 2026-11-25). The Fusion model
   body is about 429.7 × 274.7 mm, about 2.3 mm oversize all round, with the holes in the right
   places; the views are left as exported until the Fusion body is fixed.
+- **Production file 2026-11-29 (owner; design review 2, `Preorder_Review.md` 2.3, 2.4, 7.2.2, 7.2.4):** fader slot 3.0 × 112.0 (was 2.0 × 110.0, same centre); 2" window 31.0 × 41.2 centred 0.7 mm toward the panel's lower edge (was 30.6 × 40.0); 7-segment keycap cut-outs 19.0 × 18.0 (were 18.0 × 17.0, same centres); joystick screw holes on a 33.0 mm square (was 32.5). Checked cut by cut against the 2026-11-26 file: nothing else changed. The PART drawing KC-01-1031 is re-issued with the Fusion rebuild.
 - The outline is drawn in black (K100, 0.176 mm) in the production file, not the red cut colour; at the Ponoko upload map black to cut and check the preview shows the outline cut (owner, 2026-11-29; review 2, `Preorder_Review.md` 7.2.5).
 - The Ø3.8 mounting holes (C) are offset on purpose: 10.5 mm from the left edge, 19.6 mm and
   22.5 mm from the right, to suit the enclosure (owner).
