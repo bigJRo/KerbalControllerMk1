@@ -7,9 +7,10 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1030.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
-| `Fusion_KC-01-1030_Panel_A2_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1030 ASSY |
-| `Fusion_KC-01-1031_Panel_A2_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1031 PART sheet 1 |
+| `Fusion_KC-01-1030_Panel_A2_Complete_2026-11-29.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1030 ASSY |
+| `Fusion_KC-01-1031_Panel_A2_Base_2026-11-29.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1031 PART sheet 1 |
 | `Panel_A2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1031 PART sheets 2 (preview) and 3 (hole table); fabrication |
+| `1030.zip` | Fusion export 2026-11-29 (owner): the full Panel A2 STEP ("Console Panel - A2", about 205 MB unzipped) and a copy of the assembly drawing PDF | clearance checks |
 
 ## Review notes (2026-11-25)
 
@@ -89,6 +90,28 @@ in git history. The released PDFs are in `Documents/Drawings`.
 - **Item 18:** its part number is corrected to 91223A412, McMaster's M3 × 6 mm ultra-low-profile
   socket head screw (owner, 2026-11-26). Fusion gave 91223QA412.
 - **Base drawing:** the base, KC-01-1031, is unchanged and stays at Rev B (`doc_rev`).
+
+## Rev D of KC-01-1030 and Rev C of KC-01-1031 (2026-11-29, draft)
+
+Design review 2 (`Documents/Developer/Preorder_Review.md` 2.3, 2.4, 7.2.2, 7.2.4, 7.2.6, 3.2.9), from the
+owner's Fusion export of 2026-11-29 and the production file of the same date:
+
+- **KC-01-1031 Rev C:** fader slot 3.0 × 112.0 (was 2.0 × 110.0), 2" window 31.0 × 41.2 re-centred on the
+  display's active area, 7-segment keycap cut-outs 19.0 × 18.0, joystick screw holes on a 33.0 mm square.
+  The Fusion base body matches the production file to 0.01 mm at every changed cut-out (the six holes
+  noted above, where the production file is the master, still differ). Hole table rebuilt from the
+  production file.
+- **KC-01-1030 Rev D:** item 6, the 7-Segment Display Module screws, M3 × 6, 92000A116 (were M3 × 5,
+  92000A114: 3 mm of thread instead of 2); item 16, the 2" display screws, M3 × 12, 92000A122 (were
+  M3 × 10, 92000A120: 4.8 mm instead of 2.8; 2.8 mm left between the screw tips in the 11 mm standoff).
+  The owner confirmed which screw is where in the model (Fusion lists them as its items 17 and 6).
+- **Fusion renumbering:** its parts list now runs Button Module 14, 16 mm buttons 15, 2" driver 16,
+  M3 × 6 17, Throttle 18, ULP screws 19. Relabels: sheet 3 front 15 → 14; sheet 4 rear 14 → 13, 15 → 14,
+  16 → 15, 18 → 17. The new export has no balloons on the two screw items (6, 16).
+- **View placement:** Fusion moved the views on its sheets; every crop, part outline and hand mask
+  follows by the measured offset (front / side / iso sheets 1 and 2 by up to 7.6 mm across and
+  15.7 mm down; the balloon front view by 3.6, 8.1). The stray masks were regenerated
+  (`kc_strays.py --write`).
 
 ## Regenerating the drawings
 
