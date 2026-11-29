@@ -60,7 +60,7 @@ python Documents/Drawings/tools/kc_package.py \
 Paths in the config are relative to the config file. The Gerber zip is unpacked
 for each run.
 
-## Rev D of KC-01-1910 only (2026-11-29, draft)
+## Rev D of KC-01-1910 only (2026-11-29, released)
 
 KC-01-1911 to 1914 stay at Rev C (`doc_rev`, `doc_revisions`, `doc_date` give the assembly its own revision).
 

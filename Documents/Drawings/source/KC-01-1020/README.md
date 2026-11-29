@@ -59,7 +59,7 @@ The base plate KC-01-1021 is not changed and stays at Rev B (`doc_rev`, `doc_rev
   of that AliExpress listing, under the AliExpress part-number rule (Panel A2 Rev C). The
   manufacturer is Hanhai Electric Appliances and Accessories Store.
 
-## Rev D (2026-11-29, draft)
+## Rev D (2026-11-29, released)
 
 The base plate KC-01-1021 is not changed and stays at Rev B; the Fusion base export of 2026-11-29 has
 the same views, so the 2026-11-25 file stays.

@@ -42,7 +42,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 - **Stray parts:** `tools/kc_strays.py` masks them in the views marked `auto_masks`.
 - **Hole table:** `tools/kc_holes.py` builds it from the cut layer (base sheet 3).
 
-## Rev D of KC-01-1050 and Rev C of KC-01-1051 (2026-11-29, draft)
+## Rev D of KC-01-1050 and Rev C of KC-01-1051 (2026-11-29, released)
 
 Design review 2 (`Documents/Developer/Preorder_Review.md` 2.3, 2.4, 3.2.9), from the owner's Fusion export of
 2026-11-29 and the production file of the same date:

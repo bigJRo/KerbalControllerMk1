@@ -91,7 +91,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
   socket head screw (owner, 2026-11-26). Fusion gave 91223QA412.
 - **Base drawing:** the base, KC-01-1031, is unchanged and stays at Rev B (`doc_rev`).
 
-## Rev D of KC-01-1030 and Rev C of KC-01-1031 (2026-11-29, draft)
+## Rev D of KC-01-1030 and Rev C of KC-01-1031 (2026-11-29, released)
 
 Design review 2 (`Documents/Developer/Preorder_Review.md` 2.3, 2.4, 7.2.2, 7.2.4, 7.2.6, 3.2.9), from the
 owner's Fusion export of 2026-11-29 and the production file of the same date:

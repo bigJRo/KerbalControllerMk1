@@ -46,7 +46,7 @@ python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1040/KC-01-1040.json --out <output folder>
 ```
 
-## Rev C of KC-01-1040 (2026-11-29, draft)
+## Rev C of KC-01-1040 (2026-11-29, released)
 
 The base plate KC-01-1041 is not changed and stays at Rev B (`doc_rev`, `doc_revisions`, `doc_date`); the
 Fusion base export of 2026-11-29 has the same views, so the 2026-11-25 file stays.
