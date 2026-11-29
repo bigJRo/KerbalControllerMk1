@@ -258,10 +258,10 @@ def dim_v(s, y1, y2, x, label, ext_from=None, size=2.6):
 
 
 def fields(cfg, d, sheet, sheets, scale):
-    # "doc_rev" / "doc_revisions" give one document of a package its own revision and history
+    # "doc_rev" / "doc_revisions" / "doc_date" give one document of a package its own revision, history and issue date
     return dict(dwg_no=cfg["base"] + d, rev=cfg.get("doc_rev", {}).get(d, cfg.get("rev", "-")), title=cfg.get("doc_title", {}).get(d, cfg["title"]), subtitle=cfg["subtitle"],
                 doc_type=doc_types(cfg)[d][1], status=cfg.get("doc_status", {}).get(d, cfg.get("status", "DRAFT")), created_by=cfg["created_by"],
-                approved_by=cfg["approved_by"], date=cfg["date"], board_version=cfg["board_version"],
+                approved_by=cfg["approved_by"], date=cfg.get("doc_date", {}).get(d, cfg["date"]), board_version=cfg["board_version"],
                 scale=scale, sheet=sheet, sheets=sheets, revisions=cfg.get("doc_revisions", {}).get(d, cfg.get("revisions")),
                 package_docs=cfg.get("package_docs"), doc_types=cfg.get("doc_types"),
                 version_label=cfg.get("version_label"))

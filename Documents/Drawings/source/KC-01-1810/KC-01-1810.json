@@ -3,18 +3,18 @@
   "name": "Wide Button Module",
   "title": "Wide Button Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "C",
+  "rev": "D",
   "board_version": "V2.1",
-  "date": "2026-11-28",
-  "status": "RELEASED",
+  "date": "2026-11-29",
+  "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
-    "0": "RELEASED",
-    "1": "RELEASED",
-    "2": "RELEASED",
-    "3": "RELEASED",
-    "4": "RELEASED"
+    "0": "DRAFT",
+    "1": "DRAFT",
+    "2": "DRAFT",
+    "3": "DRAFT",
+    "4": "DRAFT"
   },
   "revisions": [
     [
@@ -33,6 +33,12 @@
       "C",
       "EN pull-up, 10 µF in / 22 µF out, I²C pull-ups 47 kΩ",
       "2026-11-28",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "PWB note: terminals U16 / U17",
+      "2026-11-29",
       "J. Kerman"
     ]
   ],
@@ -318,7 +324,7 @@
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts, the slot connector P1, the terminals CN1 / CN2 and the programming header H1."
+        "Component side: all SMT parts, the slot connector P1, the terminals U16 / U17 and the programming header H1."
       ]
     }
   ],

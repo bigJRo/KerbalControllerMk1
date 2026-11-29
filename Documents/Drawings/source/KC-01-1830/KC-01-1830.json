@@ -3,18 +3,18 @@
   "name": "Joystick Module",
   "title": "Joystick Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "E",
+  "rev": "F",
   "board_version": "V2.1",
-  "date": "2026-11-28",
-  "status": "RELEASED",
+  "date": "2026-11-29",
+  "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
-    "0": "RELEASED",
-    "1": "RELEASED",
-    "2": "RELEASED",
-    "3": "RELEASED",
-    "4": "RELEASED"
+    "0": "DRAFT",
+    "1": "DRAFT",
+    "2": "DRAFT",
+    "3": "DRAFT",
+    "4": "DRAFT"
   },
   "revisions": [
     [
@@ -45,6 +45,12 @@
       "E",
       "D2 removed; EN pull-up, 10/22 µF; I²C pull-ups 47 kΩ",
       "2026-11-28",
+      "J. Kerman"
+    ],
+    [
+      "F",
+      "Notes: PWB switch side and terminal U6; converter sheets",
+      "2026-11-29",
       "J. Kerman"
     ]
   ],
@@ -111,7 +117,7 @@
                 608,
                 275
               ],
-              "label": "I²C level converter and 5 V converter blocks (sheet 3)"
+              "label": "I²C level converter block (sheet 3), 5 V converter block (sheet 2)"
             }
           ],
           [
@@ -187,7 +193,7 @@
       ]
     },
     {
-      "scale": 0.45,
+      "scale": 0.435,
       "rows": [
         [
           [
@@ -284,7 +290,7 @@
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "Switch side: only the twelve PB26 switches mount here."
+        "Switch side: only the two PB26 switches SW1, SW2 mount here."
       ]
     },
     {
@@ -311,7 +317,7 @@
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts, the slot connector P1, the terminals CN1 / CN2 and the programming header H1."
+        "Component side: all SMT parts, the slot connector P1, the stick terminal U6 and the programming header H1."
       ]
     }
   ],
@@ -340,7 +346,7 @@
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
     "3. The PB26 switches SW1, SW2 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1830 item 2.",
-    "4. Designators ending $CBB14 belong to the I²C level converter block and $CBB15 to the 5 V converter block (schematic sheet 3); R3$CBB14 and R3$CBB15 are different parts.",
+    "4. Designators ending $CBB14 belong to the I²C level converter block (schematic sheet 3) and $CBB15 to the 5 V converter block (sheet 2); R3$CBB14 and R3$CBB15 are different parts.",
     "5. U6 is the stick terminal block; the SaiDian JH-D400X-R4 stick (three of its four axes) is wired to it in the panel.",
     "6. Substitutes need the approval of the design authority."
   ],
@@ -468,7 +474,7 @@
           ],
           "at": [
             240.0,
-            48.0
+            56.0
           ],
           "k": 1.0,
           "label": "ISOMETRIC VIEW",
@@ -491,7 +497,7 @@
           ],
           "at": [
             90.0,
-            84.0
+            92.0
           ],
           "k": 1.0,
           "line_scale": 0.35
