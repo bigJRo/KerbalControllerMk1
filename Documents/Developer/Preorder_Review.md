@@ -41,8 +41,8 @@ This document is the change queue. Each item says what changes, where, and its s
 
 | # | Change | Panels | Status |
 |---|---|---|---|
-| 2.1 | LA38 holes cut at Ø22.00; the model's LA38 selector has a Ø22.23 section in the hole. Cut Ø22.4 for the LA38 parts (A2 ABORT, B2 MODE). Test-fit the 22 mm metal buttons (A1 POWER, B2 STAGE) before changing theirs. The selector has no anti-rotation key. | A2, B2 (A1) | Open |
-| 2.2 | 12 mm toggle holes cut 12.00 × 11.91 (D); the A2 toggles overlap them in the model. Consider Ø12.3. | A2, B2 | Open |
+| 2.1 | LA38 holes cut at Ø22.00; the model's LA38 selector has a Ø22.23 section in the hole. Cut Ø22.4 for the LA38 parts (A2 ABORT, B2 MODE). Test-fit the 22 mm metal buttons (A1 POWER, B2 STAGE) before changing theirs. The selector has no anti-rotation key. | A2, B2 (A1) | Closed (owner, 2026-11-29): the current holes are proven, the parts were already fitted on 3 mm panels |
+| 2.2 | 12 mm toggle holes cut 12.00 × 11.91 (D); the A2 toggles overlap them in the model. Consider Ø12.3. | A2, B2 | Closed (owner, 2026-11-29): the current holes are proven, the parts were already fitted on 3 mm panels |
 | 2.3 | 7-segment keycap cut-outs leave 0.10–0.28 mm to the moving caps; widen about 0.5 mm per side. Caps stand 0.7 mm proud. | A2, B2 | Open |
 | 2.4 | Joystick screw holes on a 32.5 mm square; the stick's pattern is 33.0 mm (0.15 mm play per screw with M2 in Ø3.0). Consider 33.0 mm; compare the Ø38 cut-out with the joystick's recommended cut-out. | A2, B2 | Open |
 
