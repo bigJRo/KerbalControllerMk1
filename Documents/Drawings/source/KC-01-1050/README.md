@@ -9,7 +9,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `KC-01-1050.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
 | `Fusion_KC-01-1050_Panel_B2_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1050 ASSY |
 | `Fusion_KC-01-1051_Panel_B2_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1051 PART sheet 1 |
-| `Panel_B2_Production_2026-11-26.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
+| `Panel_B2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
 
 ## Review notes (2026-11-26)
 
@@ -29,6 +29,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
   - Together they match the 32 × Ø3.2 holes in the production file.
 - **Switches:** 9 toggle switches (Switch Group 2 and the stage arming switch under the green
   cover) and 8 switch guards.
+- **Production file 2026-11-29 (owner; design review 2, `Preorder_Review.md` 2.3, 2.4):** 7-segment keycap cut-outs 19.0 × 18.0 (were 18.0 × 17.0, same centres); joystick screw holes on a 33.0 mm square (was 32.5; each hole 0.25 mm outward). Checked cut by cut against the 2026-11-26 file: nothing else changed. The PART drawing KC-01-1051 is re-issued with the Fusion rebuild.
 - **Production file:**
   - Outline 425 × 270 mm.
   - The 7 × Ø3.8 mounting holes are A2's mirror image: 19.6 mm from the left edge and 10.5 mm
