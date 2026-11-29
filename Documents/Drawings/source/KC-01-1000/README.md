@@ -4,7 +4,8 @@ Source files for the top-level assembly drawing of the Kerbal Controller Mk1, KC
 cannot export the whole assembly drawing at once, so it comes in parts; the KC drawing combines
 them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was released on
 2026-11-27 (owner); the released PDF is in `Documents/Drawings`. Rev B was released on 2026-11-28
-(owner); it takes the Control Module Rev D into steps 5 and 6.
+(owner); it takes the Control Module Rev D into steps 5 and 6. Rev C was released on 2026-11-29
+(owner); it adds the cables and harnesses (sheet 4).
 
 | File | What it is | Feeds |
 |---|---|---|
@@ -76,7 +77,7 @@ python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1000/KC-01-1000.json --out <output folder>
 ```
 
-## Rev C (2026-11-29, draft)
+## Rev C (2026-11-29)
 
 Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
 

@@ -84,7 +84,7 @@ groups, mode selector). Consumables: insulated ferrules 0.5 mm² E0508
 2:1 polyolefin heat-shrink Ø3 and Ø6 mm. Cut lengths: straight run from the STEP × 1.3 + 60 mm,
 rounded up to 50 mm (power button 300, safe switch 200 / 300, switch groups 400 trim on fit,
 Throttle buttons and mode selector 150 mm).
-**Status: KC-01-1000 Rev C drafted (2026-11-29):** items 29 to 41 and a new sheet 4 (parts list
+**Status: KC-01-1000 Rev C released (owner, 2026-11-29):** items 29 to 41 and a new sheet 4 (parts list
 continued, cable and harness tables; steps move to sheets 5 to 14). Manual r22 to follow.
 
 Was: apply to manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
