@@ -3,11 +3,11 @@
   "name": "Panel B1",
   "title": "Panel B1",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "B",
+  "rev": "C",
   "board_version": "B1",
   "version_label": "Panel",
-  "date": "2026-11-26",
-  "status": "RELEASED",
+  "date": "2026-11-29",
+  "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "package_docs": "01",
@@ -31,7 +31,7 @@
     "1": "Panel B1 Base"
   },
   "doc_status": {
-    "0": "RELEASED",
+    "0": "DRAFT",
     "1": "RELEASED"
   },
   "revisions": [
@@ -46,11 +46,17 @@
       "KC frame; base module types; hole table",
       "2026-11-26",
       "J. Kerman"
+    ],
+    [
+      "C",
+      "7in displays on 6 mm spacers: screws M3 × 16 (92000A126)",
+      "2026-11-29",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1040_Panel_B1_Complete_2026-11-25.pdf",
+      "pdf": "Fusion_KC-01-1040_Panel_B1_Complete_2026-11-29.pdf",
       "line_scale": 0.35,
       "sheets": [
         {
@@ -229,11 +235,11 @@
               "relabel": [
                 {
                   "at": [
-                    257.2,
-                    93.25
+                    359.56,
+                    133.19
                   ],
                   "r": 3.9,
-                  "text": "2",
+                  "text": "4",
                   "size": 5.0
                 }
               ],
@@ -270,6 +276,15 @@
                   "r": 3.9,
                   "text": "2",
                   "size": 5.0
+                },
+                {
+                  "at": [
+                    49.01,
+                    152.45
+                  ],
+                  "r": 3.9,
+                  "text": "4",
+                  "size": 5.0
                 }
               ],
               "masks": []
@@ -292,9 +307,9 @@
         },
         {
           "qty": 8,
-          "pn": "90116A160",
-          "name": "Screw - M3 - 14mm",
-          "desc": "316 stainless steel pan head Phillips screw, M3 × 0.5 mm thread, 14 mm long"
+          "pn": "92000A126",
+          "name": "Screw - M3 - 16mm",
+          "desc": "Passivated 18-8 stainless steel pan head Phillips screw, M3 × 0.5 mm thread, 16 mm long (into the display driver standoffs through the 6 mm spacers)"
         },
         {
           "qty": 1,
@@ -759,5 +774,27 @@
         "4. Sheet 1 at 2:5; sheet 2 at 4:5 (production file) and 1:2 (hole locations), on A3."
       ]
     }
+  },
+  "doc_rev": {
+    "1": "B"
+  },
+  "doc_revisions": {
+    "1": [
+      [
+        "A",
+        "Initial release (Fusion drawings)",
+        "2026-06-21",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "KC frame; base module types; hole table",
+        "2026-11-26",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "1": "2026-11-26"
   }
 }
