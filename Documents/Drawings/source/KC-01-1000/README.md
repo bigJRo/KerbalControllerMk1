@@ -75,3 +75,19 @@ For the manual (r19):
 python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1000/KC-01-1000.json --out <output folder>
 ```
+
+## Rev C (2026-11-29, draft)
+
+Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
+
+- **Items 29 to 41 (parts list, continued on sheet 14):** the purchased ribbon cables by length
+  and count (Amazon ASINs), five short USB-A to micro-B leads, the 22 AWG hookup wire kit, and the
+  harness materials: ferrules (0.5 mm², and 0.25 mm² for thin joystick leads), a 2 × 2 Dupont
+  housing with its crimp contacts for the power-button lead, and Ø3 and Ø6 mm heat-shrink.
+  Sheet 3 now lists items 1 to 28; `parts_list` takes an `items` range and a `title`.
+- **Sheet 14 (new):** the cable table (every run, from → to, with the purchased leads of items 7,
+  12 and 13) and the harness table (pin by pin with wire colours and cut lengths). Colour rule:
+  red supply, black GND, white switch or button signal, yellow lamp drive, blue safe / arm line,
+  green spare. Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
+- **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
+- **Note 1:** now names sheet 14.

@@ -889,7 +889,9 @@ def doc_assy(cfg, work, d="0", vd=None):
         if sc.get("parts_list"):
             # true: full width under the revision block; or {"at": [x, y], "w": mm, "size": pt}
             pl = sc["parts_list"] if isinstance(sc["parts_list"], dict) else {}
-            rows = [[str(i), str(p["qty"]), p["pn"], p["name"], p["desc"]] for i, p in enumerate(vd["parts"], 1)]
+            i0, i1 = pl.get("items", [1, len(vd["parts"])])      # optional item range, to split a long list
+            rows = [[str(i), str(p["qty"]), p["pn"], p["name"], p["desc"]] for i, p in enumerate(vd["parts"], 1)
+                    if i0 <= i <= i1]
             x, ty = pl.get("at", [a["x0"] + 2, a["rev_y"] + 6])
             tw = pl.get("w", a["x1"] - 2 - x)
             base = pl.get("cols", [11, 10, 42, 62, 155])
@@ -897,7 +899,7 @@ def doc_assy(cfg, work, d="0", vd=None):
                     ("PART NAME", base[3], "start"), ("DESCRIPTION", base[4], "start")]
             f = tw / sum(c[1] for c in base)
             fs = pl.get("size", 2.75)
-            s.text(x, ty - 2, "PARTS LIST", size=3.0, weight="bold")
+            s.text(x, ty - 2, pl.get("title", "PARTS LIST"), size=3.0, weight="bold")
             yb = s.table(x, ty, [(t, w * f, al) for t, w, al in base], rows, rh=fs * 2.4, hh=6.4,
                          size=fs, hsize=2.5, wrap=wrap_text)
             sc.setdefault("_top", yb)
