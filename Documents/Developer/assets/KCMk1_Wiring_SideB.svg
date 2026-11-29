@@ -28,36 +28,24 @@
 <rect x="216.4" y="98.3" width="63.2" height="27.4" rx="3" fill="#ffffff" stroke="#78909c" stroke-width="1.1"/>
 <text x="248.0" y="109.3" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#78909c">16-pin IDC</text>
 <text x="248.0" y="120.5" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#546e7a">P/N TBD</text>
-<rect x="640.0" y="170.0" width="200.0" height="88.0" rx="6" fill="#ffffff" stroke="#263238" stroke-width="1.6"/>
-<text x="740.0" y="200.0" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#212121">DUAL ENCODER</text>
-<text x="740.0" y="216.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">0x2D · KC-01-1860</text>
-<text x="740.0" y="229.4" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">safe terminal: no path</text>
+<rect x="640.0" y="60.0" width="200.0" height="198.0" rx="6" fill="#ffffff" stroke="#263238" stroke-width="1.6"/>
+<text x="740.0" y="86.0" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#212121">DUAL ENCODER</text>
+<text x="740.0" y="102.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">0x2D · KC-01-1860</text>
+<text x="740.0" y="115.4" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">both encoders on the board</text>
 <polyline points="515.0,152.0 515.0,134.0 620.0,134.0 620.0,228.0 640.0,228.0" fill="none" stroke="#78909c" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="627.0" y="220.0" width="26.0" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
 <text x="640.0" y="232.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">P1</text>
 <rect x="535.4" y="120.3" width="63.2" height="27.4" rx="3" fill="#ffffff" stroke="#78909c" stroke-width="1.1"/>
 <text x="567.0" y="131.3" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#78909c">16-pin IDC</text>
 <text x="567.0" y="142.5" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#546e7a">P/N TBD</text>
-<rect x="640.0" y="56.0" width="98.0" height="60.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
-<text x="689.0" y="77.6" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">CONTROL GROUP</text>
-<text x="689.0" y="90.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">SELECTOR · ENC1</text>
-<text x="689.0" y="102.4" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">KC-01-1850</text>
-<rect x="744.0" y="56.0" width="98.0" height="60.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
-<text x="793.0" y="77.6" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">EXT CAM</text>
-<text x="793.0" y="90.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">ENCODER · ENC2</text>
-<text x="793.0" y="102.4" font-size="10" font-weight="normal" text-anchor="middle" fill="#212121">KC-01-1850</text>
-<polyline points="689.0,116.0 689.0,170.0" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="676.0" y="162.0" width="26.0" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
-<text x="689.0" y="174.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">H1</text>
-<rect x="666.4" y="129.9" width="45.3" height="26.2" rx="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1"/>
-<text x="689.0" y="140.4" font-size="9" font-weight="bold" text-anchor="middle" fill="#2e7d32">5-pin</text>
-<text x="689.0" y="151.0" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">P/N TBD</text>
-<polyline points="793.0,116.0 793.0,170.0" fill="none" stroke="#2e7d32" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
-<rect x="780.0" y="162.0" width="26.0" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
-<text x="793.0" y="174.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">H2</text>
-<rect x="770.4" y="129.9" width="45.3" height="26.2" rx="3" fill="#ffffff" stroke="#2e7d32" stroke-width="1.1"/>
-<text x="793.0" y="140.4" font-size="9" font-weight="bold" text-anchor="middle" fill="#2e7d32">5-pin</text>
-<text x="793.0" y="151.0" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">P/N TBD</text>
+<rect x="646.0" y="132.0" width="92.0" height="60.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
+<text x="692.0" y="154.2" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">CONTROL GROUP</text>
+<text x="692.0" y="166.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">SELECTOR</text>
+<text x="692.0" y="177.8" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">ENC1 · SW1</text>
+<rect x="742.0" y="132.0" width="92.0" height="60.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
+<text x="788.0" y="154.2" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">EXT CAM</text>
+<text x="788.0" y="166.0" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">ENCODER</text>
+<text x="788.0" y="177.8" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#212121">ENC2 · SW2</text>
 <rect x="10.0" y="312.0" width="110.0" height="34.0" rx="4" fill="#eceff1" stroke="#78909c" stroke-width="1.2" stroke-dasharray="4 3"/>
 <text x="65.0" y="326.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#455a64">from Control Module</text>
 <text x="65.0" y="339.5" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#455a64">USB4 · Fig. 23‑2</text>

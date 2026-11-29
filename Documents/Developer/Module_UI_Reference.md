@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — Module UI Reference
 
-**Jeb's Controller Works** | v6.7 | 2026-11-27
+**Jeb's Controller Works** | v6.8 | 2026-11-29
 
 | | |
 |---|---|
@@ -303,10 +303,10 @@ Panel Hub on Ctrl Module CN3.
 |---|---|---|---|
 | Resource Display (0x11) — panel hub | 7" TFT Display Driver (1911 / 1912) | CN1 → Ctrl Module Extension CN5 | B_INT_12 |
 | Information Display 2 (0x13) | 7" TFT Display Driver (1911 / 1912) | Resource Display, slot P2 | B_INT_9 |
-| Dual Encoder (0x2D) | Dual Encoder (1861) + 2 × Encoder (1851) | Resource Display, slot P4 | B_INT_11 |
+| Dual Encoder (0x2D) | Dual Encoder (1861), both encoders on the board | Resource Display, slot P4 | B_INT_11 |
 
 - **Free:** Resource Display slot P3 (B_INT_10).
-- **Safe switch:** none; B_INT_SAFE2 is unused. The Dual Encoder's own safe-switch terminal cannot reach the master (Inventory §5.8).
+- **Safe switch:** none; B_INT_SAFE2 is unused. The Dual Encoder V2.1 has no safe-switch terminal.
 
 ### 5.4 B2 — right input panel
 
@@ -947,7 +947,7 @@ A motorised 10 kΩ slide pot with an L293D H-bridge on its own 9 V supply, a cap
 
 ## 13. Dual Encoder
 
-**Board:** Dual Encoder 1861 / 1862 + 2 × Encoder 1851 / 1852 | **Address:** 0x2D | **Type:** 0x0E | **Panel:** B1 (Resource Display slot P4) | **Master:** `panel_encoders.cpp` | **Library:** standalone sketch
+**Board:** Dual Encoder 1861 / 1862 (V2.1: both encoders, SW1 and SW2, on the board) | **Address:** 0x2D | **Type:** 0x0E | **Panel:** B1 (Resource Display slot P4) | **Master:** `panel_encoders.cpp` | **Library:** standalone sketch
 
 Two encoders with push buttons, one detent = one step, no LEDs.
 
@@ -961,7 +961,7 @@ Two encoders with push buttons, one detent = one step, no LEDs.
 
 - **ENC2** sends one key per detent, at most 5 per read, and only when the panels are live.
 - **A new control group** takes effect on the next CAG button press, and the CAG LEDs then show the new group's state (§4).
-- **The Dual Encoder's safe-switch terminal** goes to slot pin 16, which no hub connects; it does nothing.
+- **No safe-switch terminal and no encoder boards.** V2.1 mounts both PEC11R encoders on the module; its 3-pin header H1 is the UPDI programming header. (V2.0 used two Encoder boards, KC-01-1850, on 5-pin headers H1 / H2, and had a safe-switch terminal on slot pin 16, which no hub connects.)
 
 ---
 
@@ -1090,4 +1090,5 @@ Superseded by the confirmed panel review (Inventory §10) and the master design.
 | 6.4 | 2026-11-25 | **Joystick part corrected (§10):** both sticks are the JH-DX400B-R4, 4-axis; three axes are wired to terminal U6. Master firmware reference v0.10.3. |
 | 6.5 | 2026-11-25 | **A/P switch renamed INHIB / ENAB (§6.2, §6.4)**, was INHIB / ARM, so it does not repeat ENGINE SAFE / ARM next to it on panel A2. Annunciator tile A/P ENAB (v3.10.1); master v0.10.4; Sys Info v1.0.1. |
 | 6.6 | 2026-11-26 | **Firmware versions three-place (§5.5):** each module's identity reports X.Y.Z (I2C spec v2.22), both its library's and its own sketch's: KerbalButtonCore 2.5.0, KerbalJoystickCore 2.4.0, Kerbal7SegmentCore 2.1.0 (reported 1.0 before); the sketch versions in a new table (each library module sketch bumped a minor); Throttle 2.5.0 and Dual Encoder 2.4.0, standalone, report their own version in both places. Master v0.10.5; Sys Info v1.1.0. **§10:** the sticks are the SaiDian JH-D400X-R4 (was given as JH-DX400B-R4). |
-| **6.7** | **2026-11-27** | **§5.5:** the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no change on the modules). |
+| 6.7 | 2026-11-27 | **§5.5:** the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no change on the modules). |
+| **6.8** | **2026-11-29** | **§5.3, §13: Dual Encoder as built (V2.1, KC-01-1860).** Both encoders are on the module: no Encoder boards (KC-01-1850 / 1851), no 5-pin encoder headers (H1 is the UPDI header) and no safe-switch terminal. The wiring diagram and its print figures (`assets/KCMk1_Wiring_Diagram`, `KCMk1_Wiring_SideB`, `KCMk1_Wiring_Overview`) are redrawn to match (pre-order review 3.2.5, 7.4.13). |

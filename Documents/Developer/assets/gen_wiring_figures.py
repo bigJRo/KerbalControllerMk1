@@ -204,16 +204,13 @@ def side_b():
     wire([(150, 150), (150, 112), (345, 112), (345, 152)], "slot")
     tab(150, 150, "P1", "top")
     ctag(248, 112, ["16-pin IDC", TBD], "slot")
-    board(640, 170, 840, 258, "DUAL ENCODER", ["0x2D · KC-01-1860", "safe terminal: no path"], ty=30)
+    # V2.1: both encoders (SW1, SW2) are on the module itself; no encoder boards, no safe-switch terminal
+    board(640, 60, 840, 258, "DUAL ENCODER", ["0x2D · KC-01-1860", "both encoders on the board"], ty=26)
     wire([(515, 152), (515, 134), (620, 134), (620, 228), (640, 228)], "slot")
     tab(640, 228, "P1", "left")
     ctag(567, 134, ["16-pin IDC", TBD], "slot")
-    item(640, 56, 738, 116, ["CONTROL GROUP", "SELECTOR · ENC1", "KC-01-1850"], size=10)
-    item(744, 56, 842, 116, ["EXT CAM", "ENCODER · ENC2", "KC-01-1850"], size=10)
-    for x, n in ((689, "H1"), (793, "H2")):
-        wire([(x, 116), (x, 170)], "wire")
-        tab(x, 170, n, "top")
-        ctag(x, 143, ["5-pin", TBD], "wire", size=9)
+    item(646, 132, 738, 192, ["CONTROL GROUP", "SELECTOR", "ENC1 · SW1"], size=9.5)
+    item(742, 132, 834, 192, ["EXT CAM", "ENCODER", "ENC2 · SW2"], size=9.5)
 
     # From Side A: USB4, USB5, the 50-pin interboard
     flag(10, 312, 120, 346, ["from Control Module", "USB4 · Fig. 23‑2"])
@@ -275,7 +272,7 @@ def overview():
     blk(284, 150, 410, 226, "INFO DISPLAY 1", ["0x12 · panel hub", "slots P2–P4"], hub=True)
     blk(452, 150, 578, 226, "INFO DISPLAY 2", ["0x13 · KC-01-1910"])
     blk(592, 150, 718, 226, "RESOURCE DISP.", ["0x11 · panel hub", "slots P2–P4"], hub=True)
-    blk(732, 150, 840, 226, "DUAL ENC.", ["0x2D", "+ 2 encoders"])
+    blk(732, 150, 840, 226, "DUAL ENC.", ["0x2D", "2 encoders"])
     wire([(270, 116), (330, 116), (330, 150)], "slot")
     wire([(578, 188), (592, 188)], "slot")
     wire([(718, 210), (732, 210)], "slot")

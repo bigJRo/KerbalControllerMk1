@@ -268,16 +268,13 @@ def build():
     wire([(1000, 200), (1000, 166), (1260, 166), (1260, 204)], "slot")
     tab(1000, 200, "P1", "top")
     ctag(1130, 166, ["16-pin IDC", TBD], "slot")
-    board(1560, 232, 1762, 320, "DUAL ENCODER", ["0x2D · KC-01-1860", "safe terminal: no path"], ty=32)
+    # V2.1: both encoders (SW1, SW2) are on the module itself; no encoder boards, no safe-switch terminal
+    board(1560, 112, 1762, 320, "DUAL ENCODER", ["0x2D · KC-01-1860", "both encoders on the board"], ty=26)
     wire([(1420, 204), (1420, 182), (1540, 182), (1540, 290), (1560, 290)], "slot")
     tab(1560, 290, "P1", "left")
     ctag(1480, 182, ["16-pin IDC", TBD], "slot")
-    item(1556, 84, 1656, 148, ["CONTROL GROUP", "SELECTOR · ENC1", "KC-01-1850"], size=10)
-    item(1664, 84, 1764, 148, ["EXT CAM", "ENCODER · ENC2", "KC-01-1850"], size=10)
-    for x, n in ((1610, "H1"), (1714, "H2")):
-        wire([(x, 148), (x, 232)], "wire")
-        tab(x, 232, n, "top")
-        ctag(x, 190, ["5-pin", TBD], "wire")
+    item(1567, 184, 1659, 244, ["CONTROL GROUP", "SELECTOR", "ENC1 · SW1"], size=9.5)
+    item(1663, 184, 1755, 244, ["EXT CAM", "ENCODER", "ENC2 · SW2"], size=9.5)
     # USB4 / USB5 leave the Ctrl Module's right edge and climb through the gap between the panels
     wire([(CX1, 455), (892, 455), (892, 370), (1110, 370), (1110, 310)], "usb")
     tab(CX1, 455, "USB4", "right")

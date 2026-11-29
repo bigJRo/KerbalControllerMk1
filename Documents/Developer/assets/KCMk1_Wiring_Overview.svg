@@ -28,7 +28,7 @@
 <rect x="732.0" y="150.0" width="108.0" height="76.0" rx="6" fill="#ffffff" stroke="#263238" stroke-width="1.6"/>
 <text x="786.0" y="169.0" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#212121">DUAL ENC.</text>
 <text x="786.0" y="185.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#455a64">0x2D</text>
-<text x="786.0" y="198.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#455a64">+ 2 encoders</text>
+<text x="786.0" y="198.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#455a64">2 encoders</text>
 <polyline points="270.0,116.0 330.0,116.0 330.0,150.0" fill="none" stroke="#78909c" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="578.0,188.0 592.0,188.0" fill="none" stroke="#78909c" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="718.0,210.0 732.0,210.0" fill="none" stroke="#78909c" stroke-width="3.0" stroke-linejoin="round" stroke-linecap="round"/>
