@@ -1,6 +1,6 @@
 # KC-01-1840 7-Segment Display Module: drawing sources
 
-Source files for the Rev D drawings (draft, 2026-11-29; Rev C released 2026-11-28) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
+Source files for the Rev D drawings (released 2026-11-29, owner; supersedes Rev C) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
 schematic KC-01-1841, PCB KC-01-1842, BOM KC-01-1843, placement KC-01-1844). The released
 PDFs are in `Documents/Drawings`.
 

@@ -1,6 +1,6 @@
 # KC-01-1810 Wide Button Module: drawing sources
 
-Source files for the Rev D drawings (draft, 2026-11-29; Rev C released 2026-11-28) of the Wide Button Module, board V2.1 (assembly KC-01-1810,
+Source files for the Rev D drawings (released 2026-11-29, owner; supersedes Rev C) of the Wide Button Module, board V2.1 (assembly KC-01-1810,
 schematic KC-01-1811, PCB KC-01-1812, BOM KC-01-1813, placement KC-01-1814). The released
 PDFs are in `Documents/Drawings`.
 

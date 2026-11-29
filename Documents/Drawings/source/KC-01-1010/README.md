@@ -7,7 +7,7 @@ frame; the Fusion PDFs themselves are the sources. The released PDFs are in `Doc
 rest of the enclosure: the top panel (now KC-01-1060 / 1061, own package), the internal brace
 KC-01-1070 / 1071 (own package) and the panel brace KC-01-1080.
 
-**Rev B of KC-01-1014 only (draft, 2026-11-29):** back panel note 3 names the Adafruit 4218 USB-C
+**Rev B of KC-01-1014 only (released 2026-11-29, owner):** back panel note 3 names the Adafruit 4218 USB-C
 panel-mount extension (pre-order review 3.2.1; review 2, `Preorder_Review.md` 7.4.6) instead of
 the 4259. The config gives 1014 its own revision, history and issue date (`doc_rev`,
 `doc_revisions`, `doc_date`); KC-01-1010 to 1013 stay at Rev A.
