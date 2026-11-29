@@ -131,10 +131,11 @@
 <text x="66.0" y="910.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">Expansion (reserved, no unit fitted)</text>
 <line x1="436" y1="906" x2="476" y2="906" stroke="#00838f" stroke-width="2.2" stroke-linecap="round"/>
 <text x="486.0" y="910.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">Speaker lead (2-pin)</text>
-<rect x="12.4" y="924.3" width="47.2" height="27.4" rx="3" fill="#ffffff" stroke="#37474f" stroke-width="1.1"/>
-<text x="36.0" y="935.3" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#37474f">N-pin</text>
-<text x="36.0" y="946.5" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#546e7a">P/N TBD</text>
-<text x="66.0" y="942.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">Cable tag (Figures 23‑2, 23‑3): connector pin count, cable part number (to be assigned)</text>
+<rect x="15.4" y="922.3" width="79.2" height="27.4" rx="3" fill="#ffffff" stroke="#37474f" stroke-width="1.1"/>
+<text x="55.0" y="933.3" font-size="9.5" font-weight="bold" text-anchor="middle" fill="#37474f">N-pin</text>
+<text x="55.0" y="944.5" font-size="9.5" font-weight="normal" text-anchor="middle" fill="#546e7a">length · item</text>
+<text x="104.0" y="933.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">Cable tag (Figures 23‑2, 23‑3): pin count; then length and KC-01-1000 item (purchased</text>
+<text x="104.0" y="946.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">cable), “own lead” (the part’s own lead), or “made” and cut length (harness, item 35 wire)</text>
 <rect x="16.0" y="956.0" width="40.0" height="20.0" rx="4" fill="#eceff1" stroke="#78909c" stroke-width="1.2" stroke-dasharray="4 3"/>
 <text x="66.0" y="970.0" font-size="11" font-weight="normal" text-anchor="start" fill="#212121">Cable continued in the other side figure</text>
 <text x="16.0" y="994.0" font-size="10" font-weight="normal" text-anchor="start" fill="#607d8b">Shaded boards are panel hubs; each hub slot carries 12 V, the I2C bus, RST and one INT line. Module boxes: I2C address · INT line, then the assembly part number (KC-01-XXX0).</text>

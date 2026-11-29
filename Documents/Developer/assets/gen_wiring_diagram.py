@@ -129,7 +129,22 @@ def ctag(x, y, rows, kind, size=9.5):
           fill=col if i == 0 else "#546e7a")
 
 
-TBD = "P/N TBD"
+# Cable tag second line (KC-01-1000 Rev C, sheet 4): length and KC-01-1000 item for a
+# purchased cable; "own lead" where a part's own lead plugs in; "made" and the cut length
+# for a harness made from hookup wire (item 35).
+IDC50 = "20 cm \u00b7 item 29"
+IDC34 = "30 cm \u00b7 item 30"
+USB_AB = "short \u00b7 item 34"
+SLOT = {10: "10 cm \u00b7 item 31", 20: "20 cm \u00b7 item 32", 30: "30 cm \u00b7 item 33"}
+OWN = "own lead"
+DC_TAG = ["5607 · 12 V", "own leads"]   # Adafruit 5607 DC jack, its own leads in ferrules
+USBC_TAG = ["4218 USB-C", "own lead"]   # Adafruit 4218 panel mount, its own lead and plug
+SAFE = ["6-pin", "made", "200/300 mm"]   # ABORT / STAGE harness to Panel Hub U4
+EXP10 = ["10-pin", "cross-mapped", "made item"]   # GX16-10 harness: no part number yet
+
+
+def made(mm):
+    return "made \u00b7 %d mm" % mm
 
 
 def module(cx, y0, name, addr, pn, empty=False, w=86, h=88):
@@ -169,7 +184,7 @@ def build():
     t(666, 578, "reads INT / safe lines, drives RST", size=10.5, fill="#5d4037")
     tab(400, 555, "USB1", "left")
     wire([(417, 555), (560, 555)], "usb")
-    ctag(488, 555, ["USB-A to micro-B", TBD], "usb")
+    ctag(488, 555, ["USB-A to micro-B", USB_AB], "usb")
     t(400, 610, "USB6: spare", size=10.5, fill="#78909c", italic=True)
     t(666, 626, "LEDs: VIN, 12 V, 5 V, 3.3 V · test port TP1", size=10.5, fill="#78909c")
 
@@ -183,7 +198,7 @@ def build():
     wire([(CX1, 560), (EX0, 560)], "idc")
     tab(CX1, 560, "CN2", "right")
     tab(EX0, 560, "CN1", "left")
-    ctag(940, 560, ["50-pin IDC", "interboard", TBD], "idc")
+    ctag(940, 560, ["50-pin IDC", "interboard", IDC50], "idc")
 
     # ---------------------------------------------------------------- Rear panel (flanks)
     rect(22, 408, 182, 652, fill="#fbe9e7", stroke="#8d6e63", sw=1.4, r=8)
@@ -199,10 +214,10 @@ def build():
     rp(30, 174, 512, ["USB-C · HOST PC", ("panel mount", {"fill": "#6d4c41"})])
     rp(30, 174, 564, ["USB-C · EXPANSION", ("panel mount, reserved", {"fill": "#6d4c41"})])
     rp(30, 174, 616, ["FAN 1", ("120 mm PWM, tach", {"fill": "#6d4c41"})])
-    for y, kind, name, tag in ((460, "pwr", "DC1", ["2-pin 12 V", TBD]),
-                               (512, "usb", "USBC1", ["24-pin USB-C", TBD]),
-                               (564, "exp", "USBC2", ["24-pin USB-C", TBD]),
-                               (616, "fan", "CN1", ["4-pin fan", TBD])):
+    for y, kind, name, tag in ((460, "pwr", "DC1", DC_TAG),
+                               (512, "usb", "USBC1", USBC_TAG),
+                               (564, "exp", "USBC2", USBC_TAG),
+                               (616, "fan", "CN1", ["4-pin fan", OWN])):
         wire([(174, y), (CX0, y)], kind)
         tab(CX0, y, name, "left")
         ctag(232, y, tag, kind)
@@ -211,20 +226,20 @@ def build():
     rp(1650, 1770, 596, ["GX16-10", ("expansion, reserved", {"fill": "#6d4c41"})])
     wire([(EX1, 520), (1650, 520)], "fan")
     tab(EX1, 520, "CN3", "right")
-    ctag(1585, 520, ["4-pin fan", TBD], "fan")
+    ctag(1585, 520, ["4-pin fan", OWN], "fan")
     wire([(EX1, 596), (1650, 596)], "exp")
     tab(EX1, 596, "CN2", "right")
-    ctag(1585, 596, ["10-pin", "cross-mapped", TBD], "exp")
+    ctag(1585, 596, EXP10, "exp")
 
     # ---------------------------------------------------------------- Panel A1 (left to right as on the panel)
-    item(40, 112, 190, 172, ["POWER button", "momentary", "(on / hold 3 s off)"], size=11)
+    item(40, 112, 190, 172, ["POWER button", "momentary", "(on / hold ≈ 4 s off)"], size=11)
     board(230, 100, 450, 200, "ANNUNCIATOR", ["0x10 · 7\" TFT Display Driver", "KC-01-1910 (Teensy 4.1)"], ty=24)
     # Annunciator audio: SPKR1 on the PAM8302A master-alarm amplifier, SPKR2 on the DFPlayer
     for x, n, rows in ((274, "SPKR1", ["SPEAKER 1", "alarm tones", "4 \u03a9"]),
                        (354, "SPKR2", ["SPEAKER 2", "GPWS voice", "4 \u03a9"])):
         wire([(x, 208), (x, 286)], "spk")
         tab(x, 200, n, "bottom")
-        ctag(x, 246, ["2-pin", TBD], "spk")
+        ctag(x, 246, ["2-pin", OWN], "spk")
         item(x - 37, 286, x + 37, 336, rows, size=10)
     board(520, 212, 800, 320, "INFORMATION DISPLAY 1", ["0x12 · 7\" TFT Display Driver", "KC-01-1910 · panel hub (A1)"],
           hub=True, ty=32)
@@ -236,25 +251,25 @@ def build():
     # Annunciator P1 -> Info 1 P2
     wire([(450, 150), (570, 150), (570, 204)], "slot")
     tab(450, 150, "P1", "right")
-    ctag(512, 150, ["16-pin IDC", TBD], "slot")
+    ctag(512, 150, ["16-pin IDC", SLOT[30]], "slot")
     # power button -> H1
     wire([(115, 172), (115, 380), (330, 380), (330, CY0)], "pwr")
     tab(330, CY0, "H1", "top")
-    ctag(115, 270, ["4-pin", TBD], "pwr")
+    ctag(115, 270, ["4-pin", made(300)], "pwr")
     # Annunciator USB -> USB2
     wire([(400, 200), (400, CY0)], "usb")
     tab(400, 200, "USB", "bottom")
     tab(400, CY0, "USB2", "top")
-    ctag(400, 392, ["USB-A to micro-B", TBD], "usb")
+    ctag(400, 392, ["USB-A to micro-B", USB_AB], "usb")
     # CN4 -> Info 1 CN1, USB3 -> Info 1
     wire([(580, 320), (580, CY0)], "idc")
     tab(580, 320, "CN1", "bottom")
     tab(580, CY0, "CN4", "top")
-    ctag(580, 352, ["34-pin IDC", TBD], "idc")
+    ctag(580, 352, ["34-pin IDC", IDC34], "idc")
     wire([(700, 320), (700, CY0)], "usb")
     tab(700, 320, "USB", "bottom")
     tab(700, CY0, "USB3", "top")
-    ctag(700, 386, ["USB-A to micro-B", TBD], "usb")
+    ctag(700, 386, ["USB-A to micro-B", USB_AB], "usb")
 
     # ---------------------------------------------------------------- Panel B1
     board(945, 200, 1165, 310, "INFORMATION DISPLAY 2", ["0x13 · 7\" TFT Display Driver", "KC-01-1910 (Teensy 4.1)"],
@@ -267,28 +282,28 @@ def build():
     t(1340, 194, "free", size=10.5, fill="#90a4ae", italic=True)
     wire([(1000, 200), (1000, 166), (1260, 166), (1260, 204)], "slot")
     tab(1000, 200, "P1", "top")
-    ctag(1130, 166, ["16-pin IDC", TBD], "slot")
+    ctag(1130, 166, ["16-pin IDC", SLOT[30]], "slot")
     # V2.1: both encoders (SW1, SW2) are on the module itself; no encoder boards, no safe-switch terminal
     board(1560, 112, 1762, 320, "DUAL ENCODER", ["0x2D · KC-01-1860", "both encoders on the board"], ty=26)
     wire([(1420, 204), (1420, 182), (1540, 182), (1540, 290), (1560, 290)], "slot")
     tab(1560, 290, "P1", "left")
-    ctag(1480, 182, ["16-pin IDC", TBD], "slot")
+    ctag(1480, 182, ["16-pin IDC", SLOT[30]], "slot")
     item(1567, 184, 1659, 244, ["CONTROL GROUP", "SELECTOR", "ENC1 · SW1"], size=9.5)
     item(1663, 184, 1755, 244, ["EXT CAM", "ENCODER", "ENC2 · SW2"], size=9.5)
     # USB4 / USB5 leave the Ctrl Module's right edge and climb through the gap between the panels
     wire([(CX1, 455), (892, 455), (892, 370), (1110, 370), (1110, 310)], "usb")
     tab(CX1, 455, "USB4", "right")
     tab(1110, 310, "USB", "bottom")
-    ctag(1000, 370, ["USB-A to micro-B", TBD], "usb")
+    ctag(1000, 370, ["USB-A to micro-B", USB_AB], "usb")
     wire([(CX1, 485), (908, 485), (908, 404), (1260, 404), (1260, 320)], "usb")
     tab(CX1, 485, "USB5", "right")
     tab(1260, 320, "USB", "bottom")
-    ctag(1185, 404, ["USB-A to micro-B", TBD], "usb")
+    ctag(1185, 404, ["USB-A to micro-B", USB_AB], "usb")
     # CN5 -> Resource CN1
     wire([(1390, 320), (1390, EY0)], "idc")
     tab(1390, 320, "CN1", "bottom")
     tab(1390, EY0, "CN5", "top")
-    ctag(1390, 380, ["34-pin IDC", TBD], "idc")
+    ctag(1390, 380, ["34-pin IDC", IDC34], "idc")
 
     # ---------------------------------------------------------------- input panels
     def input_panel(x0, x1, cn_x, cy_top, src_cn, mods, tag, safe_rows, items):
@@ -299,7 +314,7 @@ def build():
         wire([(cn_x, cy_top), (cn_x, HY0)], "idc")
         tab(cn_x, HY0, "CN1", "top")
         tab(cn_x, cy_top, src_cn, "bottom")
-        ctag(cn_x, 662, ["34-pin IDC", TBD], "idc")
+        ctag(cn_x, 662, ["34-pin IDC", IDC34], "idc")
         n = 8
         pitch = (hx1 - hx0 - 16) / n
         cxs = [hx0 + 8 + pitch * (i + 0.5) for i in range(n)]
@@ -311,48 +326,48 @@ def build():
                 module(cx, MY, None, intn, None, empty=True)
             else:
                 wire([(cx, HY1 + 8), (cx, MY)], "slot")
-                ctag(cx, 826, ["16-pin IDC", TBD], "slot", size=9)
+                ctag(cx, 826, ["16-pin IDC", SLOT[m[3]]], "slot", size=9)
                 module(cx, MY, m[0], "%s · %s" % (m[1], intn), m[2])
         # safe switch from the hub's left edge
         sy = 760
         sx = x0 + 34
         tab(hx0, sy, "U4", "left")
         wire([(hx0 - 14, sy), (sx, sy), (sx, 1062), (x0 + 50, 1062)], "wire")
-        ctag(sx, 900, ["6-pin", TBD], "wire", size=9)
+        ctag(sx, 900, SAFE, "wire", size=9)
         item(x0 + 50, 1034, x0 + 50 + 112, 1090, safe_rows, size=11)
         t(x0 + 168, 1080, "→ %sINT_SAFE" % tag, size=10, anchor="start", fill="#2e7d32")
         for (slot, rows_tag, rows, w) in items:
             cx = cxs[slot - 1]
             wire([(cx, 1034), (cx, MY + 88)], "wire")
-            ctag(cx, 992, rows_tag + [TBD], "wire", size=9)
+            ctag(cx, 992, rows_tag, "wire", size=9)
             item(cx - w / 2, 1034, cx + w / 2, 1090, rows, size=10)
 
     input_panel(AX0, AX1, 580, CY1, "CN3",
-                [(["Action", "Control"], "0x22", "KC-01-1800"),
-                 (["Sys Info", "Display"], "0x14", "KC-01-1900"),
-                 (["Throttle"], "0x2C", "KC-01-1870"),
-                 (["UI", "Control"], "0x20", "KC-01-1800"),
+                [(["Action", "Control"], "0x22", "KC-01-1800", 20),
+                 (["Sys Info", "Display"], "0x14", "KC-01-1900", 20),
+                 (["Throttle"], "0x2C", "KC-01-1870", 30),
+                 (["UI", "Control"], "0x20", "KC-01-1800", 20),
                  None,
-                 (["GPWS"], "0x2A", "KC-01-1840"),
-                 (["Translation", "joystick"], "0x29", "KC-01-1830"),
-                 (["Function", "Control"], "0x21", "KC-01-1810")],
+                 (["GPWS"], "0x2A", "KC-01-1840", 20),
+                 (["Translation", "joystick"], "0x29", "KC-01-1830", 20),
+                 (["Function", "Control"], "0x21", "KC-01-1810", 10)],
                 "", ["ABORT button", "+ arming switch"],
-                [(3, ["U7 U8 U10 U11", "4 × 4-pin"], ["FULL · THRTL +", "THRTL − · IDLE", "(lamps: LED_ENA)"], 90),
-                 (7, ["U6", "6-pin"], ["THC stick", "3 axes + button"], 86),
-                 (8, ["U16 U17", "2 × 6-pin"], ["SWITCH GRP 1", "8 switches", "B16–B23"], 86)])
+                [(3, ["U7 U8 U10 U11", "4 × 4-pin", made(150)], ["FULL · THRTL +", "THRTL − · IDLE", "(lamps: LED_ENA)"], 90),
+                 (7, ["U6", "6-pin", "own leads"], ["THC stick", "3 axes + button"], 86),
+                 (8, ["U16 U17", "2 × 6-pin", made(400)], ["SWITCH GRP 1", "8 switches", "B16–B23"], 86)])
     input_panel(BX0, BX1, 1390, EY1, "CN4",
                 [None,
-                 (["Pre-Warp", "Time"], "0x2B", "KC-01-1840"),
-                 (["Time", "Control"], "0x25", "KC-01-1800"),
-                 (["Vehicle", "Control"], "0x24", "KC-01-1810"),
+                 (["Pre-Warp", "Time"], "0x2B", "KC-01-1840", 30),
+                 (["Time", "Control"], "0x25", "KC-01-1800", 20),
+                 (["Vehicle", "Control"], "0x24", "KC-01-1810", 10),
                  None,
-                 (["Stability", "Control"], "0x23", "KC-01-1800"),
-                 (["AUX", "Control"], "0x26", "KC-01-1800"),
-                 (["Rotation", "joystick"], "0x28", "KC-01-1830")],
+                 (["Stability", "Control"], "0x23", "KC-01-1800", 30),
+                 (["AUX", "Control"], "0x26", "KC-01-1800", 30),
+                 (["Rotation", "joystick"], "0x28", "KC-01-1830", 20)],
                 "B_", ["STAGE button", "+ arming switch"],
-                [(3, ["CN2", "4-pin"], ["CONTROLLER", "MODE SELECTOR", "SPC · PLN · RVR"], 92),
-                 (4, ["U16 U17", "2 × 6-pin"], ["SWITCH GRP 2", "8 switches", "B16–B23"], 86),
-                 (8, ["U6", "6-pin"], ["RHC stick", "3 axes + button"], 86)])
+                [(3, ["CN2", "4-pin", made(150)], ["CONTROLLER", "MODE SELECTOR", "SPC · PLN · RVR"], 92),
+                 (4, ["U16 U17", "2 × 6-pin", made(400)], ["SWITCH GRP 2", "8 switches", "B16–B23"], 86),
+                 (8, ["U6", "6-pin", "own leads"], ["RHC stick", "3 axes + button"], 86)])
 
     # ---------------------------------------------------------------- legend
     lx, ly = 30, 1142
@@ -368,9 +383,10 @@ def build():
         out.append('<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="%s" stroke-width="%s"%s stroke-linecap="round"/>'
                    % (x, y, x + 40, y, c, w, d))
         t(x + 50, y + 4, txt, size=11.5, anchor="start")
-    ctag(lx + 80 + 1120 + 52, ly + 40, ["N-pin", TBD], "idc")
-    t(lx + 80 + 1120 + 90, ly + 44, "Cable tag: connector pin count, cable part number (to be assigned)",
-      size=11.5, anchor="start")
+    ctag(lx + 80 + 1120 + 52, ly + 48, ["N-pin", "length · item"], "idc")
+    lines(lx + 80 + 1120 + 100, ly + 45, ["Cable tag: pin count; length and KC-01-1000 item (purchased),",
+                                          "“own lead” (the part’s own lead), or “made” and cut length"],
+          size=11.5, gap=14, anchor="start")
     t(lx, ly + 84, "Shaded boards are panel hubs. Each hub slot carries 12 V, the I2C bus, RST and one INT line. "
                    "Module boxes: I2C address · INT line, then the assembly part number (KC-01-XXX0). "
                    "Sources: Hardware Inventory §2–§7, Hardware Reference §3.6, §5, §7, §10.",

@@ -156,7 +156,7 @@ def power():
 
     # Power button into the latch
     block(256, 144, 406, 194, "POWER BUTTON (A1)", ["momentary, to Ctrl Module H1",
-                                                    "short press ON · hold 3–4 s OFF"])
+                                                    "short press ON · hold ≈ 4 s OFF"])
     kline([(331, 144), (331, Y1 + 1)], "pwr", head=True)
 
     # Supply limits, under the INA228
