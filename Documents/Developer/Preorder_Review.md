@@ -67,7 +67,15 @@ Lengths are the shortest of 10, 20 or 30 cm (owner: sizes easy to buy) that give
 slack on the routed estimate from the STEP and covers its high estimate. Every IDC cable must be pin 1 to pin 1, with
 both sockets keyed the same way: a flipped 34- or 16-pin cable puts 12 V on GND.
 
-Apply to: manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
+**Owner decisions (2026-11-29):** the IDC ribbons are bought ready-made (2.54 mm, female–female, straight,
+both sockets keyed the same side) and listed as purchased parts, one row per length; all cables are listed
+on the final assembly KC-01-1000 (one re-issue), not on the panel drawings; the five USB leads are one
+short multi-pack (B07G934SJ9) that reaches every run; the fans' own 4-pin leads reach CN1 / CN3; the two
+joysticks' own leads are wired into Joystick Module U6 with ferrules; the power-button lead and the
+terminal harnesses are made items, with their materials (wire, ferrules, Dupont housing and contacts,
+heat-shrink) listed as purchased consumables. Part numbers for the ribbons and consumables to come.
+
+Was: apply to manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
 (lengths); the panel assembly drawings' parts lists (KC-01-1020, 1030, 1040, 1050: the 16-pin
 cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-button lead).
 
