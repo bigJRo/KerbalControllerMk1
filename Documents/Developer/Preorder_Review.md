@@ -83,7 +83,7 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 | 3.2.6 | Button Module CN1 pin numbering is swapped in Hardware_Inventory §5.2 and Table 22-6 (netlist: CN1-1 BUTTON14, CN1-2 BUTTON15). | docs | Decided |
 | 3.2.7 | PEC11R count: JLCPCB places 4 (2 on the Dual Encoder, 1 on each 7-Segment), not 2. | Table 21-1 | Decided |
 | 3.2.8 | KC-01-1000 item 20 (Control Module Extension) should read assembled, not bare PWB. | KC-01-1000 | Done (KC-01-1000 Rev B) |
-| 3.2.9 | Fan screws 6-32 × 2" are about 14 mm longer than needed; 1-3/4" suffices. 7-Segment panel screws M3 × 5 engage 2 mm; M3 × 6 gives 3 mm. | KC-01-1000, 1030, 1050 | Open |
+| 3.2.9 | Fan screws 6-32 × 2" are about 14 mm longer than needed; 1-3/4" suffices. 7-Segment panel screws M3 × 5 engage 2 mm; M3 × 6 gives 3 mm. **Owner (2026-11-29): 7-Segment panel screws M3 × 6** (8: 4 on A2, 4 on B2; same pan-head series as 92000A114, part number to be confirmed; 3.0 + 3.4 = 6.4 mm in the 7 mm standoff, tips do not meet). **Fan screws stay 6-32 × 2"** (long but harmless). | KC-01-1030, 1050 | Decided |
 
 ## 4. Owner checks on parts
 
