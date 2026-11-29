@@ -3,11 +3,11 @@
   "name": "Panel A1",
   "title": "Panel A1",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "C",
+  "rev": "D",
   "board_version": "A1",
   "version_label": "Panel",
-  "date": "2026-11-26",
-  "status": "RELEASED",
+  "date": "2026-11-29",
+  "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "package_docs": "01",
@@ -31,7 +31,7 @@
     "1": "Panel A1 Base"
   },
   "doc_status": {
-    "0": "RELEASED",
+    "0": "DRAFT",
     "1": "RELEASED"
   },
   "revisions": [
@@ -52,11 +52,17 @@
       "POWER button: 12 V lamp; part number and source corrected",
       "2026-11-26",
       "J. Kerman"
+    ],
+    [
+      "D",
+      "7in displays on 6 mm spacers: screws M3 × 16 (92000A126)",
+      "2026-11-29",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1020_Panel_A1_Complete_2026-11-25.pdf",
+      "pdf": "Fusion_KC-01-1020_Panel_A1_Complete_2026-11-29.pdf",
       "line_scale": 0.35,
       "sheets": [
         {
@@ -109,14 +115,7 @@
                 194.7,
                 50.0
               ],
-              "masks": [
-                [
-                  119.13,
-                  86.67,
-                  120.66,
-                  89.2
-                ]
-              ]
+              "masks": []
             },
             {
               "page": 1,
@@ -205,14 +204,7 @@
                 194.7,
                 50.0
               ],
-              "masks": [
-                [
-                  115.18,
-                  102.57,
-                  116.7,
-                  104.98
-                ]
-              ]
+              "masks": []
             },
             {
               "page": 2,
@@ -279,21 +271,15 @@
               "relabel": [
                 {
                   "at": [
-                    264.75,
-                    93.05
+                    102.2,
+                    94.81
                   ],
                   "r": 3.9,
-                  "text": "3",
+                  "text": "4",
                   "size": 5.0
                 }
               ],
               "masks": [
-                [
-                  302.52,
-                  183.85,
-                  304.42,
-                  187.15
-                ],
                 [
                   302.75,
                   183.07,
@@ -335,11 +321,20 @@
               "relabel": [
                 {
                   "at": [
-                    127.0,
-                    101.75
+                    133.27,
+                    94.83
                   ],
                   "r": 3.9,
                   "text": "3",
+                  "size": 5.0
+                },
+                {
+                  "at": [
+                    279.76,
+                    85.01
+                  ],
+                  "r": 3.9,
+                  "text": "5",
                   "size": 5.0
                 }
               ],
@@ -369,9 +364,9 @@
         },
         {
           "qty": 8,
-          "pn": "90116A160",
-          "name": "Screw - M3 - 14mm",
-          "desc": "316 stainless steel pan head Phillips screw, M3 × 0.5 mm thread, 14 mm long"
+          "pn": "92000A126",
+          "name": "Screw - M3 - 16mm",
+          "desc": "Passivated 18-8 stainless steel pan head Phillips screw, M3 × 0.5 mm thread, 16 mm long (into the display driver standoffs through the 6 mm spacers)"
         },
         {
           "qty": 1,

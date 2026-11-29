@@ -7,7 +7,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1020.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
-| `Fusion_KC-01-1020_Panel_A1_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1020 ASSY |
+| `Fusion_KC-01-1020_Panel_A1_Complete_2026-11-29.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1020 ASSY |
 | `Fusion_KC-01-1021_Panel_A1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1021 PART sheet 1 |
 | `Panel_A1_Production_2026-11-26.ai` | Ponoko production (cut) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview; no engraving) | 1021 PART sheet 2 (preview, hole table); fabrication |
 
@@ -18,10 +18,10 @@ in git history. The released PDFs are in `Documents/Drawings`.
 - **Display drivers:**
   - Fusion lists the two drivers as labelled variants under auto-generated numbers. The parts
     list replaces them with the base driver, KC-01-1910, as one line: item 3, qty 2.
-  - Balloon 6 on Fusion sheets 3 and 4 is relabelled 3.
+  - Balloons are relabelled to the drawing's item numbers (from Rev D: Fusion 4 → 3 on sheet 4, Fusion 5 → 4 on sheet 3, Fusion 6 → 5 on sheet 4; Fusion's second driver item is folded into item 3).
 - **Speaker:** the speaker (701715519671) on the Rev A parts list now mounts in the enclosure
   and belongs to the top-level assembly (owner, 2026-11-26).
-- **Fasteners:** the 8 × M3 × 14 screws are 4 per driver, into the driver's standoffs. They
+- **Fasteners:** the 8 screws (M3 × 16 from Rev D, M3 × 14 before) are 4 per driver, into the driver's standoffs. They
   match the 8 × Ø3.6 holes in the production file.
 - **Production file:**
   - Outline 425 × 115.2 mm, two display windows of 154.2 × 86.0 mm, a Ø22 power button hole,
@@ -58,3 +58,17 @@ The base plate KC-01-1021 is not changed and stays at Rev B (`doc_rev`, `doc_rev
 - **Part number:** item 2, 32000001, becomes AE 3256807837994773, the power-symbol 12 V variant
   of that AliExpress listing, under the AliExpress part-number rule (Panel A2 Rev C). The
   manufacturer is Hanhai Electric Appliances and Accessories Store.
+
+## Rev D (2026-11-29, draft)
+
+The base plate KC-01-1021 is not changed and stays at Rev B; the Fusion base export of 2026-11-29 has
+the same views, so the 2026-11-25 file stays.
+
+- **7in display spacers (design review 2, `Documents/Developer/Preorder_Review.md` 7.2.1):** the touch
+  glass of the ER-TFT070A2-6-5633 stands 5.2 mm above the display board (datasheet p. 9), more than the
+  4 mm spacers allowed. The displays now sit on 6 mm spacers (93657A209, in the KC-01-1910 package) and
+  the 8 panel screws are M3 × 16, 92000A126 (were 90116A160 M3 × 14): about 5.4 mm of thread in the
+  11 mm standoff. The Fusion model uses the display without touch glass.
+- New Fusion export (owner, 2026-11-29): Fusion renumbered its parts list (driver 002 item 4, screws 5,
+  DFPlayer 6); the relabels map them to drawing items 3, 4 and 5. The front balloon sheet now carries
+  balloons 1, 2 and 4 only; the drivers (item 3) and the DFPlayer (item 5) are ballooned on the rear sheet.
