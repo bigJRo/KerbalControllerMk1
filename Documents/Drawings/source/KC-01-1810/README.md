@@ -1,6 +1,6 @@
 # KC-01-1810 Wide Button Module: drawing sources
 
-Source files for the Rev C drawings (released 2026-11-28, owner; supersedes Rev B) of the Wide Button Module, board V2.1 (assembly KC-01-1810,
+Source files for the Rev D drawings (draft, 2026-11-29; Rev C released 2026-11-28) of the Wide Button Module, board V2.1 (assembly KC-01-1810,
 schematic KC-01-1811, PCB KC-01-1812, BOM KC-01-1813, placement KC-01-1814). The released
 PDFs are in `Documents/Drawings`.
 
@@ -34,6 +34,12 @@ with the board number corrected to KC-01-1812.
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
+
+## Rev D (2026-11-29)
+
+Note corrections only (design review 2, `Documents/Developer/Preorder_Review.md` 7.4.5; owner: new revision). No board, BOM or part change; the board exports are unchanged.
+
+- PWB drawing (KC-01-1812): the component-side layer note named terminals "CN1 / CN2", copied from the Button Module; this board's terminals are U16 / U17.
 
 ## Rev C (2026-11-28)
 

@@ -1,6 +1,6 @@
 # KC-01-1830 Joystick Module: drawing sources
 
-Source files for the Rev E drawings (released 2026-11-28, owner; supersedes Rev D) of the Joystick Module, board V2.1 (assembly KC-01-1830,
+Source files for the Rev F drawings (draft, 2026-11-29; Rev E released 2026-11-28) of the Joystick Module, board V2.1 (assembly KC-01-1830,
 schematic KC-01-1831, PCB KC-01-1832, BOM KC-01-1833, placement KC-01-1834). The released
 PDFs are in `Documents/Drawings`.
 
@@ -35,6 +35,14 @@ with the board number corrected to KC-01-1832.
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
+
+## Rev F (2026-11-29)
+
+Note corrections only (design review 2, `Documents/Developer/Preorder_Review.md` 7.4.5; owner: new revision). No board, BOM or part change; the board exports are unchanged.
+
+- PWB drawing (KC-01-1832): the switch-side note said "twelve PB26 switches" and the component-side note "terminals CN1 / CN2", copied from the Button Module; this board has the two PB26 switches SW1, SW2 and the stick terminal U6.
+- Schematic (KC-01-1831) sheet 1 label and BOM (KC-01-1833) note 4: the 5 V converter block ($CBB15) is on schematic sheet 2 and the I²C level converter block ($CBB14) on sheet 3 (both said sheet 3).
+- Layout: the isometric view (sheet 1) and the sheet 2 view moved down for the extra revision row; schematic sheet 3 at 0.435 to fit.
 
 ## Rev E (2026-11-28)
 

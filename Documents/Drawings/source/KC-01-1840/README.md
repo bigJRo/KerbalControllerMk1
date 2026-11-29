@@ -1,6 +1,6 @@
 # KC-01-1840 7-Segment Display Module: drawing sources
 
-Source files for the Rev C drawings (released 2026-11-28, owner; supersedes Rev B) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
+Source files for the Rev D drawings (draft, 2026-11-29; Rev C released 2026-11-28) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,
 schematic KC-01-1841, PCB KC-01-1842, BOM KC-01-1843, placement KC-01-1844). The released
 PDFs are in `Documents/Drawings`.
 
@@ -34,6 +34,13 @@ with the board number corrected to KC-01-1842.
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
+
+## Rev D (2026-11-29)
+
+Note corrections only (design review 2, `Documents/Developer/Preorder_Review.md` 7.4.5; owner: new revision). No board, BOM or part change; the board exports are unchanged.
+
+- PWB drawing (KC-01-1842): the layer notes, copied from the Button Module, said "twelve PB26 switches" and "terminals CN1 / CN2". The top side carries the 7-segment display LED4, the encoder SW1 and the key switches SW2–SW4; the component side has all SMT parts (with the SK6812 LEDs LED1–LED3), P1 and H1, and no terminals.
+- Layout: the isometric view moved down for the extra revision row; schematic sheet 2 at 0.405 to fit.
 
 ## Rev C (2026-11-28)
 
