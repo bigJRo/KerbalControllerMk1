@@ -9,7 +9,7 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `KC-01-1020.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
 | `Fusion_KC-01-1020_Panel_A1_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1020 ASSY |
 | `Fusion_KC-01-1021_Panel_A1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1021 PART sheet 1 |
-| `Panel_A1_Production_2026-11-26.ai` | Ponoko production (cut) file, Illustrator, artwork at 1:1 (red = cut; no engraving) | 1021 PART sheet 2 (preview, hole table); fabrication |
+| `Panel_A1_Production_2026-11-26.ai` | Ponoko production (cut) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview; no engraving) | 1021 PART sheet 2 (preview, hole table); fabrication |
 
 ## Review notes (2026-11-26)
 
