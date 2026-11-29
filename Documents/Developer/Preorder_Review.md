@@ -75,6 +75,17 @@ joysticks' own leads are wired into Joystick Module U6 with ferrules; the power-
 terminal harnesses are made items, with their materials (wire, ferrules, Dupont housing and contacts,
 heat-shrink) listed as purchased consumables. Part numbers for the ribbons and consumables to come.
 
+**Ribbon ASINs and wire (owner, 2026-11-29):** 50-pin 20 cm B0GR8KFMT9; 34-pin 30 cm B0817MJL55;
+16-pin 10 cm B0GJ6FK18V, 20 cm B01D9M4RLS (2-pack), 30 cm B07FZWH9S6; 22 AWG hookup wire kit
+B089D3LVYK. Colour rule (owner): red supply, black GND; white switch or button signal, yellow lamp
+drive, blue safe / arm line, green spare. Consumables (suggested, part numbers open): insulated
+ferrules 0.5 mm² E0508 and 0.25 mm² E0258; 2.54 mm Dupont 2 × 2 housing and female crimp contacts;
+2:1 polyolefin heat-shrink Ø3 and Ø6 mm. Cut lengths: straight run from the STEP × 1.3 + 60 mm,
+rounded up to 50 mm (power button 300, safe switch 200 / 300, switch groups 400 trim on fit,
+Throttle buttons and mode selector 150 mm).
+**Status: KC-01-1000 Rev C drafted (2026-11-29):** items 29 to 41 and sheet 14 (cable and harness
+tables). Manual r22 to follow.
+
 Was: apply to manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
 (lengths); the panel assembly drawings' parts lists (KC-01-1020, 1030, 1040, 1050: the 16-pin
 cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-button lead).
@@ -191,3 +202,19 @@ repo's files and datasheets.
 | 7.4.13 | Module_UI_Reference lines 306, 309, 950, 964 and the wiring-diagram generators still show the V2.0 Dual Encoder (1850 carriers, safe terminal); extends 3.2.5. | Module_UI_Reference, assets | Done (Module UI 6.8, wiring figures); manual Figure 23-3 pending (3.2.5) |
 | 7.4.14 | Expansion board KC-01-2702 (draft, not in this order) still has EN tied to 12 V and 4.7 / 10 µF; carry 1.1–1.2a over when it is revised. | KC-01-2700 | Open (next KC-01-2702 revision) |
 | 7.4.15 | The STEP still has the Rev C Control Module (barrel jack); the Rev D terminal area, screwdriver access and wire run were checked clear. Update the model at the next export. | KC-01-1000 STEP | STEP updated (owner, 2026-11-29); full clearance check running |
+
+### 7.5 Final assembly check (2026-11-29 STEP)
+
+Review 1's clash run repeated on the owner's full KC-01-1000 STEP of 2026-11-29: 1,586 of 1,588 part
+pairs done (the two fan-screw-through-fan pairs timed out; intended). Detail in the review-2
+mechanical notes. **No new interferences**: every overlap over 0.5 mm³ was in the 2026-11-27 model
+at the same volume.
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| 7.5.1 | Resolved in the model: fader slot (7.2.2, 0.50 mm a side, 0.43 mm at the ends); 2in window (7.2.4, matches production); M3 × 12 2in screws engage 4.8 mm (7.2.6); 7-Segment M3 × 6 engage 3.0 mm (3.2.9); keycap gaps 0.60–0.78 mm (2.3); joystick 33.0 mm pattern, screws centred with 0.5 mm all round (2.4). | A2, B2 | Confirmed |
+| 7.5.2 | 7in displays (7.2.1): 6 mm spacers and M3 × 16 (5.4 mm engagement) are in the model, but the 1.6 mm touch-glass stand-in plate is not in the export; the model gives 2.6 mm display to panel; from the datasheet's 5.2 mm glass height the real gap is about 0.9 ± 0.3 mm. Drawing-only (no display model exists); check on the first fit. | A1, B1 | Check on fit |
+| 7.5.3 | **Throttle handle over the screw heads.** The handle's underside passes 0.45 mm over the two M3 × 6 ULP screw heads (Y 29 and 149) at the ends of travel; in the old model too. Check on assembly; if it rubs, raise the handle about 1 mm or recess the heads. | A2 Throttle | Check on fit |
+| 7.5.4 | Joystick screws and seal (7.2.3): the model still has M2 × 12 with 2 mm engagement and the seal / ring overlapping the panel (1,056–1,743 mm³, X-3). Decided: supplied screws, length checked on arrival. Model only. | A2, B2 model | Model only |
+| 7.5.5 | Model leftovers that repeat in every clash run: internal brace about 0.18 mm proud into A1 / B1, fan frames 0.2 mm into the back panel, A2 model panel still has Ø2.5 2in and Ø3.6 Throttle holes (production Ø3.2), LA38 body into A2 (X-7), toggles and guards (2.2, X-12), mode selector (2.1). Production files unchanged on 2.1 and 2.2 (decided: test fit). | Fusion model | Model only (fix at next export) |
+| 7.5.6 | DC1 screw terminal (Control Module Rev D, 7.4.15): nothing within 1 mm; screwdriver access from above and the run to the back panel clear. | KC-01-1000 STEP | Closed |
