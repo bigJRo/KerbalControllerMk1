@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 2.18  
-**Date:** 2026-11-28  
+**Version:** 2.19  
+**Date:** 2026-11-29  
 **Document type:** Developer — Hardware
 
 ---
@@ -42,6 +42,7 @@
 | 2.16 | 2026-11-28 | Ctrl Module drawings Rev D (pre-order review, `Preorder_Review.md` 1.1–1.6 and 1.11): **§5.1, §6.1:** 12 V input on a 2-way 5.08 mm screw terminal DC1 (DORABO DB127S, C2997519), wired from the rear-panel jack; the DC-042Z 2.5 mm jack did not take the 5.5 × 2.1 mm plug. **§6.2:** load switch Q1 IRF4905S (was IRF9540NS), latch transistor Q2 2N7002 (was AO3400A), hold resistor R12 150 kΩ (was 300 kΩ): hold to turn off about 3.6 s. MPM3610 EN pulled up from 12 V through 100 kΩ R2 (was tied to 12 V), input capacitor 10 µF, output 22 µF. Power-button lamp feed fused: PTC F1 (C269108) between VCC and H1-2. Resistors renumbered: the new R2 moves R2–R26 up by one. **§6.5, §8.4:** designators updated (LED resistors R8–R11; RST series R15; EXT_INT_1 pull-up R16, series R17). |
 | 2.17 | 2026-11-28 | Pre-order review converter fix released on three more boards: 7" TFT Display Driver drawings Rev C, 2" TFT Display Driver Rev C, Panel Hub Rev B. MPM3610 EN pulled up from 12 V through 100 kΩ (was tied to 12 V), 10 µF input and 22 µF output capacitors. **§5.2:** the Panel Hub also gets a 10 kΩ V_3P3 bleeder (R5), since the AP2112K cannot sink leakage back from the modules. |
 | 2.18 | 2026-11-28 | Pre-order review changes released on the ATtiny modules: Button and Wide Button Modules Rev C, Joystick Module Rev E, 7-Segment Display Module Rev C, Dual Encoder Module Rev C (no mounting holes needed: the 7 mm PEC11R bushings carry the board, each with its own nut), Throttle Module Rev D (both converters, 5 V U3 and 9 V motor U1; the fader VR1 is fitted after delivery and is not in the JLCPCB BOM). MPM3610 EN pulled up through 100 kΩ, 10 µF in, 22 µF out (Button, Wide Button, Joystick: the converter is now a reusable sub-sheet, `$CBB15`, and the level shifter `$CBB14`). **§8:** the modules' I²C pull-ups on the 5 V side of the PCA9306 are 47 kΩ (were 4.7 kΩ): the PCA9306 is a pass switch, so every module's pull-up loads SDA_BUS when it is pulled low; with 22 module positions filled the total sink is about 3.0 mA (4.7 kΩ: about 24 mA). **§5.4:** the Joystick and Throttle Modules have no BAT54C (D2): the ATtiny runs from +5V, the same supply as the stick pots and the fader, so they read their full range; a programmer's 5 V powers the board's 5 V rail (a few mA). The 7-Segment Display Module's MAX7219 bulk capacitor C10 is 10 µF 0805 25 V. |
+| 2.19 | 2026-11-29 | Throttle Module drawings Rev E (design review 2, `Preorder_Review.md` 7.1.1, 7.1.5). **§5.4:** the motor-direction LEDs are KENTO KT-0805R (LED1, red) and KT-0805G (LED2, green), anti-parallel across the motor through R21 / R20 (10 kΩ): green when MTR_A is driven high (forward), red in reverse. Up to Rev D the red LED's symbol numbered its anode pin 1, so both LEDs were fitted facing the same way. New R22, 10 kΩ from the L293DD enable (SPEED) to GND, holds the bridge off while the ATtiny is in reset or being programmed. |
 
 ---
 
