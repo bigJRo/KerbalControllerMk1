@@ -20,7 +20,7 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
   each side (owner, 2026-11-27). The isometric crop is clipped clear of the top view.
 - **Sheet 3:** the parts list as a KC table, from part 1's sheet 3, and the notes. The isometric view on that sheet is
   left out (it repeats sheet 1).
-- **Sheets 4 on:** one sheet per step, in assembly order, each with a step title and a table of the
+- **Sheets 4 on (5 on from Rev C):** one sheet per step, in assembly order, each with a step title and a table of the
   parts-list items it fits (from the Fusion step's own list). The Fusion tables, title blocks and
   centring marks are masked; each view is scaled (0.84 to 1.0) to fit. Steps 1 to 10: brackets;
   feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
@@ -80,14 +80,16 @@ python Documents/Drawings/tools/kc_package.py \
 
 Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
 
-- **Items 29 to 41 (parts list, continued on sheet 14):** the purchased ribbon cables by length
+- **Items 29 to 41 (parts list, continued on sheet 4):** the purchased ribbon cables by length
   and count (Amazon ASINs), five short USB-A to micro-B leads, the 22 AWG hookup wire kit, and the
   harness materials: ferrules (0.5 mm², and 0.25 mm² for thin joystick leads), a 2 × 2 Dupont
   housing with its crimp contacts for the power-button lead, and Ø3 and Ø6 mm heat-shrink.
   Sheet 3 now lists items 1 to 28; `parts_list` takes an `items` range and a `title`.
-- **Sheet 14 (new):** the cable table (every run, from → to, with the purchased leads of items 7,
+- **Sheet 4 (new; steps move to sheets 5 to 14, owner: parts list on consecutive sheets):** the parts list
+  continued, the cable table (every run, from → to, with the purchased leads of items 7,
   12 and 13) and the harness table (pin by pin with wire colours and cut lengths). Colour rule:
   red supply, black GND, white switch or button signal, yellow lamp drive, blue safe / arm line,
   green spare. Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
 - **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
-- **Note 1:** now names sheet 14.
+- **Note 1:** the new sheet numbers. Consumables (ferrules, Dupont parts, heat-shrink) carry no
+  part number (owner, 2026-11-29).

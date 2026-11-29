@@ -78,13 +78,13 @@ heat-shrink) listed as purchased consumables. Part numbers for the ribbons and c
 **Ribbon ASINs and wire (owner, 2026-11-29):** 50-pin 20 cm B0GR8KFMT9; 34-pin 30 cm B0817MJL55;
 16-pin 10 cm B0GJ6FK18V, 20 cm B01D9M4RLS (2-pack), 30 cm B07FZWH9S6; 22 AWG hookup wire kit
 B089D3LVYK. Colour rule (owner): red supply, black GND; white switch or button signal, yellow lamp
-drive, blue safe / arm line, green spare. Consumables (suggested, part numbers open): insulated
+drive, blue safe / arm line, green spare. Consumables (no part numbers, owner): insulated
 ferrules 0.5 mm² E0508 and 0.25 mm² E0258; 2.54 mm Dupont 2 × 2 housing and female crimp contacts;
 2:1 polyolefin heat-shrink Ø3 and Ø6 mm. Cut lengths: straight run from the STEP × 1.3 + 60 mm,
 rounded up to 50 mm (power button 300, safe switch 200 / 300, switch groups 400 trim on fit,
 Throttle buttons and mode selector 150 mm).
-**Status: KC-01-1000 Rev C drafted (2026-11-29):** items 29 to 41 and sheet 14 (cable and harness
-tables). Manual r22 to follow.
+**Status: KC-01-1000 Rev C drafted (2026-11-29):** items 29 to 41 and a new sheet 4 (parts list
+continued, cable and harness tables; steps move to sheets 5 to 14). Manual r22 to follow.
 
 Was: apply to manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
 (lengths); the panel assembly drawings' parts lists (KC-01-1020, 1030, 1040, 1050: the 16-pin
