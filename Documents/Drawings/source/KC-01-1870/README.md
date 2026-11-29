@@ -39,10 +39,11 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 
 ## Rev E (2026-11-29)
 
-Review 2 (`Documents/Developer/Preorder_Review.md` 7.1.1), from the owner's 2026-11-29 export (DRC clean, owner):
+Review 2 (`Documents/Developer/Preorder_Review.md` 7.1.1, 7.1.5), from the owner's 2026-11-29 exports (DRC clean, owner):
 
 - **Motor-direction LEDs.** Up to Rev D the red LED's project symbol (`LED_R.1`) numbered its anode pin 1, while the LED0603-RD footprint and the KT-0603R have pin 1 = cathode: the schematic drew LED1 and LED2 anti-parallel, but both were fitted facing the same way (both lit in one motor direction, neither in the other). Both are now the Control Module's parts, KENTO KT-0805R (LED1, C2295) and KT-0805G (LED2, C2297), footprint LED0805-R-RD (pad 2 = cathode) with the matching symbol (pin 1 = anode). Netlist: LED2 anode via R20 to MTR_A, cathode MTR_B; LED1 anode via R21 to MTR_B, cathode MTR_A. MTR_FWD drives L293DD inputs 1 and 3, whose outputs are MTR_A, so the green LED2 (silkscreen FWD) lights in forward and the red LED1 (REV) in reverse.
 - Checked against Rev D (IPC netlists by net and pin): only LED2's two pads swap nets (LED1's pad nets are unchanged, its footprint's pad 1 is now the anode); BOM differs only in the two LEDs; placement differs only in the two LEDs (LED1 turned 180°, both within 0.06 mm); inner planes (+5 V, GND) clear every plated hole of another net by at least 0.41 mm; every outer-layer pour carries one net. Schematic page order unchanged.
+- **SPEED pull-down (7.1.5):** new R22, 10 kΩ 0402 (C25744, the board's existing 10 kΩ), from SPEED (U9 pins 1 / 11, ATtiny PC0) to GND, so the L293DD stays disabled while the ATtiny is in reset or being programmed. The export renumbered R22 → R23, R23 → R24, R24 → R25, R25 → R26 (the panel-input pull-downs and lamp-driver base resistors of Q4 / Q5); with that map the new R22 is the only netlist, BOM and placement difference from the first Rev E export.
 - PWB drawing: the top-layer note copied from the Dual Encoder now names the fader (review 2, 7.4.5); LED1 and LED2 are marked polarised on the placement drawing.
 
 ## Rev D (2026-11-28)
