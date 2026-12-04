@@ -1,12 +1,12 @@
 # KCMk1_Auxiliary_Control
 
 **Module:** Auxiliary Control (AUX CTRL)  
-**Version:** 2.0  
-**Date:** 2026-10-27  
+**Version:** 2.2  
+**Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1802 Button Module Base v1.1  
-**Library:** KerbalButtonCore v2.2.0  
+**Hardware:** KC-01-1801/1802 Button Module, board V2.1  
+**Library:** KerbalButtonCore v2.5.0 or later  
 
 ---
 
@@ -16,7 +16,7 @@ The Auxiliary Control module (AUX CTRL) provides twelve mixed-function buttons f
 
 This module replaces the former standalone 6-button EVA module (PCB KC-01-1852). It is now a standard 12-button KerbalButtonCore module built on the KC-01-1802 Button Module Base, identical in form to Action Control and UI Control.
 
-This module uses all 12 NeoPixel RGB button positions (KBC indices 0–11). KBC indices 12–15 are no-connects on the PCB.
+This module uses all 12 NeoPixel RGB button positions (KBC indices 0–11). KBC indices 12–15 (terminals CN2 and CN1) are not wired on this panel.
 
 As with Action Control and UI Control, all functions are resolved controller-side. The module only reports button events and renders the LED states the controller commands; it has no knowledge of game state, control points, or keystrokes.
 
@@ -29,10 +29,11 @@ As with Action Control and UI Control, all functions are resolved controller-sid
 | I2C Address | `0x26` |
 | Module Type ID | `0x07` (KMC_TYPE_AUX_CTRL) |
 | Capability Flags | `0x00` (core states only) |
+| Identity | 8 bytes (I2C spec §6): the KerbalButtonCore version, 2.5.1, at bytes 1/2/4 and this sketch's own version, 2.2.0, at bytes 5–7 (`SKETCH_VERSION_*` in the sketch, passed with `kbc.setSketchVersion()`) |
 | Extended States | No |
 | NeoPixel Buttons | 12 (KBC indices 0–11) |
 | Not Installed | KBC indices 12–15 (no-connect) |
-| PCB | KC-01-1802 Button Module Base v1.1 |
+| PCB | KC-01-1802 Button Module, board V2.1 |
 | Panel | B2 |
 
 ---
@@ -69,22 +70,22 @@ Active state colors shown. All NeoPixel buttons illuminate dim white in the ENAB
 
 The function is resolved controller-side; the module reports button events only.
 
-| KBC Index | PCB Label | Function | Active Color | Active When | Controller Implementation |
+| KBC Index | Net | Function | Active Color | Active When | Controller Implementation |
 |---|---|---|---|---|---|
-| B0 | BUTTON01 | EVA Lights | MINT | isEVA | KEYBOARD_EMULATOR U |
-| B1 | BUTTON02 | Jetpack Enable | LIME | isEVA | KEYBOARD_EMULATOR R |
-| B2 | BUTTON03 | Board Craft | GREEN | isEVA | KEYBOARD_EMULATOR B |
-| B3 | BUTTON04 | EVA Construction | TEAL | isEVA | KEYBOARD_EMULATOR I |
-| B4 | BUTTON05 | Jump / Let Go | CHARTREUSE | isEVA | KEYBOARD_EMULATOR Space |
-| B5 | BUTTON06 | Grab | SEAFOAM | isEVA | KEYBOARD_EMULATOR F |
-| B6 | BUTTON07 | EVA Chute | AMBER | isEVA | KEYBOARD_EMULATOR P |
-| B7 | BUTTON08 | Helmet Toggle | SKY | isEVA | KEYBOARD_EMULATOR O |
-| B8 | BUTTON09 | UN DOCK | GOLD | all modes | Toggles base CAG 37; lit while KSP reports the group active |
-| B9 | BUTTON10 | Plant Flag | SEAFOAM | isEVA | KEYBOARD_EMULATOR G (controller flashes briefly on press, returns to ENABLED) |
-| B10 | BUTTON11 | Control point PRI | ROSE | all modes | Base CAG 35 (deactivates ALT, then activates PRI) |
-| B11 | BUTTON12 | Control point ALT | PINK | all modes | Base CAG 36 (deactivates PRI, then activates ALT) |
+| B0 | BUTTON00 | EVA Lights | MINT | isEVA | KEYBOARD_EMULATOR U |
+| B1 | BUTTON01 | Jetpack Enable | LIME | isEVA | KEYBOARD_EMULATOR R |
+| B2 | BUTTON02 | Board Craft | GREEN | isEVA | KEYBOARD_EMULATOR B |
+| B3 | BUTTON03 | EVA Construction | TEAL | isEVA | KEYBOARD_EMULATOR I |
+| B4 | BUTTON04 | Jump / Let Go | CHARTREUSE | isEVA | KEYBOARD_EMULATOR Space |
+| B5 | BUTTON05 | Grab | SEAFOAM | isEVA | KEYBOARD_EMULATOR F |
+| B6 | BUTTON06 | EVA Chute | AMBER | isEVA | KEYBOARD_EMULATOR P |
+| B7 | BUTTON07 | Helmet Toggle | SKY | isEVA | KEYBOARD_EMULATOR O |
+| B8 | BUTTON08 | UN DOCK | GOLD | all modes | Toggles base CAG 37; lit while KSP reports the group active |
+| B9 | BUTTON09 | Plant Flag | SEAFOAM | isEVA | KEYBOARD_EMULATOR G (controller flashes briefly on press, returns to ENABLED) |
+| B10 | BUTTON10 | Control point PRI | ROSE | all modes | Base CAG 35 (deactivates ALT, then activates PRI) |
+| B11 | BUTTON11 | Control point ALT | PINK | all modes | Base CAG 36 (deactivates PRI, then activates ALT) |
 
-KBC indices 12–15 (BUTTON13–16) are no-connects on the PCB.
+KBC indices 12–15 (BUTTON12–15, terminals CN2 and CN1) are not wired on this panel.
 
 #### Context Notes
 
@@ -134,24 +135,24 @@ The module powers on dark (BOOT_READY → DISABLED). On `CMD_ENABLE` from the co
 
 ### NeoPixel Button Inputs
 
-PCB connectors P2/P3/P4 map BUTTON01–BUTTON12 to KBC indices 0–11 in order.
+Switches SW1–SW12 (nets BUTTON00–BUTTON11) map to KBC indices 0–11 in order.
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | EVA Lights |
-| P2 | BUTTON02 | 1 | Jetpack Enable |
-| P2 | BUTTON03 | 2 | Board Craft |
-| P2 | BUTTON04 | 3 | EVA Construction |
-| P3 | BUTTON05 | 4 | Jump / Let Go |
-| P3 | BUTTON06 | 5 | Grab |
-| P3 | BUTTON07 | 6 | EVA Chute |
-| P3 | BUTTON08 | 7 | Helmet Toggle |
-| P4 | BUTTON09 | 8 | UN DOCK |
-| P4 | BUTTON10 | 9 | Plant Flag |
-| P4 | BUTTON11 | 10 | Control point PRI |
-| P4 | BUTTON12 | 11 | Control point ALT |
+| SW1 | BUTTON00 | 0 | EVA Lights |
+| SW2 | BUTTON01 | 1 | Jetpack Enable |
+| SW3 | BUTTON02 | 2 | Board Craft |
+| SW4 | BUTTON03 | 3 | EVA Construction |
+| SW5 | BUTTON04 | 4 | Jump / Let Go |
+| SW6 | BUTTON05 | 5 | Grab |
+| SW7 | BUTTON06 | 6 | EVA Chute |
+| SW8 | BUTTON07 | 7 | Helmet Toggle |
+| SW9 | BUTTON08 | 8 | UN DOCK |
+| SW10 | BUTTON09 | 9 | Plant Flag |
+| SW11 | BUTTON10 | 10 | Control point PRI |
+| SW12 | BUTTON11 | 11 | Control point ALT |
 
-KBC indices 12–15 (BUTTON13–16) are no-connects on the PCB.
+KBC indices 12–15 (BUTTON12–15, terminals CN2 and CN1) are not wired on this panel.
 
 ---
 
@@ -171,13 +172,13 @@ KBC indices 12–15 (BUTTON13–16) are no-connects on the PCB.
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Auxiliary_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation
@@ -227,7 +228,9 @@ Values for the B12–B15 nibbles are accepted but ignored (no LED hardware)
 
 Identity response (controller → module, `CMD_GET_IDENTITY`):
 ```
-Module Type ID 0x07 · firmware major/minor · capability flags 0x00
+Module Type ID 0x07 · library major/minor · capability flags 0x00 · library patch
+· sketch major/minor/patch
+(8 bytes, I2C spec §6; the library is KerbalButtonCore 2.5.1, the sketch 2.2.0)
 ```
 
 ---
@@ -239,3 +242,4 @@ Module Type ID 0x07 · firmware major/minor · capability flags 0x00
 | 1.0 | 2026-06-28 | Initial release. Replaces the former standalone 6-button EVA module (KC-01-1852) with a standard 12-button KerbalButtonCore module on the KC-01-1802 Button Module Base. Adds Cruise Control (B8) and the control-point cluster (B10 CP Toggle PRI/ALT, B11 CP Docking Port). KerbalButtonCore v2.1.0, I2C protocol v2.6; core LED states only (no extended states). |
 | 1.1 | 2026-06-28 | CP Toggle (B10) now renders the canonical CORAL Alternate colour via the new `KBC_LED_ACTIVE_ALT` state (KerbalButtonCore v2.2 / KerbalModuleCommon v1.6), using the sketch's `altColors` array — ROSE for Primary (`ACTIVE`), CORAL for Alternate (`ACTIVE_ALT`). No longer ROSE-only. |
 | 2.0 | 2026-10-27 | B8 is UN DOCK (GOLD, base CAG 37 toggle, all modes), replacing Cruise Control. B10 is control point PRI (ROSE, base CAG 35) and B11 control point ALT (PINK, base CAG 36), two separate buttons replacing the CP Toggle PRI / ALT and CP Docking Port scheme (Module UI Reference v6.0 §9.7). The CORAL alternate colour, the `altColors` array and the use of `KBC_LED_ACTIVE_ALT` are removed. |
+| 2.2 | 2026-11-26 | The identity reports this sketch's own version, 2.2.0, at bytes 5–7 next to the KerbalButtonCore version (I2C spec v2.22 §6), so a change to the sketch alone can be seen from the bus: `SKETCH_VERSION_*` constants added, passed to the library with `kbc.setSketchVersion()` in `setup()`. The sketch header had read 2.1.0 since the 2.0 change here; 2.2.0 is above both. Needs KerbalButtonCore 2.5.0 and KerbalModuleCommon 1.9.0. |

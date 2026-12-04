@@ -1,12 +1,12 @@
 # KCMk1_UI_Control
 
 **Module:** UI Control  
-**Version:** 1.0  
-**Date:** 2026-04-07  
+**Version:** 2.1  
+**Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1802 Button Module Base v1.1  
-**Library:** KerbalButtonCore v2.0.0  
+**Hardware:** KC-01-1801/1802 Button Module, board V2.1  
+**Library:** KerbalButtonCore v2.5.0 or later  
 
 ---
 
@@ -14,7 +14,7 @@
 
 The UI Control module provides cinematic, navigation, and interface control functions for Kerbal Space Program. It is the first module on the KBC I2C bus and communicates with the system controller as an I2C target device.
 
-This module uses 12 of the 16 available button positions. The four discrete LED button positions (KBC indices 12-15) are not populated on this module.
+This module uses 12 of the 16 available button positions. KBC indices 12-15 (terminal inputs on CN2 and CN1, no LED) are not wired on this panel.
 
 ---
 
@@ -25,6 +25,7 @@ This module uses 12 of the 16 available button positions. The four discrete LED 
 | I2C Address | `0x20` |
 | Module Type ID | `0x01` (KBC_TYPE_UI_CONTROL) |
 | Capability Flags | `0x00` (core states only) |
+| Identity | 8 bytes (I2C spec §6): the KerbalButtonCore version, 2.5.1, at bytes 1/2/4 and this sketch's own version, 2.1.0, at bytes 5–7 (`SKETCH_VERSION_*` in the sketch, passed with `kbc.setSketchVersion()`) |
 | Extended States | No |
 | Populated Buttons | 12 (KBC indices 0-11) |
 | Discrete LEDs | None |
@@ -43,20 +44,20 @@ Active state colors shown. All buttons illuminate dim white in the ENABLED state
 
 ## Button Reference
 
-| KBC Index | PCB Label | Function | Active Color | Color Family |
+| KBC Index | Net | Function | Active Color | Color Family |
 |---|---|---|---|---|
-| B0 | BUTTON01 | Screenshot | GREEN | General UI |
-| B1 | BUTTON02 | Debug | RED | Caution |
-| B2 | BUTTON03 | UI Toggle | GREEN | General UI |
-| B3 | BUTTON04 | Nav Ball Toggle | AMBER | Awareness |
-| B4 | BUTTON05 | Map Reset | SKY | Map family |
-| B5 | BUTTON06 | Navball Reference Cycle | GREEN | General UI |
-| B6 | BUTTON07 | Map Forward | SKY | Map family |
-| B7 | BUTTON08 | Ship Forward | TEAL | Ship family |
-| B8 | BUTTON09 | Map Back | SKY | Map family |
-| B9 | BUTTON10 | Ship Back | TEAL | Ship family |
-| B10 | BUTTON11 | Map Enable | SKY | Map family |
-| B11 | BUTTON12 | IVA | CORAL | Mode shift |
+| B0 | BUTTON00 | Screenshot | GREEN | General UI |
+| B1 | BUTTON01 | Debug | RED | Caution |
+| B2 | BUTTON02 | UI Toggle | GREEN | General UI |
+| B3 | BUTTON03 | Nav Ball Toggle | AMBER | Awareness |
+| B4 | BUTTON04 | Map Reset | SKY | Map family |
+| B5 | BUTTON05 | Navball Reference Cycle | GREEN | General UI |
+| B6 | BUTTON06 | Map Forward | SKY | Map family |
+| B7 | BUTTON07 | Ship Forward | TEAL | Ship family |
+| B8 | BUTTON08 | Map Back | SKY | Map family |
+| B9 | BUTTON09 | Ship Back | TEAL | Ship family |
+| B10 | BUTTON10 | Map Enable | SKY | Map family |
+| B11 | BUTTON11 | IVA | CORAL | Mode shift |
 | B12–B15 | — | Not installed | — | — |
 
 ### Color Design Notes
@@ -85,21 +86,21 @@ This module uses core LED states only. No extended states (WARNING, ALERT, ARMED
 
 Button inputs are connected sequentially to the shift register chain:
 
-| PCB Connector | PCB Label | KBC Index | Function |
+| Switch | Net | KBC Index | Function |
 |---|---|---|---|
-| P2 | BUTTON01 | 0 | Screenshot |
-| P2 | BUTTON02 | 1 | Debug |
-| P2 | BUTTON03 | 2 | UI Toggle |
-| P2 | BUTTON04 | 3 | Nav Ball Toggle |
-| P3 | BUTTON05 | 4 | Map Reset |
-| P3 | BUTTON06 | 5 | Cycle Nav |
-| P3 | BUTTON07 | 6 | Map Forward |
-| P3 | BUTTON08 | 7 | Ship Forward |
-| P4 | BUTTON09 | 8 | Map Back |
-| P4 | BUTTON10 | 9 | Ship Back |
-| P4 | BUTTON11 | 10 | Map Enable |
-| P4 | BUTTON12 | 11 | IVA |
-| P5 | BUTTON13–16 | 12–15 | Not connected |
+| SW1 | BUTTON00 | 0 | Screenshot |
+| SW2 | BUTTON01 | 1 | Debug |
+| SW3 | BUTTON02 | 2 | UI Toggle |
+| SW4 | BUTTON03 | 3 | Nav Ball Toggle |
+| SW5 | BUTTON04 | 4 | Map Reset |
+| SW6 | BUTTON05 | 5 | Cycle Nav |
+| SW7 | BUTTON06 | 6 | Map Forward |
+| SW8 | BUTTON07 | 7 | Ship Forward |
+| SW9 | BUTTON08 | 8 | Map Back |
+| SW10 | BUTTON09 | 9 | Ship Back |
+| SW11 | BUTTON10 | 10 | Map Enable |
+| SW12 | BUTTON11 | 11 | IVA |
+| CN2, CN1 (terminals) | BUTTON12–15 | 12–15 | Not connected |
 
 ---
 
@@ -119,13 +120,13 @@ Button inputs are connected sequentially to the shift register chain:
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal or higher |
 | tinyNeoPixel Port | **Port A** — critical for NeoPixel timing |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_UI_Control.ino` in Arduino IDE
 2. Confirm IDE settings above
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG). With the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 
 ### Verify Operation
@@ -175,3 +176,4 @@ Two buttons per byte, high nibble first, values 0x0-0x6
 | Version | Date | Notes |
 |---|---|---|
 | 1.0 | 2026-04-07 | Initial release |
+| 2.1 | 2026-11-26 | The identity reports this sketch's own version, 2.1.0, at bytes 5–7 next to the KerbalButtonCore version (I2C spec v2.22 §6), so a change to the sketch alone can be seen from the bus: `SKETCH_VERSION_*` constants added, passed to the library with `kbc.setSketchVersion()` in `setup()`. The README had stayed at 1.0 while the sketch header read 2.0.0 (the v2 protocol update); 2.1.0 follows the header. Needs KerbalButtonCore 2.5.0 and KerbalModuleCommon 1.9.0. |

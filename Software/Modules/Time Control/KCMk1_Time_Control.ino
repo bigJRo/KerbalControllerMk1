@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Time_Control.ino
- * @version     2.0.0
- * @date        2026-04-07
+ * @version     2.1.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -20,9 +20,9 @@
  *              and MINT (load).
  *
  *              This module uses 12 NeoPixel RGB button positions
- *              (KBC indices 0-11). The positions at KBC indices 12-15
- *              (switch inputs in the library, with no LED) are not
- *              populated.
+ *              (KBC indices 0-11). KBC indices 12-13 (terminal CN2,
+ *              switch inputs with no LED) carry the SPC / PLN / RVR
+ *              control-mode selector; 14-15 (CN1) are not connected.
  *
  *              I2C Address: 0x25
  *              Module Type: KBC_TYPE_TIME_CONTROL (0x06)
@@ -40,25 +40,26 @@
  *                      LIME       MINT     WARM WHT WARM WHT CHARTRS  AMBER
  *
  *              Button-to-KBC index mapping:
- *                BUTTON01 (PCB) -> KBC index 0  -> ApA
- *                BUTTON02 (PCB) -> KBC index 1  -> Stop
- *                BUTTON03 (PCB) -> KBC index 2  -> PeA
- *                BUTTON04 (PCB) -> KBC index 3  -> PHYS
- *                BUTTON05 (PCB) -> KBC index 4  -> MNVR
- *                BUTTON06 (PCB) -> KBC index 5  -> Fwd
- *                BUTTON07 (PCB) -> KBC index 6  -> SOI
- *                BUTTON08 (PCB) -> KBC index 7  -> Back
- *                BUTTON09 (PCB) -> KBC index 8  -> Morn
- *                BUTTON10 (PCB) -> KBC index 9  -> Load
- *                BUTTON11 (PCB) -> KBC index 10 -> Pause
- *                BUTTON12 (PCB) -> KBC index 11 -> Save
- *                BUTTON13-16    -> KBC index 12-15 -> Not installed
+ *                BUTTON00 (PCB) -> KBC index 0  -> ApA
+ *                BUTTON01 (PCB) -> KBC index 1  -> Stop
+ *                BUTTON02 (PCB) -> KBC index 2  -> PeA
+ *                BUTTON03 (PCB) -> KBC index 3  -> PHYS
+ *                BUTTON04 (PCB) -> KBC index 4  -> MNVR
+ *                BUTTON05 (PCB) -> KBC index 5  -> Fwd
+ *                BUTTON06 (PCB) -> KBC index 6  -> SOI
+ *                BUTTON07 (PCB) -> KBC index 7  -> Back
+ *                BUTTON08 (PCB) -> KBC index 8  -> Morn
+ *                BUTTON09 (PCB) -> KBC index 9  -> Load
+ *                BUTTON10 (PCB) -> KBC index 10 -> Pause
+ *                BUTTON11 (PCB) -> KBC index 11 -> Save
+ *                BUTTON12-13    -> KBC index 12-13 -> Control-mode selector (CN2)
+ *                BUTTON14-15    -> KBC index 14-15 -> Not connected (CN1)
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
- *              Library:   KerbalButtonCore v2.0.0
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
+ *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher
@@ -80,6 +81,14 @@
 
 /** @brief Module type identifier. */
 #define MODULE_TYPE_ID  KBC_TYPE_TIME_CONTROL
+
+/** @brief This sketch's own version, MAJOR.MINOR.PATCH: the single source of
+ *         the sketch version reported at identity bytes 5..7 (I2C spec §6),
+ *         next to the KerbalButtonCore version at bytes 1/2/4. Keep @version
+ *         and the README in step with it. */
+#define SKETCH_VERSION_MAJOR  2
+#define SKETCH_VERSION_MINOR  1
+#define SKETCH_VERSION_PATCH  0
 
 // ============================================================
 //  Per-button active colors
@@ -128,6 +137,9 @@ KerbalButtonCore kbc(MODULE_TYPE_ID, 0, activeColors);
 // ============================================================
 
 void setup() {
+    // Report this sketch's version in the identity, next to the library's.
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+
     // Wire.begin() must be called before kbc.begin()
     Wire.begin(I2C_ADDRESS);
 

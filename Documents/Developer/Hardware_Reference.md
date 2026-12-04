@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 2.11  
-**Date:** 2026-11-25  
+**Version:** 2.20  
+**Date:** 2026-11-29  
 **Document type:** Developer — Hardware
 
 ---
@@ -35,6 +35,15 @@
 | 2.9 | 2026-11-25 | **§9.2:** 50-pin pinout confirmed pin for pin against both board netlists (Ctrl Module CN2, Extension CN1, V2.0). **§15:** open item 3 closed. |
 | 2.10 | 2026-11-25 | **§6.1:** no fuse on the 12V input, by decision: the supply's own overcurrent protection covers short circuits; every ATtiny module and display driver has its own reverse diode and 1.5 A polyfuse. **§6.5:** VIN (yellow) indicator added to the status LED table. **§6.6:** fan headers checked against the board artwork: a standard 4-pin PC fan plug mates correctly; only the pin numbering is reversed. **§15:** open item 1 closed. |
 | 2.11 | 2026-11-25 | **§5.1:** Ctrl Module is now V2.1 (drawings Rev C): vertical USB-A downstream ports, 1×5 test port TP1, a blue +5V status LED, all status LEDs dimmed to about 0.5 mA, USB connector shells on GND; resistors renumbered (RST series now R14, EXT_INT_1 pull-up R15 and series R16). **§5.4:** Throttle drawings Rev C: motor-direction LED resistors R15 / R16 are 10 kΩ (were 1 kΩ). **§6.5:** status LED table and test port. **§7.3, §7.5, §7.6:** USB-A ports and shell grounding. **§8.4:** designators updated. |
+| 2.12 | 2026-11-25 | **§5.4:** the panel joystick is the JH-DX400B-R4 (4-axis), as fitted on panels A2 and B2; three axes are wired to terminal U6 and the fourth is not used (was given as JH-D202X-R4, 3-axis). |
+| 2.13 | 2026-11-26 | **§13.2:** the identity response is 8 bytes (I2C spec v2.22 §6): the library patch appended at byte 4, so every module reports X.Y.Z, and the module sketch's own X.Y.Z at bytes 5–7 (a standalone sketch reports its version in both places); a controller accepts the 5-byte form (sketch version unknown) and the old 4-byte form (patch unknown too, shown as X.Y). |
+| 2.14 | 2026-11-26 | **§2:** KSP 1.12.5 and the tested mod versions (Kerbal Simpit Revamped 2.4.0, AGX 2.4.1.4, Hullcam VDS Continued 0.2.2.6, ARP 2.11.0.0), replacing "Current". The 12 V input on the rear panel is a 5.5 × 2.1 mm barrel jack, Adafruit 5607 (the wiring and power figures said 2.5 mm). **§5.4:** the panel joystick is the SaiDian JH-D400X-R4 (owner; JH-DX400B-R4 in 2.12 came from the Fusion part name). |
+| 2.15 | 2026-11-27 | **§2:** the optional mods and their tested versions, TAC Life Support 0.18.0.0 and Community Resource Pack 112.01 (owner). |
+| 2.16 | 2026-11-28 | Ctrl Module drawings Rev D (pre-order review, `Preorder_Review.md` 1.1–1.6 and 1.11): **§5.1, §6.1:** 12 V input on a 2-way 5.08 mm screw terminal DC1 (DORABO DB127S, C2997519), wired from the rear-panel jack; the DC-042Z 2.5 mm jack did not take the 5.5 × 2.1 mm plug. **§6.2:** load switch Q1 IRF4905S (was IRF9540NS), latch transistor Q2 2N7002 (was AO3400A), hold resistor R12 150 kΩ (was 300 kΩ): hold to turn off about 3.6 s. MPM3610 EN pulled up from 12 V through 100 kΩ R2 (was tied to 12 V), input capacitor 10 µF, output 22 µF. Power-button lamp feed fused: PTC F1 (C269108) between VCC and H1-2. Resistors renumbered: the new R2 moves R2–R26 up by one. **§6.5, §8.4:** designators updated (LED resistors R8–R11; RST series R15; EXT_INT_1 pull-up R16, series R17). |
+| 2.17 | 2026-11-28 | Pre-order review converter fix released on three more boards: 7" TFT Display Driver drawings Rev C, 2" TFT Display Driver Rev C, Panel Hub Rev B. MPM3610 EN pulled up from 12 V through 100 kΩ (was tied to 12 V), 10 µF input and 22 µF output capacitors. **§5.2:** the Panel Hub also gets a 10 kΩ V_3P3 bleeder (R5), since the AP2112K cannot sink leakage back from the modules. |
+| 2.18 | 2026-11-28 | Pre-order review changes released on the ATtiny modules: Button and Wide Button Modules Rev C, Joystick Module Rev E, 7-Segment Display Module Rev C, Dual Encoder Module Rev C (no mounting holes needed: the 7 mm PEC11R bushings carry the board, each with its own nut), Throttle Module Rev D (both converters, 5 V U3 and 9 V motor U1; the fader VR1 is fitted after delivery and is not in the JLCPCB BOM). MPM3610 EN pulled up through 100 kΩ, 10 µF in, 22 µF out (Button, Wide Button, Joystick: the converter is now a reusable sub-sheet, `$CBB15`, and the level shifter `$CBB14`). **§8:** the modules' I²C pull-ups on the 5 V side of the PCA9306 are 47 kΩ (were 4.7 kΩ): the PCA9306 is a pass switch, so every module's pull-up loads SDA_BUS when it is pulled low; with 22 module positions filled the total sink is about 3.0 mA (4.7 kΩ: about 24 mA). **§5.4:** the Joystick and Throttle Modules have no BAT54C (D2): the ATtiny runs from +5V, the same supply as the stick pots and the fader, so they read their full range; a programmer's 5 V powers the board's 5 V rail (a few mA). The 7-Segment Display Module's MAX7219 bulk capacitor C10 is 10 µF 0805 25 V. |
+| 2.19 | 2026-11-29 | Throttle Module drawings Rev E (design review 2, `Preorder_Review.md` 7.1.1, 7.1.5). **§5.4:** the motor-direction LEDs are KENTO KT-0805R (LED1, red) and KT-0805G (LED2, green), anti-parallel across the motor through R21 / R20 (10 kΩ): green when MTR_A is driven high (forward), red in reverse. Up to Rev D the red LED's symbol numbered its anode pin 1, so both LEDs were fitted facing the same way. New R22, 10 kΩ from the L293DD enable (SPEED) to GND, holds the bridge off while the ATtiny is in reset or being programmed. |
+| 2.20 | 2026-11-29 | Documentation corrections from design review 2 (`Preorder_Review.md` 7.4.1, 7.4.2, 7.4.7, 7.4.12; 3.2.6), checked against the released netlists and BOMs. **§1, §14:** the Hardware Inventory no longer overrides this document; the released netlists and BOMs decide. **§4.2, §4.4, §5.2:** the Annunciator's and Info Display 2's own slots P2–P4 have no working INT (their CN1 is not connected) and are not usable. **§5.4:** Button Module CN1 is 1 B14, 2 B15, 3–4 +5 V (was given swapped); the D2 (BAT54C) supply of the ATtiny, the 47 kΩ I²C pull-ups, and the 2.18 / 2.19 Throttle and 7-Segment changes (LEDs, R22, C10) entered in the board table. **§5.5:** Encoder board header pin 1 is VCC, 3.3 V on the expansion (was +5 V). **§6.2:** hold to turn off expected about 2.2–2.6 s (C9 at its working voltage), to be measured. **§6.3:** EN pull-up and 10 / 22 µF on every MPM3610. **§7.3:** CH334F V5 is pin 19 (was 15); VBUS isolation holds through the USB-C port only: do not cut a Teensy's VIN–VUSB pad, and a Teensy connected straight to a PC feeds its board's 5 V rail. **§7.4:** upstream D+ (A6, B6) is DPU on hub 1 pin 15 and D− (A7, B7) DMU on pin 14 (were swapped, pins off by one); VBUS pads A4B9 / B4A9; CC resistors R27 / R26; the host socket is an Adafruit 4218. **§8.1, §8.4:** the master is I²C master on the EXT bus and the expansion a target at 0x15 (were reversed); the retired Expansion Routing Board replaced by the Expansion Main Board (KC-01-2702). **§8.2, §13.1, §13.4:** INT pin and divider per module (PA1; PC0 on the 7-Segment, PA5 on the Throttle; R29 / R30, R9 / R10, R5 / R10, R6 / R7, R10 / R11, not R5 / R6); idle INT_BUS about 3.1 V where D2 remains, 3.3 V on the Joystick and Throttle. **§13.1:** the 7" driver's 37 % MPM3610 headroom holds only on the drivers without speakers; the Annunciator's audio must be capped (Power Budget v1.4 §4). **§13.1, §13.4:** no pull-ups on the 3.3 V bus side; module-side pull-ups behind a level shifter 47 kΩ or more (was "no pull-ups"); module addresses 0x20–0x2D (was 0x20–0x2E). **§10.1, §10.3, §10.4:** the main enclosure's USB-C is the Adafruit 4218 (socket on the panel, plug on its own lead into USBC2), not a feedthrough and separate cable. **§4.1, §6.1, §6.3, §8.4, §14, §15:** I2C Protocol Specification v2.23, Module UI Reference v6.8, Expansion Module Specification v0.11, Power Budget v1.4 (§6.1 interim load 3.99 A typical / 7.08 A peak, was 3.30 / 5.82 A); open item 4 restated against the current spec. **§15:** bench checks added as items 11–18: hold time, Q1 gate at turn-off, SDA_BUS low level, 4218 plug orientation, input polarity, Throttle programmer back-feed, Annunciator audio rails, turn-on inrush. |
 
 ---
 
@@ -64,7 +73,7 @@ The Kerbal Controller Mk1 (KCMk1) is a custom multi-panel hardware controller fo
 
 This document is the primary hardware reference for developers designing, building, or modifying the controller. It covers system architecture, board topology, power distribution, USB architecture, interboard connectors, and PCB inventory.
 
-Version 2.0 was rebuilt from `Documents/Developer/Hardware_Inventory.md`, the working source made from the V2.0 schematics and confirmed panel by panel by the owner. Where this document and the inventory disagree, the inventory wins. The master firmware's view of the same hardware is in `Documents/Developer/Master_Firmware_Design.md` and `Software/KCMk1_Master/config.h`.
+Version 2.0 was rebuilt from `Documents/Developer/Hardware_Inventory.md`, the working source made from the V2.0 schematics and confirmed panel by panel by the owner. Both documents now follow the released drawings: where either disagrees with the released netlists and BOMs in `Documents/Drawings/source/`, those files are correct and the document is to be fixed. The master firmware's view of the same hardware is in `Documents/Developer/Master_Firmware_Design.md` and `Software/KCMk1_Master/config.h`.
 
 **Drawing numbers.** Each board has a drawing set KC-01-xxx0 (assembly), xxx1 (schematic), xxx2 (PCB), xxx3 (BOM), xxx4 (placement): odd = schematic, even = PCB. The drawings are in `Documents/Drawings/`. Tables in this document give both the schematic and the PCB number.
 
@@ -72,12 +81,16 @@ Version 2.0 was rebuilt from `Documents/Developer/Hardware_Inventory.md`, the wo
 
 ## 2. Required KSP Mods
 
+The controller is built and tested with Kerbal Space Program 1.12.5 and these mod versions (owner, 2026-11-26):
+
 | Mod | Version | Purpose |
 |-----|---------|---------|
-| KerbalSimpit | v2.4.0 | Serial communication between KSP and the master controller |
-| AGX (Action Groups Extended) | Current | Expands custom action groups to 256 (required for full button mapping) |
-| Hullcam VDS Continued | Current | Camera cycling support for ENC2 encoder |
-| Alternate Resource Panel (ARP) | Current | Most Resource Display resources and the BUS VOLTAGE warning |
+| Kerbal Simpit Revamped | 2.4.0 | Serial communication between KSP and the master controller |
+| AGX (Action Groups Extended) | 2.4.1.4 | Expands custom action groups to 256 (required for full button mapping) |
+| Hullcam VDS Continued | 0.2.2.6 | Camera cycling support for ENC2 encoder |
+| Alternate Resource Panel (ARP) | 2.11.0.0 | Most Resource Display resources and the BUS VOLTAGE warning |
+| TAC Life Support (optional) | 0.18.0.0 | Resource Display life-support meters and the Annunciator's LIFE SUPPORT tile |
+| Community Resource Pack (optional) | 112.01 | Resource Display CRP meters (also needs two `CustomResourceMessages` blocks in KerbalSimpit's `Settings.cfg`) |
 
 ---
 
@@ -153,7 +166,7 @@ Every internal cable (panels, slots, USB, power, speakers, fans, expansion and t
 | B2 | Right Input Panel | Vehicle controls (Switch Group 2), stability controls, staging button, control mode selector, auxiliary controls, time controls, pre-warp time, rotation input | Panel Hub | Ctrl Module Extension CN4 | B_INT_1–B_INT_8, B_INT_SAFE |
 | C (planned) | Extension unit | Additional displays and button panels — future expansion | TBD | Expansion interface (§10) | EXT_INT_1 / EXT_INT_2 |
 
-Button maps, labels and functions are in `Documents/Developer/Module_UI_Reference.md` (v6.3) and `Hardware_Inventory.md` §10. This section covers what is plugged in where and how it is wired.
+Button maps, labels and functions are in `Documents/Developer/Module_UI_Reference.md` (v6.8) and `Hardware_Inventory.md` §10. This section covers what is plugged in where and how it is wired.
 
 ### 4.2 Panel A1 — Left Display Panel
 
@@ -164,6 +177,7 @@ Button maps, labels and functions are in `Documents/Developer/Module_UI_Referenc
 | Power button | — | Ctrl Module H1 (power switch header, soft latch) | Nothing — the latch is analog and has no Teensy pin |
 
 - **Free:** Info Display 1 slots P3 (INT_10) and P4 (INT_11).
+- **Not usable:** the Annunciator's own slots P2–P4. They carry 12 V, I2C, V_3P3 and RST, but their INT lines go only to the Annunciator's CN1, which is not connected, so a module plugged there can never be learned (§5.2).
 - **Safe switch:** Info Display 1's safe-switch terminal is empty, so INT_SAFE2 is unused.
 - **The Annunciator's own safe-switch terminal** goes nowhere: a driver plugged in through its 16-pin P1 has no safe-switch path, because slot pin 16 is not connected (§12).
 
@@ -198,6 +212,7 @@ Button maps, labels and functions are in `Documents/Developer/Module_UI_Referenc
 | Dual Encoder (0x2D) | Dual Encoder (encoders on board) | Its P1 → Resource Display slot P4 | B_INT_11 |
 
 - **Free:** Resource Display slot P3 (B_INT_10).
+- **Not usable:** Info Display 2's own slots P2–P4, for the same reason as the Annunciator's (§4.2, §5.2).
 - **Safe switches:** none wired, so B_INT_SAFE2 is unused.
 
 ### 4.5 Panel B2 — Right Input Panel (Panel Hub on Ctrl Module Extension CN4)
@@ -235,7 +250,7 @@ Both switch groups are on Wide Button Modules. Each switch closes from a +5 V te
 | B18 | U16-4 | SCE | NORM / AUX | Latching |
 | B19 | U16-3 | UPTLM | INHIB / XMIT | Latching |
 | B20 | U17-4 | LTG | NORM / TEST | Momentary |
-| B21 | U17-3 | A/P | INHIB / ARM | Latching |
+| B21 | U17-3 | A/P | INHIB / ENAB | Latching |
 | B22 | U17-2 | ENGINE | SAFE / ARM | Latching |
 | B23 | U17-1 | THRTL | STD / FINE | Latching |
 
@@ -260,18 +275,19 @@ Both switch groups are on Wide Button Modules. Each switch closes from a +5 V te
 
 | Board | Schematic | PCB | Rev | Microcontroller | Function |
 |-------|-----------|-----|-----|-----------------|----------|
-| Ctrl Module | KC-01-1701 | KC-01-1702 | V2.1 | Teensy 4.1 | Master controller, soft latch power, INA228 power monitor, EMC2101 fan controller, 2× LTC4311 (one for SDA_BUS, one for SDA_EXT, each with 4.7kΩ pull-ups to 3.3V), USB Hub [2× CH334F cascaded, single upstream USB-C, 6 downstream vertical USB-A + 1 expansion USB-C]. 47Ω series (R14) on the RST output; 47Ω series (R16) and 4.7kΩ pull-up to 3.3V (R15) on EXT_INT_1; EXT_INT_2 has no series resistor or pull-up. No status display is fitted (the Teensy SPI pins are not connected). Four power LEDs and a 1×5 test port TP1 (§6.5) |
+| Ctrl Module | KC-01-1701 | KC-01-1702 | V2.1 | Teensy 4.1 | Master controller, soft latch power, INA228 power monitor, EMC2101 fan controller, 2× LTC4311 (one for SDA_BUS, one for SDA_EXT, each with 4.7kΩ pull-ups to 3.3V), USB Hub [2× CH334F cascaded, single upstream USB-C, 6 downstream vertical USB-A + 1 expansion USB-C]. 47Ω series (R15) on the RST output; 47Ω series (R17) and 4.7kΩ pull-up to 3.3V (R16) on EXT_INT_1; EXT_INT_2 has no series resistor or pull-up. No status display is fitted (the Teensy SPI pins are not connected). Four power LEDs and a 1×5 test port TP1 (§6.5) |
 | Ctrl Module Extension | KC-01-1711 | KC-01-1712 | V2.0 | N/A | Passive: splits the 50-pin interboard cable to the B side (B1, B2 panel connectors), a second fan header, and the expansion terminal. No active components or protection; every signal passes straight through |
 
 **Ctrl Module connectors:**
 
 | Connector | What | Notes |
 |-----------|------|-------|
+| DC1 | 12 V input, 2-way 5.08 mm screw terminal (DB127S) | 1 +12 V (VIN), 2 GND; from the rear-panel jack (§6.1) |
 | CN1 | Fan, 4-pin | PWM + tach; the only fan that reports RPM (§6.6) |
 | CN2 | 50-pin interboard, to the Extension | §9 |
 | CN3 | A2 panel connection (34-pin, 8 lines) | INT_1–INT_8, INT_SAFE (§11) |
 | CN4 | A1 panel connection (34-pin, 4 lines) | INT_9–INT_12, INT_SAFE2 (§11) |
-| H1 | Power switch header | Soft-latch power button (§6.2) |
+| H1 | Power switch header | Soft-latch power button (§6.2); lamp + on pin 2 through PTC F1 |
 | H4 | EMC2101 external temperature sensor | Nothing fitted (§6.6) |
 | USBC1 | Upstream USB-C | §7.4 |
 | USB1–USB6, USBC2 | Downstream USB | §7.6, §7.7 |
@@ -290,12 +306,14 @@ Both switch groups are on Wide Button Modules. Each switch closes from a +5 V te
 
 | Board | Schematic | PCB | Rev | Used on | Function |
 |-------|-----------|-----|-----|---------|----------|
-| Panel Hub | KC-01-1731 | KC-01-1732 | V2.1 | A2, B2 | Input-panel hub: CN1 34-pin panel connector (8 lines), 8 module slots P1–P8 (16-pin), one safe-switch terminal (U4). Local MPM3610 (5V) + AP2112K (3.3V) for the slots' V_3P3 pin and the safe-switch circuit |
+| Panel Hub | KC-01-1731 | KC-01-1732 | V2.1 | A2, B2 | Input-panel hub: CN1 34-pin panel connector (8 lines), 8 module slots P1–P8 (16-pin), one safe-switch terminal (U4). Local MPM3610 (5V) + AP2112K (3.3V) for the slots' V_3P3 pin and the safe-switch circuit; 10 kΩ bleeder R5 on V_3P3 (drawings Rev B) |
 | 7" TFT Display Driver (as hub) | KC-01-1911 | KC-01-1912 | V2.1 | A1 (Info Display 1), B1 (Resource Display) | A 7" display (§5.3) that also acts as its panel's hub: CN1 34-pin panel connector (4 lines), 3 module slots P2–P4 (16-pin), one safe-switch terminal |
 
 **Retired:** Display Hub (KC-01-1721 / 1722). Its job is done by the 7" TFT Display Driver.
 
 On a display driver acting as hub, the four lines of its panel connector are used like this: pins 21–23 go to its slots P2, P3 and P4; pin 24 is the driver's own interrupt (§11.4). Its own P1 is a 16-pin module connector, used when the driver sits in another driver's slot (the Annunciator and Info Display 2).
+
+A driver that sits in another driver's slot has no usable slots of its own. Its P2–P4 still carry V_IN, I2C, V_3P3 and RST, but their INT pins (pin 13: INT_1–INT_3) go only to its CN1 pins 21–23, and its CN1 is not connected. A module plugged there is powered and answers on the bus, but the master never sees its interrupt and cannot learn it. This applies to six slots: Annunciator P2–P4 and Info Display 2 P2–P4.
 
 The safe-switch terminal on each hub feeds that panel connector's safe line (INT_SAFE, INT_SAFE2, B_INT_SAFE or B_INT_SAFE2) through a 10kΩ / 20kΩ divider (§8.2).
 
@@ -333,17 +351,18 @@ The 7" driver's Teensy uses Wire2 (SCL2 = 24, SDA2 = 25) for the module bus, pin
 
 | Board | Schematic | PCB | Rev | Microcontroller | Button Inputs | Panel Inputs | Notes |
 |-------|-----------|-----|-----|-----------------|---------------|--------------|-------|
-| Button Module | KC-01-1801 | KC-01-1802 | V2.1 | ATtiny816 | 12 | 4 | B0–B11 on-board RGB buttons (one NeoPixel chain). B12, B13 on terminal CN2 (1–2 +5 V, 3 B12, 4 B13); B14, B15 on terminal CN1 (1 B15, 2 B14, 3–4 +5 V). Used for UI, Action, Stability, Time and AUX Control |
+| Button Module | KC-01-1801 | KC-01-1802 | V2.1 | ATtiny816 | 12 | 4 | B0–B11 on-board RGB buttons (one NeoPixel chain). B12, B13 on terminal CN2 (1–2 +5 V, 3 B12, 4 B13); B14, B15 on terminal CN1 (1 B14, 2 B15, 3–4 +5 V). Used for UI, Action, Stability, Time and AUX Control |
 | Wide Button Module | KC-01-1811 | KC-01-1812 | V2.1 | ATtiny816 | 12 | 8 | B0–B11 on-board RGB buttons; B12–B15 not connected. B16–B19 on terminal U16 (1–2 +5 V, 3 B19, 4 B18, 5 B17, 6 B16); B20–B23 on terminal U17 (1 B23, 2 B22, 3 B21, 4 B20, 5–6 +5 V); DB127S-5.08-6P terminals. Used for Function and Vehicle Control (Switch Groups 1 / 2) |
-| Throttle Module | KC-01-1871 | KC-01-1872 | V2.1 | ATtiny816 | N/A | 5 (4 used) | RSA0N11M9A0J 10k motorized slide potentiometer (wiper to the ATtiny), L293D H-bridge on its own 9V supply (MPM3610), AT42QT1010 touch sensor on the fader track, direction LEDs (10 kΩ each, about 0.4 mA). Five 4-pin illuminated-switch terminals (pin 1 +5 V, 2 input, 3 +5 V lamp, 4 lamp return): U5 THRTL_ENA, U7 THRTL_100 (FULL), U8 THRTL_UP (THRTL +), U10 THRTL_DOWN (THRTL −), U11 THRTL_00 (IDLE). All five lamps share one enable (LED_ENA). THRTL_ENA is not wired in the final build and is unused by the firmware |
-| Joystick Module | KC-01-1831 | KC-01-1832 | V2.1 | ATtiny816 | 2 + stick button | N/A | 2× NeoPixel RGB buttons (BTN01, BTN02). JH-D202X-R4 3-axis stick on 6-pin terminal U6: 6 +5 V, 5 AXIS1, 4 AXIS2, 3 AXIS3, 2 BUTTON_JOY, 1 GND. Stick button from pin 6 (+5 V) to pin 2; R13 10 kΩ pull-down. BTN01 on PC2, BTN02 on PB3 |
-| 7-Segment Display Module | KC-01-1841 | KC-01-1842 | V2.1 | ATtiny816 | 3 + encoder push | N/A | MAX7219 + FJ4401AG 4-digit display; rotary encoder with push button; three buttons, each with an SK6812 LED. Used for GPWS and Pre-Warp Time |
+| Throttle Module | KC-01-1871 | KC-01-1872 | V2.1 | ATtiny816 | N/A | 5 (4 used) | RSA0N11M9A0J 10k motorized slide potentiometer (wiper to the ATtiny), L293DD H-bridge (U9) on its own 9V supply (MPM3610 U1, set to 8.8 V), AT42QT1010 touch sensor on the fader track. Motor-direction LEDs anti-parallel across the motor: LED2 KT-0805G (green, forward) through R20 and LED1 KT-0805R (red, reverse) through R21, 10 kΩ each, about 0.4 mA. R22 (10 kΩ) pulls the L293DD enable (SPEED) low, so the bridge stays off while the ATtiny is in reset or being programmed. The fader is fitted after delivery (not in the JLCPCB BOM). Five 4-pin illuminated-switch terminals (pin 1 +5 V, 2 input, 3 +5 V lamp, 4 lamp return): U5 THRTL_ENA, U7 THRTL_100 (FULL), U8 THRTL_UP (THRTL +), U10 THRTL_DOWN (THRTL −), U11 THRTL_00 (IDLE). All five lamps share one enable (LED_ENA). THRTL_ENA is not wired in the final build and is unused by the firmware |
+| Joystick Module | KC-01-1831 | KC-01-1832 | V2.1 | ATtiny816 | 2 + stick button | N/A | 2× NeoPixel RGB buttons (BTN01, BTN02). SaiDian JH-D400X-R4 4-axis stick (three axes used; the fourth is not wired) on 6-pin terminal U6: 6 +5 V, 5 AXIS1, 4 AXIS2, 3 AXIS3, 2 BUTTON_JOY, 1 GND. Stick button from pin 6 (+5 V) to pin 2; R13 10 kΩ pull-down. BTN01 on PC2, BTN02 on PB3 |
+| 7-Segment Display Module | KC-01-1841 | KC-01-1842 | V2.1 | ATtiny816 | 3 + encoder push | N/A | MAX7219 + FJ4401AG 4-digit display (MAX7219 bulk capacitor C10, 10 µF 0805 25 V); rotary encoder with push button; three buttons, each with an SK6812 LED. Used for GPWS and Pre-Warp Time |
 | Dual Encoder | KC-01-1861 | KC-01-1862 | V2.1 | ATtiny816 | 2 encoder pushes | N/A | Two PEC11R-4220F-S0024 encoders on the board (SW1 ENC1, SW2 ENC2): A / B RC-filtered (10 kΩ pull-ups, 10 nF), pushes active-high with 10 kΩ pull-downs. No LEDs, no safe-switch terminal. V2.0 used two Encoder boards (§5.5) on 5-pin headers and had a terminal driving slot pin 16 |
 
 **Common to every ATtiny816 module:**
 
-- **Slot connector P1 (16-pin, §12):** pin 13 is INT, driven from the ATtiny through a 10 kΩ / 20 kΩ divider; pin 14 (RST) and pin 16 are not connected.
-- **Power and I2C:** each board makes its own 5 V from the 12 V slot supply. An I2C level shifter sits between the 3.3 V bus and the 5 V ATtiny.
+- **Slot connector P1 (16-pin, §12):** pin 13 is INT, driven from the ATtiny through a 10 kΩ / 20 kΩ divider (pin and designators per board in §8.2); pin 14 (RST) and pin 16 are not connected.
+- **Power and I2C:** each board makes its own 5 V from the 12 V slot supply (MPM3610, §6.3). A PCA9306 I2C level shifter sits between the 3.3 V bus and the 5 V ATtiny, with 47 kΩ pull-ups on its 5 V side (§8.1).
+- **ATtiny supply:** on the Button, Wide Button, 7-Segment Display and Dual Encoder Modules the ATtiny's VDD comes from +5V through D2 (BAT54C), which keeps a programmer's supply on H1-3 (V_PROG) off the board's 5 V loads; VDD is then about 4.7 V. The Joystick and Throttle Modules have no D2: the ATtiny runs from +5V, the same supply as the stick pots and the fader, so the ADC reads their full range. On these two, H1-3 is +5V itself, so on a module powered in its slot connect only UPDI and GND.
 - **No address pins:** the address and role are set by the firmware flashed through the UPDI header H1 (§3.5).
 - **Panel inputs** (screw terminals) are active-high. Each terminal has a +5 V pin, and each input a 10 kΩ pull-down: a switch from +5 V to the input reads 1 when closed.
 
@@ -351,7 +370,7 @@ The 7" driver's Teensy uses Wire2 (SCL2 = 24, SDA2 = 25) for the module bus, pin
 
 | Board | Schematic | PCB | Rev | Function |
 |-------|-----------|-----|-----|----------|
-| Encoder | KC-01-1851 | KC-01-1852 | V2.0 | Passive carrier for one PEC11R-4220F-S0024 rotary encoder with push. A / B RC-filtered (10 kΩ pull-ups, 10 nF); push button active-high with a 10 kΩ pull-down. 5-pin header: 1 +5 V, 2 A, 3 B, 4 Button, 5 GND. Used on the expansion (header H4); the V2.1 Dual Encoder mounts its encoders directly |
+| Encoder | KC-01-1851 | KC-01-1852 | V2.0 | Passive carrier for one PEC11R-4220F-S0024 rotary encoder with push. A / B RC-filtered (10 kΩ pull-ups, 10 nF); push button active-high with a 10 kΩ pull-down. 5-pin header H1: 1 VCC (the supply for the pull-ups and the push, from the host board: 3.3 V on the expansion), 2 A, 3 B, 4 Button, 5 GND. Used on the expansion (Expansion Main Board KC-01-2702, header H4); the V2.1 Dual Encoder mounts its encoders directly |
 
 ### 5.6 Test & Programming Fixtures
 
@@ -371,15 +390,16 @@ The 7" driver's Teensy uses Wire2 (SCL2 = 24, SDA2 = 25) for the module bus, pin
 |-----------|-------|
 | Input voltage | 12V DC |
 | Rated current | 10A |
-| Typical system load | see Power Budget (interim ~3.30A / 39.5W @ 12V) |
-| Peak system load | see Power Budget (interim ~5.82A / 69.8W @ 12V) |
+| Input connector | Rear panel: 5.5 × 2.1 mm jack, Adafruit 5607 (barrel contacts about 5 A class). Its leads, cut from the inner plug and fitted with 0.5 mm² ferrules, go to the Ctrl Module's screw terminal DC1: pin 1 +12 V (red, centre), pin 2 GND (black). No reverse-polarity protection: check the polarity with a meter before connecting |
+| Typical system load | see Power Budget (interim ~3.99A / 47.9W @ 12V) |
+| Peak system load | see Power Budget (interim ~7.08A / 84.9W @ 12V) |
 | Input protection | None on the Ctrl Module: no fuse between DC1 and the power latch, by decision. The supply's own overcurrent protection limits a short. Each ATtiny module and display driver has an SS34 reverse diode and a 1.5 A polyfuse on its input; the Panel Hubs, Ctrl Module and Extension do not. Use a supply with short-circuit protection |
 
-> System-load figures are maintained authoritatively in `Documents/Developer/Power_Budget.md` (v1.3). As of that revision the A2 / System Info Display (XIAO RP2350) draw is **not yet measured**, so the system totals and headroom are flagged TBD with interim placeholders; the values above are the A+B interim figures from Power Budget §3, which use the previous Sys Info Display draw as a placeholder, and will be reconciled once the RP2350 row is measured. The 12V / 10A supply rating is fixed hardware.
+> System-load figures are maintained authoritatively in `Documents/Developer/Power_Budget.md` (v1.4). As of that revision the A2 / System Info Display (XIAO RP2350) draw is **not yet measured**, so the system totals and headroom are flagged TBD with interim placeholders; the values above are the A+B interim figures from Power Budget §3, which use the previous Sys Info Display draw as a placeholder, and will be reconciled once the RP2350 row is measured. The 12V / 10A supply rating is fixed hardware.
 
 ### 6.2 Power On/Off
 
-A soft-latching power circuit on the Ctrl Module controls the 12V main bus. A single momentary pushbutton on Panel A1, wired to the Ctrl Module power switch header H1, turns power on with a short press and turns power off with a 3-second hold. The circuit uses a P-channel MOSFET (IRF9540N, D2PAK) as the load switch, with an RC network for hold-to-off timing. No microcontroller is required for power on/off — the circuit is fully analog. It has no Teensy pin: the master can neither see the button nor switch the controller off.
+A soft-latching power circuit on the Ctrl Module controls the 12V main bus. A single momentary pushbutton on Panel A1, wired to the Ctrl Module power switch header H1, turns power on with a short press and turns power off with a hold of a few seconds: about 3.6 s from the nominal values (2.7–5 s over part tolerances), but C9 loses part of its capacitance at the 6–10 V it times at, so about 2.2–2.6 s is expected. The value is to be set from a measurement on the first board (§15). The circuit uses a P-channel MOSFET (Q1, IRF4905S, D2PAK, 20 mΩ) as the load switch and a 2N7002 (Q2) as the latch transistor, with an RC network (R12 150 kΩ, C9 10 µF) for hold-to-off timing. The button lamp's feed, H1-2, comes from the switched 12 V (VCC) through F1, a 1206 PTC (100 mA hold, 270 mA trip, 30 V, C269108), so a short in the button lead trips F1 instead of drawing on the full supply. No microcontroller is required for power on/off — the circuit is fully analog. It has no Teensy pin: the master can neither see the button nor switch the controller off.
 
 ### 6.3 Power Rails
 
@@ -388,8 +408,10 @@ A soft-latching power circuit on the Ctrl Module controls the 12V main bus. A si
 | V_12 | 12V | Main input bus | MPM3610 converters on each board; the fans (direct) |
 | V_5 | 5V | MPM3610 DC-DC (per board) | ATtiny816 modules, Teensy VIN, display panel VDD, logic supply |
 | V_3P3 | 3.3V | AP2112K LDO (per board, as required) | Teensy 4.1 logic, display VDDIO / touch / glue logic, XIAO modules. Display panel VDD is NOT on this rail — it is supplied from V_5 |
-| 9V (Throttle) | 9V | MPM3610 DC-DC on the Throttle Module, fed from V_12 | L293D throttle motor drive only (Power Budget v1.3) |
+| 9V (Throttle) | 9V | MPM3610 DC-DC on the Throttle Module, fed from V_12 | L293D throttle motor drive only (Power Budget v1.4) |
 | VDD33_HUBn | 3.3V | CH334F internal LDO (per hub IC) | CH334F internal logic only — isolated net, not shared |
+
+Every MPM3610 on the boards of this build (each board's 5 V converter and the Throttle Module's 9 V converter, eleven in all) has EN pulled up from its 12 V input through 100 kΩ (the EN pin's internal 6.5 V clamp needs at least 55 kΩ at 12 V), a 10 µF input capacitor and a 22 µF output capacitor (`Preorder_Review.md` 1.1–1.2a). The draft expansion board KC-01-2702 does not have these changes yet.
 
 ### 6.4 Power Monitoring
 
@@ -399,10 +421,10 @@ An INA228 high-side current/power monitor on the Ctrl Module measures the 12V ra
 
 | LED | Color | LCSC Part | Rail Monitored | Series Resistor |
 |-----|-------|-----------|----------------|----------------|
-| LED1 | Green | KT-0805G (C2297) | V_12 (after the power latch) | 20kΩ (R7, C4184) |
-| LED2 | Blue | KT-0805B (C2293) | +5V | 4.7kΩ (R8, C23162) |
-| LED3 | Red | KT-0805R (C2295) | V_3P3 | 2.7kΩ (R9, C13167) |
-| LED4 | Yellow | KT-0805Y (C2296) | VIN (DC jack, before the power latch) | 20kΩ (R10, C4184) |
+| LED1 | Green | KT-0805G (C2297) | V_12 (after the power latch) | 20kΩ (R8, C4184) |
+| LED2 | Blue | KT-0805B (C2293) | +5V | 4.7kΩ (R9, C23162) |
+| LED3 | Red | KT-0805R (C2295) | V_3P3 | 2.7kΩ (R10, C13167) |
+| LED4 | Yellow | KT-0805Y (C2296) | VIN (input terminal DC1, before the power latch) | 20kΩ (R11, C4184) |
 
 All four are 0805 and run at about 0.5 mA, as dim indicators (V2.0 ran three of them at about 5 mA). They are power indicators only; the master has no status LED outputs.
 
@@ -444,21 +466,25 @@ A single USB-C cable connects the controller to the host PC. All USB traffic is 
 
 ### 7.3 VBUS Isolation
 
-VBUS on the upstream USB-C connector is left completely unconnected at the PCB level. The CH334F V5 pin (pin 15) is powered from the internal +5V rail, not from USB VBUS. This guarantees no current path exists between the host PC power rail and the controller power supply under any condition.
+VBUS on the upstream USB-C connector is left completely unconnected at the PCB level. The CH334F V5 pin (pin 19) is powered from the internal +5V rail, not from USB VBUS. So no current path exists between the host PC power rail and the controller power supply through the controller's USB-C port. A Teensy connected straight to a PC is the exception (below).
 
 > **Note:** The downstream USB-A connector VBUS pins are also left unconnected. Downstream devices (Teensys) are powered from the controller's 5V rail via their own board regulators. The connector shells (USB1–USB6, USBC1, USBC2) are on GND; GND already joins the PC through the cable's ground wire, so the shield adds no new ground path.
+
+> **Note:** Each Teensy 4.1 (the master on Ctrl Module H3, and the four 7" display drivers on their H2) takes VIN from its board's +5V. With VBUS not connected on every hub port, the Teensy's USB side (VUSB) is powered only through the Teensy's VIN–VUSB pad: **do not cut that pad.** The reverse also holds: a Teensy connected straight to a PC, not through the hub, ties the PC's VBUS to its board's 5 V rail, and with the controller off the PC then tries to power that board (a 7" panel alone draws about 0.5 A). In the enclosure, program the Teensys through the controller's USB-C and hub.
 
 ### 7.4 Upstream Connector (USB-C)
 
 | Pin / Group | Connection | Notes |
 |-------------|-----------|-------|
-| D+ (A6, B6) | DMU — Hub 1 pin 13 | USB 2.0 data |
-| D- (A7, B7) | DPU — Hub 1 pin 14 | USB 2.0 data |
-| CC1 (A5) | 5.1kΩ → GND | Device identification resistor |
-| CC2 (B5) | 5.1kΩ → GND | Device identification resistor |
-| VBUS (A4B9, B1A12) | No connect | Completely isolated |
+| D+ (A6, B6) | DPU — Hub 1 pin 15 | USB 2.0 data |
+| D- (A7, B7) | DMU — Hub 1 pin 14 | USB 2.0 data |
+| CC1 (A5) | 5.1kΩ → GND (R27) | Device identification resistor |
+| CC2 (B5) | 5.1kΩ → GND (R26) | Device identification resistor |
+| VBUS (A4B9, B4A9) | No connect | Completely isolated |
 | SBU1, SBU2 | No connect | Not used |
 | GND | GND | Signal return |
+
+USBC1 is not on the enclosure wall. The host cable plugs into the rear-panel socket of an Adafruit 4218 (USB-C round panel-mount extension, KC-01-1000 item 13), whose own lead ends inside in a USB-C plug that goes into USBC1; no separate internal cable is needed. Adafruit's wire list for the 4218 does not show the socket's second USB 2 data pair, so check the link with the host plug both ways round (§15).
 
 ### 7.5 Hub Cascade
 
@@ -517,25 +543,36 @@ Differential pair routing: 6.5mil traces, 8mil separation, 90Ω differential imp
 | Bus accelerator | LTC4311 on Ctrl Module |
 | Pull-up voltage | 3.3V (master side) |
 | Module voltage | 5V (ATtiny816 modules); 3.3V (Teensy 4.1 and XIAO RP2350 display drivers) |
-| Level shifting | I2C: a PCA9306 level shifter on each ATtiny816 module between the 3.3V bus (VREF1 = slot V_3P3) and the 5V ATtiny. VREF2 and EN are joined and pulled up to +5V through 200 kΩ, with 100 pF on VREF2 (TI SCPS113O §10); fitted on every V2.1 ATtiny816 module (Button, Wide Button, Throttle, Joystick, 7-Segment Display, Dual Encoder). INT: passive resistor divider on each ATtiny816 module — see §8.2. Display drivers connect directly at 3.3V |
+| Level shifting | I2C: a PCA9306 level shifter on each ATtiny816 module between the 3.3V bus (VREF1 = slot V_3P3) and the 5V ATtiny. VREF2 and EN are joined and pulled up to +5V through 200 kΩ, with 100 pF on VREF2 (TI SCPS113O §10); the module-side SDA / SCL pull-ups to +5V are 47 kΩ, so that with every module position filled the bus-side sink stays near 3 mA; fitted on every V2.1 ATtiny816 module (Button, Wide Button, Throttle, Joystick, 7-Segment Display, Dual Encoder). INT: passive resistor divider on each ATtiny816 module — see §8.2. Display drivers connect directly at 3.3V |
 | Master pins | `Wire` SDA 18 / SCL 19 (BUS); `Wire1` SDA 17 / SCL 16 (EXT) |
 
 The main controller provides two I2C buses:
 
 - **SDA_BUS / SCL_BUS** — primary internal bus. Master is Teensy 4.1. All ATtiny816 modules and display drivers are targets on this bus. One LTC4311 bus accelerator fitted on Ctrl Module with pull-up resistors to 3.3V.
-- **SDA_EXT / SCL_EXT** — external bus routed to the 50-pin IDC connector (§9) and thence to the expansion interface (§10). The expansion unit Teensy 4.1 operates as I2C master on this bus. The main controller Teensy 4.1 operates as I2C target. One LTC4311 bus accelerator fitted on Ctrl Module with pull-up resistors to 3.3V. No pull-ups or LTC4311 on the expansion unit side — see §8.4. The current master firmware reserves this bus and leaves it idle.
+- **SDA_EXT / SCL_EXT** — external bus routed to the 50-pin IDC connector (§9) and thence to the expansion interface (§10). The main controller Teensy 4.1 is I2C master on this bus (`Wire1`, pins 17 / 16). The expansion unit Teensy 4.1 is a target, at 0x15 (proposed), and pulls EXT_INT_1 low to ask for a poll (`Expansion_Module_Spec.md` D2, §4.2, §9). One LTC4311 bus accelerator fitted on Ctrl Module with pull-up resistors to 3.3V. No pull-ups or LTC4311 on the expansion unit side — see §8.4. The current master firmware reserves this bus and leaves it idle.
 
 ### 8.2 Interrupt Architecture
 
 Each module drives its interrupt line as an active-low push-pull digital output — there is no pull-up resistor at the module or the controller. INT idles HIGH and is driven LOW to assert. Each module's INT line is dedicated to its own controller GPIO; there is no wired-OR bus interrupt. Level handling depends on the module's logic-voltage domain (see §13.1):
 
-- **5V modules (ATtiny816):** drive PA1 push-pull through a passive divider — R5 (10kΩ) in series from PA1 to the `INT_BUS` node, R6 (20kΩ) from `INT_BUS` to GND — producing a 3.3V-compatible signal the master reads directly.
+- **5V modules (ATtiny816):** drive the INT output (`INT_MOD`) push-pull through a passive divider — 10kΩ in series from the ATtiny pin to the `INT_BUS` node (slot pin 13), 20kΩ from `INT_BUS` to GND — producing a 3.3V-compatible signal the master reads directly. The pin and the designators differ per board:
+
+  | Board | ATtiny pin | 10kΩ series | 20kΩ to GND | ATtiny VDD | INT_BUS idle |
+  |-------|------------|-------------|-------------|------------|--------------|
+  | Button Module (1802) | PA1 (U15 pin 20) | R29 | R30 | ≈ 4.7 V (through D2) | ≈ 3.1 V |
+  | Wide Button Module (1812) | PA1 (U15 pin 20) | R29 | R30 | ≈ 4.7 V (through D2) | ≈ 3.1 V |
+  | Joystick Module (1832) | PA1 (U5 pin 20) | R9 | R10 | +5V (no D2) | ≈ 3.3 V |
+  | 7-Segment Display Module (1842) | **PC0** (U3 pin 15) | R5 | R10 | ≈ 4.7 V (through D2) | ≈ 3.1 V |
+  | Dual Encoder (1862) | PA1 (U3 pin 20) | R6 | R7 | ≈ 4.7 V (through D2) | ≈ 3.1 V |
+  | Throttle Module (1872) | **PA5** (U4 pin 6) | R10 | R11 | +5V (no D2) | ≈ 3.3 V |
+
+  The idle level is two thirds of the ATtiny's VDD. Where the BAT54C (D2) remains, VDD is one Schottky drop below +5V (§5.4).
 - **3.3V display drivers (Teensy 4.1 7" drivers, XIAO RP2350 2" driver):** drive `INT_BUS` directly at 3.3V push-pull, no divider.
 
 | Module class | Output state | INT_BUS | Meaning |
 |--------------|--------------|---------|---------|
-| ATtiny816 (5V) | PA1 HIGH (5V) | 3.33V (divider) | Idle — no interrupt pending |
-| ATtiny816 (5V) | PA1 LOW (0V) | 0V | Asserted — module has data ready |
+| ATtiny816 (5V) | INT output HIGH (VDD) | ≈ 3.1V (VDD through D2) or ≈ 3.3V (Joystick, Throttle) | Idle — no interrupt pending |
+| ATtiny816 (5V) | INT output LOW (0V) | 0V | Asserted — module has data ready |
 | Display driver (3.3V) | GPIO HIGH (3.3V) | 3.3V | Idle — no interrupt pending |
 | Display driver (3.3V) | GPIO LOW (0V) | 0V | Asserted — module has data ready |
 
@@ -581,7 +618,7 @@ The master detects INT_BUS going low on the dedicated interrupt line for each mo
 
 ### 8.4 External Interface Signal Architecture
 
-Signals routed over the external expansion cable (§10) require additional protection and conditioning not needed for internal IDC runs. The following requirements apply to all signals crossing the GX16 external connector interface. The main-controller side below is as built (Ctrl Module V2.1, Extension V2.0). The expansion-unit side is the planned design in `Expansion_Module_Spec.md` (v0.9, draft); no expansion hardware has been built.
+Signals routed over the external expansion cable (§10) require additional protection and conditioning not needed for internal IDC runs. The following requirements apply to all signals crossing the GX16 external connector interface. The main-controller side below is as built (Ctrl Module V2.1, Extension V2.0). The expansion-unit side is the planned design in `Expansion_Module_Spec.md` (v0.11, draft) and its draft Expansion Main Board (KC-01-2701 / 2702); no expansion hardware has been built.
 
 **Full Signal Path**
 
@@ -599,8 +636,8 @@ Ctrl Module PCB
   → GX16 cable (3ft / 1m)
   → GX16-10 panel socket (expansion enclosure)
   → internal wiring (expansion enclosure)
-  → terminal block on Expansion Routing Board
-  → PCB routing on Expansion Routing Board
+  → terminal block CN1 on the Expansion Main Board (KC-01-2702)
+  → PCB routing on the Expansion Main Board
   → Expansion Teensy 4.1
 ```
 
@@ -608,7 +645,7 @@ The Ctrl Module Extension performs passive signal routing only for all expansion
 
 **I2C — SDA_EXT / SCL_EXT**
 
-One LTC4311 I2C bus accelerator is fitted on the **Ctrl Module PCB** on the SDA_EXT/SCL_EXT lines, between the Teensy 4.1 I2C target port and the 50-pin IDC connector. Pull-up resistors to 3.3V are co-located with the LTC4311 on the Ctrl Module. No pull-ups or LTC4311 on the Expansion Routing Board — the expansion unit side is passive for I2C.
+One LTC4311 I2C bus accelerator is fitted on the **Ctrl Module PCB** on the SDA_EXT/SCL_EXT lines, between the master Teensy 4.1's `Wire1` port (bus master, §8.1) and the 50-pin IDC connector. Pull-up resistors to 3.3V are co-located with the LTC4311 on the Ctrl Module. No pull-ups or LTC4311 on the Expansion Main Board — the expansion unit side is passive for I2C.
 
 The LTC4311 actively drives rising edges, compensating for the total capacitive load of the IDC cable, internal wiring, GX16 connectors, and external cable run.
 
@@ -616,9 +653,9 @@ The LTC4311 actively drives rising edges, compensating for the total capacitive 
 
 | Segment | Component | Location |
 |---------|-----------|----------|
-| Source protection (planned) | 47Ω series resistor | Expansion Routing Board, between Teensy 4.1 GPIO output and terminal block |
-| Receiver series (as built) | 47Ω series resistor (R16) | Ctrl Module PCB, between 50-pin IDC pin and Teensy 4.1 GPIO input (pin 33) |
-| Receiver pull-up (as built) | 4.7kΩ to 3.3V (R15) | Ctrl Module PCB, on the same line |
+| Source protection (planned) | 47Ω series resistor | Expansion Main Board, between Teensy 4.1 GPIO output and terminal block |
+| Receiver series (as built) | 47Ω series resistor (R17) | Ctrl Module PCB, between 50-pin IDC pin and Teensy 4.1 GPIO input (pin 33) |
+| Receiver pull-up (as built) | 4.7kΩ to 3.3V (R16) | Ctrl Module PCB, on the same line |
 
 Signal path: Expansion Teensy 4.1 → 47Ω → terminal block → GX16 cable → terminal block → 50-pin IDC → 4.7kΩ pull-up + 47Ω series → Ctrl Module Teensy 4.1 GPIO input.
 
@@ -627,7 +664,7 @@ Signal path: Expansion Teensy 4.1 → 47Ω → terminal block → GX16 cable →
 | Segment | Component | Location |
 |---------|-----------|----------|
 | Source protection (as built) | None — Teensy 4.1 pin 32 connects straight to the 50-pin IDC | Ctrl Module PCB |
-| Receiver pull-up (planned) | 4.7kΩ to 3.3V | Expansion Routing Board, between terminal block and Teensy 4.1 GPIO input |
+| Receiver pull-up (planned) | 4.7kΩ to 3.3V | Expansion Main Board, between terminal block and Teensy 4.1 GPIO input |
 
 Signal path: Ctrl Module Teensy 4.1 → 50-pin IDC → GX16 cable → terminal block → 4.7kΩ pull-up → Expansion Teensy 4.1 GPIO input.
 
@@ -637,9 +674,9 @@ The v1.x design called for a 47Ω source resistor on EXT_INT_2 at the Ctrl Modul
 
 | Segment | Component | Location |
 |---------|-----------|----------|
-| Source protection (as built) | 47Ω series resistor (R14) | Ctrl Module PCB, between Teensy 4.1 pin 2 and the IDC connectors |
-| Receiver pull-up (planned) | 10kΩ to 3.3V | Expansion Routing Board, between terminal block and RC filter input |
-| Receiver RC filter (planned) | 100Ω series + 100nF to GND | Expansion Routing Board, between pull-up node and Teensy 4.1 RST pin |
+| Source protection (as built) | 47Ω series resistor (R15) | Ctrl Module PCB, between Teensy 4.1 pin 2 and the IDC connectors |
+| Receiver pull-up (planned) | 10kΩ to 3.3V | Expansion Main Board, between terminal block and RC filter input |
+| Receiver RC filter (planned) | 100Ω series + 100nF to GND | Expansion Main Board, between pull-up node and Teensy 4.1 RST pin |
 
 Signal path: Ctrl Module RST source → 47Ω → 50-pin IDC → GX16 cable → terminal block → 10kΩ pull-up → 100Ω → Teensy 4.1 RST pin (100nF to GND at RST pin).
 
@@ -647,7 +684,7 @@ The RC filter (τ = 10µs) rejects transients shorter than ~50µs while passing 
 
 **Signal Protection Summary**
 
-| Signal | Direction | Ctrl Module (as built) | Expansion Routing Board (planned) |
+| Signal | Direction | Ctrl Module (as built) | Expansion Main Board (planned) |
 |--------|-----------|------------------------|-----------------------------------|
 | SDA_EXT / SCL_EXT | Bidirectional | LTC4311 + pull-ups to 3.3V | Passive (no components) |
 | EXT_INT_1 | Expansion → Main | 47Ω series + 4.7kΩ pull-up to 3.3V (receiver) | 47Ω series (source) |
@@ -656,7 +693,7 @@ The RC filter (τ = 10µs) rejects transients shorter than ~50µs while passing 
 
 **USB Signal Path**
 
-The expansion USB-C port (§7.7) is a downstream port of the Ctrl Module's Hub 2, and a hub port starts a fresh USB 2.0 cable budget (5 m to the device). The run from Hub 2 Port 4 to the expansion's Teensy is about 2 m: the Ctrl Module's internal lead to the rear USB-C, the external cable (1 m maximum) and the expansion's internal lead. No signal conditioner is fitted. The internal leads are shielded USB cable with the D+ / D− pair twisted and the shield grounded at the panel mounts, kept short, because the connector junctions, not the length, are the risk. The link is bench-checked at High Speed with the real cables; if it is marginal, the expansion Teensy can be forced to Full Speed (12 Mbit/s) in firmware, which is ample for its Simpit link (Expansion Module Spec E-26).
+The expansion USB-C port (§7.7) is a downstream port of the Ctrl Module's Hub 2, and a hub port starts a fresh USB 2.0 cable budget (5 m to the device). The run from Hub 2 Port 4 to the expansion's Teensy is about 2 m: the lead of the rear-panel Adafruit 4218 from USBC2 to its socket (§10.3), the external cable (1 m maximum) and the expansion's internal lead. No signal conditioner is fitted. The leads inside the enclosures are kept short, and the expansion's is to be shielded USB cable with the D+ / D− pair twisted and the shield grounded at the panel mount, because the connector junctions, not the length, are the risk. The link is bench-checked at High Speed with the real cables; if it is marginal, the expansion Teensy can be forced to Full Speed (12 Mbit/s) in firmware, which is ample for its Simpit link (Expansion Module Spec E-26).
 
 ### 8.5 Master Pin Map
 
@@ -770,9 +807,9 @@ The expansion unit connects to the main controller via two panel-mounted connect
 | Connector | Purpose | Cable |
 |-----------|---------|-------|
 | GX16-10 panel socket | 12V power, I2C, interrupts, reset | GX16-10 female-to-female, 3ft (1m) |
-| USB-C panel mount | USB 2.0 High Speed data | USB-C to USB-C, 3ft (1m) |
+| USB-C panel mount (main enclosure: Adafruit 4218) | USB 2.0 High Speed data | USB-C to USB-C, 3ft (1m) |
 
-Both connectors are fitted on each enclosure panel. On the main controller they are reserved (unused) until the expansion unit is built. Internal wiring runs from each connector to a terminal block on the respective routing board inside each enclosure — no signals are soldered directly to panel connectors.
+Both connectors are fitted on each enclosure panel. On the main controller they are reserved (unused) until the expansion unit is built. Internal wiring runs from each GX16-10 to a terminal block on a board inside its enclosure — no signals are soldered directly to panel connectors. The main enclosure's USB-C needs no wiring: the 4218 has its own lead and plug (§10.3).
 
 ### 10.2 GX16-10 Signal Connector
 
@@ -786,7 +823,7 @@ A GX16-10 (10-pin, 16mm thread) aviation connector carries 12V power, I2C, inter
 | Rated current | 5A per pin |
 | Rated voltage | 125V |
 | Wire gauge | 24AWG signal, 20AWG power (V_12, GND) |
-| Internal termination | Terminal block CN2 on Ctrl Module Extension (main side); terminal block on Expansion Routing Board (expansion side) |
+| Internal termination | Terminal block CN2 on Ctrl Module Extension (main side); terminal block CN1 on the Expansion Main Board, KC-01-2702 (expansion side) |
 
 **Pin Assignment:**
 
@@ -809,26 +846,29 @@ A GX16-10 (10-pin, 16mm thread) aviation connector carries 12V power, I2C, inter
 
 ### 10.3 USB-C Panel Mount Connector
 
-A USB-C panel mount bulkhead connector (female-to-female feedthrough) on each enclosure panel carries USB 2.0 High Speed data from Hub 2 Port 4 on the main controller to the expansion unit's internal CH334F hub. A standard USB-C cable connects the two panel mounts.
+A USB-C panel mount on each enclosure panel carries USB 2.0 High Speed data from Hub 2 Port 4 on the main controller to the expansion unit's Teensy 4.1. A standard USB-C cable connects the two panel mounts.
+
+On the main enclosure the panel mount is an Adafruit 4218, a USB-C round panel-mount extension (KC-01-1000 item 13): the USB-C socket is on the back panel, and the 4218's own lead ends inside in a USB-C plug that goes into the Ctrl Module's USBC2 (§7.7). There is no separate internal cable. The second 4218 on the back panel is the host connection, into USBC1 (§7.4). The expansion enclosure's panel mount is not chosen yet (`Expansion_Module_Spec.md` §3.2, E-27).
 
 | Parameter | Value |
 |-----------|-------|
-| Connector | USB-C panel mount, female bulkhead feedthrough |
+| Connector, main enclosure | Adafruit 4218: socket on the panel, plug on its own lead into USBC2 |
+| Connector, expansion enclosure | Not chosen yet: a USB-C socket whose lead ends in a Micro-USB plug for the expansion Teensy (Expansion Module Spec E-27) |
 | Cable | Standard USB-C to USB-C, 3ft (1m) maximum |
 | Signal conditioning | None: about 2 m from the hub port, well inside USB 2.0's 5 m (§8.4) |
-| VBUS | Not connected at either panel mount — expansion powered via GX16 V_12 |
+| VBUS | Carries no power: not connected at USBC2 (§7.7); the expansion is powered via GX16 V_12 |
 
-> **Note:** The USB-C panel mount on the main controller side connects directly to USBC2 (§7.7). Neither side has a signal conditioner; the internal leads are shielded twisted-pair USB cable (§8.4).
+> **Note:** Adafruit's wire list for the 4218 does not show the socket's second USB 2 data pair. Check the link with the external cable's plug both ways round (§15; Expansion Module Spec E-26). Neither side has a signal conditioner (§8.4).
 
 ### 10.4 Internal Wiring
 
-Between each panel connector and the respective routing board, point-to-point internal wiring carries all signals. This wiring segment is not on any PCB — it connects the GX16 solder cups or pigtail leads to a terminal block on the board.
+Between each GX16-10 and the board it serves, point-to-point internal wiring carries the signals. This wiring segment is not on any PCB — it connects the GX16 solder cups or pigtail leads to a terminal block on the board. On the main enclosure the USB-C needs no wiring of its own: the 4218's lead plugs into USBC2.
 
 | Segment | From | To | Wire spec |
 |---------|------|----|-----------|
 | Main controller side | GX16-10 panel socket (main enclosure) | Terminal block CN2 on Ctrl Module Extension | 24AWG signal, 20AWG power |
 | Expansion side | GX16-10 panel socket (expansion enclosure) | Terminal block CN1 on the Expansion Main Board (KC-01-2702) | 24AWG signal, 20AWG power |
-| Main USB-C | USB-C panel mount (main enclosure) | USBC2 on Ctrl Module (§7.7) | USB 2.0 rated cable assembly |
+| Main USB-C | Adafruit 4218 socket (main enclosure) | USBC2 on Ctrl Module (§7.7) | The 4218's own lead and USB-C plug; no separate cable |
 | Expansion USB-C | USB-C panel mount (expansion enclosure) | Expansion Teensy 4.1 Micro-USB (Expansion Main Board) | USB 2.0 rated cable assembly, shielded, VBUS not connected |
 
 **Ctrl Module Extension CN2 (10-pin DB125-3.81 terminal):**
@@ -977,17 +1017,18 @@ The module must accept 12V on V_IN and provide its own local regulation. The sta
 
 Modules must not draw power from the V_3P3 pin on the IDC connector for primary logic supply — that pin is provided for level shifting support only.
 
-On the 7" display drivers (KC-01-1911 / 1912), each driver sources its full 5V load (display panel ~480/520 mA + Teensy 4.1 ~100/120 mA + local 3.3V logic) from one MPM3610 (1.2 A rated), leaving ~37% peak headroom. The display panel VDD is on the 5V rail; VDDIO operates at 3.3V. Do not power the panel from 3.3V.
+On the 7" display drivers (KC-01-1911 / 1912), each driver sources its full 5V load (display panel ~480/520 mA + Teensy 4.1 ~100/120 mA + local 3.3V logic, about 660 mA typical / 760 mA peak) from one MPM3610 (1.2 A rated). Without audio that leaves about 440 mA (37%) peak headroom, which holds on Info Display 1, Info Display 2 and the Resource Display (no speakers). The Annunciator also drives its two speakers from the same rail (PAM8302A on 5V, DFPlayer on the 3.3V AP2112K): at full volume about 1.76 A against the 1.2 A rating (estimate), so its audio volume must be capped, to about 1.0 A on 5V (Power Budget v1.4 §4; bench check §15). The display panel VDD is on the 5V rail; VDDIO operates at 3.3V. Do not power the panel from 3.3V.
 
 **Interrupt Line**
 The INT signal is an active-low, push-pull digital output driven by the module microcontroller. INT idles HIGH and is driven LOW to assert. Each module's INT line is dedicated to its own controller GPIO — there is no wired-OR bus interrupt. No pull-up resistor is fitted at the controller or the module; the push-pull output defines both levels.
 
 Level handling depends on the module's logic-voltage domain:
 
-- **5V modules (ATtiny816, e.g. KC-01-1802 / KC-01-1842):** the 5V push-pull output (PA1) is level-shifted to a 3.3V-compatible signal on INT_BUS by a passive divider on the module board:
-  - R5: 10kΩ in series from the microcontroller output to the INT_BUS node
-  - R6: 20kΩ from INT_BUS to GND
-  - The divider produces ~3.3V on INT_BUS when the output is HIGH (idle) and 0V when LOW (asserted).
+- **5V modules (ATtiny816):** the 5V push-pull output is level-shifted to a 3.3V-compatible signal on INT_BUS by a passive divider on the module board:
+  - 10kΩ in series from the microcontroller output to the INT_BUS node
+  - 20kΩ from INT_BUS to GND
+  - The divider gives two thirds of the microcontroller's VDD on INT_BUS when the output is HIGH (idle) and 0V when LOW (asserted): about 3.3V from a 5V VDD, about 3.1V where VDD comes through a Schottky diode (about 4.7V).
+  - On the current boards INT is PA1, except PC0 on the 7-Segment Display Module and PA5 on the Throttle Module; the divider designators per board are in §8.2.
 - **3.3V display drivers (Teensy 4.1 7" driver KC-01-1912; XIAO RP2350 2" driver KC-01-1902):** the microcontroller drives INT_BUS directly at 3.3V push-pull. No divider is fitted — the output is already in the 3.3V domain.
 
 In both cases INT_BUS connects to the IDC INT pin (§12, pin 13). The signaling polarity (active-low, driven low to assert) is identical across module classes; only the level-conversion hardware differs.
@@ -1002,21 +1043,27 @@ RST (§12, pin 14; §11, pin 19; §9, pin 25) is an active-low global reset line
 A module is conformant whether or not it implements RST.
 
 **I2C**
-The module must operate as an I2C target at 400kHz (Fast Mode). The I2C address must be assigned from the range 0x20–0x2E and must not conflict with any address in the device map (Section 8.3). The module must not include its own I2C pull-up resistors — pull-ups are provided by the master side. (Note: display drivers may carry local pull-ups on a separate software-I2C touch bus to their on-board touch controller; that bus is independent of the KBC SDA_BUS/SCL_BUS and is not subject to this rule.)
+The module must operate as an I2C target at 400kHz (Fast Mode). The I2C address must be assigned from the range 0x20–0x2D (0x2E is retired; I2C Protocol Specification §2) and must not conflict with any address in the device map (Section 8.3). The module must not put pull-up resistors on the 3.3V bus side (SDA_BUS / SCL_BUS) — those pull-ups, and the LTC4311, are on the Ctrl Module. A module with a level shifter may have pull-ups on its own side of the shifter, to its logic supply, at 47kΩ or more: the PCA9306 is a pass switch, so whatever pulls SDA_BUS low also sinks every module's pull-up. The ATtiny816 modules have 47kΩ on the PCA9306's 5V side, sized so that with every module position filled (22) the sink stays near 3 mA (§8.1). (Note: display drivers may carry local pull-ups on a separate software-I2C touch bus to their on-board touch controller; that bus is independent of the KBC SDA_BUS/SCL_BUS and is not subject to this rule.)
 
 ### 13.2 Firmware Requirements
 
 All conformant modules must implement the following regardless of module type.
 
 **Identity Response**
-The module must respond to `CMD_GET_IDENTITY` (0x01) with a 4-byte identity packet:
+The module must respond to `CMD_GET_IDENTITY` (0x01) with an 8-byte identity packet (I2C spec §6, v2.22):
 
 ```
 Byte 0:  Module Type ID  — unique value from the KCMk1 module registry
-Byte 1:  Firmware version major
-Byte 2:  Firmware version minor
+Byte 1:  Library version major
+Byte 2:  Library version minor
 Byte 3:  Capability flags  — KMC_CAP_* bitmask (0x00 if no optional capabilities)
+Byte 4:  Library version patch
+Byte 5:  Sketch version major
+Byte 6:  Sketch version minor
+Byte 7:  Sketch version patch
 ```
+
+Each version is a full X.Y.Z from its firmware's version constants. A library-based module reports its library's version at bytes 1, 2 and 4 and the module sketch's own version (`SKETCH_VERSION_*`, passed to the library in `setup()`) at bytes 5–7, so a change to the sketch alone can be seen from the bus. A standalone sketch with no library reports its own version in both places. Firmware before spec v2.22 sent bytes 0–3 only, and a 5-byte form had no sketch version; a controller accepts both and treats what is missing (or reads 0xFF) as unknown.
 
 **Universal Packet Header**
 Every response packet sent by the module must begin with the 3-byte universal header:
@@ -1044,7 +1091,7 @@ The module must handle all base commands:
 
 | Command | Value | Required Behavior |
 |---------|-------|------------------|
-| `CMD_GET_IDENTITY` | 0x01 | Return 4-byte identity packet |
+| `CMD_GET_IDENTITY` | 0x01 | Return 8-byte identity packet |
 | `CMD_SET_LED_STATE` | 0x02 | Apply nibble-packed LED state to outputs |
 | `CMD_SET_BRIGHTNESS` | 0x03 | Set ENABLED state backlight brightness |
 | `CMD_BULB_TEST` | 0x04 | 0x01: all outputs full white/on. 0x00: stop. Fires in any lifecycle state |
@@ -1083,9 +1130,9 @@ Capability flags not listed above are reserved and must be set to 0.
 |-------------|-----------|---------|
 | 16-pin IDC connector per Section 12 pinout; nothing on pin 16 | Yes | §12 |
 | 12V input, local MPM3610 + AP2112K regulation | Yes | §6.3 |
-| Active-low push-pull INT; 5V modules add R5/R6 divider, 3.3V display drivers drive direct | Yes | §8.2, §13.1 |
+| Active-low push-pull INT; 5V modules add a 10kΩ / 20kΩ divider, 3.3V display drivers drive direct | Yes | §8.2, §13.1 |
 | Hardware RST line (7" display drivers) / no-connect (ATtiny816, 2" display driver) | If 7" driver | §13.1 |
-| I2C target at 400kHz, address 0x20–0x2E | Yes | §8.1, §8.3 |
+| I2C target at 400kHz, address 0x20–0x2D; no pull-ups on SDA_BUS / SCL_BUS, module-side pull-ups behind a level shifter 47kΩ or more | Yes | §8.1, §8.3, §13.1 |
 | CMD_GET_IDENTITY response | Yes | §13.2 |
 | 3-byte universal header on all response packets | Yes | §13.2 |
 | Full lifecycle state machine (BOOT_READY/DISABLED/ACTIVE/SLEEPING) | Yes | §13.2 |
@@ -1100,14 +1147,14 @@ Capability flags not listed above are reserved and must be set to 0.
 
 | Document | Location | Contents |
 |----------|----------|---------|
-| Hardware Inventory | `Documents/Developer/Hardware_Inventory.md` | Working source for this document — every board, connector, slot, switch and button label, from the V2.0 schematics, confirmed panel by panel. Wins over this document where they disagree |
+| Hardware Inventory | `Documents/Developer/Hardware_Inventory.md` | Working source for this document — every board, connector, slot, switch and button label, from the V2.0 schematics, confirmed panel by panel, and kept to the released drawings. Where either document disagrees with the released netlists and BOMs, those files are correct (§1) |
 | Master Firmware Design | `Documents/Developer/Master_Firmware_Design.md` | Design of the master firmware `Software/KCMk1_Master`: module bus, INT learning, board services (INA228, EMC2101, display reset), Sys Info Display, pin map (Appendix A) |
 | Master firmware configuration | `Software/KCMk1_Master/config.h` | The pins, I2C addresses, sync bytes and timings the master firmware uses |
-| I2C Protocol Specification | `Documents/Developer/I2C_Protocol_Specification.md` | v2.21 — packet formats for all module types, addresses, command/response structure, lifecycle state machine, interrupt signalling, hardware reset, display-carrier protocol (including the Sys Info Display, §15.4) |
-| Module UI Reference | `Documents/Developer/Module_UI_Reference.md` | v6.3 (v6.0 was rewritten from the inventory alongside revision 2.0) — per-module button assignments, switch groups, CAG table, axis mappings, firmware implementation detail |
-| Power Budget | `Documents/Developer/Power_Budget.md` | v1.3 — per-module and per-panel power consumption, supply headroom analysis |
+| I2C Protocol Specification | `Documents/Developer/I2C_Protocol_Specification.md` | v2.23 — packet formats for all module types, addresses, command/response structure, lifecycle state machine, interrupt signalling, hardware reset, display-carrier protocol (including the Sys Info Display, §15.4) |
+| Module UI Reference | `Documents/Developer/Module_UI_Reference.md` | v6.8 (v6.0 was rewritten from the inventory alongside revision 2.0) — per-module button assignments, switch groups, CAG table, axis mappings, firmware implementation detail |
+| Power Budget | `Documents/Developer/Power_Budget.md` | v1.4 — per-module and per-panel power consumption, supply headroom analysis |
 | Ascent Autopilot Interface | `Documents/Developer/Ascent_Autopilot_Interface.md` | Info Display ↔ master byte-level contract for the Simpit ascent autopilot command/status frames |
-| Expansion Module Specification | `Documents/Developer/Expansion_Module_Spec.md` | v0.9 (draft) — expansion unit architecture, board topology, GX16 interface, keyboard subsystem, display subsystem, Information Display changes |
+| Expansion Module Specification | `Documents/Developer/Expansion_Module_Spec.md` | v0.11 (draft) — expansion unit architecture, board topology, GX16 interface, keyboard subsystem, display subsystem, Information Display changes |
 | Drawings | `Documents/Drawings/` | Assembly, schematic, PCB, BOM and placement drawings for each board (KC-01-xxx0 to xxx4) |
 | KC-01-1912 Pin Assignment | `Software/Displays/libraries/KCMk1_SystemConfig/src/KCMk1_SystemConfig.h` | Authoritative Teensy 4.1 ↔ LT7683 (RA8876-compatible) 7" display-driver pin map (`KCM_TFT_*`, touch, audio, I2C bus defines) |
 | Library READMEs | Per library in source tree | KerbalButtonCore, KerbalJoystickCore, Kerbal7SegmentCore, KerbalModuleCommon, KerbalDisplayCommon, KerbalDisplayAudio |
@@ -1123,10 +1170,18 @@ Items the sources do not settle. Each needs the owner's decision or a bench chec
 | 1 | ~~**Fan header pin order.**~~ **Closed.** Both fan headers are numbered from the PWM end (1 PWM … 4 GND), the reverse of PC numbering, but the board artwork puts the pins where a PC fan plug expects them: ramp over pins 2–4, PWM outside. A standard fan plugs in correctly (§6.6) | KC-01-1702 CN1, KC-01-1712 CN3 artwork |
 | 2 | ~~**Safe-switch terminal pin 1.**~~ **Closed.** The V2.0 Panel Hub left terminal pin 1 (SW_P) off +5V; V2.1 fixes it (§5.2). The 7" TFT Display Driver V2.1 terminal U3 is correct (pin 1 on 5V), and the V2.1 Dual Encoder has no terminal. V_EN (pins 2, 3, 5) is the arming switch's switched +5V node | Panel Hub KC-01-1731 V2.1; KC-01-1911 V2.1 |
 | 3 | ~~**50-pin pinout.**~~ **Closed.** §9.2 matches the netlists of both boards pin for pin (Ctrl Module CN2 and Extension CN1, checked 2026-11-25); the v1.x table is superseded | KC-01-1702, KC-01-1712 IPC netlists |
-| 4 | **EXT_INT protection.** On the Ctrl Module, EXT_INT_1 has 47 Ω + 4.7 kΩ and EXT_INT_2 has nothing, while `Expansion_Module_Spec.md` v0.3 expects a 47 Ω source resistor on EXT_INT_2 at the Ctrl Module. Decide whether the expansion side adds protection on EXT_INT_2 or a later Ctrl Module revision does, and update the expansion spec (§8.4) | Inventory §6 #2 |
+| 4 | **EXT_INT protection.** On the Ctrl Module, EXT_INT_1 has 47 Ω + 4.7 kΩ and EXT_INT_2 has nothing. The v1.x design (and `Expansion_Module_Spec.md` up to v0.3) put a 47 Ω source resistor on EXT_INT_2 at the Ctrl Module; the current spec (v0.11, §3.1 pin 8) accepts none: EXT_INT_2 is a spare, with a 4.7 kΩ pull-up at the expansion end (§8.4). Left open until the expansion is designed in detail: if EXT_INT_2 gets a use, decide then whether a later Ctrl Module revision adds the source resistor | Inventory §6 #2; Expansion Module Spec v0.11 |
 | 5 | **Expansion harness.** The Extension CN2 terminal order differs from the planned GX16-10 pin assignment from pin 5 on; the harness cross-maps them (§10.4). The GX16-10 assignment itself is still the planned v1.x design, with no drawing | Inventory §4 |
 | 6 | ~~**Dual Encoder safe-switch terminal.** It drives slot pin 16, which no hub connects~~. **Closed:** the V2.1 Dual Encoder has no safe-switch terminal | Inventory §5.8, §6 #12; KC-01-1861 V2.1 |
-| 7 | **Sys Info Display power draw** not yet measured, so the system load in §6.1 is still interim | Power Budget v1.3 |
+| 7 | **Sys Info Display power draw** not yet measured, so the system load in §6.1 is still interim | Power Budget v1.4 |
 | 8 | **Module Tester (KC-01-9002)** is not in the inventory and has no drawings in the repository; §5.6 is carried over from v1.10 unverified | — |
 | 9 | ~~**7" TFT Display Driver revision.**~~ **Closed.** Schematic and PCB are both V2.1 (Rev B drawings, 2026-11-25); V2.1 wires the DFPlayer BUSY line to the Teensy (pin 11) | KC-01-1911 / 1912 V2.1 |
 | 10 | ~~**PCA9306 VREF2/EN pull-up.**~~ **Closed.** The V2.0 ATtiny modules tie the level shifter's VREF2 and EN straight to +5V; TI requires a 200 kΩ pull-up, otherwise the reference FET can drive the slot's V_3P3 and the 3.3 V bus side toward 4.4 V (SCPS113O §8.1.2, §8.1.7, §10). Fixed in V2.1 of every ATtiny816 module: Button, Wide Button, Throttle, Joystick, 7-Segment Display and Dual Encoder (200 kΩ on VREF2/EN, 100 pF on VREF2) | TI PCA9306 datasheet; KC-01-1801 … 1871 V2.1 |
+| 11 | **Bench: turn-off hold time.** Measure the hold needed to switch off on the first Ctrl Module. The nominal values give about 3.6 s, but C9 (10 µF X5R 0805) times at 6–10 V, where it keeps only part of its value, so about 2.2–2.6 s is expected. No board change (owner): set §6.2 and the manual to the measured value | `Preorder_Review.md` 1.5, 7.1.3 |
+| 12 | **Bench: Q1 gate at turn-off.** Pressing the button with the controller on kicks Q1's gate through C10 to about −11 V, so VGS reaches about −21 to −23 V against the ±20 V rating. Scope Q1 gate-source at turn-off on the first board; if it goes past −20 V, add 1 kΩ in series with C10 at the next Ctrl Module revision | `Preorder_Review.md` 7.1.4 |
+| 13 | **Bench: SDA_BUS low level and rise times.** With the modules fitted, check that SDA_BUS stays under 0.4 V low while the master polls. Whatever pulls SDA_BUS low also sinks the bus pull-ups, every module's 47 kΩ pull-up (through its PCA9306) and the internal pull-ups of the Teensys and the XIAO: about 2.9 mA as planned, 3.5 mA with every slot filled (estimate). Scope the far slots: about 5 m of ribbon on SDA_BUS, and the rising edges rely on the LTC4311. If the edges are poor, drop the bus to 100 kHz | `Preorder_Review.md` 1.3, 7.3.4 |
+| 14 | **Bench: rear USB-C (Adafruit 4218).** Check USB data with the plug both ways round, on the host socket (USBC1) and the expansion socket (USBC2): the 4218's wire list does not show the second USB 2 pair (§7.4, §10.3) | `Preorder_Review.md` 3.2.1, §4 |
+| 15 | **Bench: input polarity.** There is no reverse-polarity protection on the 12 V input. Before the 5607's leads go into DC1, check with a meter that red is +12 V (§6.1) | `Preorder_Review.md` 1.6 |
+| 16 | **Bench: Throttle Module programmed unpowered.** With no D2, the programmer's 5 V back-feeds about 4.3 V onto the 12 V node through the 5 V converter, so the 9 V motor converter U1 may start. Check +12V and +9V with only the programmer connected; if +9V comes up, program the Throttle in its slot with UPDI and GND only | `Preorder_Review.md` 1.10, 7.3.6 |
+| 17 | **Bench: Annunciator audio rails.** The Annunciator's 7" driver, the only one with speakers, runs the PAM8302A from 5V and the DFPlayer from 3V3 (the AP2112K, close to the DFPlayer's minimum supply). At full volume the estimate is about 1.76 A on the driver's 1.2 A MPM3610 and about 570 mA through the 600 mA AP2112K; Power Budget v1.4 §4 carries audio as estimates, with a capped-volume line (about 1.0 A on 5V) in the totals. Keep the amplifier trim R10 and the DFPlayer volume capped. Measure 5V and 3V3 at full display brightness, with a tone and a DFPlayer clip together at the capped volume | `Preorder_Review.md` 7.3.1; Power Budget v1.4 |
+| 18 | **Bench: turn-on inrush.** At turn-on, about 220 µF of converter input capacitance charges through Q1 and VIN dips to about 5–6 V. Check that the latch holds on the first press | `Preorder_Review.md` 7.3.5 |

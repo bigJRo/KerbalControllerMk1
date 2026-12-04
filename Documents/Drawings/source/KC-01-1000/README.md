@@ -1,0 +1,98 @@
+# KC-01-1000 Final Assembly: drawing sources
+
+Source files for the top-level assembly drawing of the Kerbal Controller Mk1, KC-01-1000. Fusion
+cannot export the whole assembly drawing at once, so it comes in parts; the KC drawing combines
+them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was released on
+2026-11-27 (owner); the released PDF is in `Documents/Drawings`. Rev B was released on 2026-11-28
+(owner); it takes the Control Module Rev D into steps 5 and 6. Rev C was released on 2026-11-29
+(owner); it adds the cables and harnesses (sheet 4).
+
+| File | What it is | Feeds |
+|---|---|---|
+| `KC-01-1000.json` | Package config: title, revision, status, view crops, placement and masks, parts list, step tables and notes | the drawing |
+| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf` | Fusion export part 1 (3 sheets): overall views (sheets 1 and 2) and the full parts list (sheet 3) | sheets 1 to 3 |
+| `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
+
+## Layout of the combined drawing
+
+- **Sheets 1 and 2:** the four overall views of part 1, each placed separately at 1.04: the side
+  view in line with the front (rear) view, the top view under it, and the isometric view under the
+  side view. The side view is centred between the frame and the front (rear) view, about 61 mm
+  each side (owner, 2026-11-27). The isometric crop is clipped clear of the top view.
+- **Sheet 3:** the parts list as a KC table, from part 1's sheet 3, and the notes. The isometric view on that sheet is
+  left out (it repeats sheet 1).
+- **Sheets 4 on (5 on from Rev C):** one sheet per step, in assembly order, each with a step title and a table of the
+  parts-list items it fits (from the Fusion step's own list). The Fusion tables, title blocks and
+  centring marks are masked; each view is scaled (0.84 to 1.0) to fit. Steps 1 to 10: brackets;
+  feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
+  Panel A1; Panel A2; panel brace and Panel B1; Panel B2; top panel.
+
+## Rev B (2026-11-28)
+
+- **Steps 5 and 6 (sheets 8 and 9):** parts 6 and 7 re-exported by the owner with the Control
+  Module Rev D model, whose 12 V input is the DC1 screw terminal. Same view positions and crops.
+  Fusion's own parts table on part 6 moved; it is outside the crop.
+- **Item 13 (pre-order review 3.2.1):** Adafruit 4218, USB-C round panel mount extension (socket on
+  the panel, plug inside), replaces the 4259 adapter; parts list and step 3 table. The Fusion
+  model and its Ø22.7 holes are unchanged.
+- **Item 20 (3.2.8):** the Control Module Extension is fitted as an assembled card (KC-01-1711 to
+  KC-01-1714), not a bare PWB.
+- **Step 5 note (3.2.3):** the 5607's leads (item 12) go to DC1 in 0.5 mm² ferrules, red +12 V to
+  pin 1, black GND to pin 2.
+
+## Review notes (2026-11-27, parts 1 to 11)
+
+Corrected in the draft:
+
+- **Numbers in the KC form:** Fusion gives KC-01-0170 for the internal brace (it is KC-01-1070),
+  "01-xxxx" for the Control Module, Extension, panel brace and panels (KC-01-xxxx), and its own
+  auto number for the top panel (KC-01-1060).
+- **Item 2:** Fusion's part number starts with a hidden left-to-right mark; the KC table drops it.
+- **Items 8 and 9 (owner, 2026-11-27):** the fitted fan guard is the Bnafes B07NYDWPX6 and the
+  filter cover the JAMHER B0G2WNNYL9 (magnetic). Fusion's QM092 and B07FYY6641 were stale.
+- **Items 14 and 25 (owner, 2026-11-27):** Fusion listed the GX16 as one item under an auto
+  number, with the hole plug's description. Item 14 is now the hole plug, qty 2 (one blank, one
+  drilled Ø16 mm), and item 25 the GX16-10 connector fitted in it; step 3 notes the drilling.
+- **Standoffs (items 15 to 17, owner, 2026-11-27):** all 16 are fitted; the Control Module and
+  Extension use 8 and the other 8 are left free for future boards. Step 4 says so.
+- **Items 21 and 28 (owner, 2026-11-27):** Fusion's brace description said "installed M3 brass
+  inserts"; Rev B has none. Item 21 now says so, and new item 28 is the Dual Lock (3M SJ3560, as
+  required) that holds the brace. Note 4 (sheet 3) gives the fitting, and steps 6 and 8 point to it.
+- **Item 7:** Fusion's part name is "Arctic F12 fan"; the description and part number are the Antec
+  Storm fan, so the name is now "Fan - 120mm PWM".
+- **Quantities:** the steps add up to the parts list: 62 washers (item 4) and 54 1/2" screws
+  (item 5), 20 + 6 + 8 + 4 + 7 + 4 + 7 + 6 and 20 + 6 + 4 + 7 + 4 + 7 + 6; both panel braces
+  (steps 6 and 8).
+
+For the manual (r19):
+
+- **Manual Table 21-1:** the McMaster fasteners here (91772A148, 91772A160, 91841A007,
+  92141A008) replace the Fastenal original-build rows; 94868A164 and 93475A210 are new, and
+  92000A120 and 92000A114 gain 16 and 8.
+
+## Regenerating the drawing
+
+```
+python Documents/Drawings/tools/kc_package.py \
+    Documents/Drawings/source/KC-01-1000/KC-01-1000.json --out <output folder>
+```
+
+## Rev C (2026-11-29)
+
+Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
+
+- **Items 29 to 41 (parts list, continued on sheet 4):** the purchased ribbon cables by length
+  and count (Amazon ASINs), five short USB-A to micro-B leads, the 22 AWG hookup wire kit, and the
+  harness materials: ferrules (0.5 mm², and 0.25 mm² for thin joystick leads), a 2 × 2 Dupont
+  housing with its crimp contacts for the power-button lead, and Ø3 and Ø6 mm heat-shrink.
+  Sheet 3 now lists items 1 to 28; `parts_list` takes an `items` range and a `title`.
+- **Sheet 4 (new; steps move to sheets 5 to 14, owner: parts list on consecutive sheets):** the parts list
+  continued, the cable table (every run, from → to, with the purchased leads of items 7,
+  12 and 13) and the harness table (pin by pin with wire colours and cut lengths). Colour rule:
+  red supply, black GND; the signal and lamp wires are white, yellow, blue or green, a different
+  colour on each pin of a terminal so the harnesses are easy to land (owner, 2026-11-29: ABORT /
+  STAGE, the switch groups and the mode selector). The switch-group harness is one row per terminal
+  (U16 B16–B19, U17 B20–B23). Every IDC cable is pin 1 to pin 1, both sockets keyed the same way.
+- **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
+- **Note 1:** the new sheet numbers. The ferrules are the owner's HKS packs (B0DHRX91G2 0.5 mm²,
+  B0DHRVVP8R 0.25 mm²); the Dupont parts and heat-shrink carry no part number (owner, 2026-11-29).

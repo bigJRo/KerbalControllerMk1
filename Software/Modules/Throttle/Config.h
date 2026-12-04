@@ -1,7 +1,7 @@
 /**
  * @file        Config.h
- * @version     2.3.0
- * @date        2026-11-08
+ * @version     2.5.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1 — Throttle Module
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -20,12 +20,20 @@
 
 // ============================================================
 //  Module identity
+//
+//  THR_FIRMWARE_* is the sketch version, MAJOR.MINOR.PATCH: the single
+//  source of the version reported in the identity response (I2C spec §6).
+//  A standalone sketch has no library, so it reports this version in both
+//  places: bytes 1/2/4 (the library version of a library-based module)
+//  and bytes 5..7 (the sketch version). Keep the @version headers and
+//  README in step with it.
 // ============================================================
 
 #define THR_I2C_ADDRESS         0x2C
 #define THR_MODULE_TYPE_ID      KMC_TYPE_THROTTLE
 #define THR_FIRMWARE_MAJOR      2
-#define THR_FIRMWARE_MINOR      3   // tracks the sketch minor version
+#define THR_FIRMWARE_MINOR      5
+#define THR_FIRMWARE_PATCH      0
 
 /** @brief Capability flag — motorized position control. */
 #define THR_CAP_MOTORIZED       KMC_CAP_MOTORIZED
@@ -67,7 +75,7 @@
  *   Byte 5-6: Throttle value (uint16, big-endian, 0 to INT16_MAX)
  */
 #define THR_PACKET_SIZE         7
-#define THR_IDENTITY_SIZE       KMC_IDENTITY_SIZE
+#define THR_IDENTITY_SIZE       KMC_IDENTITY_SIZE   // 8: type, major, minor, caps, patch, sketch major, minor, patch
 
 // ============================================================
 //  Status flag bits
@@ -88,14 +96,14 @@
 #define THR_BIT_00              3
 
 // ============================================================
-//  Pin assignments — ATtiny816, KC-01-1871 schematic / KC-01-1872 board (V2.0)
+//  Pin assignments — ATtiny816 (U4), KC-01-1871 schematic / KC-01-1872 board (V2.1)
 //
-//  Verified against KC-01-1871_V2.0_Throttle Module_SCH. Note that the
+//  Verified against the KC-01-1872 Rev E netlist. Note that the
 //  five illuminated panel switches share a SINGLE backlight-enable line
-//  (LED_ENA, PC3) driven through one 2N3904 per switch — there are no
-//  per-button LED outputs. The throttle-enable switch (THRTL_ENA) is a
-//  local-enable input in the schematic but is NOT wired up in the final
-//  build, so it has no pin here; the local enable is held active in
+//  (LED_ENA, PC3) driven through one 2N3904 per switch (Q1-Q5) — there are no
+//  per-button LED outputs. The throttle-enable switch (THRTL_ENA, terminal
+//  U5) reaches PB5 with a pull-down on the board but is NOT wired up in the
+//  final build, so it has no pin here; the local enable is held active in
 //  firmware (see _localEnable in I2C.cpp).
 // ============================================================
 

@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.10 (Draft)  
-**Date:** 2026-11-21  
+**Version:** 0.11 (Draft)  
+**Date:** 2026-11-29  
 **Document type:** Developer — Hardware Design Specification
 
 ---
@@ -92,9 +92,13 @@ All signal protection components are on the boards, not in the cable. The Ctrl M
 
 ### 3.2 USB-C Panel Mount Connector
 
-A USB-C bulkhead feedthrough carries USB 2.0 High Speed from the main controller's Hub 2 Port 4 (USBC2, Hardware Reference §7.7) to the Expansion Main Board. The two panel mounts are joined by a standard USB-C cable, 1 m maximum.
+The link carries USB 2.0 High Speed from the main controller's Hub 2 Port 4 (USBC2, Hardware Reference §7.7) to the Expansion Main Board. The two enclosures' USB-C sockets are joined by a standard USB-C cable, 1 m maximum.
 
-VBUS is not connected at either panel mount; the expansion is powered from V_12 on the GX16-10. The panel mount's internal lead goes straight to the Teensy's Micro-USB. There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
+**Main enclosure:** the rear USB-C is an **Adafruit 4218**, a USB-C round panel-mount extension (KC-01-1000 item 13): the socket is on the rear panel, and its own lead ends inside in a USB-C plug that goes straight into the Ctrl Module's USBC2. There is no feedthrough and no separate internal cable. The 4218's wire list does not show the socket's second USB 2.0 pair, so the link is tested with the external cable's plug both ways round (E-26).
+
+**Expansion enclosure:** the panel mount is not chosen yet (E-27). Its internal lead goes straight to the Teensy's Micro-USB, so it must end in a Micro-USB plug; the 4218's USB-C plug does not fit.
+
+VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the expansion is powered from V_12 on the GX16-10. There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
 
 ---
 
@@ -160,10 +164,12 @@ Programs that compute or display but do not fly the vessel run on the expansion 
 
 | Board | Designator | Description |
 |-------|------------|-------------|
-| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **New; schematic complete (2026-11-23).** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up on /RESET; 10 kΩ local I2C pull-ups); TCA8418 keypad scanner with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the seven unused keypad pins; SN74AHCT1G125 LED data level shifter on 5V_LED with a 470 Ω series resistor; 34-pin keyboard connector CN2; 5-pin encoder header H4. GX16-10 wiring terminal CN1 (10-pin DB125-3.81; its pin order differs from the Ctrl Module Extension's CN2, so each harness is wired by signal name, §3.1); 47 Ω series on EXT_INT_1; 4.7 kΩ pull-up on EXT_INT_2; RST through a 10 kΩ pull-up, then 100 Ω in series with 100 nF to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 + polyfuse input protection, MPM3610 A (5 V for the panel and Teensy), MPM3610 B (5V_LED for the key LEDs and the level shifter), AP2112K (3.3 V) |
+| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **New; schematic complete (2026-11-23).** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up on /RESET; 10 kΩ local I2C pull-ups); TCA8418 keypad scanner with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the seven unused keypad pins; SN74AHCT1G125 LED data level shifter on 5V_LED with a 470 Ω series resistor; 34-pin keyboard connector CN2; 5-pin encoder header H4. GX16-10 wiring terminal CN1 (10-pin DB125-3.81; its pin order differs from the Ctrl Module Extension's CN2, so each harness is wired by signal name, §3.1); 47 Ω series on EXT_INT_1; 4.7 kΩ pull-up on EXT_INT_2; RST through a 10 kΩ pull-up, then 100 Ω in series with 100 nF to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 + polyfuse input protection, MPM3610 A (5 V for the panel and Teensy), MPM3610 B (5V_LED for the key LEDs and the level shifter), AP2112K (3.3 V). The Rev - board (2026-11-23) still has the converter circuit from before the main controller's pre-order review; it is corrected when the board is revised (below, E-28) |
 | Keyboard Matrix PCB | KC-01-2711 (schematic) / 2712 (board) | Switches, diodes and LEDs only, plus the bulk capacitor (§7.4) |
 | Encoder | KC-01-1851 / 1852 | The main controller's existing encoder board (§7.5), on header H4 |
 | 7" panel | ER-TFT070A2-6-5633 | The main displays' panel and capacitive touch, on the main board's panel header |
+
+**Converter fix for the next revision (E-28).** On the KC-01-2702 Rev - draft, both MPM3610s (U2, U3) have EN (pin 17) tied straight to the 12 V input, 4.7 µF input capacitors (C4, C6; CL21B475KAFNNNE, C98195) and 10 µF output capacitors (C5 on 5V, C7 on 5V_LED). The main controller's boards were changed in the pre-order review (`Preorder_Review.md` 1.1, 1.2, 1.2a, 7.4.14), and the 7" display driver that D3 copies (KC-01-1910 Rev C, board V2.1) already has it. When the board is revised, each converter takes the same fix: EN pulled up from IN through 100 kΩ 0402 (UNI-ROYAL 0402WGF1003TCE, C25741) close to pin 17, in place of the EN–IN link (the EN pin's internal clamp needs at least 55 kΩ at 12 V); 10 µF input (Samsung CL21B106KAYQNNE, C3039694); 22 µF output (Samsung CL21A226MAQNNNE, C45783).
 
 **Retired:** the Expansion Routing Board (KC-01-EX10) and the Expansion Teensy Carrier (KC-01-EX23), merged into the main board in v0.6; KC-01-EX30 and EX31 (v0.3 display boards); KC-01-EX22 (v0.3 encoder board), replaced by the existing Encoder Carrier in v0.8. No KC-01-1911 is used in the expansion.
 
@@ -173,11 +179,11 @@ All power comes from V_12 on the GX16-10, which is the main controller's 12 V su
 
 | Consumer | 12 V typical | 12 V peak | Notes |
 |----------|-------------|-----------|-------|
-| Display panel and Teensy (MPM3610 A) | 0.23 A | 0.25 A | As the 7" display driver: Power Budget 1.3 (480 / 520 mA at 5 V) |
+| Display panel and Teensy (MPM3610 A) | 0.31 A | 0.36 A | As the 7" display driver without audio: Power Budget 1.4 (660 / 760 mA at 5 V: panel, Teensy and 3.3 V logic) |
 | Key backlight, TCA8418, level shifter (MPM3610 B and AP2112K) | ≈ 0.07 A | ≈ 0.51 A | ≈ 150 mA typical and ≈ 1.1 A peak at 5 V; the peak is all 25 keys at full white |
-| **Total** | **≈ 0.30 A (3.6 W)** | **≈ 0.76 A (9 W)** | |
+| **Total** | **≈ 0.38 A (4.6 W)** | **≈ 0.87 A (10.4 W)** | |
 
-The 12 V supply (10 A) has 4.18 A peak headroom with panels A and B, and 2.87 A with the planned Panel C growth (Power Budget §3). The expansion fits within either.
+The 12 V supply (10 A) has about 2.9 A peak headroom with panels A and B, and about 1.6 A with the planned Panel C growth (Power Budget 1.4 §3, interim figures). The expansion fits within either.
 
 The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not share a converter with the display. It is still close to that converter's 1.2 A rating, so the firmware caps the backlight brightness, or the board uses a larger converter for the LEDs (E-02).
 
@@ -190,13 +196,13 @@ The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not s
 | Upstream | USB-C panel mount |
 | Conditioner | None (below) |
 | Device | The expansion Teensy 4.1, by the panel mount's internal lead straight to its Micro-USB |
-| Path length | ≈ 2 m from the Ctrl Module's Hub 2 Port 4: its internal lead, the external cable (1 m maximum) and the expansion's internal lead |
-| Internal leads | Shielded USB cable, D+ / D− twisted, shield grounded at the panel mount, kept short |
+| Path length | ≈ 2 m from the Ctrl Module's Hub 2 Port 4: the 4218's own lead, the external cable (1 m maximum) and the expansion's internal lead |
+| Internal leads | Main enclosure: the 4218's own lead, plugged into USBC2. Expansion: shielded USB cable, D+ / D− twisted, shield grounded at the panel mount, kept short |
 
 **No signal conditioner.** A USB hub port starts a fresh cable budget, and USB 2.0 allows 5 m from a hub port to a device, so the ≈ 2 m run needs no booster. The connector junctions and the internal leads are the real risk, so the internal leads are proper USB cable. The link is bench-checked at High Speed with the real cables (E-26); if it is marginal, the Teensy can be forced to Full Speed (12 Mbit/s) in firmware, which is ample for the Simpit link.
 | Hub | None: there is one USB device, so open item E-09 (bypass the hub) is closed |
 
-**VBUS:** not connected at either panel mount. The Teensy is powered through VIN, with its Micro-USB VCC not connected, as in the main controller.
+**VBUS:** unpowered. The Ctrl Module's USBC2 leaves it unconnected, so the 4218 and the external cable carry none; the expansion's lead should leave it unconnected too. The Teensy is powered through VIN, as in the main controller.
 
 **Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual's setup section is updated when the expansion is built.
 
@@ -397,7 +403,9 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
 | E-24 | Expansion Main Board (KC-01-2702) and keyboard PCB (KC-01-2712) layout. Schematics complete and reviewed (2026-11-23). At layout: check that 5V and 5V_LED stay separate nets (both converter sub-sheets name their output port "+5V"); confirm the resistor values in the BOM | Hardware |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
-| E-26 | USB bench check: the expansion link at High Speed over the real path (Ctrl Module lead, external cable, expansion lead); the Full Speed firmware fallback if it is marginal | Bench check |
+| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion lead); the Full Speed firmware fallback if it is marginal | Bench check |
+| E-27 | Expansion enclosure USB-C panel mount: a USB-C socket whose internal lead ends in a Micro-USB plug for the Teensy (the main enclosure's 4218 ends in a USB-C plug) | Hardware |
+| E-28 | KC-01-2702 converters (U2, U3) at the next revision: EN 100 kΩ pull-up from IN, 10 µF input, 22 µF output, as the main controller's boards (§5.1; `Preorder_Review.md` 7.4.14) | Hardware |
 
 ---
 
@@ -425,3 +433,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.8 | 2026-11-23 | Aligned with the completed schematics (main board and keyboard). Pin map: EXT_INT_1 on pin 0 through 47 Ω, TCA8418 RESET on 7, encoder on 30 / 29 / 10, LED data on 28; pins 8, 12, 13 spare. The tone amplifier is dropped. RST filter as built (10 kΩ pull-up, 100 Ω + 100 nF). The encoder is the existing Encoder Carrier KC-01-1851 / 1852 (EX22 retired). The keyboard has one 34-pin connector instead of J1 / J2, and a 100 µF bulk capacitor. Diode direction confirmed against the TCA8418 data sheet; E-25 closed, E-24 updated. Figure 4-1 updated |
 | 0.9 | 2026-11-23 | Board numbers assigned: Expansion Main Board KC-01-2701 / 2702, keyboard KC-01-2711 / 2712. The expansion terminal CN1 pinout is recorded (§3.1); its order differs from the main side's CN2, so the harness is wired by signal name. Figure 4-1 updated |
 | 0.10 | 2026-11-24 | Keyboard BOM (§7.4) matches the layout export of 2026-11-23: C1 is the 100 µF bulk capacitor, C2–C26 the 100 nF LED decoupling, and CN1 (C20920) is fitted by JLCPCB. The switches are the Choc V1 White (clicky); the text said tactile. The keycaps are part number 90000001, and the keyboard PCB is black with white silkscreen (§7.4) |
+| 0.11 | 2026-11-29 | Pre-order review 2. **§3.2, §6:** the main enclosure's rear USB-C is the Adafruit 4218 (socket on the panel, its own lead with a USB-C plug into the Ctrl Module's USBC2), not a feedthrough with a separate cable; VBUS is left unconnected at USBC2; the expansion's own panel mount is open (E-27); E-26 tests the plug both ways round. **§5.1:** the KC-01-2702 Rev - draft still has MPM3610 EN tied to 12 V and 4.7 / 10 µF; it takes the review-1 converter fix (EN 100 kΩ pull-up from IN, 10 µF in, 22 µF out) when revised (E-28). **§5.2:** display power from Power Budget 1.4 (660 / 760 mA at 5 V per driver); total ≈ 0.38 A typical, ≈ 0.87 A peak at 12 V; supply headroom updated |

@@ -3,10 +3,10 @@
   "name": "Joystick Module",
   "title": "Joystick Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "B",
+  "rev": "F",
   "board_version": "V2.1",
-  "date": "2026-11-25",
-  "status": "DRAFT",
+  "date": "2026-11-29",
+  "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
@@ -28,12 +28,36 @@
       "Board V2.1: PCA9306 VREF2/EN pull-up, BUTTON_JOY pull-down R13",
       "2026-11-25",
       "J. Kerman"
+    ],
+    [
+      "C",
+      "Stick part in the notes corrected to JH-DX400B-R4",
+      "2026-11-25",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "Stick part in the notes corrected to JH-D400X-R4",
+      "2026-11-26",
+      "J. Kerman"
+    ],
+    [
+      "E",
+      "D2 removed; EN pull-up, 10/22 µF; I²C pull-ups 47 kΩ",
+      "2026-11-28",
+      "J. Kerman"
+    ],
+    [
+      "F",
+      "Notes: PWB switch side and terminal U6; converter sheets",
+      "2026-11-29",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1831_Joystick_Module_2026-11-24.pdf",
-  "gerber_zip": "Gerber_KC-01-1832_Joystick_Module_PCB_2026-11-24.zip",
-  "bom_csv": "BOM_KC-01-1832_Joystick_Module_PCB_2026-11-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1832_Joystick_Module_PCB_2026-11-24.csv",
+  "sch_pdf": "SCH_KC-01-1831_Joystick_Module_2026-11-28.pdf",
+  "gerber_zip": "Gerber_KC-01-1832_Joystick_Module_PCB_2026-11-28.zip",
+  "bom_csv": "BOM_KC-01-1832_Joystick_Module_PCB_2026-11-28.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1832_Joystick_Module_PCB_2026-11-28.csv",
   "assy_pdf": "Fusion_KC-01-1830_Joystick_Module_2026-11-24.pdf",
   "doc_title": {
     "0": "Joystick Module Complete"
@@ -55,7 +79,7 @@
                 593,
                 187
               ],
-              "label": "Microcontroller (U5 ATtiny816), programming supply OR (D2), INT_BUS divider (R9, R10)"
+              "label": "Microcontroller (U5 ATtiny816, on +5V), INT_BUS divider (R9, R10)"
             }
           ],
           [
@@ -93,7 +117,7 @@
                 608,
                 275
               ],
-              "label": "I²C level converter block (sheet 3)"
+              "label": "I²C level converter block (sheet 3), 5 V converter block (sheet 2)"
             }
           ],
           [
@@ -105,7 +129,7 @@
                 818,
                 279
               ],
-              "label": "Power: 12 V to 5 V (U2)"
+              "label": "Power: 12 V to 5 V (U1$CBB15)"
             }
           ],
           [
@@ -155,38 +179,38 @@
           ],
           [
             {
-              "page": 3,
+              "page": 6,
               "crop": [
                 83,
                 80,
                 512,
                 238
               ],
-              "label": "5 V converter (U2)"
+              "label": "5 V converter block (U1$CBB15 MPM3610, EN pull-up R3$CBB15)"
             }
           ]
         ]
       ]
     },
     {
-      "scale": 0.45,
+      "scale": 0.435,
       "rows": [
         [
           [
             {
-              "page": 6,
+              "page": 5,
               "crop": [
                 83,
                 73,
                 497,
                 224
               ],
-              "label": "I²C level converter (U1$CBB15 PCA9306, R3$CBB15 200 kΩ on VREF2/EN)"
+              "label": "I²C level converter block (U1$CBB14 PCA9306, R3$CBB14 200 kΩ on VREF2/EN, pull-ups R1$CBB14 / R2$CBB14)"
             }
           ],
           [
             {
-              "page": 4,
+              "page": 3,
               "crop": [
                 247,
                 58,
@@ -266,7 +290,7 @@
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "Switch side: only the twelve PB26 switches mount here."
+        "Switch side: only the two PB26 switches SW1, SW2 mount here."
       ]
     },
     {
@@ -293,7 +317,7 @@
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts, the slot connector P1, the terminals CN1 / CN2 and the programming header H1."
+        "Component side: all SMT parts, the slot connector P1, the stick terminal U6 and the programming header H1."
       ]
     }
   ],
@@ -322,8 +346,8 @@
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
     "3. The PB26 switches SW1, SW2 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1830 item 2.",
-    "4. Designators ending $CBB15 belong to the I²C level converter block (schematic sheet 3); R3$CBB15 is a different part from R3.",
-    "5. U6 is the stick terminal block; the JH-D202X-R4 stick is wired to it in the panel.",
+    "4. Designators ending $CBB14 belong to the I²C level converter block (schematic sheet 3) and $CBB15 to the 5 V converter block (sheet 2); R3$CBB14 and R3$CBB15 are different parts.",
+    "5. U6 is the stick terminal block; the SaiDian JH-D400X-R4 stick (three of its four axes) is wired to it in the panel.",
     "6. Substitutes need the approval of the design authority."
   ],
   "bom_parts": {
@@ -384,7 +408,7 @@
   "assy_notes": [
     "1. Item 1 is the KC-01-1832 card as assembled by JLCPCB to KC-01-1831 to KC-01-1834.",
     "2. The switches (item 2) are fitted after delivery, top side, SW1 and SW2.",
-    "3. The JH-D202X-R4 stick is mounted in the panel and wired to terminal U6.",
+    "3. The SaiDian JH-D400X-R4 stick is mounted in the panel and wired to terminal U6; three of its four axes are used.",
     "4. Orthographic views at 3:2 on A3; isometric views not to scale. Parts list on sheet 2."
   ],
   "assy_sheets": [
@@ -405,7 +429,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "LEFT VIEW"
+          "label": "LEFT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -420,7 +445,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "TOP VIEW"
+          "label": "TOP VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -435,7 +461,8 @@
             162.0
           ],
           "k": 1.0,
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -447,11 +474,12 @@
           ],
           "at": [
             240.0,
-            40.0
+            56.0
           ],
           "k": 1.0,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale"
+          "sublabel": "Not to scale",
+          "line_scale": 0.35
         }
       ]
     },
@@ -469,9 +497,10 @@
           ],
           "at": [
             90.0,
-            84.0
+            92.0
           ],
-          "k": 1.0
+          "k": 1.0,
+          "line_scale": 0.35
         }
       ]
     }

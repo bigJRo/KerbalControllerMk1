@@ -1,6 +1,6 @@
 /**
  * @file        KBC_ShiftReg.h
- * @version     2.4.0
+ * @version     2.5.1
  * @date        2026-04-07
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -23,8 +23,8 @@
  *              remapping is handled internally and never exposed to callers.
  *
  *              Button index conventions:
- *                KBC index 0-11  : NeoPixel RGB buttons (BUTTON01-12 on PCB)
- *                KBC index 12-15 : Panel switch inputs (BUTTON13-16 on PCB), no LED
+ *                KBC index 0-11  : NeoPixel RGB buttons (BUTTON00-11 on PCB)
+ *                KBC index 12-15 : Panel switch inputs (BUTTON12-15 on PCB), no LED
  *                KBC index 16-23 : Switch-group inputs, no LED
  *                                  (24-input modules only)
  *

@@ -1,0 +1,221 @@
+# KCMk1 Pre-Order Design Review and Change Queue
+
+**Organization:** Jeb's Controller Works  
+**Author:** J. Rostoker  
+**Version:** 1.1  
+**Date:** 2026-11-28  
+**Location:** `Documents/Developer/Preorder_Review.md`
+
+A check of the main controller's electronics and hardware before components, boards and panels are
+ordered, for errors that cannot be fixed in firmware afterwards. It covered power, board-to-board
+connections, every board's schematic, BOM and assembly files, mechanical fit (with the full Fusion
+assembly STEP, `Documents/Drawings/source/KC-01-1000/1000 STP.zip`), and the completeness of the
+order lists. Vendor datasheets were read for the parts in question (2026-11-28).
+
+This document is the change queue. Each item says what changes, where, and its status:
+**Decided** (owner agreed, not yet applied), **Open** (owner to decide or check), **Done**.
+
+---
+
+## 1. Board changes (EasyEDA projects; re-export BOM, pick-and-place, Gerbers)
+
+| # | Change | Boards | Kind | Status |
+|---|---|---|---|---|
+| 1.1 | **MPM3610 EN pull-up.** EN (pin 17) is tied straight to the 12 V input on every converter. The datasheet clamps EN with an internal 6.5 V Zener and requires a pull-up of at least 55 kΩ from VIN at 12 V (MPS uses 100 kΩ). Add 100 kΩ 0402 from IN to EN on each converter, close to pin 17, breaking the present EN–IN link: UNI-ROYAL 0402WGF1003TCE, LCSC C25741 (JLCPCB basic; 0603 alternative 0603WAF1003T5E, C25803). It sees about 5.5 V at 55 µA. | 1700 U1 (R2), 1730 U1, 1800 U2, 1810 U2, 1830 U2, 1840 U2, 1860 U2, 1870 U3 and U1 (were U2, U12), 1900 U1, 1910 U2 | Layout | Done; 1700 done (R2, Rev D); 1910 done (R3, Rev C); 1900 done (R3, Rev C); 1730 done (R3, Rev B); 1800 done (R3$CBB15, Rev C); 1810 done (R3$CBB15, Rev C); 1830 done (R3$CBB15, Rev E); 1840 done (R20, Rev C); 1860 done (R19, Rev C); 1870 done (R8 / R2, Rev D) |
+| 1.2 | **MPM3610 input capacitor 4.7 µF → 10 µF.** Datasheet recommends 10 µF. Value swap on the existing 0805: Samsung CL21B106KAYQNNE, 10 µF 25 V X7R, LCSC C3039694 (the part the outputs use today; was CL21B475KAFNNNE C98195). Control Module C1, Panel Hub C1, Button / Wide Button / Joystick / 7-Segment / Dual Encoder C3, Throttle C3 and C15, 2in driver C1, 7in driver C4. | as 1.1 | BOM | Done; 1700 done (C1, Rev D); 1910 done (C5, Rev C); 1900 done (C1, Rev C); 1730 done (C1, Rev B); 1800 done (C1$CBB15, Rev C); 1810 done (C1$CBB15, Rev C); 1830 done (C1$CBB15, Rev E); 1840 done (C4, Rev C); 1860 done (C4, Rev C); 1870 done (C5 / C1, Rev D) |
+| 1.2a | **MPM3610 output capacitor 10 µF → 22 µF.** Every 12 V reference circuit in the datasheet uses 22 µF; ceramics lose much of their value under DC bias. Value swap on the existing 0805: Samsung CL21A226MAQNNNE, 22 µF 25 V X5R, LCSC C45783 (JLCPCB basic; confirm in EasyEDA). 25 V also covers the Throttle's 9 V U12. Control Module C2, Panel Hub C2, Button / Wide Button / Joystick / 7-Segment / Dual Encoder C4, Throttle C4 and C16, 2in driver C2, 7in driver C5. | as 1.1 | BOM | Done; 1700 done (C2, Rev D); 1910 done (C4, Rev C); 1900 done (C2, Rev C); 1730 done (C2, Rev B); 1800 done (C2$CBB15, Rev C); 1810 done (C2$CBB15, Rev C); 1830 done (C2$CBB15, Rev E); 1840 done (C3, Rev C); 1860 done (C3, Rev C); 1870 done (C6 / C2, Rev D) |
+| 1.3 | **Module I2C pull-ups 4.7 kΩ → 47 kΩ** (owner, 2026-11-28; was proposed as 33 kΩ). Each module's two pull-ups go from the PCA9306's 5 V side (SDA_MOD / SCL_MOD) to +5 V. The PCA9306 is a pass switch, so whatever pulls SDA_BUS low also sinks every module's pull-up: at 4.7 kΩ that is 13 × 1.06 mA + 0.7 mA ≈ 14.5 mA (I2C limit 3 mA at 0.4 V). Sized for every module position filled: 16 Panel Hub slots + 6 slots on the two 7in hub displays = 22 modules, 22 × 0.106 mA + 0.7 mA ≈ 3.0 mA (13 as planned: 2.1 mA). The pull-up only drives the last 3.3 → 3.5 V of a rising edge (the bus side and LTC4311 do the rest): about 90 ns with ~15 pF, inside 300 ns at 400 kHz. Part UNI-ROYAL 0402WGF4702TCE, LCSC C25792. Bench check: SDA_BUS low level under 0.4 V while the master polls. | 1800, 1810, 1830 R1$CBB15 / R2$CBB15; 1840, 1870 R1 / R2; 1860 R2 / R3 | BOM | Done; 1800 done (R1/R2$CBB14, Rev C); 1810 done (R1/R2$CBB14, Rev C); 1830 done (R1/R2$CBB14, Rev E); 1840 done (R1/R2, Rev C); 1860 done (R1/R2, Rev C); 1870 done (R5/R6, Rev D) |
+| 1.4 | **Soft-latch FET Q1** IRF9540NS (117 mΩ, about 2 W at the typical 3.3 A) → **IRF4905STRLPBF** (20 mΩ, same D2PAK and pinout, VGS ±20 V), LCSC C2620 (JLCPCB extended, in stock). | 1700 Q1 | BOM | Done (1700 Rev D) |
+| 1.5 | **Latch transistor Q2** AO3400A (gate held at 12 V = its ±12 V maximum) → **2N7002** (VGS ±20 V, VGS(th) 1.0–2.5 V, same SOT-23 pinout), LCSC C8545 (JLCPCB basic). With it, **R11 300 kΩ → 150 kΩ**, UNI-ROYAL 0603WAF1503T5E, LCSC C22807 (same 0603 footprint; JLCPCB basic) (C9 stays 10 µF) for a turn-off hold of about 3.6 s typical (2.7–5 s). Bench-check the hold time. | 1700 Q2, R11 (now R12) | BOM | Done (1700 Rev D: Q2, R12) |
+| 1.6 | **Power input.** DC1 (DC-042Z-10A-2.5, 2.5 mm centre pin) does not take the 5.5 × 2.1 mm plug of the Adafruit 5607. Replace DC1 with a **fixed 2-way 5.08 mm screw terminal** (owner, 2026-11-28): DORABO DB127S-5.08-2P-GN-S, LCSC C2997519 (owner), the 2-way of the family already on the boards (6-way C2997523), 12 A, 26–14 AWG, placed by JLCPCB where DC1 is, on the rear edge with the wire entry facing the back panel, nets VIN and GND, silkscreen "+12V" / "GND". Cut the 5607's inner plug, crimp 0.5 mm² ferrules on its 20 AWG leads (red = centre = +12 V, black = shell = GND per Adafruit's drawing; the ALITOVE supply is centre-positive) and land them in the terminal. Besides the fit, this removes one 5 A-class barrel contact from the power path; the remaining one is the supply plug in the 5607 socket (hence the ≤ 5 A firmware warning). A pluggable terminal pair was considered and dropped: the input is wired once and the board already has about ten connectors to undo for removal. The straight run from the rear socket to DC1 is about 16 cm, so the 30 cm lead reaches with about 10 cm spare. **No reverse-polarity protection** (owner, 2026-11-28): the lead is internal once wired; check polarity with a meter before install. | 1700 DC1 | Layout | Done (1700 Rev D) |
+| 1.7 | **Fader VR1 do-not-place.** VR1 (RSA0N11M9A0J, C470594) is in the JLCPCB BOM but is fitted after delivery and bought separately. | 1870 VR1 | BOM | Done (1870 Rev D: VR1 out of the EasyEDA BOM) |
+| 1.8 | **Panel Hub V_3P3 bleeder.** V_3P3 (AP2112K U2 output, C4 / C5, slot pin 9 on P1–P8) has no DC load, and an LDO cannot sink: leakage back through the modules' PCA9306 references could lift it toward 4 V. Add a 10 kΩ 0402 bleeder from V_3P3 to GND near U2's output (owner, 2026-11-28): UNI-ROYAL 0402WGF1002TCE, LCSC C25744 (JLCPCB basic, already on the hub as R3). About 0.33 mA. | 1730 | Layout | Done (1730 Rev B, R5) |
+| 1.9 | UPDI: 10 kΩ pull-up from UPDI to V_PROG. **Kept at 10 kΩ** (owner, 2026-11-28): the same value as Adafruit's ATtiny8x6 breakout (R1, UPDI to VCC), and the module test firmware is already loaded with SerialUPDI. Caveat: with the pull-up, the programmer's series resistor sets the low level (5 V × R / (R + 10 kΩ)); SerialUPDI with 470 Ω–1 kΩ gives 0.2–0.5 V, fine, but a jtag2updi with a 4.7 kΩ series resistor gives about 1.6 V, above the 0.2 × VDD input-low limit. Use SerialUPDI. | all ATtiny modules (R31, R11, R12, R17, R12 (Throttle, was R7)) | BOM | Closed (owner) |
+| 1.10 | **Pot supply vs ADC reference: remove D2 (BAT54C) on the Joystick and Throttle** (owner, 2026-11-28). The pots (joystick axes on U6, the fader) are fed from +5 V, while the ATtiny VDD and ADC reference come through D2, one Schottky drop lower (about 4.7 V), so the top 5–7 % of travel reads full scale. D2 isolated the programmer's supply from the LED load on the Button Modules; these two boards have no such load (Joystick: ATtiny, PCA9306, the two WS2811 LED drivers and the pots, a few mA; Throttle: also the L293D logic supply, about 16–24 mA; their LEDs are ATtiny-driven and off while programming). Delete D2 and join +5V, V_PROG and the ATtiny VDD node into one net: the ADC becomes ratiometric with the pots, and the UPDI pull-up (Joystick R11, Throttle R12, was R7) goes to +5 V. The programmer's 5 V then powers the board's 5 V rail; back-feed into the MPM3610 output only charges its input capacitor and stops at the input diode D1. Programming note: on an unpowered module use a 5 V SerialUPDI adapter with VCC; on a powered module connect only UPDI and GND. | 1830, 1870 | Layout | Done; 1830 done (Rev E); 1870 done (Rev D) |
+| 1.11 | **Power-button lamp feed fuse.** Switched 12 V (VCC) on H1-2 feeds the button lamp through the harness, unfused: a short there is fed by the full supply. Add a PTC F1 between VCC and H1-2 on the board, near H1 (owner, 2026-11-28: on the board, not in the harness): Yageo/Brightking SMD1206B010TF, LCSC C269108, 1206, 100 mA hold, 270 mA trip, 30 V, 100 A interrupt, about 1.5 Ω. The lamp draws tens of mA, under half the hold current even at the 85 °C derating (about 0.09 A). H1-2 becomes its own net; H1-1, H1-3 and H1-4 unchanged. | 1700 H1, new F1 | Layout | Done (1700 Rev D) |
+| 1.12 | **MAX7219 bulk capacitor C10 → 0805.** C10 is 10 µF 0402 6.3 V (CL05A106MQ5NUNC, C15525), which keeps only about 2–3 µF at 5 V against the MAX7219's scan current pulses. Replace with 10 µF 0805 25 V X7R, Samsung CL21B106KAYQNNE, LCSC C3039694 (owner, 2026-11-28; the converter input part already on these boards). Footprint 0402 → 0805, next to the MAX7219 supply pin. | 1840 | Layout | Done (1840 Rev C) |
+| 1.13 | Dual Encoder retention: the board has no mounting holes and hangs on the two encoder bushings through the 3 mm panel. **Closed (owner, 2026-11-28):** on the fitted PEC11R-4220F-S0024 the bushing thread is 7 mm, leaving about 4 mm above the 3 mm panel for the nut (the EasyEDA model's 0.75 mm was wrong); no mounting holes needed. Each encoder comes with its own panel nut, so none is added to the parts list. | 1860 | Check | Closed (owner) |
+| 1.14 | **Control Module designators.** The owner renumbered the board in the 2026-11-28 export: the new EN pull-up is R2, so the released R2–R26 are now R3–R27 (shunt R4, hold resistor R12, LED resistors R8–R11, RST series R15, EXT_INT_1 pull-up R16 and series R17). Capacitors, ICs, Q1, Q2, DC1 and connectors keep their numbers. Connectivity is unchanged apart from the intended edits (terminal, EN pull-up, EN–IN link removed); the BOM matches 1.1–1.6. The same export also swapped USB2–USB5 (USB1, USB3, USB5, USB2, USB4, USB6 left to right), against the silkscreen labels "USB 1"–"USB 6": the owner renamed them back (export 2026-11-28, second). The ports also moved 1.0 mm in from the top edge and H1 6.6 mm right. Hardware Reference 2.16 updated. | 1700 | Layout / docs | Done (Rev D released) |
+
+## 2. Panel production files (Ponoko) and panel drawings
+
+| # | Change | Panels | Status |
+|---|---|---|---|
+| 2.1 | LA38 holes cut at Ø22.00; the model's LA38 selector has a Ø22.23 section in the hole. Cut Ø22.4 for the LA38 parts (A2 ABORT, B2 MODE). Test-fit the 22 mm metal buttons (A1 POWER, B2 STAGE) before changing theirs. The selector has no anti-rotation key. | A2, B2 (A1) | Closed (owner, 2026-11-29): the current holes are proven, the parts were already fitted on 3 mm panels |
+| 2.2 | 12 mm toggle holes cut 12.00 × 11.91 (D); the A2 toggles overlap them in the model. Consider Ø12.3. | A2, B2 | Closed (owner, 2026-11-29): the current holes are proven, the parts were already fitted on 3 mm panels |
+| 2.3 | 7-segment keycap cut-outs leave 0.10–0.28 mm to the moving caps; widen about 0.5 mm per side. Caps stand 0.7 mm proud. **Owner (2026-11-29): widen 0.5 mm per side:** the three 18.0 × 17.0 cut-outs on each panel become **19.0 × 18.0**, same centres (Illustrator frame, Y down from the top edge: A2 (275, 159), (296, 159), (317, 159); B2 (42, 240), (63, 240), (84, 240)). Webs then 2.0 mm between caps (was 3.0) and about 2.3 mm to the Ø3.2 screw holes. | A2, B2 | Done (KC-01-1031 Rev C, 1051 Rev C) |
+| 2.4 | Joystick screw holes on a 32.5 mm square; the stick's pattern is 33.0 mm (0.15 mm play per screw with M2 in Ø3.0). Consider 33.0 mm; compare the Ø38 cut-out with the joystick's recommended cut-out. **Owner (2026-11-29): 33.0 mm square.** Each Ø3.0 hole moves 0.25 mm outward in X and Y from the Ø38 centre (Illustrator frame, Y down from the top edge): A2 centre (366, 220), holes (349.5, 203.5), (382.5, 203.5), (349.5, 236.5), (382.5, 236.5); B2 centre (373, 220), holes (356.5, 203.5), (389.5, 203.5), (356.5, 236.5), (389.5, 236.5). | A2, B2 | Done (KC-01-1031 Rev C, 1051 Rev C) |
+
+The A1 and B1 lower brace-side mounting hole (27 mm up) is intentional: it matches the as-built internal brace (owner, 2026-11-27). Closed.
+
+## 3. Purchased parts, drawings and manual (queued for the next revisions)
+
+### 3.1 Cables
+
+| Cable | Length | Qty | Runs |
+|---|---|---|---|
+| 50-pin IDC ribbon | 20 cm | 1 | Control Module CN2 → Extension CN1 (lies flat through the internal brace's bottom slot) |
+| 34-pin IDC ribbon | 30 cm | 4 | Control Module CN3 → A2 Panel Hub; CN4 → A1 Information Display 1; Extension CN4 → B2 Panel Hub; CN5 → B1 Resource Display |
+| 16-pin IDC ribbon | 10 cm | 2 | A2 hub P8 → Function Control (Wide); B2 hub P4 → Vehicle Control (Wide) |
+| 16-pin IDC ribbon | 20 cm | 7 | A2 hub P1 Action, P2 2in Sys Info driver, P4 UI, P6 GPWS, P7 Translation; B2 hub P3 Time Control, P8 Rotation |
+| 16-pin IDC ribbon | 30 cm | 7 | A2 hub P3 Throttle; B2 hub P2 Pre-Warp, P6 Stability, P7 AUX; B1 Resource P2 → Information Display 2, P4 → Dual Encoder; A1 Information Display 1 P2 → Annunciator |
+| USB-A to micro-B | (B07G934SJ9) | 5 | Control Module USB1–USB5 → master Teensy and the four 7in drivers |
+| Power-button lead | 22 AWG, 2×2 Dupont housing + 4 contacts | 1 | Control Module H1: 1 GND → lamp −, 2 switched 12 V → lamp +, 3 GND → switch common, 4 → switch NO |
+| Terminal harnesses | hookup wire, ferrules | — | Panel Hub U4 (ABORT / STAGE + arming), Wide Button U16/U17 (Switch Groups 1 and 2), Throttle U5/U7/U8/U10/U11, Time Control CN2 (mode selector), Joystick U6 |
+
+Lengths are the shortest of 10, 20 or 30 cm (owner: sizes easy to buy) that gives at least 3 cm of
+slack on the routed estimate from the STEP and covers its high estimate. Every IDC cable must be pin 1 to pin 1, with
+both sockets keyed the same way: a flipped 34- or 16-pin cable puts 12 V on GND.
+
+**Owner decisions (2026-11-29):** the IDC ribbons are bought ready-made (2.54 mm, female–female, straight,
+both sockets keyed the same side) and listed as purchased parts, one row per length; all cables are listed
+on the final assembly KC-01-1000 (one re-issue), not on the panel drawings; the five USB leads are one
+short multi-pack (B07G934SJ9) that reaches every run; the fans' own 4-pin leads reach CN1 / CN3; the two
+joysticks' own leads are wired into Joystick Module U6 with ferrules; the power-button lead and the
+terminal harnesses are made items, with their materials (wire, ferrules, Dupont housing and contacts,
+heat-shrink) listed as purchased consumables. Part numbers for the ribbons and consumables to come.
+
+**Ribbon ASINs and wire (owner, 2026-11-29):** 50-pin 20 cm B0GR8KFMT9; 34-pin 30 cm B0817MJL55;
+16-pin 10 cm B0GJ6FK18V, 20 cm B01D9M4RLS (2-pack), 30 cm B07FZWH9S6; 22 AWG hookup wire kit
+B089D3LVYK. Colour rule (owner): red supply, black GND; signal and lamp wires white,
+yellow, blue or green, a different colour on each pin of a terminal (owner: ABORT / STAGE, switch
+groups, mode selector). Consumables: insulated ferrules 0.5 mm² E0508
+(B0DHRX91G2) and 0.25 mm² E0258 (B0DHRVVP8R), HKS packs (owner); no part numbers (owner) for the 2.54 mm Dupont 2 × 2 housing and female crimp contacts;
+2:1 polyolefin heat-shrink Ø3 and Ø6 mm. Cut lengths: straight run from the STEP × 1.3 + 60 mm,
+rounded up to 50 mm (power button 300, safe switch 200 / 300, switch groups 400 trim on fit,
+Throttle buttons and mode selector 150 mm).
+**Status: KC-01-1000 Rev C released (owner, 2026-11-29):** items 29 to 41 and a new sheet 4 (parts list
+continued, cable and harness tables; steps move to sheets 5 to 14). Manual r22 (Revision B, owner, 2026-11-30): Tables 20-1, 21-1, 23-1 and the wiring figures.
+
+Was: apply to manual Table 21-1 (purchased parts, one row per length), Table 23-1 and the cable figures
+(lengths); the panel assembly drawings' parts lists (KC-01-1020, 1030, 1040, 1050: the 16-pin
+cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-button lead).
+
+### 3.2 Other parts and corrections
+
+| # | Change | Where | Status |
+|---|---|---|---|
+| 3.2.1 | Rear USB-C: Adafruit **4218** (USB-C round panel-mount extension, plug inside) ×2 replaces the 4259. Fits the Ø22.7 holes and panels up to 16 mm. Its wire list does not show the jack's second USB 2 pair: test both plug orientations on arrival. | KC-01-1000 item 13, Table 21-1, Table 23-1 | Done (KC-01-1000 Rev B, manual r21) |
+| 3.2.2 | Joystick screws M2 × 12, 8 (4 per stick), missing from the lists. **Closed: the screws come with the joystick, no line item (owner, 2026-11-29); length check in 7.2.3.** | KC-01-1030, 1050, Table 21-1 | Closed (owner) |
+| 3.2.3 | Power input: the 5607's leads go to the new Control Module terminal (1.6); add the power lead to Table 23-1. | KC-01-1000, Table 23-1 | Done (manual r20, KC-01-1000 Rev B) |
+| 3.2.4 | Board part changes 1.3–1.6 in the BOM drawings (KC-01-xxx3) and Table 21-1 where listed. | drawings, manual | Done (BOM drawings at the board revisions; Table 21-1 lists none of these parts) |
+| 3.2.5 | Dual Encoder: the manual still shows KC-01-1850 encoder carriers on 5-pin H1/H2 (Tables 22-6, 23-1, Figure 23-3). In V2.1 both encoders are on the module and H1 is the UPDI header. Do not order 1850 boards for the controller. | manual | Done (manual r22, Rev B: Tables 22-6, 23-1, Figure 23-3) |
+| 3.2.6 | Button Module CN1 pin numbering is swapped in Hardware_Inventory §5.2 and Table 22-6 (netlist: CN1-1 BUTTON14, CN1-2 BUTTON15). | docs | Done (manual r22, Rev B: Table 22-6) |
+| 3.2.7 | PEC11R count: JLCPCB places 4 (2 on the Dual Encoder, 1 on each 7-Segment), not 2. | Table 21-1 | Done (manual r22, Rev B: Table 21-1) |
+| 3.2.8 | KC-01-1000 item 20 (Control Module Extension) should read assembled, not bare PWB. | KC-01-1000 | Done (KC-01-1000 Rev B) |
+| 3.2.9 | Fan screws 6-32 × 2" are about 14 mm longer than needed; 1-3/4" suffices. 7-Segment panel screws M3 × 5 engage 2 mm; M3 × 6 gives 3 mm. **Owner (2026-11-29): 7-Segment panel screws M3 × 6** (**92000A116**, 8: 4 on A2, 4 on B2; 3.0 + 3.4 = 6.4 mm in the 7 mm standoff, tips do not meet). **Fan screws stay 6-32 × 2"** (long but harmless). | KC-01-1030, 1050 | Done (KC-01-1030 Rev D, 1050 Rev D, manual r22) |
+
+## 4. Owner checks on parts
+
+| Part | Check |
+|---|---|
+| PB26-13M RGB buttons | Common-anode LED needed (anode pin 1/5, cathodes 4/7/6). Diode-test one sample: meter + on pin 1, − on 4/6/7 lights each colour. Datasheet not found. |
+| Adafruit 5607 | 20 AWG pigtail, no current rating published; the 5.5 × 2.1 barrel is about 5 A class. Set the firmware current warning at or below 5 A. Its thread is M22 (Adafruit also quotes 23 mm): the model's rear holes are Ø22.7 with 21.2 mm flats, which an M22 thread won't pass. If the built back panel doesn't already take it, file the flats off that hole; the nut holds the jack. |
+| Adafruit 4218 | Test USB data with the plug both ways round. |
+| Joystick JH-D400X-R4 | Mounting screws (M2?) and recommended cut-out vs Ø38. |
+| PEC11R-4220F-S0024 | Closed (owner, 2026-11-28): bushing thread 7 mm, about 4 mm above the 3 mm panel; each encoder comes with its own nut (1.13). |
+
+## 5. Firmware follow-ups (no ordering impact)
+
+- Current caution and warning thresholds at or below 5 A (barrel connector).
+- Configure the EMC2101 PWM output as open drain; keep the fan curve.
+- Pull-ups or pull-downs on the master's INT and safe-line inputs so unplugged panels don't float; INPUT_PULLUP on the 7in drivers' RST input (pin 1) and AUDIO_BUSY (pin 11).
+- Cap the DFPlayer volume and RGB brightness; limit fader stall time.
+- Drop the I2C bus to 100 kHz if the bench rise times are poor.
+
+## 6. Checked and closed
+
+- **7in display connector:** H3 meets the display's JP1 face to face, so H3 pin N carries JP1 pin N±1; all 40 pins land on the right signal (datasheet, 2026-11-27).
+- **2in display:** pin order matches; BLK is a logic-level backlight control.
+- **CH334F hub:** load capacitors are built in (about 16 pF); RESET#, PSELF, OVCUR# and the LED pins may float; no upstream VBUS needed.
+- **KEC 2N3904S:** pin order is E-B-C as the board has it (do not substitute another maker's SOT-23 2N3904).
+- **EMC2101 FAN pin:** open drain, 5 V tolerant, 8 mA sink: fine for two fans.
+- **Terminal blocks** (DB127S, DB125, KF127S): fixed screw terminals, no mating plugs.
+- **Cables and signals:** 50-, 34- and 16-pin pinouts match on every board; INT map and I2C addresses free of conflicts; no 5 V signal reaches a Teensy or XIAO pin; no Teensy back-feeds USB.
+- **Mechanical:** every panel hole pattern and cut-out lines up with its board; no board or enclosure clearance under 1 mm in the STEP; the panel braces clear everything, with Dual Lock fitted too (closest 1.4 mm); overall 862 × 412 × 218.7 mm.
+- **Assembly files:** BOM and pick-and-place match one to one; Gerbers complete.
+
+---
+
+## 7. Review 2 (2026-11-28, on the released Rev files)
+
+The reviewers' reports, with the evidence and the lists of what was checked and found correct, are in `Documents/Developer/Review2/`.
+
+A second full pass after every board was re-released: power and interconnect, the central boards,
+the ATtiny modules, mechanical fit and the panel files, and document consistency. Nothing above was
+raised again. **No board-to-board, power-pin or level fault was found:** every 50-, 34- and 16-pin
+connection matches pin 1 to pin 1, all 11 converters carry the review-1 changes, no 5 V reaches a
+Teensy or XIAO pin, and the module and driver pin maps match their firmware. Vendor sites were not
+reachable for this pass; values marked (recalled) are from memory, the rest were read from the
+repo's files and datasheets.
+
+### 7.1 Board changes
+
+| # | Change | Board | Severity | Status |
+|---|---|---|---|---|
+| 7.1.1 | **Motor-direction LEDs light together.** LED1 (KT-0603R red) and LED2 (LTST-C190KGKT green), same footprint LED0603-RD, both have pad 1 on the MTR_B side (LED1 via R21) and pad 2 on the MTR_A side (LED2 via R20): both conduct in one direction, neither in the other, and both see about 6 V reverse then (10 kΩ limits it). The project symbol for LED1 has pin 1 = anode, the LCSC part pin 1 = cathode, so the schematic shows them anti-parallel while the copper is not. Same in Rev C. Fix: correct the LED1 symbol, update the PCB and turn LED1 180°; correct the PLACE note and README ("anti-parallel"). Checked in the netlist. **Owner (2026-11-29): replace both with the Control Module's LEDs**, KENTO KT-0805R (C2295, LED1 red) and KT-0805G (C2297, LED2 green), footprint LED0805-R-RD (pad 2 = cathode: arrow tip and chamfer) and the Control Module's symbol (pin 1 = A, 2 = K). Expected netlist: LED2 anode MTR_A, cathode via R20 to MTR_B; LED1 anode via R21 to MTR_B, cathode MTR_A (green when MTR_A is higher, red when MTR_B is). | 1870 LED1, LED2 | Should fix | Done (1870 Rev E) |
+| 7.1.2 | **DC1 hole size.** The DB127S-5.08-2P footprint has Ø1.20 mm holes; the 6-way of the same family (U4 Panel Hub, U3 7in driver) has Ø1.40 mm. If the pin is about 1.0 × 0.8 mm (recalled), 1.2 mm is too small and JLCPCB's THT fit would stop. Check the DORABO drawing for C2997519; if so, set Ø1.4 mm, 2.0 mm pads. Hole sizes checked in the netlists. **Closed (owner, 2026-11-29):** keep the LCSC library footprint; JLCPCB's assembly review raises it if the pins don't fit. | 1700 DC1 | Verify | Closed (owner) |
+| 7.1.3 | **Turn-off hold shorter than 3.6 s.** C9 (10 µF 25 V X5R 0805) times at 6–10 V, where it keeps about 40–60 % (recalled): about 2.2–2.6 s typical. Either accept and update the docs after the bench check (1.5), or R12 150 kΩ → 220 kΩ (about 3.3–3.8 s). **Owner (2026-11-29): no board change;** measure the hold on the first board (1.5) and set the manual and Hardware Reference to the measured value. | 1700 C9, R12 | Decide | Decided (bench) |
+| 7.1.4 | **Turn-off stress on Q1 / Q2.** Pressing the button with the controller on kicks Q1's gate through C10 to about −11 V (VGS about −21 to −23 V against ±20 V), and Q2 discharges C10 with a few amperes for microseconds (2N7002 pulse about 0.8 A, recalled). Small energy, failure unlikely. Fix: 1 kΩ in series with C10 (C21190), or a 12–15 V Zener gate to VIN; else scope Q1's gate on the first board. **Owner (2026-11-29): no board change;** scope Q1's gate-source at turn-off on the first board; if it goes past −20 V, add the series resistor at the next revision. | 1700 Q1, Q2, C10 | Decide | Decided (bench) |
+| 7.1.5 | **L293DD inputs float during reset and programming** (SPEED and the direction inputs have no pull-down); the motor is more likely braked than driven. Optional: 10 kΩ 0402 SPEED to GND. **Owner (2026-11-29): add it** in Throttle Rev E: 10 kΩ 0402 (UNI-ROYAL 0402WGF1002TCE, C25744, the board's existing 10 kΩ, JLCPCB basic) from SPEED (U9 pins 1 / 11) to GND, near U9 or the ATtiny's PC0. | 1870 | Optional | Done (1870 Rev E, R22) |
+| 7.1.6 | Notes, no change needed now: pours and planes stop 0.257 mm from the outline (pull back 0.4–0.5 mm optionally, all central boards); via-in-pad under the CH334F pads and the Q1 tab, tented (order filled vias or accept); 1900 microSD DAT1/DAT2 float and the shell is not grounded; 1910 bottom silkscreen line across U3's pads (JLCPCB clips it); 1700 EMC2101 remote-sensor input has no 2200 pF capacitor (only if H4 is used); the 7in drivers without a DFPlayer have no load on 3V3 (same as 1.8, bounded to about 3.6 V by R12; add a bleeder on a future revision). | various | Note | — |
+
+### 7.2 Panels and hardware
+
+| # | Change | Where | Severity | Status |
+|---|---|---|---|---|
+| 7.2.1 | **7in touch glass taller than the spacers.** The ER-TFT070A2-6-5633 capacitive-touch outline (datasheet p. 9, read) puts the glass top 5.2 ± 0.3 mm above the display board (3.6 mm without touch); the 4 mm spacers (93657A205) leave 4.0 mm, so the glass would sit about 1.2 mm into the panel. The model uses the no-touch display. Fix: 6 mm spacers and M3 × 16 screws (the driver boards sit 2 mm deeper: re-check clearance). Confirm against the original build if it used these displays. **Owner (2026-11-29): 6 mm spacers and M3 × 16 screws** (replace 93657A205 4 mm with **93657A209** 6 mm nylon spacers, owner, and 90116A160 M3 × 14 with M3 × 16 **92000A126** on the four displays, 4 each); driver clearance 2 mm deeper re-checked (2026-11-29): no new contact, closest 1.48 mm (B1 stack to an internal-brace bracket). Update KC-01-1910 item 5, KC-01-1020 / 1040 and Tables 19-1 / 21-1. | A1, B1; KC-01-1910, 1020, 1040; Table 21-1 | Must fix | Done (KC-01-1910 Rev D, 1020 Rev D, 1040 Rev C, manual r22) |
+| 7.2.2 | **Fader slot too tight.** Slot 2.0 × 110 mm; the model's slider top is 1.98 × 11.15 mm and rises into the slot, 0.01 mm a side, and runs 0.57 mm past the slot end at full travel. Fix: 3.0 × 112 mm, centred at (52, 89) in the production file. Check against the throttle handle on the sample. **Owner (2026-11-29): cut 3.0 × 112.0 mm, centred at (52.0, 89.0) as now** (Y 33.0–145.0), in the A2 production file and the Fusion model. | A2 | Must fix | Done (KC-01-1031 Rev C) |
+| 7.2.3 | **Joystick screws (3.2.2) too short with the seal.** M2 × 12 threads 2 mm into the stick body in the model, 1 mm with the 4 mm ring and 4 mm seal. Use M2 × 16 flat head (or × 14), or leave the seal out. The model's ring and seal sit inside the panel and differ between A2 and B2. **Owner (2026-11-29): seal fitted, M2 × 16 flat (countersunk) head**, 8 (4 per stick). The M2 screws come with the joystick (owner): no separate line item; check that the supplied screws give at least 3 mm of thread with the 4 mm ring and seal (M2 × 14 or longer), else buy M2 × 16 flat head. | A2, B2; KC-01-1030, 1050 | Should fix | Decided (supplied with the joystick; check length on arrival) |
+| 7.2.4 | **2in window off the active area.** Window 30.6 × 40.0 mm, centred 0.69 mm from the active area (30.6 × 40.8 mm, offset 2.91 mm toward the header): about 1.1 mm (9 rows) hidden at one end. Fix: 31.0 × 41.2 mm centred at (143.5, 140.3). **Owner (2026-11-29): adopted.** Panel coordinates (origin lower-left of the 425 × 270 panel, Y up): now X 128.2–158.8, Y 121.0–161.0; new X 128.0–159.0, Y 119.7–160.9 (lower edge down 1.3 mm, upper edge, at the display's pin-header end, down 0.1 mm, each side out 0.2 mm). In the Illustrator file's frame (Y down from the panel's top edge): centre (143.5, 129.0) → **(143.5, 129.7)**, W 31.0, H 41.2; edges Y 109.1–150.3, X 128.0–159.0. | A2 | Should fix | Done (KC-01-1031 Rev C) |
+| 7.2.5 | **Ponoko colours.** Cuts are red 0.353 mm strokes, the outline is black 0.176 mm, engraving blue fill (CMYK). Map black to cut at upload (or make the outline red). Otherwise the files pass: closed paths, outlined text, no duplicates, webs ≥ 2.36 mm, no kerf offset needed. **Owner (2026-11-29): files unchanged; map black to cut at the Ponoko upload** and check the preview shows each outline cut (noted in the four panel READMEs). | all four panels | Should fix | Decided (at upload) |
+| 7.2.6 | 2in display screws M3 × 10 engage 2.8 mm; M3 × 12 gives 4.8 mm. **Owner (2026-11-29): M3 × 12, 92000A122**, 4. Stack from the panel top: panel 3, spacer 3, display board 1.2, standoff 7.2–18.2, driver board 18.2–19.8; panel-side tip at 12.0, board-side M3 × 5 tip at 14.8: 2.8 mm apart, no interference, provided 94868A720 is tapped through or at least 5 mm per end (else M3 × 11). | A2; KC-01-1030 | Should fix | Done (KC-01-1030 Rev D, manual r22) |
+| 7.2.7 | Add to the 2.1 / 2.2 test-fit: the ABORT LA38's thread must clamp 5 mm (2 mm ring + 3 mm panel) with its nut; the toggle guards' Ø11.95 holes overlap the toggles in the model. | A2, B2 **Closed (owner, 2026-11-29): already fitted on 3 mm panels.** | Check | Closed (owner) |
+| 7.2.8 | Speaker lead lengths are not given anywhere: about 25 and 45 cm (if the Annunciator is the left driver). **Closed (owner, 2026-11-29): the speakers' own JST-PH leads reach** (as built); Table 23-1 to say "speaker's own lead" at the next manual revision. | Table 21-1 / 23-1 | Decide | Closed (owner) |
+
+### 7.3 Firmware and bench checks
+
+| # | Item | Severity |
+|---|---|---|
+| 7.3.1 | **Audio is in no power budget.** Each 7in driver's PAM8302A (5 V) and DFPlayer (from the 600 mA AP2112K, 3.3 V, near the DFPlayer's 3.2 V minimum) drive 4 Ω speakers: worst case about 1.6 A on one 1.2 A MPM3610 (recalled). Cap R10's trim and the DFPlayer volume; bench-measure both rails at full brightness and capped volume. | Should fix |
+| 7.3.2 | **RST has no consumer.** No display sketch reads `KCM_I2C_RST_PIN` and the master never calls `boardDisplayReset()`. Either use it (pull low, then release: the display's /RESET is open collector, so pin 35 should go to input, not drive high) or drop the claim from the docs. | Should fix |
+| 7.3.3 | Safe lines (master pins 31, 8, 35, 34) are plain `INPUT` (`boot.cpp`); use `INPUT_PULLDOWN` like the INT lines so an unplugged cable doesn't float ABORT / STAGE. | Should fix |
+| 7.3.4 | I2C sink current with the Teensy (22 kΩ ×5, recalled) and XIAO internal pull-ups: about 2.9 mA as planned, 3.5 mA with every slot (1.3 says 3.0). Keep the SDA low-level bench check; disabling the internal pull-ups is optional. About 5.1 m of ribbon on SDA_BUS (600–800 pF estimated) and the bus now relies on the LTC4311: scope the far slots. | Bench |
+| 7.3.5 | Turn-on inrush into about 220 µF of converter inputs: VIN dips to about 5–6 V; check the latch holds on the first press. | Bench |
+| 7.3.6 | Throttle programmed unpowered: the programmer's 5 V back-feeds about 4.3 V onto the 12 V node, so the 9 V converter may start (1.10 said the 9 V rail stays off). Check +12V and +9V with only the programmer; if +9V comes up, program the Throttle in its slot (UPDI and GND only). | Bench |
+
+### 7.4 Documents
+
+| # | Correction | Where | Status |
+|---|---|---|---|
+| 7.4.1 | INT divider and pin per module (not "PA1, R5/R6"): Button / Wide R29/R30, Joystick R9/R10, 7-Segment R5/R10 on PC0, Dual Encoder R6/R7, Throttle R10/R11 on PA5; idle level about 3.1 V where the BAT54C remains. §13.1 "must not include I2C pull-ups" contradicts 1.3. | Hardware_Reference §8.2, §13.1, §13.4 | Done (Hardware Reference 2.20) |
+| 7.4.2 | Button Module CN1 swap (3.2.6) is also in §5.4. | Hardware_Reference §5.4 | Done (Hardware Reference 2.20, Inventory 1.1, manual r22) |
+| 7.4.3 | Hardware_Inventory has no review-1 changes and pre-renumbering designators (Throttle R23/C2 → R4/C3, 7-Segment R19 → R3, Dual Encoder R1/C1 → R3/C2), yet is named the authority. | Hardware_Inventory §5.4, §5.6, §5.8 | Done (Inventory 1.1) |
+| 7.4.4 | Source READMEs, "Board V2.1" sections: 1840, 1860, 1870 old designators; 1800/1810/1830 `R3$CBB15` → `R3$CBB14`; Throttle "VR1 is in the EasyEDA BOM". | KC-01-18x0 READMEs | Done |
+| 7.4.5 | PWB layer notes copied from other boards: 1812 "CN1 / CN2" (U16/U17); 1832 and 1842 "twelve PB26 switches", "CN1 / CN2"; 1872 "only the two encoders SW1, SW2". 1831/1833: 5 V converter on sheet 2, not 3. **Owner (2026-11-29): new revisions; 1872 corrected in Throttle Rev E; released 1810 Rev D, 1830 Rev F, 1840 Rev D.** | drawing JSON, re-issue | Done (released) |
+| 7.4.6 | KC-01-1014 note 3 still names the 4259. **KC-01-1014 Rev B released (owner, 2026-11-29); 1010–1013 stay at Rev A.** | KC-01-1010 JSON, README, re-issue | Done (released) |
+| 7.4.7 | Table 20-1 orders 2 "USB-C panel cable" assemblies the 4218 replaces, and uses KC-01-1710 / 1730 for 1712 / 1732. Hardware_Reference §10.3/§10.4 and Expansion_Module_Spec describe a feedthrough plus cable, not the 4218. | manual, Hardware_Reference, Expansion spec | Done (Hardware Reference, Expansion spec, manual r22) |
+| 7.4.8 | Programming: 14 module READMEs still say jtag2updi; manual §11.3 and the READMEs power the module with the programmer connected; add "on a powered module connect UPDI and GND only" (1.10). | module READMEs, manual §11.3 | Done (READMEs, manual r22 §11.3) |
+| 7.4.9 | Throttle README pin map / "4 discrete LEDs"; button-module READMEs (KerbalButtonCore etc.) describe V2.0 parts (discrete LEDs, U14–U16, P2–P4, BUTTON01–12); Kerbal7SegmentCore designators; KCM_Touch.h R3/R4 → R5/R6, KCM_DFPlayer.h "U8"; README "Hardware:" lines → V2.1. | Software READMEs and comments | Done |
+| 7.4.10 | Power_Budget v1.3: no fan rows, display drivers count the panel only (about 0.3 A at 12 V missing), Ctrl Module overhead about 70–120 mA not 50, mode selector on UI Ctrl, no review-1 update; every slot filled is about 10.3 A (an I2C sizing case only). Also 7.3.1. | Power_Budget | Done (Power Budget 1.4); bench values pending |
+| 7.4.11 | Manual front matter: Revision A / Nov 9 / "V2.0 hardware", no r17–r21 history; List of Tables still shows the old 21-1, 21-2 and "Configuration Baseline"; Table 27-1 cites Hardware Reference 2.15; Table 18-1 says A1 is etched (it has no engraving); Table 21-1 "DISPL" → DISP; Figure 17-1 "3–4 s". | manual | Done (manual r22, Revision B); KC-01-1030 item 19 still says DISPL (next revision) |
+| 7.4.12 | Hardware_Reference cross-references: I2C spec 2.21 → 2.23, Module UI 6.3 → 6.7, Expansion spec 0.9 → 0.10 (§15 #4 still argues against v0.3), the retired "Expansion Routing Board", address range 0x20–0x2E vs the spec's 0x20–0x2D, EXT bus roles reversed in §8.1/§8.4 (the Ctrl Module is master), §5.5 encoder header pin 1 is 3.3 V on the expansion board, §7.3 VIN–VUSB pad (do not cut; a Teensy plugged straight into a PC ties its VBUS to the 5 V rail), §7.4 upstream USB-C D+ A6/B6 = DPU (hub pin 15), D− A7/B7 = DMU (pin 14). Annunciator and Info Display 2 slots P2–P4 have no working INT: document as unusable. Add the review-1 bench checks to §15 and Table 25-1. | Hardware_Reference, manual | Hardware Reference done; manual Table 25-1 pending |
+| 7.4.13 | Module_UI_Reference lines 306, 309, 950, 964 and the wiring-diagram generators still show the V2.0 Dual Encoder (1850 carriers, safe terminal); extends 3.2.5. | Module_UI_Reference, assets | Done (Module UI 6.8, wiring figures, manual r22) |
+| 7.4.14 | Expansion board KC-01-2702 (draft, not in this order) still has EN tied to 12 V and 4.7 / 10 µF; carry 1.1–1.2a over when it is revised. | KC-01-2700 | Open (next KC-01-2702 revision) |
+| 7.4.15 | The STEP still has the Rev C Control Module (barrel jack); the Rev D terminal area, screwdriver access and wire run were checked clear. Update the model at the next export. | KC-01-1000 STEP | Done (STEP updated by the owner, 2026-11-29; checked clear, 7.5.6) |
+
+### 7.5 Final assembly check (2026-11-29 STEP)
+
+Review 1's clash run repeated on the owner's full KC-01-1000 STEP of 2026-11-29: 1,586 of 1,588 part
+pairs done (the two fan-screw-through-fan pairs timed out; intended). Detail in the review-2
+mechanical notes. **No new interferences**: every overlap over 0.5 mm³ was in the 2026-11-27 model
+at the same volume.
+
+| # | Finding | Where | Status |
+|---|---|---|---|
+| 7.5.1 | Resolved in the model: fader slot (7.2.2, 0.50 mm a side, 0.43 mm at the ends); 2in window (7.2.4, matches production); M3 × 12 2in screws engage 4.8 mm (7.2.6); 7-Segment M3 × 6 engage 3.0 mm (3.2.9); keycap gaps 0.60–0.78 mm (2.3); joystick 33.0 mm pattern, screws centred with 0.5 mm all round (2.4). | A2, B2 | Confirmed |
+| 7.5.2 | 7in displays (7.2.1): 6 mm spacers and M3 × 16 (5.4 mm engagement) are in the model, but the 1.6 mm touch-glass stand-in plate is not in the export; the model gives 2.6 mm display to panel; from the datasheet's 5.2 mm glass height the real gap is about 0.9 ± 0.3 mm. Drawing-only (no display model exists); check on the first fit. | A1, B1 | Check on fit |
+| 7.5.3 | **Throttle handle over the screw heads.** The handle's underside passes 0.45 mm over the two M3 × 6 ULP screw heads (Y 29 and 149) at the ends of travel; in the old model too. Check on assembly; if it rubs, raise the handle about 1 mm or recess the heads. | A2 Throttle | Check on fit |
+| 7.5.4 | Joystick screws and seal (7.2.3): the model still has M2 × 12 with 2 mm engagement and the seal / ring overlapping the panel (1,056–1,743 mm³, X-3). Decided: supplied screws, length checked on arrival. Model only. | A2, B2 model | Model only |
+| 7.5.5 | Model leftovers that repeat in every clash run: internal brace about 0.18 mm proud into A1 / B1, fan frames 0.2 mm into the back panel, A2 model panel still has Ø2.5 2in and Ø3.6 Throttle holes (production Ø3.2), LA38 body into A2 (X-7), toggles and guards (2.2, X-12), mode selector (2.1). Production files unchanged on 2.1 and 2.2 (decided: test fit). | Fusion model | Model only (fix at next export) |
+| 7.5.6 | DC1 screw terminal (Control Module Rev D, 7.4.15): nothing within 1 mm; screwdriver access from above and the run to the back panel clear. | KC-01-1000 STEP | Closed |

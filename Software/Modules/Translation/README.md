@@ -1,12 +1,12 @@
 # KCMk1_Joystick_Translation
 
 **Module:** Joystick Translation  
-**Version:** 1.0  
-**Date:** 2026-04-08  
+**Version:** 2.1  
+**Date:** 2026-11-26  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1831/1832 Joystick Module v2.0  
-**Library:** KerbalJoystickCore v2.3.0 or later  
+**Hardware:** KC-01-1831/1832 Joystick Module, board V2.1  
+**Library:** KerbalJoystickCore v2.4.0 or later  
 
 ---
 
@@ -25,6 +25,7 @@ This module is **not** a KerbalButtonCore (KBC) module. It uses the KerbalJoysti
 | I2C Address | `0x29` |
 | Module Type ID | `0x0A` |
 | Capability Flags | `0x08` (KJC_CAP_JOYSTICK) |
+| Identity | 8 bytes (I2C spec §6): the KerbalJoystickCore version, 2.4.0, at bytes 1/2/4 and this sketch's own version, 2.1.0, at bytes 5–7 (`SKETCH_VERSION_*` in the sketch, passed with `kjcSetSketchVersion()`) |
 | Data Packet Size | 12 bytes |
 | NeoPixel Buttons | 2 (BTN01, BTN02) |
 | GPIO Buttons | 1 (BTN_JOY — no LED) |
@@ -147,13 +148,13 @@ The 6-pin screw terminal (DB127S-5.08-6P) carries the physical joystick signals:
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz or higher |
 | tinyNeoPixel Port | **Port C** — NeoPixel is on PC1 |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 
 ### Flash Procedure
 
 1. Open `KCMk1_Joystick_Translation.ino` in Arduino IDE
 2. Confirm IDE settings — especially **Port C** for NeoPixel
-3. Connect UPDI programmer to the module's UPDI header
+3. Connect the programmer to the module's UPDI header H1 (pin 1 UPDI, 2 GND, 3 +5V). With the module powered in its slot, connect UPDI and GND only: H1-3 is the module's +5V rail itself, so the programmer's VCC would sit in parallel with the 5 V converter's output. On the bench, the programmer's 5 V on H1-3 may power the module
 4. Click Upload
 5. Do not touch the joystick at power-on — calibration runs in the first ~80ms
 
@@ -185,3 +186,4 @@ After flashing, BTN01 and BTN02 should illuminate dim white (ENABLED state). Mov
 | Version | Date | Notes |
 |---|---|---|
 | 1.0 | 2026-04-08 | Initial release |
+| 2.1 | 2026-11-26 | The identity reports this sketch's own version, 2.1.0, at bytes 5–7 next to the KerbalJoystickCore version (I2C spec v2.22 §6), so a change to the sketch alone can be seen from the bus: `SKETCH_VERSION_*` constants added, passed to the library with `kjcSetSketchVersion()` in `setup()`. The README had stayed at 1.0 while the sketch header read 2.0.0 (the v2 protocol update); 2.1.0 follows the header. Needs KerbalJoystickCore 2.4.0 and KerbalModuleCommon 1.9.0. |

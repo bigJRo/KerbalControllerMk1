@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Auxiliary_Control.ino
- * @version     2.1.0
- * @date        2026-10-27
+ * @version     2.2.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -46,25 +46,25 @@
  *
  *              Button-to-KBC index mapping (function resolved controller-side;
  *              the module reports button events only):
- *                BUTTON01 (PCB) -> KBC index 0  -> EVA Lights
- *                BUTTON02 (PCB) -> KBC index 1  -> Jetpack Enable
- *                BUTTON03 (PCB) -> KBC index 2  -> Board Craft
- *                BUTTON04 (PCB) -> KBC index 3  -> EVA Construction
- *                BUTTON05 (PCB) -> KBC index 4  -> Jump / Let Go
- *                BUTTON06 (PCB) -> KBC index 5  -> Grab
- *                BUTTON07 (PCB) -> KBC index 6  -> EVA Chute
- *                BUTTON08 (PCB) -> KBC index 7  -> Helmet Toggle
- *                BUTTON09 (PCB) -> KBC index 8  -> UN DOCK
- *                BUTTON10 (PCB) -> KBC index 9  -> Plant Flag
- *                BUTTON11 (PCB) -> KBC index 10 -> Control point PRI
- *                BUTTON12 (PCB) -> KBC index 11 -> Control point ALT
- *                BUTTON13-16    -> KBC index 12-15 -> Not installed
+ *                BUTTON00 (PCB) -> KBC index 0  -> EVA Lights
+ *                BUTTON01 (PCB) -> KBC index 1  -> Jetpack Enable
+ *                BUTTON02 (PCB) -> KBC index 2  -> Board Craft
+ *                BUTTON03 (PCB) -> KBC index 3  -> EVA Construction
+ *                BUTTON04 (PCB) -> KBC index 4  -> Jump / Let Go
+ *                BUTTON05 (PCB) -> KBC index 5  -> Grab
+ *                BUTTON06 (PCB) -> KBC index 6  -> EVA Chute
+ *                BUTTON07 (PCB) -> KBC index 7  -> Helmet Toggle
+ *                BUTTON08 (PCB) -> KBC index 8  -> UN DOCK
+ *                BUTTON09 (PCB) -> KBC index 9  -> Plant Flag
+ *                BUTTON10 (PCB) -> KBC index 10 -> Control point PRI
+ *                BUTTON11 (PCB) -> KBC index 11 -> Control point ALT
+ *                BUTTON12-15    -> KBC index 12-15 -> Not installed
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
- *              Library:   KerbalButtonCore v2.2.0
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
+ *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher
@@ -86,6 +86,14 @@
 
 /** @brief Module type identifier. */
 #define MODULE_TYPE_ID  KBC_TYPE_AUX_CTRL
+
+/** @brief This sketch's own version, MAJOR.MINOR.PATCH: the single source of
+ *         the sketch version reported at identity bytes 5..7 (I2C spec §6),
+ *         next to the KerbalButtonCore version at bytes 1/2/4. Keep @version
+ *         and the README in step with it. */
+#define SKETCH_VERSION_MAJOR  2
+#define SKETCH_VERSION_MINOR  2
+#define SKETCH_VERSION_PATCH  0
 
 // ============================================================
 //  Per-button active colors
@@ -142,6 +150,9 @@ KerbalButtonCore kbc(MODULE_TYPE_ID, 0, activeColors);
 // ============================================================
 
 void setup() {
+    // Report this sketch's version in the identity, next to the library's.
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+
     // Wire.begin() must be called before kbc.begin()
     Wire.begin(I2C_ADDRESS);
 

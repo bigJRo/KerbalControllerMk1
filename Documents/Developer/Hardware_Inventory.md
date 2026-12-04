@@ -3,8 +3,15 @@
 | | |
 |---|---|
 | **Document type** | Developer — working notes |
-| **Status** | In progress: we are going through every board and panel together. This becomes the source for the Hardware Reference rewrite |
-| **Source** | The schematics only. Where an older document disagrees, it is noted under *Differences* |
+| **Version** | 1.1 |
+| **Date** | 2026-11-29 |
+| **Status** | Panel-by-panel review with the owner finished; the Hardware Reference was rebuilt from it (v2.0). Kept to the released drawings since |
+| **Source** | The schematics, and for designators and values the released netlists and BOMs (`Documents/Drawings/source/`). Where an older document disagrees, it is noted under *Differences*. Where this document disagrees with the released netlists and BOMs, those files are correct |
+
+| Version | Date | Description |
+|---|---|---|
+| 1.0 | 2026-11-26 | Working notes from the V2.0 schematics, confirmed panel by panel; V2.1 board changes; behaviour decisions and button maps (§8–§11). Unversioned until 1.1 |
+| 1.1 | 2026-11-29 | Brought up to the released drawings after pre-order reviews 1 and 2 (`Preorder_Review.md` 3.2.6, 7.4.3). **§1:** released drawing revisions and the review changes on every board. **§5.1:** INT pin, divider, level-shifter, pull-up, UPDI, D2 and converter designators per ATtiny module. **§5.2:** Button Module CN1 is 1 B14, 2 B15, 3–4 +5 V (was swapped). **§5.4:** Throttle VREF2/EN pull-up R4 with C3 (was R23 / C2); no D2; converters; direction LEDs anti-parallel; SPEED pull-down R22. **§5.5:** Joystick has no D2. **§5.6:** 7-Segment pull-up R3 (was R19); C10 10 µF 0805. **§5.7:** 2" driver converter. **§5.8:** Dual Encoder pull-up R3 with C2 (was R1 / C1); H1 is the UPDI header; the Encoder board is not used in the controller. **§7.1, §7.3:** the Annunciator's and Information Display 2's own slots are not usable (no INT) |
 
 ---
 
@@ -19,13 +26,21 @@
 | Button Module | KC-01-1801 | KC-01-1802 | V2.1 | 12 RGB buttons + 4 panel inputs |
 | Wide Button Module | KC-01-1811 | KC-01-1812 | V2.1 | 12 RGB buttons + 8 panel inputs |
 | Throttle Module | KC-01-1871 | KC-01-1872 | V2.1 | Motorised fader, touch sensor, 5 illuminated panel inputs |
-| Joystick Module | KC-01-1831 | KC-01-1832 | V2.1 | 3-axis stick + stick button (terminal), 2 RGB buttons |
+| Joystick Module | KC-01-1831 | KC-01-1832 | V2.1 | Stick (SaiDian JH-D400X-R4, 4-axis, three axes used) + stick button (terminal), 2 RGB buttons |
 | 7-Segment Display Module | KC-01-1841 | KC-01-1842 | V2.1 | 4-digit display, encoder with push, 3 RGB buttons |
 | 2" TFT Display Driver | KC-01-1901 | KC-01-1902 | V2.0 | XIAO RP2350, 2" 240×320 ST7789 IPS, microSD |
 | Dual Encoder | KC-01-1861 | KC-01-1862 | V2.1 | Two encoders on the board |
-| Encoder | KC-01-1851 | KC-01-1852 | V2.0 | Passive carrier for one PEC11R encoder with push |
+| Encoder | KC-01-1851 | KC-01-1852 | V2.0 | Passive carrier for one PEC11R encoder with push. Expansion only: not used in the main controller (the V2.1 Dual Encoder has its encoders on the board) |
 
 **Retired:** Display Hub (KC-01-1721 / 1722). Its job is done by the 7" TFT Display Driver.
+
+**Released drawings.** The designators and values in this document are from the released netlists and BOMs: Ctrl Module Rev D, Ctrl Module Extension Rev A, Panel Hub Rev B, 7" TFT Display Driver Rev C, 2" TFT Display Driver Rev C, Button and Wide Button Modules Rev C, Joystick Module Rev E, 7-Segment Display Module Rev C, Dual Encoder Rev C, Throttle Module Rev E. The pre-order reviews (`Preorder_Review.md` §1, §7.1) changed these boards without changing their board version:
+
+- **Every MPM3610** (each board's 5 V converter and the Throttle's 9 V converter, eleven in all): EN pulled up from the 12 V input through 100 kΩ (was tied to it), input capacitor 10 µF (was 4.7 µF), output 22 µF (was 10 µF).
+- **Ctrl Module:** 12 V input on DC1, a 2-way 5.08 mm screw terminal (DB127S-5.08-2P): pin 1 +12 V (VIN), pin 2 GND, wired from the rear-panel jack; no reverse-polarity protection. Soft latch: load switch Q1 IRF4905S, latch transistor Q2 2N7002, hold resistor R12 150 kΩ with C9 10 µF. PTC F1 (100 mA hold) between the switched 12 V and the power-button lamp pin H1-2. Converter EN pull-up R2; the old R2–R26 are now R3–R27.
+- **Panel Hub:** 10 kΩ bleeder R5 from V_3P3 to GND, since the AP2112K cannot sink leakage back from the modules. EN pull-up R3; the safe-line divider is R6 (10 kΩ series) and R4 (20 kΩ to GND).
+- **7" and 2" TFT Display Drivers:** converter changes only (EN pull-up R3 on both).
+- **ATtiny modules:** I2C pull-ups on the PCA9306's 5 V side 47 kΩ (were 4.7 kΩ). D2 (BAT54C) removed on the Joystick and Throttle Modules. 7-Segment C10 10 µF 0805. Throttle direction LEDs and SPEED pull-down (§5.4). Most were renumbered by the export; §5.1 has the current designators.
 
 ## 2. How the boards connect
 
@@ -87,24 +102,36 @@ The board has no active components or protection; every signal passes straight t
 
 ### 5.1 Common to every ATtiny816 module
 
-- **Slot connector P1 (16-pin):** pin 13 is INT, driven from the ATtiny through a 10 kΩ / 20 kΩ divider; pin 14 (RST) and pin 16 are not connected.
-- **Power and I2C:** each board makes its own 5 V from the 12 V slot supply. An I2C level shifter sits between the 3.3 V bus and the 5 V ATtiny.
+- **Slot connector P1 (16-pin):** pin 13 is INT, driven from the ATtiny through a 10 kΩ / 20 kΩ divider (table below); pin 14 (RST) and pin 16 are not connected. INT idles at two thirds of the ATtiny's VDD: about 3.1 V where D2 is fitted, 3.3 V on the Joystick and Throttle.
+- **Power and I2C:** each board makes its own 5 V from the 12 V slot supply, behind an SS34 reverse diode D1 and a 1.5 A polyfuse F1. A PCA9306 I2C level shifter sits between the 3.3 V bus and the 5 V ATtiny: VREF2 and EN joined and pulled up to +5V through 200 kΩ, 100 pF on VREF2, and 47 kΩ pull-ups from SDA_MOD / SCL_MOD to +5V.
+- **ATtiny supply:** on the Button, Wide Button, 7-Segment and Dual Encoder Modules the ATtiny's VDD comes from +5V through D2 (BAT54C), about 4.7 V, and H1-3 is V_PROG (the programmer's supply). The Joystick and Throttle Modules have no D2: the ATtiny runs from +5V, the same supply as the stick pots and the fader, and H1-3 is +5V. On a module powered in its slot connect only UPDI and GND.
 - **No address pins.** The I2C address and role are set by the firmware flashed (UPDI header H1). For example, UI Control and Action Control are the same board (1801) with different firmware.
 - **Panel inputs** (screw terminals) are active-high. Each terminal has a +5 V pin, and each input a 10 kΩ pull-down: a switch from +5 V to the input reads 1 when closed.
 
+**Designators** (released netlists and BOMs). On the Button, Wide Button and Joystick Modules the level converter and the 5 V converter are reusable sub-sheets, so their parts carry `$CBB14` and `$CBB15` (the netlists call them UT1–UT12).
+
+| Board | ATtiny816 | INT pin | INT divider 10 kΩ / 20 kΩ | PCA9306 | VREF2/EN 200 kΩ / 100 pF | I2C pull-ups 47 kΩ, SCL_MOD / SDA_MOD | UPDI pull-up 10 kΩ | D2 | 5 V MPM3610 / EN 100 kΩ / C in, out |
+|---|---|---|---|---|---|---|---|---|---|
+| Button (1802) | U15 | PA1 (pin 20) | R29 / R30 | U1$CBB14 | R3$CBB14 / C2$CBB14 | R1$CBB14 / R2$CBB14 | R31, to V_PROG | BAT54C | U1$CBB15 / R3$CBB15 / C1$CBB15, C2$CBB15 |
+| Wide Button (1812) | U15 | PA1 (pin 20) | R29 / R30 | U1$CBB14 | R3$CBB14 / C2$CBB14 | R1$CBB14 / R2$CBB14 | R31, to V_PROG | BAT54C | U1$CBB15 / R3$CBB15 / C1$CBB15, C2$CBB15 |
+| Joystick (1832) | U5 | PA1 (pin 20) | R9 / R10 | U1$CBB14 | R3$CBB14 / C2$CBB14 | R1$CBB14 / R2$CBB14 | R11, to +5V | none | U1$CBB15 / R3$CBB15 / C1$CBB15, C2$CBB15 |
+| 7-Segment (1842) | U3 | **PC0** (pin 15) | R5 / R10 | U1 | R3 / C2 | R1 / R2 | R12, to V_PROG | BAT54C | U2 / R20 / C4, C3 |
+| Dual Encoder (1862) | U3 | PA1 (pin 20) | R6 / R7 | U1 | R3 / C2 | R1 / R2 | R17, to V_PROG | BAT54C | U2 / R19 / C4, C3 |
+| Throttle (1872) | U4 | **PA5** (pin 6) | R10 / R11 | U2 | R4 / C3 | R5 / R6 | R12, to +5V | none | U3 / R8 / C5, C6 (9 V: U1 / R2 / C1, C2) |
+
 ### 5.2 Button Module (KC-01-1801 V2.1)
 
-V2.1 adds the 200 kΩ pull-up on the PCA9306 VREF2/EN node (Hardware Reference §15 item 10).
+V2.1 adds the 200 kΩ pull-up on the PCA9306 VREF2/EN node, R3$CBB14 with C2$CBB14 (Hardware Reference §15 item 10).
 
 | Inputs | Where |
 |---|---|
 | B0–B11 | RGB buttons on the board (one NeoPixel chain) |
 | B12, B13 | Terminal CN2 (4-pin): 1–2 +5 V, 3 B12, 4 B13 |
-| B14, B15 | Terminal CN1 (4-pin): 1 B15, 2 B14, 3–4 +5 V |
+| B14, B15 | Terminal CN1 (4-pin): 1 B14, 2 B15, 3–4 +5 V |
 
 ### 5.3 Wide Button Module (KC-01-1811 V2.1)
 
-V2.1 adds the 200 kΩ pull-up on the PCA9306 VREF2/EN node (Hardware Reference §15 item 10) and leaves U19 pin 7 (/QH) unconnected; V2.0 had it grounded with the unused inputs.
+V2.1 adds the 200 kΩ pull-up on the PCA9306 VREF2/EN node, R3$CBB14 with C2$CBB14 (Hardware Reference §15 item 10), and leaves U19 pin 7 (/QH) unconnected; V2.0 had it grounded with the unused inputs.
 
 | Inputs | Where |
 |---|---|
@@ -115,9 +142,12 @@ V2.1 adds the 200 kΩ pull-up on the PCA9306 VREF2/EN node (Hardware Reference �
 
 ### 5.4 Throttle Module (KC-01-1871 V2.1)
 
-V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R23) with C2 (100 pF) on that node.
+V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R4) with C3 (100 pF) on that node.
 
-- **Fader:** motorised 10 kΩ slide pot (wiper to the ATtiny), L293D H-bridge on its own 9 V supply, AT42QT1010 touch sensor on the fader track, direction LEDs.
+- **Fader:** motorised 10 kΩ slide pot VR1 (wiper to the ATtiny; fitted after delivery, not in the JLCPCB BOM), L293DD H-bridge U9 on its own 9 V supply (MPM3610 U1, set to 8.8 V by R1 / R3), AT42QT1010 touch sensor U6 on the fader track.
+- **Direction LEDs (Rev E):** LED2 (KT-0805G, green) and LED1 (KT-0805R, red), anti-parallel across the motor through R20 and R21 (10 kΩ each, about 0.4 mA): green when MTR_A is higher (forward), red in reverse. Up to Rev D both faced the same way.
+- **SPEED pull-down (Rev E):** R22, 10 kΩ from the L293DD enable (SPEED, U9 pins 1 / 11, ATtiny PC0) to GND, so the bridge stays off while the ATtiny is in reset or being programmed.
+- **No D2 (Rev D):** the ATtiny runs from +5V, the same supply as the fader, so its full travel reads. The UPDI pull-up R12 and H1-3 are on +5V. Programmed unpowered, the programmer's 5 V also back-feeds the 12 V node, so the 9 V converter may start (bench check, Hardware Reference §15).
 - **Panel inputs:** five 4-pin terminals, each pin 1 +5 V, pin 2 input, pin 3 +5 V (lamp), pin 4 lamp return:
   - U5: THRTL_ENA;
   - U7: THRTL_100 (FULL);
@@ -129,7 +159,7 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R23) with C2 (100 pF) on that no
 
 ### 5.5 Joystick Module (KC-01-1831 V2.1)
 
-V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up and R13 (10 kΩ) from BUTTON_JOY to GND; wire the stick button from U6 pin 6 (+5 V) to pin 2. BTN01 is on PC2 (pin 17), BTN02 on PB3.
+V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R3$CBB14 with C2$CBB14) and R13 (10 kΩ) from BUTTON_JOY to GND; wire the stick button from U6 pin 6 (+5 V) to pin 2. BTN01 is on PC2 (pin 17), BTN02 on PB3 (pin 11). Rev E has no D2: the ATtiny runs from +5V, the same supply as the stick pots, so the axes read their full range; the UPDI pull-up R11 and H1-3 are on +5V.
 
 - **On the board:** BTN01, BTN02 (RGB buttons).
 - **Stick, on terminal U6 (6-pin):**
@@ -145,9 +175,9 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up and R13 (10 kΩ) from BUTTON_JOY 
 
 ### 5.6 7-Segment Display Module (KC-01-1841 V2.1)
 
-V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R19) with C2 (100 pF) on that node.
+V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R3) with C2 (100 pF) on that node.
 
-- **Display:** 4-digit 7-segment (FJ4401AG), driven by a MAX7219.
+- **Display:** 4-digit 7-segment (FJ4401AG, LED4), driven by a MAX7219 (U4) with bulk capacitor C10, 10 µF 0805 25 V (Rev C; was 0402 6.3 V).
 - **Controls:** rotary encoder with push button; three buttons, each with an SK6812 LED.
 - **Panel inputs:** none.
 
@@ -157,17 +187,17 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R19) with C2 (100 pF) on that no
 - **Display:** 2" 240×320 IPS (ST7789) on SPI, with backlight control.
 - **Storage:** microSD card on the same SPI bus.
 - **Slot connector P1:** pin 13 INT; pins 9 (3.3 V), 14 (RST) and 16 not connected. So the master's RST line cannot reboot it.
-- **Power:** its own 12 V → 5 V → 3.3 V regulators.
+- **Power:** its own 12 V → 5 V → 3.3 V regulators: MPM3610 U1 (EN pull-up R3, 100 kΩ; C1 10 µF in, C2 22 µF out) and AP2112K U2.
 - **No safe-switch terminal.**
 
 ### 5.8 Dual Encoder (KC-01-1861 V2.1) and Encoder (KC-01-1851 V2.0)
 
 **Dual Encoder (V2.1):**
 - **Encoders on the board:** SW1 (ENC1) and SW2 (ENC2), PEC11R-4220F-S0024, each with RC-filtered A / B (10 kΩ pull-ups, 10 nF) and the push active-high with a 10 kΩ pull-down. ATtiny816: ENC1 A / B / push on PC3 / PC2 / PC1, ENC2 on PA7 / PB5 / PB4.
-- **No safe-switch terminal and no LEDs.** V2.0 used two Encoder boards on 5-pin headers H1 / H2, and its safe-switch terminal U4 drove slot pin 16, which no hub connects.
-- **PCA9306 VREF2/EN pull-up:** R1, 200 kΩ, with C1 (100 pF).
+- **No Encoder boards, no safe-switch terminal and no LEDs.** H1 is the 3-pin UPDI header (1 UPDI, 2 GND, 3 V_PROG), as on the other modules. V2.0 used two Encoder boards (KC-01-1851 / 1852) on 5-pin headers H1 / H2, and its safe-switch terminal U4 drove slot pin 16, which no hub connects.
+- **PCA9306 VREF2/EN pull-up:** R3, 200 kΩ, with C2 (100 pF).
 
-**Encoder board:** PEC11R-4220F-S0024 with RC-filtered A / B (10 kΩ pull-ups, 10 nF), and the push button active-high with a 10 kΩ pull-down. Now used on the expansion only.
+**Encoder board:** PEC11R-4220F-S0024 with RC-filtered A / B (10 kΩ pull-ups, 10 nF), and the push button active-high with a 10 kΩ pull-down; 5-pin header H1: 1 VCC, 2 A, 3 B, 4 push, 5 GND. Not used in the main controller: no 1850 boards are ordered for it. Used on the expansion only (KC-01-2702 header H4, VCC there 3.3 V).
 
 ## 6. Differences from older documents
 
@@ -199,6 +229,7 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R19) with C2 (100 pF) on that no
 | Power button | — | Ctrl Module H1 (power switch header, soft-latch circuit) | Nothing: the latch is analog and has no Teensy pin |
 
 - **Free:** Information Display 1's slots P3 (INT_10) and P4 (INT_11).
+- **Not usable:** the Annunciator's own slots P2–P4. Their INT pins go only to the Annunciator's CN1, which is not connected, so a module there is powered but can never be learned.
 - **Safe switch:** Information Display 1's terminal is empty, so INT_SAFE2 is unused.
 - **The Annunciator's own terminal** goes nowhere. A driver plugged in through its 16-pin P1 has no safe-switch path, because P1 pin 16 is not connected.
 - **No power-off from the master.** The master cannot switch the controller off or see the power button.
@@ -234,7 +265,7 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R19) with C2 (100 pF) on that no
 | B18 | U16-4 | SCE | NORM / AUX | Latching | Demo mode off / on |
 | B19 | U16-3 | UPTLM | INHIB / XMIT | Latching | Debug telemetry |
 | B20 | U17-4 | LTG | NORM / TEST | Momentary | Bulb test |
-| B21 | U17-3 | A/P | INHIB / ARM | Latching | Autopilot master arm (§8) |
+| B21 | U17-3 | A/P | INHIB / ENAB | Latching | Autopilot master arm (§8) |
 | B22 | U17-2 | ENGINE | SAFE / ARM | Latching | Throttle interlock (§8). Renamed from THROTTLE INOP / ACT |
 | B23 | U17-1 | THRTL | STD / FINE | Latching | Throttle precision |
 
@@ -249,6 +280,7 @@ Each switch closes from a +5 V pin (U16-1/2, U17-5/6) to its input.
 | Dual Encoder (0x2D) | Dual Encoder (1861 V2.1, encoders on board) | Its P1 → Resource Display slot P4 | B_INT_11 |
 
 - **Free:** Resource Display slot P3 (B_INT_10).
+- **Not usable:** Information Display 2's own slots P2–P4, for the same reason as the Annunciator's (§7.1).
 - **Safe switches:** none wired, so B_INT_SAFE2 is unused.
 
 ### 7.4 B2 — right input panel (Panel Hub on Ctrl Module Extension CN4)
@@ -308,12 +340,12 @@ These go into the firmware design once the panel review is finished.
 - **Annunciator:** ENG ARM shows the switch.
 - **Hardware note:** the Throttle Module refuses lever commands while disabled or touched, so the module stays enabled in SAFE and the master re-sends the 0 % target until the lever reports it.
 
-### 8.2 A/P INHIB / ARM (Switch Group 1, B21)
+### 8.2 A/P INHIB / ENAB (Switch Group 1, B21)
 
 - **INHIB:** no autopilot can engage; moving the switch to INHIB disconnects every engaged autopilot (reason A/P INHIB).
-- **ARM:** autopilots can be engaged from the consoles as before.
+- **ENAB:** autopilots can be engaged from the consoles as before. (Called ARM until 2026-11-25; renamed so it does not repeat ENGINE SAFE / ARM beside it.)
 - **Annunciator:** two lights, both in mode row 0.
-  - **A/P ARM** shows the switch: lit on ARM, dark on INHIB. It replaces THRTL ENA, keeping the same mode-flag bit (bit 3), so only the tile label changes in the Annunciator firmware, along with its references and the user manual.
+  - **A/P ENAB** shows the switch: lit on ENAB, dark on INHIB. It replaces THRTL ENA, keeping the same mode-flag bit (bit 3), so only the tile label changes in the Annunciator firmware, along with its references and the user manual.
   - **AUTOPILOT** (unchanged) is lit while any autopilot or HOLD is engaged.
 
 ### 8.3 Autopilots and the physical lever
@@ -347,7 +379,7 @@ One gap, found in the module firmware: **in precision (FINE) mode the lever posi
 
 ### 8.7 HOLD (Stability B10)
 
-HOLD is a temporary hold of the current condition. It is *not* gated by A/P ARM, and A/P INHIB does not drop it.
+HOLD is a temporary hold of the current condition. It is *not* gated by A/P ENAB, and A/P INHIB does not drop it.
 
 | Control mode | Holds | How |
 |---|---|---|
@@ -406,7 +438,7 @@ The candidates considered for B10 were: HOLD, controller pointing layer, kill ro
 | 5 | KSP link | Connect / disconnect, scene and vessel changes |
 | 6 | Autopilots | Engage / disengage with the reason; HOLD |
 | 7 | INT traffic | Each INT received and the packet that followed (decoded) |
-| 8 | Master state | Every change of a state / config variable (control mode, control group, precision, audio, demo, A/P ARM, ENGINE ARM, trim, …) |
+| 8 | Master state | Every change of a state / config variable (control mode, control group, precision, audio, demo, A/P ENAB, ENGINE ARM, trim, …) |
 | 9 | Timing | Loop time (average / worst per second) |
 | 10–17 | Additions | Below |
 
@@ -825,7 +857,7 @@ Collected from this review; each is a separate piece of work.
 | 14 | Info Display 1 firmware + I2C spec | Input test screen, its two-finger gesture and its frame (§8.11). **Done** (InfoDisp v1.18.0, master v0.9.0, I2C spec v2.20, 2026-10-31): three frames, sync 0xAB (inputs, modules, displays), while the display reports screen 18 |
 | 15 | Throttle Module firmware | Hold the lever at the autopilot's position against the pilot, with a stall limit (§8.10). **Done** (v2.2, 2026-10-31): new `CMD_SET_LEVER_HOLD` (0x0E), at most 0.5 s per touch, back to the target on release; the same limit now applies to DISABLED's resist at 0 |
 | 16 | ~~Annunciator, Info Display, Resource Display firmware~~ | ~~Report their own Simpit link state~~: not needed, every display already reports it (status flags bit 0) |
-| 17 | Sys Info Display firmware | **Built:** `Software/Displays/KCMk1_SysInfo` v1.0.0 — boot, status and SWITCH ERR screens, icons built in, optional splash on the card (§8.12, `Sys_Info_Display_Design.md`) |
+| 17 | Sys Info Display firmware | **Built:** `Software/Displays/KCMk1_SysInfo` v1.0.0 (now v1.1.0, item 22) — boot, status and SWITCH ERR screens, icons built in, optional splash on the card (§8.12, `Sys_Info_Display_Design.md`) |
 | 18 | Autopilot design docs | Retire the pilot-input disconnect rule (§8.10) |
 | 19 | Button, joystick and throttle module firmware | `CMD_BULB_TEST` per the I2C spec: start / stop, no timeout, not blocking (was a fixed 2 s `delay()` inside the I2C handler, found while building stage 3 of the master). **Done** (KerbalButtonCore 2.3, KerbalJoystickCore 2.1, Throttle 2.2, 2026-10-31) |
 | 10 | Info Display firmware | Demo follows the master's flag only: stop clearing it on a scene change (§8.8). **Done** (v1.18.0, 2026-10-31) |
@@ -833,4 +865,5 @@ Collected from this review; each is a separate piece of work.
 | 12 | Annunciator firmware | Check its demo handling against the same rule (§8.8). **Done** (v3.10.0, 2026-10-31): Simpit serviced in demo; audio, GPWS and display state reset on leaving it |
 | 20 | Throttle Module firmware | Stop acting on its own buttons: it drove the lever to 100 % / 0 % and stepped it ±5 %, even in ENGINE SAFE, in FINE and under an autopilot. The master owns the lever (§10, Module UI Reference §12.2). Found for Module UI Reference v6.0. **Done** (v2.1, 2026-10-27) |
 | 21 | Info Display firmware + I2C spec | AIRBRK follows the control group: the master sends the group in byte 8 of the summary frame (now 9 bytes) and the display offsets `AIRBRAKE_CAG` like the button. **Done** (InfoDisp v1.17, master v0.8.1, I2C spec v2.18, 2026-10-27) |
+| 22 | Module libraries and sketches, Sys Info Display firmware + I2C spec | Every firmware version on the bus three-place, X.Y.Z. **Done** (I2C spec v2.22, 2026-11-26): the module identity is 8 bytes, the library patch at byte 4 and the module sketch's own version at bytes 5–7, so a change to a sketch alone shows on the bus; the modules report KerbalButtonCore 2.5.0, KerbalJoystickCore 2.4.0, Kerbal7SegmentCore 2.1.0 (it reported 1.0), each with its sketch's version (every library module sketch bumped a minor), and Throttle 2.5.0 and Dual Encoder 2.4.0 in both places (KerbalModuleCommon 1.9.0). Master v0.10.5 reads it and shows both versions, `2.1.0 / lib 2.5.0` (the 5- and 4-byte forms accepted: sketch version shown -, a missing patch X.Y) and sends its own patch in Sys Info STATUS byte 27; Sys Info v1.1.0 answers a 5-byte status read |
 

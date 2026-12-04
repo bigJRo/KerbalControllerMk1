@@ -117,8 +117,10 @@ All the construction tests except the 7-segment one pull the INT pin low while a
 | Board | ATtiny816 (megaTinyCore) |
 | Clock | 10 MHz internal (20 MHz for the 1841 test, as before) |
 | tinyNeoPixel Port | 1801 / 1811: **Port A**; 1831: **Port C**; 1841: as for GPWS / Pre-Warp |
-| Programmer | jtag2updi or SerialUPDI |
+| Programmer | SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high) |
 | Libraries | 1801 / 1811: KerbalButtonCore 2.4+, ShiftIn; 1831: KerbalJoystickCore (config header only); 1841: Kerbal7SegmentCore; all: KerbalModuleCommon |
+
+The programmer goes on the board's UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG; +5V on the 1831 and 1871 boards). When the board is powered (12 V on the slot connector or the Module Tester), connect UPDI and GND only, not the programmer's VCC: on the 1831 and 1871 boards H1-3 is the +5V rail itself. A board with no other power may be flashed from the programmer's 5 V. On the 1871 that back-feeds about 4.3 V to the 12 V node and may start the 9 V motor converter, so prefer flashing it with 12 V applied, UPDI and GND only.
 
 ## Simulation
 

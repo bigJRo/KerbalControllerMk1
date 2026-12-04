@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Vehicle_Control.ino
- * @version     2.0.0
- * @date        2026-06-28
+ * @version     2.3.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -17,7 +17,7 @@
  *              via extended LED states.
  *
  *              The eight Switch Group 2 panel switches are read as discrete
- *              inputs at KBC indices 16-23 via a third shift register (U16).
+ *              inputs at KBC indices 16-23 via a third shift register (U20).
  *              (Resolves Module UI Reference Open Item #9/TODO #9: the old
  *              B12-B15 discrete-input handling is removed and Switch Group 2
  *              is added via 24-input / 3-byte shift-register reads.)
@@ -77,20 +77,20 @@
  *              main controller; this module reports raw input state only.
  *
  *              Button-to-KBC index mapping:
- *                BUTTON01 (PCB) -> KBC index 0  -> Brakes
- *                BUTTON02 (PCB) -> KBC index 1  -> Lights
- *                BUTTON03 (PCB) -> KBC index 2  -> Antenna       (CAG 13)
- *                BUTTON04 (PCB) -> KBC index 3  -> Gear
- *                BUTTON05 (PCB) -> KBC index 4  -> Fuel Cell     (CAG 14)
- *                BUTTON06 (PCB) -> KBC index 5  -> Solar Array   (CAG 15)
- *                BUTTON07 (PCB) -> KBC index 6  -> Cargo Door    (CAG 16)
- *                BUTTON08 (PCB) -> KBC index 7  -> Radiator      (CAG 17)
- *                BUTTON09 (PCB) -> KBC index 8  -> Heat Shield   (CAG 19/20)
- *                BUTTON10 (PCB) -> KBC index 9  -> Ladder        (CAG 18)
- *                BUTTON11 (PCB) -> KBC index 10 -> Main Chute    (CAG 21/22)
- *                BUTTON12 (PCB) -> KBC index 11 -> Drogue Chute  (CAG 23/24)
- *                BUTTON13-16    -> KBC index 12-15 -> No-connect (PCB)
- *                Switch Group 2 -> KBC index 16-23 -> discrete inputs (U16)
+ *                BUTTON00 (PCB) -> KBC index 0  -> Brakes
+ *                BUTTON01 (PCB) -> KBC index 1  -> Lights
+ *                BUTTON02 (PCB) -> KBC index 2  -> Antenna       (CAG 13)
+ *                BUTTON03 (PCB) -> KBC index 3  -> Gear
+ *                BUTTON04 (PCB) -> KBC index 4  -> Fuel Cell     (CAG 14)
+ *                BUTTON05 (PCB) -> KBC index 5  -> Solar Array   (CAG 15)
+ *                BUTTON06 (PCB) -> KBC index 6  -> Cargo Door    (CAG 16)
+ *                BUTTON07 (PCB) -> KBC index 7  -> Radiator      (CAG 17)
+ *                BUTTON08 (PCB) -> KBC index 8  -> Heat Shield   (CAG 19/20)
+ *                BUTTON09 (PCB) -> KBC index 9  -> Ladder        (CAG 18)
+ *                BUTTON10 (PCB) -> KBC index 10 -> Main Chute    (CAG 21/22)
+ *                BUTTON11 (PCB) -> KBC index 11 -> Drogue Chute  (CAG 23/24)
+ *                (none)         -> KBC index 12-15 -> Not wired (U19 E-H grounded)
+ *                Switch Group 2 -> KBC index 16-23 -> discrete inputs (U20)
  *
  *              Extended LED state usage (state-machine buttons B8/B10/B11):
  *                ACTIVE         - deployed (GREEN, the button's active colour)
@@ -107,8 +107,8 @@
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1812 v1.1 (ATtiny816)
- *              Library:   KerbalButtonCore v2.0.0
+ * @note        Hardware:  KC-01-1812 board V2.1 (ATtiny816)
+ *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher
@@ -123,7 +123,7 @@
 // ============================================================
 //  Input width — 24 inputs (Switch Group 2)
 //
-//  Vehicle Control adds a third 74HC165 (U16) for the eight Switch
+//  Vehicle Control adds a third 74HC165 (U20) for the eight Switch
 //  Group 2 panel switches at KBC indices 16-23. These overrides MUST be
 //  defined before including KerbalButtonCore.h so the library widens its
 //  input path and response packet (9-byte packet). See KBC_Config.h.
@@ -143,6 +143,14 @@
 
 /** @brief Module type identifier. */
 #define MODULE_TYPE_ID  KBC_TYPE_VEHICLE_CONTROL
+
+/** @brief This sketch's own version, MAJOR.MINOR.PATCH: the single source of
+ *         the sketch version reported at identity bytes 5..7 (I2C spec §6),
+ *         next to the KerbalButtonCore version at bytes 1/2/4. Keep @version
+ *         and the README in step with it. */
+#define SKETCH_VERSION_MAJOR  2
+#define SKETCH_VERSION_MINOR  3
+#define SKETCH_VERSION_PATCH  0
 
 // ============================================================
 //  Per-button active colors
@@ -185,7 +193,7 @@ const RGBColor activeColors[KBC_BUTTON_COUNT] = {
     KBC_OFF,     // B13 - No-connect (PCB)
     KBC_OFF,     // B14 - No-connect (PCB)
     KBC_OFF,     // B15 - No-connect (PCB)
-    // KBC indices 16-23 are Switch Group 2 discrete inputs (U16) with no
+    // KBC indices 16-23 are Switch Group 2 discrete inputs (U20) with no
     // LED hardware — they have no entry in this colour array (sized to the
     // 16 LED positions, KBC_BUTTON_COUNT).
 };
@@ -207,6 +215,9 @@ KerbalButtonCore kbc(MODULE_TYPE_ID, KBC_CAP_EXTENDED_STATES, activeColors);
 // ============================================================
 
 void setup() {
+    // Report this sketch's version in the identity, next to the library's.
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+
     // Wire.begin() must be called before kbc.begin()
     Wire.begin(I2C_ADDRESS);
 

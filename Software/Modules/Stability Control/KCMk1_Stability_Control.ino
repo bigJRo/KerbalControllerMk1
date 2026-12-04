@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Stability_Control.ino
- * @version     2.1.0
- * @date        2026-10-27
+ * @version     2.2.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -40,28 +40,28 @@
  *                B15 - Not wired (was Stage Enable; the master ignores it)
  *
  *              Button-to-KBC index mapping:
- *                BUTTON01 (PCB) -> KBC index 0  -> Target
- *                BUTTON02 (PCB) -> KBC index 1  -> Anti-Target
- *                BUTTON03 (PCB) -> KBC index 2  -> Radial In
- *                BUTTON04 (PCB) -> KBC index 3  -> Radial Out
- *                BUTTON05 (PCB) -> KBC index 4  -> Normal
- *                BUTTON06 (PCB) -> KBC index 5  -> Anti-Normal
- *                BUTTON07 (PCB) -> KBC index 6  -> Prograde
- *                BUTTON08 (PCB) -> KBC index 7  -> Retrograde
- *                BUTTON09 (PCB) -> KBC index 8  -> Stab Assist
- *                BUTTON10 (PCB) -> KBC index 9  -> Maneuver
- *                BUTTON11 (PCB) -> KBC index 10 -> HOLD
- *                BUTTON12 (PCB) -> KBC index 11 -> Invert
- *                BUTTON13 (PCB) -> KBC index 12 -> Not installed
- *                BUTTON14 (PCB) -> KBC index 13 -> Not installed
- *                BUTTON15 (PCB) -> KBC index 14 -> Not wired
- *                BUTTON16 (PCB) -> KBC index 15 -> Not wired
+ *                BUTTON00 (PCB) -> KBC index 0  -> Target
+ *                BUTTON01 (PCB) -> KBC index 1  -> Anti-Target
+ *                BUTTON02 (PCB) -> KBC index 2  -> Radial In
+ *                BUTTON03 (PCB) -> KBC index 3  -> Radial Out
+ *                BUTTON04 (PCB) -> KBC index 4  -> Normal
+ *                BUTTON05 (PCB) -> KBC index 5  -> Anti-Normal
+ *                BUTTON06 (PCB) -> KBC index 6  -> Prograde
+ *                BUTTON07 (PCB) -> KBC index 7  -> Retrograde
+ *                BUTTON08 (PCB) -> KBC index 8  -> Stab Assist
+ *                BUTTON09 (PCB) -> KBC index 9  -> Maneuver
+ *                BUTTON10 (PCB) -> KBC index 10 -> HOLD
+ *                BUTTON11 (PCB) -> KBC index 11 -> Invert
+ *                BUTTON12 (PCB) -> KBC index 12 -> Not installed
+ *                BUTTON13 (PCB) -> KBC index 13 -> Not installed
+ *                BUTTON14 (PCB) -> KBC index 14 -> Not wired
+ *                BUTTON15 (PCB) -> KBC index 15 -> Not wired
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1802 v1.1 (ATtiny816)
- *              Library:   KerbalButtonCore v2.0.0
+ * @note        Hardware:  KC-01-1802 board V2.1 (ATtiny816)
+ *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher
@@ -83,6 +83,14 @@
 
 /** @brief Module type identifier. */
 #define MODULE_TYPE_ID  KBC_TYPE_STABILITY_CONTROL
+
+/** @brief This sketch's own version, MAJOR.MINOR.PATCH: the single source of
+ *         the sketch version reported at identity bytes 5..7 (I2C spec §6),
+ *         next to the KerbalButtonCore version at bytes 1/2/4. Keep @version
+ *         and the README in step with it. */
+#define SKETCH_VERSION_MAJOR  2
+#define SKETCH_VERSION_MINOR  2
+#define SKETCH_VERSION_PATCH  0
 
 // ============================================================
 //  Per-button active colors
@@ -129,6 +137,9 @@ KerbalButtonCore kbc(MODULE_TYPE_ID, 0, activeColors);
 // ============================================================
 
 void setup() {
+    // Report this sketch's version in the identity, next to the library's.
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+
     // Wire.begin() must be called before kbc.begin()
     Wire.begin(I2C_ADDRESS);
 

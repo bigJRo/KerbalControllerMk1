@@ -14,7 +14,7 @@
    pins 4/5). Those are NOT a hardware I2C bus on the Teensy 4.1 (Wire=18/19,
    Wire1=16/17, Wire2=24/25 are all consumed by the parallel data bus and the
    module bus), so this driver bit-bangs an I2C master. The board provides 10k
-   pull-ups (R3/R4), so the lines are driven open-drain (release-high / pull-low).
+   pull-ups to 3V3 (R5/R6), so the lines are driven open-drain (release-high / pull-low).
 
    FT5316 protocol (7-bit address 0x38):
      reg 0x02  TD_STATUS   — low nibble = number of active touch points (0..5)

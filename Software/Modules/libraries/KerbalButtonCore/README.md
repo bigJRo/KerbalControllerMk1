@@ -1,11 +1,11 @@
 # KerbalButtonCore
 
-**Version:** 2.4.0  
+**Version:** 2.5.1  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1801/1802 (Button) and KC-01-1811/1812 (Wide Button)  
+**Hardware:** KC-01-1801/1802 (Button) and KC-01-1811/1812 (Wide Button), board V2.1  
 **Target MCU:** ATtiny816 (megaTinyCore)  
-**Protocol:** I2C_Protocol_Specification.md v2.21 (conformant)  
+**Protocol:** I2C_Protocol_Specification.md v2.22 (conformant)  
 
 ---
 
@@ -18,8 +18,8 @@ The library manages:
 - 16 button inputs via two daisy-chained SN74HC165PWR shift registers
   (or 24 inputs via three registers — see *24-input switch-group modules*)
 - 12 RGB NeoPixel buttons (WS2811, tinyNeoPixel_Static)
-- 4 discrete LED outputs (2N3904 NPN switched, on/off only)
-- I2C target communication, fully conformant with system I2C Protocol v2.21
+- 4 terminal switch inputs on KBC indices 12–15 (Button Module CN1 / CN2), no LED
+- I2C target communication, fully conformant with system I2C Protocol v2.22
   (universal 3-byte header, transaction counter, lifecycle state machine)
 - Dual-buffer button state latching with guaranteed edge detection
 - Per-button LED state machine with core and extended states
@@ -32,7 +32,7 @@ Full protocol specification: [`I2C_Protocol_Specification.md`](../../../../Docum
 
 ## Hardware
 
-All modules share the common PCB design KC-01-1801/1802 and KC-01-1811/1812 based on the ATtiny816-MNR.
+All modules share the common PCB design KC-01-1801/1802 and KC-01-1811/1812 based on the ATtiny816-MNR (U15 on both boards). The twelve PB26 RGB buttons are SW1–SW12 (nets BUTTON00–BUTTON11), each lit by its own WS2811 (U3–U14). The shift registers are SN74HC165 U16 (BUTTON00–07, nearest the MCU) and U17 (BUTTON08–15) on the Button Module, and U18 (BUTTON00–07), U19 (BUTTON08–11; inputs E–H grounded) and U20 (BUTTON16–23) on the Wide Button Module.
 
 ### Pin Assignment
 
@@ -45,20 +45,17 @@ All modules share the common PCB design KC-01-1801/1802 and KC-01-1811/1812 base
 | PA7 (pin 8)   | SHIFT_LD     | Shift register parallel load      |
 | PB0 (pin 14)  | SCL          | I2C clock                         |
 | PB1 (pin 13)  | SDA          | I2C data                          |
-| PB3 (pin 11)  | LED13        | Discrete LED — KBC index 12       |
 | PB5 (pin 9)   | CLK_IN       | Shift register clock              |
-| PC0 (pin 15)  | LED14        | Discrete LED — KBC index 13       |
-| PC1 (pin 16)  | LED16        | Discrete LED — KBC index 15       |
-| PC2 (pin 17)  | LED15        | Discrete LED — KBC index 14       |
 
-No-connect pins: PA2 (1), PA3 (2), PB4 (10), PB2 (12), PC3 (18).
+No-connect pins: PA2 (1), PA3 (2), PB4 (10), PB3 (11), PB2 (12), PC0 (15), PC1 (16), PC2 (17), PC3 (18).
 
 ### Button Index Convention
 
-| KBC Index | PCB Label   | Hardware Type  |
+| KBC Index | Net         | Hardware Type  |
 |-----------|-------------|----------------|
-| 0 – 11    | BUTTON01–12 | NeoPixel RGB   |
-| 12 – 15   | BUTTON13–16 | Discrete LED   |
+| 0 – 11    | BUTTON00–11 | NeoPixel RGB (SW1–SW12) |
+| 12 – 15   | BUTTON12–15 | Switch input, no LED (Button Module terminals CN2: BUTTON12–13, CN1: BUTTON14–15; not on the Wide Button Module) |
+| 16 – 23   | BUTTON16–23 | Switch input, no LED (Wide Button Module terminals U16: BUTTON16–19, U17: BUTTON20–23; 24-input modules only) |
 
 ---
 
@@ -104,17 +101,23 @@ const RGBColor activeColors[KBC_BUTTON_COUNT] = {
     KBC_TEAL,   // B9  — Ship Back
     KBC_SKY,    // B10 — Map Enable
     KBC_CORAL,  // B11 — IVA
-    KBC_GREEN,  // B12 — discrete (not used on UI module)
-    KBC_GREEN,  // B13 — discrete (not used on UI module)
-    KBC_GREEN,  // B14 — discrete (not used on UI module)
-    KBC_GREEN,  // B15 — discrete (not used on UI module)
+    KBC_GREEN,  // B12 — terminal input, no LED (not used on UI module)
+    KBC_GREEN,  // B13 — terminal input, no LED (not used on UI module)
+    KBC_GREEN,  // B14 — terminal input, no LED (not used on UI module)
+    KBC_GREEN,  // B15 — terminal input, no LED (not used on UI module)
 };
 
 // Instantiate — Type ID and capability flags defined in KBC_Protocol.h
 KerbalButtonCore kbc(KBC_TYPE_UI_CONTROL, 0, activeColors);
 
+// This sketch's own version, reported in the identity next to the library's
+#define SKETCH_VERSION_MAJOR 1
+#define SKETCH_VERSION_MINOR 0
+#define SKETCH_VERSION_PATCH 0
+
 void setup() {
-    Wire.begin(0x20);   // Set this module's I2C address — must be first
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+    Wire.begin(0x20);   // Set this module's I2C address
     kbc.begin();        // Initialise all subsystems
 }
 
@@ -184,14 +187,20 @@ Two buttons per byte, high nibble first. Nibble values:
 | `0x7` | CUT            | Static red (state-machine terminal) |
 | `0x8` | ACTIVE_ALT     | Second per-button active color (alt-color array) |
 
-### Identity Response (4 bytes)
+### Identity Response (8 bytes)
 
 ```
 Byte 0: Module Type ID
-Byte 1: Firmware major
-Byte 2: Firmware minor
+Byte 1: Library version major
+Byte 2: Library version minor
 Byte 3: Capability flags
+Byte 4: Library version patch
+Byte 5: Sketch version major
+Byte 6: Sketch version minor
+Byte 7: Sketch version patch
 ```
+
+Bytes 1, 2 and 4 are the library's own version (`KBC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `KBC_Config.h`), the same on every button module: 2.5.1 for this release. Bytes 5–7 are the module sketch's own version, which the sketch passes with `kbc.setSketchVersion(major, minor, patch)` in `setup()`, from its `SKETCH_VERSION_*` constants. A sketch that does not call it reports 0xFF 0xFF 0xFF there (`KMC_SKETCH_VERSION_UNKNOWN`), which a reader shows as unknown.
 
 ---
 
@@ -199,11 +208,11 @@ Byte 3: Capability flags
 
 ### Core States (all modules)
 
-| State   | NeoPixel                        | Discrete LED  |
-|---------|---------------------------------|---------------|
-| OFF     | Off                             | Off           |
-| ENABLED | Dim white (scaled by brightness)| On (full)     |
-| ACTIVE  | Per-button color, full bright   | On (full)     |
+| State   | NeoPixel                        |
+|---------|---------------------------------|
+| OFF     | Off                             |
+| ENABLED | Dim white (scaled by brightness)|
+| ACTIVE  | Per-button color, full bright   |
 
 ### Extended States (capability-flagged modules)
 
@@ -300,15 +309,30 @@ Any `KBC_Config.h` constant guarded by `#ifndef` can be overridden per sketch by
 #include <KerbalButtonCore.h>
 ```
 
+The board pins and the NeoPixel colour order are guarded too (2.5.1), so a sketch for other
+hardware, such as the KC-01-9101 dev board, sets them the same way:
+
+```cpp
+#define KBC_PIN_INT          PIN_PA4    // PA1 on the module boards
+#define KBC_PIN_NEO          PIN_PB4    // PA4
+#define KBC_NEO_COLOR_ORDER  NEO_GRB    // NEO_RGB (WS2811)
+#include <KerbalButtonCore.h>
+```
+
+Guarded: `KBC_PIN_INT`, `KBC_PIN_SR_LOAD`, `KBC_PIN_SR_CLK_EN`, `KBC_PIN_SR_CLK`,
+`KBC_PIN_SR_DATA`, `KBC_PIN_NEO`, `KBC_NEO_COLOR_ORDER`, `KBC_INPUT_COUNT`,
+`KBC_SHIFTREG_COUNT`, `KBC_ENABLED_BRIGHTNESS` and the four flash timings. The I2C pins (hardware),
+the NeoPixel count, the polling and debounce timing and the version are fixed.
+
 ---
 
 ## 24-input switch-group modules
 
 The two switch-group modules — Function Control (0x21) and Vehicle Control
 (0x24) — read 24 inputs from three daisy-chained 74HC165 registers
-(U14, U15, U16). KBC indices 0–11 are the NeoPixel buttons, 12–15 are
-unused (no-connect), and 16–23 are the panel-mounted Switch Group inputs
-(discrete, no LED). Select the 24-input variant in the sketch by defining
+(U18, U19, U20 on KC-01-1812). KBC indices 0–11 are the NeoPixel buttons, 12–15 are
+unused (U19 inputs E–H are grounded), and 16–23 are the panel-mounted Switch Group
+inputs on terminals U16 / U17 (discrete, no LED). Select the 24-input variant in the sketch by defining
 both constants before the include:
 
 ```cpp
@@ -320,9 +344,9 @@ both constants before the include:
 This widens the input data path and the response packet to a 6-byte payload
 (9-byte total packet — three event bytes + three change bytes). The LED path
 is unchanged: `activeColors[KBC_BUTTON_COUNT]` is still 16 positions, since
-indices 16–23 have no LED hardware. The U16 bit→index mapping mirrors the
-U14/U15 order and is a hardware assumption to confirm against the schematic
-(see `KBC_SR_BUTTON_MAP` in `KBC_ShiftReg.ipp`).
+indices 16–23 have no LED hardware. The third register, U20, carries BUTTON16–23
+on inputs A–H in the same order as U18 (KC-01-1812 netlist), so its bits map the
+same way (see `KBC_SR_BUTTON_MAP` in `KBC_ShiftReg.ipp`).
 
 The library is compiled inside the sketch (see *File Structure*), which is
 what lets these `#define`s reach it. Before 2.4 the library sources were
@@ -370,6 +394,10 @@ KerbalButtonCore/
     └── DiagnosticDump/         — serial debug output of button and LED state
 ```
 
+Each example reports its own sketch version in the identity, as a module
+sketch does: `SKETCH_VERSION_*` constants passed with `kbc.setSketchVersion()`
+at the start of `setup()`. Set them to your sketch's version when you copy one.
+
 The `.ipp` files hold the implementation. `KerbalButtonCore.h` includes them
 at its end, so the library is compiled inside the sketch together with the
 sketch's configuration `#define`s. Include `KerbalButtonCore.h` from the main
@@ -381,6 +409,8 @@ sketch's configuration `#define`s. Include `KerbalButtonCore.h` from the main
 
 | Version | Date | Notes |
 |---|---|---|
+| 2.5.1 | 2026-11-27 | The board pins (`KBC_PIN_INT`, the four `KBC_PIN_SR_*`, `KBC_PIN_NEO`) and `KBC_NEO_COLOR_ORDER` gain `#ifndef` guards, so a sketch overrides them by defining them before the include, as the header always said. Before, `KBC_Config.h` replaced a sketch's value with the module-board value; the dev-board target had to include `KBC_Config.h` first and `#undef` them. No change for the module sketches, which define none of them. Modules report library 2.5.1. |
+| 2.5.0 | 2026-11-26 | The identity response is 8 bytes (I2C spec v2.22 §6): the library patch is appended at byte 4, so a module reports the full library version, 2.5.0 (`KBC_FIRMWARE_PATCH` added), and the module sketch's own version follows at bytes 5–7. `KerbalButtonCore::setSketchVersion()` sets it (0xFF, unknown, until the sketch calls it). The examples (2.1.0) call it with their own `SKETCH_VERSION_*`. Needs KerbalModuleCommon 1.9.0. |
 | 2.4.0 | 2026-11-08 | Sources renamed `.cpp` → `.ipp` and included from `KerbalButtonCore.h`, so the sketch's `KBC_INPUT_COUNT` / `KBC_SHIFTREG_COUNT` reach the library. Before, Function and Vehicle Control (24 inputs) ran a 16-input library with a class layout that did not match the sketch. Identity firmware 2.4 (was 2.2). |
 
 ---

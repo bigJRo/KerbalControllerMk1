@@ -1,7 +1,7 @@
 /**
  * @file        KerbalJoystickCore.h
- * @version     2.3.0
- * @date        2026-04-08
+ * @version     2.4.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -32,6 +32,9 @@
  *                };
  *
  *                void setup() {
+ *                    kjcSetSketchVersion(SKETCH_VERSION_MAJOR,
+ *                                        SKETCH_VERSION_MINOR,
+ *                                        SKETCH_VERSION_PATCH);
  *                    Wire.begin(0x28);
  *                    kjcBegin(0x09, KJC_CAP_JOYSTICK, activeColors);
  *                }
@@ -43,7 +46,7 @@
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware: KC-01-1831/1832 Joystick Module v1.0
+ * @note        Hardware: KC-01-1831/1832 Joystick Module V2.1
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher

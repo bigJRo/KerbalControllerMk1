@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Function_Control.ino
- * @version     2.1.0
- * @date        2026-10-27
+ * @version     2.2.0
+ * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -12,8 +12,8 @@
  *              engine/science group functions for Kerbal Space Program over
  *              12 NeoPixel RGB buttons (KBC indices 0-11), plus the eight
  *              Switch Group 1 panel switches read as discrete inputs at KBC
- *              indices 16-23 via a third shift register (U16). The four
- *              discrete LED positions (KBC indices 12-15) are no-connects.
+ *              indices 16-23 via a third shift register (U20). KBC indices
+ *              12-15 are not wired (U19 inputs E-H are grounded).
  *
  *              (Resolves Module UI Reference Open Item #7/TODO #7: button
  *              layout updated to the v5.x panel design and Switch Group 1
@@ -49,7 +49,7 @@
  *                KBC index 18 → SCE      (NORM / AUX)
  *                KBC index 19 → UPTLM    (INHIB / XMIT)
  *                KBC index 20 → LTG      (NORM / TEST)
- *                KBC index 21 → A/P      (INHIB / ARM)
+ *                KBC index 21 → A/P      (INHIB / ENAB)
  *                KBC index 22 → ENGINE   (SAFE / ARM)
  *                KBC index 23 → THRTL    (STD / FINE)
  *              Switch semantics and controller actions are resolved on the
@@ -58,8 +58,8 @@
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
  *
- * @note        Hardware:  KC-01-1812 v1.1 (ATtiny816)
- *              Library:   KerbalButtonCore v2.0.0
+ * @note        Hardware:  KC-01-1812 board V2.1 (ATtiny816)
+ *              Library:   KerbalButtonCore v2.5.0 or later (the identity carries this sketch's version)
  *              IDE settings:
  *                Board:             ATtiny816 (megaTinyCore)
  *                Clock:             10 MHz or higher
@@ -74,7 +74,7 @@
 // ============================================================
 //  Input width — 24 inputs (Switch Group 1)
 //
-//  Function Control adds a third 74HC165 (U16) for the eight Switch
+//  Function Control adds a third 74HC165 (U20) for the eight Switch
 //  Group 1 panel switches at KBC indices 16-23. These overrides MUST be
 //  defined before including KerbalButtonCore.h so the library widens its
 //  input path and response packet (9-byte packet). See KBC_Config.h.
@@ -94,6 +94,14 @@
 
 /** @brief Module type identifier. */
 #define MODULE_TYPE_ID  KBC_TYPE_FUNCTION_CONTROL
+
+/** @brief This sketch's own version, MAJOR.MINOR.PATCH: the single source of
+ *         the sketch version reported at identity bytes 5..7 (I2C spec §6),
+ *         next to the KerbalButtonCore version at bytes 1/2/4. Keep @version
+ *         and the README in step with it. */
+#define SKETCH_VERSION_MAJOR  2
+#define SKETCH_VERSION_MINOR  2
+#define SKETCH_VERSION_PATCH  0
 
 // ============================================================
 //  Per-button active colors
@@ -126,7 +134,7 @@ const RGBColor activeColors[KBC_BUTTON_COUNT] = {
     KBC_OFF,         // B13 — No-connect (PCB)
     KBC_OFF,         // B14 — No-connect (PCB)
     KBC_OFF,         // B15 — No-connect (PCB)
-    // KBC indices 16-23 are Switch Group 1 discrete inputs (U16) with no
+    // KBC indices 16-23 are Switch Group 1 discrete inputs (U20) with no
     // LED hardware — they have no entry in this colour array (sized to the
     // 16 LED positions, KBC_BUTTON_COUNT).
 };
@@ -144,6 +152,9 @@ KerbalButtonCore kbc(MODULE_TYPE_ID, 0, activeColors);
 // ============================================================
 
 void setup() {
+    // Report this sketch's version in the identity, next to the library's.
+    kbc.setSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
+
     // Wire.begin() must be called before kbc.begin()
     Wire.begin(I2C_ADDRESS);
 

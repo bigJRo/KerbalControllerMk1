@@ -3,9 +3,9 @@
   "name": "Throttle Module",
   "title": "Throttle Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "C",
+  "rev": "E",
   "board_version": "V2.1",
-  "date": "2026-11-25",
+  "date": "2026-11-29",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -34,12 +34,24 @@
       "Motor LED resistors R15, R16 10 kΩ (were 1 kΩ)",
       "2026-11-25",
       "J. Kerman"
+    ],
+    [
+      "D",
+      "D2 removed; EN pull-ups, 10/22 µF; I²C 47 kΩ; renumbered",
+      "2026-11-28",
+      "J. Kerman"
+    ],
+    [
+      "E",
+      "LEDs KT-0805R/G, anti-parallel; SPEED pull-down R22",
+      "2026-11-29",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1871_Throttle_Module_2026-11-25.pdf",
-  "gerber_zip": "Gerber_KC-01-1872_Throttle_Module_PCB_2026-11-25.zip",
-  "bom_csv": "BOM_KC-01-1872_Throttle_Module_PCB_2026-11-25.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1872_Throttle_Module_PCB_2026-11-25.csv",
+  "sch_pdf": "SCH_KC-01-1871_Throttle_Module_2026-11-29.pdf",
+  "gerber_zip": "Gerber_KC-01-1872_Throttle_Module_PCB_2026-11-29.zip",
+  "bom_csv": "BOM_KC-01-1872_Throttle_Module_PCB_2026-11-29.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1872_Throttle_Module_PCB_2026-11-29.csv",
   "assy_pdf": "Fusion_KC-01-1870_Throttle_Module_2026-11-24.pdf",
   "doc_title": {
     "0": "Throttle Module Complete"
@@ -61,7 +73,7 @@
                 629,
                 201
               ],
-              "label": "Microcontroller (U3 ATtiny816), programming supply OR (D2)"
+              "label": "Microcontroller (U4 ATtiny816, on +5V)"
             }
           ],
           [
@@ -99,7 +111,7 @@
                 323,
                 398
               ],
-              "label": "Motor supply 12 V to 9 V (U12)"
+              "label": "Motor supply 12 V to 9 V (U1)"
             }
           ],
           [
@@ -123,7 +135,7 @@
                 818,
                 446
               ],
-              "label": "Power: 12 V to 5 V (U2)"
+              "label": "Power: 12 V to 5 V (U3)"
             }
           ]
         ]
@@ -211,7 +223,7 @@
         [
           [
             {
-              "page": 3,
+              "page": 2,
               "crop": [
                 144,
                 138,
@@ -230,23 +242,11 @@
                 497,
                 224
               ],
-              "label": "I²C level converter (U1 PCA9306, R23 200 kΩ on VREF2/EN, C2 100 pF)"
+              "label": "I²C level converter (U2 PCA9306, R4 200 kΩ on VREF2/EN, C3 100 pF; pull-ups R5 / R6)"
             }
           ]
         ],
         [
-          [
-            {
-              "page": 2,
-              "crop": [
-                83,
-                80,
-                512,
-                238
-              ],
-              "label": "5 V converter (U2)"
-            }
-          ],
           [
             {
               "page": 4,
@@ -256,7 +256,19 @@
                 512,
                 238
               ],
-              "label": "9 V motor converter (U12, R21 / R22 set 8.8 V)"
+              "label": "5 V converter (U3, EN pull-up R8)"
+            }
+          ],
+          [
+            {
+              "page": 3,
+              "crop": [
+                83,
+                80,
+                512,
+                238
+              ],
+              "label": "9 V motor converter (U1, EN pull-up R2; R1 / R3 set 8.8 V)"
             }
           ]
         ]
@@ -274,7 +286,7 @@
       "name": "Top Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
-      "use": "Encoders, signals, GND pour"
+      "use": "Fader VR1, signals, GND pour"
     },
     {
       "layer": "",
@@ -325,11 +337,11 @@
       "layer": "1",
       "name": "Top Layer",
       "file": "Gerber_TopLayer.GTL",
-      "net": "Encoders, signals, GND pour",
+      "net": "Fader VR1, signals, GND pour",
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "Encoder side: only the two encoders SW1, SW2 mount here."
+        "Fader side: only VR1 (motorized fader, fitted after delivery) mounts here."
       ]
     },
     {
@@ -393,14 +405,16 @@
   ],
   "place_polarised": [
     "D1",
-    "C14"
+    "C13",
+    "LED1",
+    "LED2"
   ],
   "place_label_size": 1.2,
   "place_notes": [
     "1. VR1 (fader) is on the top side; every other part is on the bottom side. Each side is shown in two overlapping parts, top half and bottom half.",
     "2. The bottom view is drawn as seen holding the board bottom side up (flipped left to right), so the datum is at the top right.",
-    "3. Red dot = pin 1 of every part with more than two pins, the cathode (pin 1) of D1 and the + terminal (pin 1) of C14. These match the silkscreen marks.",
-    "4. LED1 (red) and LED2 (green) are anti-parallel across the motor; fit them to the silkscreen polarity marks.",
+    "3. Red dot = pin 1 of every part with more than two pins, the cathode (pin 1) of D1 and the + terminal (pin 1) of C13. These match the silkscreen marks.",
+    "4. LED1 (red) and LED2 (green) are anti-parallel across the motor. On these LEDs pin 1 (red marker) is the anode; the silkscreen arrow points to the cathode (pad 2).",
     "5. Terminals U5, U7, U8, U10, U11: 1 and 3 +5V, 2 switch input, 4 lamp return (switched by Q1–Q5).",
     "6. Part centres, rotations and part numbers are in the placement table (last sheets), measured from the datum (top view)."
   ],
@@ -447,7 +461,8 @@
             40.0
           ],
           "k": 1.25,
-          "label": "LEFT VIEW"
+          "label": "LEFT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -462,7 +477,8 @@
             40.0
           ],
           "k": 1.25,
-          "label": "TOP VIEW"
+          "label": "TOP VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -474,10 +490,11 @@
           ],
           "at": [
             195.0,
-            40.0
+            49.0
           ],
           "k": 1.25,
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -489,11 +506,12 @@
           ],
           "at": [
             285.0,
-            40.0
+            49.0
           ],
           "k": 1.0,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale"
+          "sublabel": "Not to scale",
+          "line_scale": 0.35
         }
       ]
     },
@@ -539,7 +557,8 @@
               101,
               242
             ]
-          ]
+          ],
+          "line_scale": 0.35
         }
       ]
     }
@@ -554,5 +573,20 @@
       71,
       149
     ]
+  ],
+  "bom_extra": [
+    {
+      "qty": 1,
+      "designators": "VR1",
+      "value": "10 kΩ",
+      "pkg": "THT",
+      "desc": "Slide potentiometer, motorized, 100 mm travel, with touch track (fader)",
+      "mfr": "ALPS",
+      "mpn": "RSA0N11M9A0J",
+      "lcsc": "C470594",
+      "class": "-",
+      "process": "THT (top)",
+      "by": "After delivery"
+    }
   ]
 }

@@ -3,10 +3,10 @@
   "name": "7-Segment Display Module",
   "title": "7-Segment Display Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "B",
+  "rev": "D",
   "board_version": "V2.1",
-  "date": "2026-11-25",
-  "status": "DRAFT",
+  "date": "2026-11-29",
+  "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
   "doc_status": {
@@ -28,12 +28,24 @@
       "Board V2.1: 200 kΩ pull-up on PCA9306 VREF2/EN; KC drawing frame",
       "2026-11-25",
       "J. Kerman"
+    ],
+    [
+      "C",
+      "EN pull-up R20, 10/22 µF; I²C pull-ups 47 kΩ; C10 0805",
+      "2026-11-28",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "PWB notes: display, encoder and key switch side",
+      "2026-11-29",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1841_7-Segment_Display_Module_2026-11-24.pdf",
-  "gerber_zip": "Gerber_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.zip",
-  "bom_csv": "BOM_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-24.csv",
+  "sch_pdf": "SCH_KC-01-1841_7-Segment_Display_Module_2026-11-28.pdf",
+  "gerber_zip": "Gerber_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.zip",
+  "bom_csv": "BOM_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1842_7-Segment_Display_Module_PCB_2026-11-28.csv",
   "assy_pdf": "Fusion_KC-01-1840_7-Segment_Display_Module_2026-11-24.pdf",
   "doc_title": {
     "0": "7-Segment Display Module Complete"
@@ -112,7 +124,7 @@
       ]
     },
     {
-      "scale": 0.42,
+      "scale": 0.405,
       "rows": [
         [
           [
@@ -124,7 +136,7 @@
                 368,
                 629
               ],
-              "label": "Display driver U4 (MAX7219, R13 sets segment current) and display LED4"
+              "label": "Display driver U4 (MAX7219, R13 sets segment current, C10 bulk) and display LED4"
             }
           ],
           [
@@ -176,26 +188,26 @@
         [
           [
             {
-              "page": 3,
+              "page": 4,
               "crop": [
                 83,
                 80,
                 512,
                 238
               ],
-              "label": "5 V converter (U2)"
+              "label": "5 V converter (U2), EN pull-up R20"
             }
           ],
           [
             {
-              "page": 4,
+              "page": 3,
               "crop": [
                 83,
                 73,
                 497,
                 224
               ],
-              "label": "I²C level converter (U1 PCA9306, R19 200 kΩ on VREF2/EN, C2 100 pF)"
+              "label": "I²C level converter (U1 PCA9306, R3 200 kΩ on VREF2/EN, C2 100 pF; pull-ups R1 / R2)"
             }
           ]
         ]
@@ -213,7 +225,7 @@
       "name": "Top Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
-      "use": "Switches, signals, GND pour"
+      "use": "Display, switches, signals, GND pour"
     },
     {
       "layer": "",
@@ -264,11 +276,11 @@
       "layer": "1",
       "name": "Top Layer",
       "file": "Gerber_TopLayer.GTL",
-      "net": "Switches, signals, GND pour",
+      "net": "Display, switches, signals, GND pour",
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "Switch side: only the twelve PB26 switches mount here."
+        "Display side: only the 7-segment display LED4, the encoder SW1 and the key switches SW2–SW4 mount here."
       ]
     },
     {
@@ -295,7 +307,7 @@
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts, the slot connector P1, the terminals CN1 / CN2 and the programming header H1."
+        "Component side: all SMT parts (with the SK6812 LEDs LED1–LED3), the slot connector P1 and the programming header H1."
       ]
     }
   ],
@@ -408,7 +420,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "LEFT VIEW"
+          "label": "LEFT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -423,7 +436,8 @@
             40.0
           ],
           "k": 1.0,
-          "label": "TOP VIEW"
+          "label": "TOP VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -438,7 +452,8 @@
             158.0
           ],
           "k": 1.0,
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "line_scale": 0.35
         },
         {
           "page": 1,
@@ -450,11 +465,12 @@
           ],
           "at": [
             245.0,
-            42.0
+            49.0
           ],
           "k": 0.9,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale"
+          "sublabel": "Not to scale",
+          "line_scale": 0.35
         }
       ]
     },
@@ -474,7 +490,8 @@
             100.0,
             92.0
           ],
-          "k": 1.0
+          "k": 1.0,
+          "line_scale": 0.35
         }
       ]
     }

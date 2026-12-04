@@ -1,9 +1,9 @@
 # Kerbal7SegmentCore
 
-**Version:** 2.0.0  
+**Version:** 2.1.0  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
-**Hardware:** KC-01-1841/1842 7-Segment Display Module v2.0  
+**Hardware:** KC-01-1841/1842 7-Segment Display Module, board V2.1  
 **Target MCU:** ATtiny816 (megaTinyCore, 20 MHz internal)  
 
 ---
@@ -16,7 +16,7 @@ Kerbal7SegmentCore is the Arduino library for Kerbal Controller Mk1 7-segment di
 - Rotary encoder with click-count-based acceleration (sketch-implemented)
 - Three SK6812MINI-EA NeoPixel buttons
 - Encoder pushbutton (BTN_EN)
-- I2C target communication (I2C_Protocol_Specification.md v2.21)
+- I2C target communication (I2C_Protocol_Specification.md v2.22)
 - INT pin assertion for event-driven controller polling
 
 **Design philosophy:** The library is a hardware interface layer only. All application logic — lifecycle, LED state, button behaviour, value tracking — belongs in the sketch. The library reports what the hardware did via `inputState` and `cmdState`. The sketch decides what it means and what to do about it.
@@ -32,25 +32,25 @@ Kerbal7SegmentCore is the Arduino library for Kerbal Controller Mk1 7-segment di
 **Display IC:** MAX7219CWG+T  
 **Display:** FJ4401AG 4-digit 7-segment (common cathode)  
 **LEDs:** SK6812MINI-EA (NEO_GRB 3-byte mode — white channel not connected on this board)  
-**Encoder:** PEC11R-4220F-S0024 with hardware RC debounce (C1/C2 10nF)
+**Encoder:** PEC11R-4220F-S0024 (SW1) with hardware RC debounce (C7/C8 10nF)
 
-### Pin Assignment (verified against KC-01-1841 schematic v2.0)
+### Pin Assignment (verified against the KC-01-1842 V2.1 netlist; ATtiny816 is U3)
 
 | ATtiny816 | Net | Signal | Notes |
 |---|---|---|---|
-| PA1 (pin 20) | BUTTON01 | BTN01 input | Active HIGH, pull-down R9 |
+| PA1 (pin 20) | BUTTON01 | BTN01 input (SW2) | Active HIGH, pull-down R16 |
 | PA5 (pin 6) | LOAD_DATA | MAX7219 LOAD | Active high latch |
 | PA6 (pin 7) | DATA_IN | MAX7219 DATA | Bits shifted MSB first |
 | PA7 (pin 8) | CLK | MAX7219 CLK | |
 | PB0 (pin 14) | SCL | I2C clock | |
 | PB1 (pin 13) | SDA | I2C data | |
-| PB3 (pin 11) | BUTTON_EN | Encoder pushbutton | Active HIGH, pull-down R6 |
-| PB4 (pin 10) | ENC_A | Encoder channel A | Pull-up R4, debounce C1 |
-| PB5 (pin 9) | ENC_B | Encoder channel B | Pull-up R2, debounce C2 |
-| PC0 (pin 15) | INT | Interrupt output | Active LOW |
-| PC1 (pin 16) | BUTTON03 | BTN03 input | Active HIGH, pull-down R11 |
-| PC2 (pin 17) | BUTTON02 | BTN02 input | Active HIGH, pull-down R10 |
-| PC3 (pin 18) | NEOPIX_CMD | SK6812 data chain | LED2→LED3→LED4 |
+| PB3 (pin 11) | BUTTON_EN | Encoder pushbutton | Active HIGH, pull-down R11 |
+| PB4 (pin 10) | ENC_A | Encoder channel A | Pull-up R6, series R8, debounce C7 |
+| PB5 (pin 9) | ENC_B | Encoder channel B | Pull-up R7, series R9, debounce C8 |
+| PC0 (pin 15) | INT_MOD | Interrupt output | Active LOW |
+| PC1 (pin 16) | BUTTON03 | BTN03 input (SW4) | Active HIGH, pull-down R18 |
+| PC2 (pin 17) | BUTTON02 | BTN02 input (SW3) | Active HIGH, pull-down R17 |
+| PC3 (pin 18) | NEOPIX_CMD | SK6812 data chain | LED1→LED2→LED3 (LED4 is the 7-segment display) |
 
 ### NeoPixel Note
 
@@ -75,7 +75,8 @@ The SK6812MINI-EA on this board responds to **NEO_GRB 3-byte** framing only. The
 3. Arduino IDE settings:
    - Board: `ATtiny816` (megaTinyCore)
    - Clock: `20 MHz internal`
-   - Programmer: `serialUPDI` or `jtag2updi`
+   - Programmer: SerialUPDI, 5 V (not jtag2updi: its 4.7 kΩ series resistor against the board's 10 kΩ UPDI pull-up leaves the UPDI low level too high)
+   - UPDI header H1 (pin 1 UPDI, 2 GND, 3 V_PROG): with the module powered in its slot, connect UPDI and GND only, not the programmer's VCC; on the bench, the programmer's 5 V on H1-3 may power the module
 
 ---
 
@@ -88,9 +89,14 @@ The SK6812MINI-EA on this board responds to **NEO_GRB 3-byte** framing only. The
 #define I2C_ADDRESS    0x2A
 #define DEFAULT_VALUE  200
 
+#define SKETCH_VERSION_MAJOR 1   // this sketch's own version (identity bytes 5-7)
+#define SKETCH_VERSION_MINOR 0
+#define SKETCH_VERSION_PATCH 0
+
 static int16_t _value = DEFAULT_VALUE;
 
 void setup() {
+    k7scSetSketchVersion(SKETCH_VERSION_MAJOR, SKETCH_VERSION_MINOR, SKETCH_VERSION_PATCH);
     k7scBegin(I2C_ADDRESS, KMC_TYPE_GPWS_INPUT, KMC_CAP_DISPLAY);
     buttonsClearAll();
     displayShutdown();
@@ -180,6 +186,7 @@ struct K7SCInputState {
 ### Top-level
 
 ```cpp
+void k7scSetSketchVersion(uint8_t major, uint8_t minor, uint8_t patch);   // before k7scBegin()
 void k7scBegin(uint8_t i2cAddress, uint8_t typeId, uint8_t capFlags);
 void k7scUpdate();   // call every loop — polls hardware, clears one-shot flags
 ```
@@ -250,14 +257,20 @@ The sketch detects transitions by comparing `cmdState.lifecycle` to its previous
 
 Content and length are module-specific. The library treats the payload as opaque bytes.
 
-### Identity packet (4 bytes, on GET_IDENTITY)
+### Identity packet (8 bytes, on GET_IDENTITY)
 
 | Byte | Content |
 |---|---|
 | 0 | Module Type ID |
-| 1 | Firmware major |
-| 2 | Firmware minor |
+| 1 | Library version major |
+| 2 | Library version minor |
 | 3 | Capability flags |
+| 4 | Library version patch |
+| 5 | Sketch version major |
+| 6 | Sketch version minor |
+| 7 | Sketch version patch |
+
+Bytes 1, 2 and 4 are the library's version (`K7SC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `K7SC_Config.h`): 2.1.0 for this release, on both the GPWS Input Panel and Pre-Warp Time (I2C spec v2.22 §6). Bytes 5–7 are the module sketch's own version, which the sketch passes with `k7scSetSketchVersion()` before `k7scBegin()`, from its `SKETCH_VERSION_*` constants; until then they read 0xFF (unknown).
 
 ---
 
@@ -296,6 +309,12 @@ All `#ifndef`-guarded in `K7SC_Config.h`:
 ---
 
 ## Changelog
+
+### v2.1.0 (2026-11-26)
+- The identity packet is 8 bytes (I2C spec v2.22 §6): the library patch is appended at byte 4, and the module sketch's own version follows at bytes 5–7
+- `k7scSetSketchVersion()` added: the sketch passes its version for bytes 5–7 (0xFF, unknown, until it is called). The examples `BasicDisplayModule` and `DiagnosticDump` (2.1.0) call it with their own `SKETCH_VERSION_*` constants
+- The identity reports the library's real version, 2.1.0. Until now `K7SC_FIRMWARE_MAJOR` / `_MINOR` were still 1.0, so a 2.0.0 module reported 1.0
+- `K7SC_FIRMWARE_PATCH` added; `K7SC_IDENTITY_SIZE` is `KMC_IDENTITY_SIZE` (needs KerbalModuleCommon 1.9.0)
 
 ### v2.0.0 (2026-04-28)
 
