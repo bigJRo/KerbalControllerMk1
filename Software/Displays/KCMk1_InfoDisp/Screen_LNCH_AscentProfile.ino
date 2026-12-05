@@ -9,10 +9,15 @@
      Altitude scale   left edge: the profile's own altitude axis, with the vessel (green)
                       and apoapsis (amber, hollow) marked on it.
      Profile          altitude against downrange. The path flown (solid green, ending
-                      in a dot), where the vessel would coast to with the engines cut
-                      now (dashed grey, to an amber ring at apoapsis), the top of the
-                      atmosphere (sky), the apoapsis line (amber). Armed: the ascent
-                      autopilot's target apoapsis (green, dashed).
+                      in a dot); the PREDICTED path ahead (dashed grey: the current
+                      throttle on the current stage, the engine cut marked MECO at the
+                      target apoapsis or STAGE OUT where the stage runs dry first, the
+                      coast to an amber ring at the apex); the
+                      IDEAL TURN (thin sky blue: the autopilot's pitch program flown from
+                      the pad); the top of the atmosphere (sky, dashed), the apoapsis
+                      line (amber). Armed: the ascent autopilot's target apoapsis (green,
+                      dashed), and the prediction follows its pitch program and target.
+                      See ASCENT SIMULATION below for the model and its limits.
      STAGE overlay    across the profile when the stage's dV is spent (0.5 m/s or less),
                       today's rule; clears when you stage.
      FPA dial         flight-path angle with today's yellow gravity-turn guide; armed,
@@ -54,8 +59,13 @@ static float    _lpDr[LP_N], _lpAlt[LP_N];
 static uint8_t  _lpCount = 0;
 static float    _lpDownrange = 0.0f;
 static uint32_t _lpLastMs = 0, _lpLastPtMs = 0;
+// Captured at liftoff for the ideal turn: the stage's average acceleration at full
+// throttle, the body's rotation speed under the pad (the orbital speed while still on
+// it), and the pad's altitude. _lpLiftA 0 = not captured (then the current values stand in).
+static float    _lpLiftA = 0.0f, _lpLiftOff = 0.0f, _lpLiftH = 0.0f;
+static float    _lpPadOff = 0.0f, _lpPadA = 0.0f;   // last seen on the ground
 
-void lnchProfileClear() { _lpCount = 0; _lpDownrange = 0.0f; _lpLastMs = 0; _lpLastPtMs = 0; }
+void lnchProfileClear() { _lpCount = 0; _lpDownrange = 0.0f; _lpLastMs = 0; _lpLastPtMs = 0; _lpLiftA = 0.0f; }
 
 void lnchProfilePush(float downrange, float alt) {
   if (_lpCount == LP_N) {                       // full: keep every other point
@@ -74,7 +84,13 @@ static inline float _lpHorizSpeed() {
 void lnchProfileService() {
   const uint32_t now = millis();
   if (!flightScene || (state.situation & (sit_PreLaunch | sit_Landed | sit_Splashed))) {
-    lnchProfileClear(); _lpLastMs = now; return;
+    lnchProfileClear(); _lpLastMs = now;
+    _lpPadOff = state.orbitalVel;                     // the ground's own orbital speed
+    _lpPadA   = (state.stageDeltaV > 0.0f && state.stageBurnTime > 0.0f) ? state.stageDeltaV / state.stageBurnTime : 0.0f;
+    return;
+  }
+  if (_lpCount == 0 && _lpLiftA == 0.0f && _lpPadA > 0.0f) {   // liftoff
+    _lpLiftA = _lpPadA; _lpLiftOff = _lpPadOff; _lpLiftH = state.altitude;
   }
   float dt = _lpLastMs ? (now - _lpLastMs) / 1000.0f : 0.0f;
   _lpLastMs = now;
@@ -95,6 +111,133 @@ static float _lpNice(float need, float &step) {
 }
 
 static float _lpAtmTop() { return (currentBody.hasAtmo && currentBody.lowSpace > 0.0f) ? currentBody.lowSpace : 0.0f; }
+
+/***************************************************************************************
+   ASCENT SIMULATION -- the predicted path and the ideal turn
+   Both come from one integrator: altitude and downrange in the plane of flight, gravity
+   mu / r^2, the centrifugal term of the ORBITAL horizontal speed (surface speed plus the
+   ground's own rotation speed, `off`), and thrust `a` for as long as there is dV for it,
+   steered either prograde (a gravity turn, flown by hand) or by the ascent autopilot's
+   pitch program (90 deg to the turn start, then 87 deg easing to 0 by the turn-end
+   altitude, shaped by `loft`: Ascent_Autopilot.md 3-4). The engine is cut when the
+   apoapsis reaches the target, then the coast runs to the apex. No drag: Simpit gives
+   the density but not the vessel's drag, so in the lower atmosphere the real path sags
+   below these and the gap closes higher up. Steps of 0.25 s powered, 0.5 s coasting.
+****************************************************************************************/
+static const uint8_t LP_SIM_N = 64;
+static float   _lpPredX[LP_SIM_N], _lpPredH[LP_SIM_N];
+static uint8_t _lpPredN = 0;
+static int8_t  _lpPredMeco = -1;      // index of the engine cut on the predicted path, -1 none
+static bool    _lpPredApex = false;   // the prediction reached its apex (else the ground)
+static bool    _lpPredOut  = false;   // its engine cut is the stage running dry, not the target
+static float   _lpIdealX[LP_SIM_N], _lpIdealH[LP_SIM_N];
+static uint8_t _lpIdealN = 0;
+static float   _lpIdealKey = -1.0f;   // inputs the ideal curve was last worked out for
+
+// The ascent autopilot's target apoapsis, or the parking orbit it would default to.
+static float _lpTargetAp() {
+  if (state.apArmed && state.apTargetAlt > 0.0f) return state.apTargetAlt;
+  if (currentBody.hasAtmo && currentBody.lowSpace > 0.0f) return currentBody.lowSpace + 10000.0f;
+  return currentBody.minSafe + fmaxf(8000.0f, currentBody.minSafe * 0.5f);
+}
+static float _lpTurnEnd(float targetAp) {
+  if (currentBody.hasAtmo && currentBody.lowSpace > 0.0f) return ASC_TURN_END_ATMO_FRAC * currentBody.lowSpace;
+  return ASC_TURN_END_AIRLESS_FRAC * targetAp;
+}
+
+// Apoapsis altitude of the orbit through (r, vr, vt); huge when it escapes.
+static float _lpApoapsis(float r, float vr, float vt, float mu, float R) {
+  const float E = 0.5f * (vr * vr + vt * vt) - mu / r;
+  if (E >= 0.0f) return 1.0e9f;
+  const float a = -mu / (2.0f * E), hh = r * vt;
+  const float e = sqrtf(fmaxf(0.0f, 1.0f - hh * hh / (mu * a)));
+  return a * (1.0f + e) - R;
+}
+
+// Integrate from downrange x, altitude h, surface velocity (vx, vz). Writes up to LP_SIM_N
+// points to ox / oh (the first is the start); returns how many; meco = the index of the
+// engine cut (-1 none); out = the cut was the dV running out rather than the target being
+// reached; apex = whether it ended at the apex rather than the ground.
+static uint8_t _lpSimulate(float x, float h, float vx, float vz, float off, float a, float dv,
+                           bool program, float loft, float targetAp,
+                           float *ox, float *oh, int8_t &meco, bool &out, bool &apex) {
+  const float R  = (currentBody.radius > 1.0f) ? currentBody.radius : 600000.0f;
+  const float mu = currentBody.gravity * R * R;
+  const float turnEnd = _lpTurnEnd(targetAp);
+  float vt = vx + off, used = 0.0f, t = 0.0f, nextRec = 0.0f;
+  bool  powered = (a > 0.0f && dv > 0.0f), turning = false;
+  uint8_t n = 0; meco = -1; apex = false; out = false;
+  auto rec = [&]() { if (n < LP_SIM_N) { ox[n] = x; oh[n] = h; n++; } };
+  rec();
+  for (int i = 0; i < 4000 && t < 900.0f; i++) {
+    const float r = R + h;
+    if (powered && (used >= dv || _lpApoapsis(r, vz, vt, mu, R) >= targetAp)) {
+      powered = false; out = (used >= dv);
+      rec(); meco = (int8_t)(n - 1);
+    }
+    if (!powered && vz <= 0.0f && t > 0.0f) { apex = true; break; }
+    if (h < 0.0f) break;
+    const float dt = powered ? 0.25f : 0.5f;
+    float ax = 0.0f, az = 0.0f;
+    if (powered) {
+      float dx, dz;
+      const float sx = vt - off, sp = sqrtf(sx * sx + vz * vz);
+      if (program) {
+        if (!turning && (h - _lpLiftH >= ASC_TURN_START_ALT_M || sp >= ASC_TURN_START_VEL_MS)) turning = true;
+        float pitch = 90.0f;
+        if (turning) {
+          const float frac = constrain((h - _lpLiftH - ASC_TURN_START_ALT_M) / fmaxf(turnEnd - ASC_TURN_START_ALT_M, 1.0f), 0.0f, 1.0f);
+          const float top = 90.0f - ASC_PITCH_KICK_DEG;
+          pitch = top - top * powf(frac, loft);
+        }
+        dx = cosf(pitch * (float)DEG_TO_RAD); dz = sinf(pitch * (float)DEG_TO_RAD);
+      } else if (sp > 1.0f) { dx = sx / sp; dz = vz / sp; }
+      else                   { dx = 0.0f;    dz = 1.0f; }
+      ax = a * dx; az = a * dz; used += a * dt;
+    }
+    vt += (ax - vz * vt / r) * dt;
+    vz += (az - mu / (r * r) + vt * vt / r) * dt;
+    x  += (vt - off) * dt * R / r;
+    h  += vz * dt;
+    t  += dt;
+    if (t >= nextRec) { rec(); nextRec = t + (powered ? 4.0f : 6.0f); if (n >= LP_SIM_N - 2) nextRec = 1.0e9f; }
+  }
+  if (n < LP_SIM_N) { ox[n] = x; oh[n] = fmaxf(h, 0.0f); n++; } else { ox[n - 1] = x; oh[n - 1] = fmaxf(h, 0.0f); }
+  return n;
+}
+
+// The path ahead from now. The current throttle and the current stage only: with the
+// throttle closed it is the coast; staging or opening the throttle changes the inputs
+// and the next frame's prediction follows. Prograde by hand; the pitch program and the
+// autopilot's target while it is armed.
+static void _lpPredict() {
+  const float vh  = _lpHorizSpeed(), vv = state.verticalVel;
+  const float off = sqrtf(fmaxf(0.0f, state.orbitalVel * state.orbitalVel - vv * vv)) - vh;
+  const float thr = (state.throttle > SCFT_STAGE_CUE_THROTTLE) ? state.throttle : 0.0f;
+  const float aFull = (state.stageDeltaV > 0.0f && state.stageBurnTime > 0.0f) ? state.stageDeltaV / state.stageBurnTime : 0.0f;
+  bool apex, out;
+  _lpPredN = _lpSimulate(_lpDownrange, state.altitude, vh, vv, off, thr * aFull, state.stageDeltaV,
+                         state.apArmed, state.apArmed ? state.apLoft : 1.0f, _lpTargetAp(),
+                         _lpPredX, _lpPredH, _lpPredMeco, out, apex);
+  _lpPredApex = apex; _lpPredOut = out;
+}
+
+// The ideal turn: the autopilot's pitch program flown from the pad at full throttle, at
+// the acceleration and ground speed captured at liftoff. Worked out again only when its
+// inputs change (target, loft, body, liftoff values).
+static void _lpIdeal() {
+  const float a   = (_lpLiftA > 0.0f) ? _lpLiftA
+                  : ((state.stageDeltaV > 0.0f && state.stageBurnTime > 0.0f) ? state.stageDeltaV / state.stageBurnTime : 0.0f);
+  const float off = (_lpLiftA > 0.0f) ? _lpLiftOff
+                  : sqrtf(fmaxf(0.0f, state.orbitalVel * state.orbitalVel - state.verticalVel * state.verticalVel)) - _lpHorizSpeed();
+  const float loft = state.apArmed ? state.apLoft : 1.0f, tgt = _lpTargetAp();
+  const float key = a * 7.0f + off * 0.013f + loft * 1000.0f + tgt * 0.001f + currentBody.radius * 1.0e-6f + _lpLiftH * 0.1f;
+  if (key == _lpIdealKey) return;
+  _lpIdealKey = key;
+  int8_t meco; bool apex, out;
+  _lpIdealN = (a > currentBody.gravity) ? _lpSimulate(0.0f, _lpLiftH, 0.0f, 0.0f, off, a, 1.0e9f, true, loft, tgt,
+                                                      _lpIdealX, _lpIdealH, meco, out, apex) : 0;
+}
 
 /***************************************************************************************
    DRAW
@@ -125,17 +268,28 @@ static void _lpDrawProfile(KCM_TFT &tft) {
   const bool  armed  = state.apArmed;
   const float atm    = _lpAtmTop();
   const float safe   = (currentBody.minSafe > atm) ? currentBody.minSafe : atm;
-  const float vh     = _lpHorizSpeed();
-  const bool  coast  = state.verticalVel > 0.0f && state.apoapsis > state.altitude && state.timeToAp > 0.0f;
-  const float xAp    = _lpDownrange + vh * state.timeToAp;
+  _lpPredict();
+  _lpIdeal();
+  float predXMax = 0.0f, predHMax = 0.0f;
+  for (uint8_t i = 0; i < _lpPredN; i++) { predXMax = fmaxf(predXMax, _lpPredX[i]); predHMax = fmaxf(predHMax, _lpPredH[i]); }
+  (void)predHMax;
 
   float ystep, xstep;
   float yneed = fmaxf(atm > 0.0f ? atm * 1.14f : safe * 1.5f, state.altitude * 1.1f);
   if (state.apoapsis > 0.0f) yneed = fmaxf(yneed, state.apoapsis * 1.08f);
   if (armed) yneed = fmaxf(yneed, state.apTargetAlt * 1.08f);
+  yneed = fmaxf(yneed, _lpTargetAp() * 1.08f);
   const float yTop = _lpNice(yneed, ystep);
   float xneed = fmaxf(20000.0f, _lpDownrange * 1.1f);
-  if (coast) xneed = fmaxf(xneed, xAp * 1.05f);
+  // The prediction is framed to its engine cut; its coast is included while it stays within
+  // 2.5x of that (a coast towards orbit can run hundreds of km, which would squash the
+  // ascent into the corner -- the apex is still marked on the altitude scale as Ap).
+  {
+    const float cutX = (_lpPredMeco > 0) ? _lpPredX[_lpPredMeco] : _lpDownrange;
+    xneed = fmaxf(xneed, cutX * 1.15f);
+    const float lim = 2.5f * fmaxf(cutX, fmaxf(_lpDownrange, 20000.0f));
+    if (predXMax <= lim) xneed = fmaxf(xneed, predXMax * 1.05f);
+  }
   const float xMax = _lpNice(xneed, xstep);
 
   auto X = [&](float d) -> int16_t { return (int16_t)(LP_PX0 + constrain(d / xMax, 0.0f, 1.0f) * (LP_PX1 - LP_PX0)); };
@@ -197,20 +351,41 @@ static void _lpDrawProfile(KCM_TFT &tft) {
   if (state.apoapsis > 0.0f && state.apoapsis <= yTop)
     _lpDash(tft, LP_PX0, Y(state.apoapsis), LP_PX1, Y(state.apoapsis), LP_AMBER, 2, 5);
 
-  // Coast to apoapsis with the engines cut now: a parabola from here to the apex.
-  if (coast) {
-    const float x0 = _lpDownrange, h0 = state.altitude, dx = fmaxf(xAp - x0, 1.0f);
-    const float c = (state.apoapsis - h0) / (dx * dx);
-    int16_t px = X(x0), py = Y(h0);
-    for (uint8_t i = 1; i <= 24; i++) {
-      const float x = x0 + dx * i / 24.0f, h = state.apoapsis - c * (xAp - x) * (xAp - x);
-      const int16_t nx = X(x), ny = Y(h);
-      if (i % 2) { tft.drawLine(px, py, nx, ny, TFT_LIGHT_GREY); tft.drawLine(px, py + 1, nx, ny + 1, TFT_LIGHT_GREY); }
-      px = nx; py = ny;
+  // Lines are clipped at the box: a curve leaving it stops at the edge.
+  auto inBox = [&](float x, float h) { return x <= xMax * 1.001f && h <= yTop * 1.001f && h >= 0.0f; };
+  // The ideal turn, thin sky blue from the pad.
+  for (uint8_t i = 1; i < _lpIdealN; i++) {
+    if (!inBox(_lpIdealX[i], _lpIdealH[i])) break;
+    tft.drawLine(X(_lpIdealX[i - 1]), Y(_lpIdealH[i - 1]), X(_lpIdealX[i]), Y(_lpIdealH[i]), TFT_SKY);
+  }
+  // The predicted path, dashed light grey: the engine cut marked, the apex ringed.
+  for (uint8_t i = 1; i < _lpPredN; i++) {
+    if (!inBox(_lpPredX[i], _lpPredH[i])) break;
+    const int16_t x0 = X(_lpPredX[i - 1]), y0 = Y(_lpPredH[i - 1]), x1 = X(_lpPredX[i]), y1 = Y(_lpPredH[i]);
+    _lpDash(tft, x0, y0, x1, y1, TFT_LIGHT_GREY, 6, 4);
+    _lpDash(tft, x0, y0 + 1, x1, y1 + 1, TFT_LIGHT_GREY, 6, 4);
+  }
+  if (_lpPredMeco > 0 && inBox(_lpPredX[_lpPredMeco], _lpPredH[_lpPredMeco])) {
+    const int16_t mx = X(_lpPredX[_lpPredMeco]), my = Y(_lpPredH[_lpPredMeco]);
+    tft.fillCircle(mx, my, 4, _lpPredOut ? TFT_YELLOW : TFT_WHITE);
+    _lpPrint(tft, &Roboto_Black_12, mx + 8, my + 4, _lpPredOut ? "STAGE OUT" : "MECO", _lpPredOut ? TFT_YELLOW : TFT_WHITE, -1);
+  }
+  if (_lpPredN > 1) {
+    const float ex = _lpPredX[_lpPredN - 1], eh = _lpPredH[_lpPredN - 1];
+    if (inBox(ex, eh)) {
+      if (_lpPredApex) { tft.drawCircle(X(ex), Y(eh), 5, LP_AMBER); tft.drawCircle(X(ex), Y(eh), 6, LP_AMBER); }
+      else { const int16_t ix = X(ex), iy = Y(0.0f); tft.drawLine(ix - 5, iy - 5, ix + 5, iy + 5, TFT_RED); tft.drawLine(ix - 5, iy + 5, ix + 5, iy - 5, TFT_RED); }
     }
-    tft.drawCircle(X(xAp), Y(state.apoapsis), 5, LP_AMBER);
-    tft.drawCircle(X(xAp), Y(state.apoapsis), 6, LP_AMBER);
-    _lpPrint(tft, &Roboto_Black_12, X(xAp) - 10, Y(state.apoapsis) + 10, "coast", TFT_GREY, 1);
+  }
+  // Legend, top left of the box.
+  {
+    const int16_t lx = LP_PX0 + 8, ly = LP_PY0 + 8;
+    tft.drawLine(lx, ly + 6, lx + 20, ly + 6, TFT_NEON_GREEN); tft.drawLine(lx, ly + 7, lx + 20, ly + 7, TFT_NEON_GREEN);
+    _lpPrint(tft, &Roboto_Black_12, lx + 26, ly, "flown", TFT_LIGHT_GREY, -1);
+    _lpDash(tft, lx, ly + 22, lx + 20, ly + 22, TFT_LIGHT_GREY, 6, 4);
+    _lpPrint(tft, &Roboto_Black_12, lx + 26, ly + 16, state.apArmed ? "predicted (A/P)" : (state.throttle > SCFT_STAGE_CUE_THROTTLE ? "predicted" : "coast"), TFT_LIGHT_GREY, -1);
+    tft.drawLine(lx, ly + 38, lx + 20, ly + 38, TFT_SKY);
+    _lpPrint(tft, &Roboto_Black_12, lx + 26, ly + 32, "ideal turn", TFT_LIGHT_GREY, -1);
   }
 
   // The path flown.

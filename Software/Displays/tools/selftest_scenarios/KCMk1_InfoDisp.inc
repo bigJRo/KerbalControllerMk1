@@ -199,6 +199,23 @@ int main(int, char **) {
     flightScene = fs;
   }
 
+  SECTION("ASCENT prediction and ideal turn (1.25.0)");
+  {
+    currentBody = getBodyParams("Kerbin"); state.apArmed = false; _lpLiftH = 0.0f;
+    float X[LP_SIM_N], H[LP_SIM_N]; int8_t meco; bool out, apex;
+    // Straight up at 200 m/s from 10 km, engine off: v^2 / 2g at g(10 km) = 9.49 -> +2,107 m.
+    uint8_t n = _lpSimulate(0, 10000, 0, 200, 0, 0, 0, false, 1.0f, 80000, X, H, meco, out, apex);
+    CHECK(apex && meco < 0 && fabsf(H[n - 1] - 12107.0f) < 150.0f, "a vertical coast tops out where v^2/2g says");
+    // Prograde at 20 m/s^2 from 20 km with plenty of dV: cut at the target, coast to ~80 km.
+    n = _lpSimulate(0, 20000, 600, 300, 175, 20.0f, 3000, false, 1.0f, 80000, X, H, meco, out, apex);
+    CHECK(meco > 0 && !out && apex && H[n - 1] > 76000.0f && H[n - 1] < 90000.0f, "powered prograde: MECO at the target apoapsis, apex near it");
+    n = _lpSimulate(0, 20000, 600, 300, 175, 20.0f, 200, false, 1.0f, 80000, X, H, meco, out, apex);
+    CHECK(meco > 0 && out && H[n - 1] < 76000.0f, "a short stage: STAGE OUT before the target, apex below it");
+    // The ideal turn from the pad at 15 m/s^2.
+    n = _lpSimulate(0, 0, 0, 0, 175, 15.0f, 1.0e9f, true, 1.0f, 80000, X, H, meco, out, apex);
+    CHECK(apex && H[n - 1] > 76000.0f && H[n - 1] < 95000.0f && X[n - 1] > 50000.0f, "the ideal turn from the pad reaches the target downrange");
+  }
+
   SECTION("DE-ORBIT braking plan");
   {
     currentBody = getBodyParams("Mun");

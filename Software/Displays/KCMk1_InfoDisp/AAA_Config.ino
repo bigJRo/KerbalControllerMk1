@@ -301,6 +301,17 @@ const float    DEORB_TIGN_WARN_S     = 30.0f;
 // (LNCH_AS_STAGE_EMPTY_MS is what counts as spent), unless ASCENT is showing its own.
 const float    SCFT_STAGE_CUE_THROTTLE = 0.02f;
 
+// ASCENT's predicted path (while the autopilot is armed) and ideal turn fly the ascent autopilot's pitch program, so
+// these mirror the master's ascent defaults (ascent_autopilot.cpp apDefaultConfig,
+// Ascent_Autopilot.md 3-4): straight up to the turn start (500 m or 60 m/s, whichever
+// first), a 3 deg kick, then easing to level by 80 % of the atmosphere top (airless: 25 %
+// of the target apoapsis). The loft exponent is the autopilot's while it is armed, else 1.
+const float ASC_TURN_START_ALT_M      = 500.0f;
+const float ASC_TURN_START_VEL_MS     = 60.0f;
+const float ASC_PITCH_KICK_DEG        = 3.0f;
+const float ASC_TURN_END_ATMO_FRAC    = 0.80f;
+const float ASC_TURN_END_AIRLESS_FRAC = 0.25f;
+
 // NO-PROPELLANT NEUTRAL. A craft carrying neither liquid fuel nor oxidizer -- a re-entry
 // capsule -- reports 0 stage dV and 0 burn time, and every stage readout used to show
 // its low-fuel alarm for a vessel that has no fuel to be low on. Below this many units
