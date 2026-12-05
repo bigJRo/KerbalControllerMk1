@@ -347,7 +347,8 @@
     "2. PROCESS gives the assembly process and the side the part is on.",
     "3. The PB26 switches SW1–SW12 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1800 item 2.",
     "4. Designators ending $CBB14 belong to the I²C level converter block and $CBB15 to the 5 V converter block (schematic sheet 3); R3$CBB14 and R3$CBB15 are different parts.",
-    "5. Substitutes need the approval of the design authority."
+    "5. U16, U17 are TI SN74HCS165PWR (LCSC C2867845), pin for pin the SN74HC165PWR the schematic (KC-01-1801) still names, with Schmitt-trigger inputs. Changed 2026-12-05: C43420 short of stock.",
+    "6. Substitutes need the approval of the design authority."
   ],
   "bom_parts": {
     "SW1": {
@@ -512,5 +513,39 @@
         }
       ]
     }
-  ]
+  ],
+  "doc_rev": {
+    "3": "D"
+  },
+  "doc_revisions": {
+    "3": [
+      [
+        "A",
+        "Initial release (V2.0 drawings)",
+        "2026-06-13",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Board V2.1: 200 kΩ on PCA9306 VREF2/EN; KC drawing frame",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "EN pull-up, 10 µF in / 22 µF out, I²C pull-ups 47 kΩ",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "U16, U17: SN74HCS165PWR (C2867845), was C43420",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "3": "2026-12-05"
+  }
 }

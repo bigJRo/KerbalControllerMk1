@@ -289,3 +289,10 @@ the spacers' tolerance), and the gap shows round the window at an angle (7.5.2).
 |---|---|---|---|
 | 10.1 | **Foam gasket, spacers stay 6 mm (owner, 2026-12-05).** New part KC-01-1016 (`Documents/Drawings/source/KC-01-1016`): a 1.5 mm black extra-soft urethane frame (PORON 4790-92 or equal, at or under about 20 kPa at 25 %), 160.3 × 92.0 mm outside, 2.4 mm wide, adhesive on the panel side only. It sits round each window with its inner edge 0.6 mm outside it, stays at least 0.45 mm inside the glass, and is compressed 18–75 % across the tolerance range. Four per controller. Considered and not taken: 5 mm spacers, which put the glass 0.1 mm clear to 0.5 mm into the panel and can press it hard when a display is tall (safe only shimmed to each display); a flush-mount panel revision, which needs a window about 166 × 101 round the TFT body, leaves a 0.85 mm seam round the glass, puts the screw heads about 1.1 mm from the window on 2.1 mm acrylic webs, and may meet the display's flex tails at the top edge. | KC-01-1016 (new); KC-01-1020 Rev E (item 6, note 5); KC-01-1040 Rev D (item 5, note 4) | Done (drawings); cut and fit on the first build |
 | 10.2 | Manual (Revision B): Tables 19-1 / 21-1 parts (the gaskets), and the display fitting step | manual | Open (next manual update) |
+
+## 11. Parts availability (2026-12-05)
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 11.1 | **Button and Wide Button shift registers: TI SN74HCS165PWR (owner, 2026-12-05).** The SN74HC165PWR (LCSC C43420) was short of stock at JLCPCB. Replaced by the TI SN74HCS165PWR (C2867845, in stock): pin for pin, same TSSOP-16 footprint and 2–6 V supply, Schmitt-trigger inputs. Considered: Nexperia 74HC165PW,118 (C80696), an exact equivalent, kept as the fallback. Two per Button Module (U16, U17), three per Wide Button Module (U18–U20). | KC-01-1803 Rev D, KC-01-1813 Rev E; BOM and pick-and-place CSVs; `tools/parts.json` | Done (drawings); swap the part in the two EasyEDA projects at the next export (owner). The manual does not name the part |
+
