@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 1.1  
-**Date:** 2026-11-28  
+**Version:** 1.2  
+**Date:** 2026-12-05  
 **Location:** `Documents/Developer/Preorder_Review.md`
 
 A check of the main controller's electronics and hardware before components, boards and panels are
@@ -14,6 +14,25 @@ order lists. Vendor datasheets were read for the parts in question (2026-11-28).
 
 This document is the change queue. Each item says what changes, where, and its status:
 **Decided** (owner agreed, not yet applied), **Open** (owner to decide or check), **Done**.
+
+## Open items (2026-12-05)
+
+Everything still to do, gathered from the sections below; the numbers point at the detail. All
+design work is released and merged (`main`, PR #134); the manual is at **Revision B, December 5,
+2026** (Revisions C to E of 2026-12-05 were folded into B, owner). Nothing here blocks ordering.
+
+| Area | Item | Owner / when | Refs |
+|---|---|---|---|
+| Order | Order from the manual's parts tables and KC-01-1000 Rev C; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
+| Parts on arrival | Diode-test one PB26 (common anode); 5607 M22 thread through the back-panel hole (file the flats if not); 4218 USB data with the plug both ways round; joystick M2 screw length with the seal | Owner | 4, 3.2.1, 7.2.3 |
+| Parts on arrival | **Rear label rating:** the nameplate and DC IN label say 8 A MAX (owner, 2026-12-05) while the 5607's 5.5 × 2.1 barrel is about 5 A class; settle before printing the rear labels | Owner | 4, 8.1 |
+| Bench (first build) | Turn-off hold time (then set the manual and Hardware Reference to it); Q1 gate at turn-off; turn-on inrush; SDA_BUS low level and edges at the far slots; Throttle 9 V with only the programmer; Annunciator audio rails; enclosure temperature rise | Bench | 7.1.3, 7.1.4, 7.3.4–7.3.6, 7.3.1; manual Table 25-1 |
+| Bench (first build) | Firmware of 2026-12-05 on hardware: RST restarts the 7in displays; current alarms 4.5 / 5.0 A under real load; LED brightness and DFPlayer volume caps acceptable; each display finds its standby screen and the Sys Info splash on the card; build with `KCM_I2C_100KHZ` only if the bus edges are poor | Bench | 5, 8.3 |
+| Bench (first build) | Internal labels: check one panel's addresses, slots and INT lines against the build | Bench | 8.4 |
+| Fit | 7in display glass about 0.9 mm from the panel; throttle handle 0.45 mm over the screw heads | Assembly | 7.5.2, 7.5.3 |
+| Next revisions | EXT_INT_2 protection (until the expansion is designed); KC-01-1030 item 19 "DISPL"; KC-01-2702 review-1 power fixes; KC-01-2713 / 2714 title blocks | Owner / next revision | 7.4.11, 7.4.14, 8.2; Hardware Reference §15 #4 |
+| Fusion model | At the next export: A2 model panel hole sizes; brace and fan frames slightly proud; joystick M2 × 12; no 7in touch-glass stand-in | Owner | 7.5.4, 7.5.5 |
+| Repository | Upload `Documents/Graphics/Social/Social_Preview_1280x640.png` as the GitHub social preview (Settings → General) | Owner | 8.5 |
 
 ---
 
@@ -110,7 +129,7 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 | Part | Check |
 |---|---|
 | PB26-13M RGB buttons | Common-anode LED needed (anode pin 1/5, cathodes 4/7/6). Diode-test one sample: meter + on pin 1, − on 4/6/7 lights each colour. Datasheet not found. |
-| Adafruit 5607 | 20 AWG pigtail, no current rating published; the 5.5 × 2.1 barrel is about 5 A class. Set the firmware current warning at or below 5 A. Its thread is M22 (Adafruit also quotes 23 mm): the model's rear holes are Ø22.7 with 21.2 mm flats, which an M22 thread won't pass. If the built back panel doesn't already take it, file the flats off that hole; the nut holds the jack. |
+| Adafruit 5607 | 20 AWG pigtail, no current rating published; the 5.5 × 2.1 barrel is about 5 A class. Set the firmware current warning at or below 5 A (done: 4.5 / 5.0 A). The rear labels say 8 A MAX (owner, 2026-12-05; 8.1). Its thread is M22 (Adafruit also quotes 23 mm): the model's rear holes are Ø22.7 with 21.2 mm flats, which an M22 thread won't pass. If the built back panel doesn't already take it, file the flats off that hole; the nut holds the jack. |
 | Adafruit 4218 | Test USB data with the plug both ways round. |
 | Joystick JH-D400X-R4 | Mounting screws (M2?) and recommended cut-out vs Ø38. |
 | PEC11R-4220F-S0024 | Closed (owner, 2026-11-28): bushing thread 7 mm, about 4 mm above the 3 mm panel; each encoder comes with its own nut (1.13). |
@@ -124,6 +143,12 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 - Pull-ups or pull-downs on the master's INT and safe-line inputs so unplugged panels don't float; INPUT_PULLUP on the 7in drivers' RST input (pin 1) and AUDIO_BUSY (pin 11).
 - Cap the DFPlayer volume and RGB brightness; limit fader stall time.
 - Drop the I2C bus to 100 kHz if the bench rise times are poor.
+
+**Also done (2026-12-05, later):** each 7in display shows its own standby screen (Annunciator 3.12.0,
+Information Display 1.21.0, Resource Display 3.17.0, KerbalDisplayCommon 3.13.0, falling back to the
+shared `StandbySplash_1024x600.bmp`); the Sys Info Display's splash is the KASA worm and SYSTEM
+INFO with its version, from the card or built in (`KCMk1_SysInfo` 1.3.0). All of this is built and
+tested on the host only; the hardware checks are in the open items above.
 
 ## 6. Checked and closed
 
@@ -201,7 +226,7 @@ repo's files and datasheets.
 | 7.4.9 | Throttle README pin map / "4 discrete LEDs"; button-module READMEs (KerbalButtonCore etc.) describe V2.0 parts (discrete LEDs, U14–U16, P2–P4, BUTTON01–12); Kerbal7SegmentCore designators; KCM_Touch.h R3/R4 → R5/R6, KCM_DFPlayer.h "U8"; README "Hardware:" lines → V2.1. | Software READMEs and comments | Done |
 | 7.4.10 | Power_Budget v1.3: no fan rows, display drivers count the panel only (about 0.3 A at 12 V missing), Ctrl Module overhead about 70–120 mA not 50, mode selector on UI Ctrl, no review-1 update; every slot filled is about 10.3 A (an I2C sizing case only). Also 7.3.1. | Power_Budget | Done (Power Budget 1.4); bench values pending |
 | 7.4.11 | Manual front matter: Revision A / Nov 9 / "V2.0 hardware", no r17–r21 history; List of Tables still shows the old 21-1, 21-2 and "Configuration Baseline"; Table 27-1 cites Hardware Reference 2.15; Table 18-1 says A1 is etched (it has no engraving); Table 21-1 "DISPL" → DISP; Figure 17-1 "3–4 s". | manual | Done (manual r22, Revision B); KC-01-1030 item 19 still says DISPL (next revision) |
-| 7.4.12 | Hardware_Reference cross-references: I2C spec 2.21 → 2.23, Module UI 6.3 → 6.7, Expansion spec 0.9 → 0.10 (§15 #4 still argues against v0.3), the retired "Expansion Routing Board", address range 0x20–0x2E vs the spec's 0x20–0x2D, EXT bus roles reversed in §8.1/§8.4 (the Ctrl Module is master), §5.5 encoder header pin 1 is 3.3 V on the expansion board, §7.3 VIN–VUSB pad (do not cut; a Teensy plugged straight into a PC ties its VBUS to the 5 V rail), §7.4 upstream USB-C D+ A6/B6 = DPU (hub pin 15), D− A7/B7 = DMU (pin 14). Annunciator and Info Display 2 slots P2–P4 have no working INT: document as unusable. Add the review-1 bench checks to §15 and Table 25-1. | Hardware_Reference, manual | Hardware Reference done; manual Table 25-1 pending |
+| 7.4.12 | Hardware_Reference cross-references: I2C spec 2.21 → 2.23, Module UI 6.3 → 6.7, Expansion spec 0.9 → 0.10 (§15 #4 still argues against v0.3), the retired "Expansion Routing Board", address range 0x20–0x2E vs the spec's 0x20–0x2D, EXT bus roles reversed in §8.1/§8.4 (the Ctrl Module is master), §5.5 encoder header pin 1 is 3.3 V on the expansion board, §7.3 VIN–VUSB pad (do not cut; a Teensy plugged straight into a PC ties its VBUS to the 5 V rail), §7.4 upstream USB-C D+ A6/B6 = DPU (hub pin 15), D− A7/B7 = DMU (pin 14). Annunciator and Info Display 2 slots P2–P4 have no working INT: document as unusable. Add the review-1 bench checks to §15 and Table 25-1. | Hardware_Reference, manual | Done (Hardware Reference 2.20; manual Table 25-1, Revision B) |
 | 7.4.13 | Module_UI_Reference lines 306, 309, 950, 964 and the wiring-diagram generators still show the V2.0 Dual Encoder (1850 carriers, safe terminal); extends 3.2.5. | Module_UI_Reference, assets | Done (Module UI 6.8, wiring figures, manual r22) |
 | 7.4.14 | Expansion board KC-01-2702 (draft, not in this order) still has EN tied to 12 V and 4.7 / 10 µF; carry 1.1–1.2a over when it is revised. | KC-01-2700 | Open (next KC-01-2702 revision) |
 | 7.4.15 | The STEP still has the Rev C Control Module (barrel jack); the Rev D terminal area, screwdriver access and wire run were checked clear. Update the model at the next export. | KC-01-1000 STEP | Done (STEP updated by the owner, 2026-11-29; checked clear, 7.5.6) |
@@ -221,3 +246,24 @@ at the same volume.
 | 7.5.4 | Joystick screws and seal (7.2.3): the model still has M2 × 12 with 2 mm engagement and the seal / ring overlapping the panel (1,056–1,743 mm³, X-3). Decided: supplied screws, length checked on arrival. Model only. | A2, B2 model | Model only |
 | 7.5.5 | Model leftovers that repeat in every clash run: internal brace about 0.18 mm proud into A1 / B1, fan frames 0.2 mm into the back panel, A2 model panel still has Ø2.5 2in and Ø3.6 Throttle holes (production Ø3.2), LA38 body into A2 (X-7), toggles and guards (2.2, X-12), mode selector (2.1). Production files unchanged on 2.1 and 2.2 (decided: test fit). | Fusion model | Model only (fix at next export) |
 | 7.5.6 | DC1 screw terminal (Control Module Rev D, 7.4.15): nothing within 1 mm; screwdriver access from above and the run to the back panel clear. | KC-01-1000 STEP | Closed |
+
+---
+
+## 8. After the reviews (2026-12-05)
+
+Items raised by the graphics, label and SD-card work of 2026-12-05. That work is done and merged:
+vector logos, the manual's cover and page art, vector title blocks on every drawing (re-issued at
+the same revisions), body globes from the KSP wiki, per-display standby screens and the Sys Info
+splash, rear and internal labels with US Letter print pages, one SD card image for the displays
+plus the DFPlayer voice card, the separate display references archived (manual chapter 4), and the
+manual at Revision B.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 8.1 | **Rear label rating.** The nameplate and DC IN label read INPUT 12 V DC, 8 A MAX (owner, 2026-12-05: the peak draw is above 5 A), while the Adafruit 5607's 5.5 × 2.1 barrel is about 5 A class (section 4) and the manual's Table 17-1 says so. Confirm the rating to print, or change the input connector | `Documents/Labels/Rear`, Table 17-1 | Open (owner) |
+| 8.2 | KC-01-2713 and 2714 (Expansion Keyboard BOM and placement, draft) were not re-issued with the vector title blocks: their BOM's part C3347 is missing from the drawing tool's parts list (`Documents/Drawings/tools/parts.json`) | KC-01-2710 package | Open (next KC-01-2710 revision) |
+| 8.3 | Firmware of 2026-12-05 not yet run on hardware: RST restart, alarm thresholds under load, the brightness and volume caps, the standby and splash files from the cards, the 100 kHz option | firmware | Bench |
+| 8.4 | Internal labels carry the I2C address, panel, slot and INT line of each board, from Hardware Reference §8.3; check one panel against the build before fitting them | `Documents/Labels/Internal` | Bench |
+| 8.5 | The repository's social preview image is not set (GitHub has no API for it) | GitHub settings | Open (owner) |
+| 8.6 | Manual Revisions C, D and E (2026-12-05) folded into Revision B, December 5, 2026 (owner) | manual | Done (PR #134) |
+
