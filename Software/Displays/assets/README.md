@@ -1,9 +1,9 @@
 # KCMk1 Display Assets (SD card)
 
-> **Loading a card?** Use `../SD_Cards/KCMk1_SD_Card/` instead: the one ready-to-copy card
-> image every display uses. This folder is the source it is built from
-> (`../tools/make_sd_cards.py`), and also holds spares no sketch loads and the GPWS voice
-> clips (`GPWS_Voice/`).
+> **Loading a card?** Use `../SD_Cards/KCMk1_Display_Card/` instead: the one ready-to-copy
+> card image every display uses. This folder is the source it is built from
+> (`../tools/make_sd_cards.py`), and also holds spares no sketch loads. The GPWS voice clips
+> are on the DFPlayer's own card, `../SD_Cards/KCMk1_Annunciator_DFPlayer/`.
 
 The display panels load artwork from the **root of the SD card** as 24-bit
 uncompressed BMPs via `drawBMP()` in `KerbalDisplayCommon`. Assets are **not**

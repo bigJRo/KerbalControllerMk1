@@ -1,8 +1,8 @@
-# GPWS voice clips (Annunciator DFPlayer)
+# Annunciator DFPlayer card (GPWS voice)
 
-The source of the GPWS voice callouts the **DFPlayer Mini** on the Annunciator plays, from folder `01`. These are recordings, kept by hand. `tools/make_sd_cards.py` copies `01/` onto the one card image every display uses, `../../SD_Cards/KCMk1_SD_Card/01/`; load the DFPlayer's own card from there.
+This folder is the card for the **DFPlayer Mini's own microSD slot** on the Annunciator, not the Teensy's slot (that card is the display card, `../KCMk1_Display_Card/`). The GPWS plays its voice callouts from folder `01` (`GPWS.ino`, `GPWS_FOLDER 1`), and nothing else uses this card.
 
-On the card the clips sit at `/01/001_PULL_UP.mp3` … `/01/034_GROUND_PROX.mp3`.
+Copy the `01` folder to the root of the DFPlayer's card (FAT32), so the clips sit at `/01/001_PULL_UP.mp3` … `/01/034_GROUND_PROX.mp3`.
 
 The DFPlayer picks a track by the **three leading digits** of the file name; the text after them is only a label. MP3 and WAV both play: 012 ROTATE and 032 GEAR UP are WAV, the rest MP3. 34 clips, about 0.5 MB.
 

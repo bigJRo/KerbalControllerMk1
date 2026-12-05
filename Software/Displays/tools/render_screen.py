@@ -147,7 +147,7 @@ def main():
     ap.add_argument("--suffix", default="", help="tag appended to the panel name in output files")
     ap.add_argument("--sd", default=ASSETS,
                     help="folder the SD stub reads as the card root (default ../assets; "
-                         "SD_Cards/KCMk1_SD_Card checks the card image)")
+                         "SD_Cards/KCMk1_Display_Card checks the card image)")
     args = ap.parse_args()
 
     scenarios = args.scenarios or SCENARIO_NAMES.get(args.sketch, [])

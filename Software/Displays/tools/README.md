@@ -255,16 +255,16 @@ together. Then run `make_sd_cards.py` to copy the new frames to the card folder.
 
 ## make_sd_cards.py
 
-Builds `../SD_Cards/KCMk1_SD_Card/`, the one ready-to-copy card image every display uses
-(the four 7" displays, the Annunciator's DFPlayer and the Sys Info Display), from `../assets/`
-and the GPWS clips in `../assets/GPWS_Voice/01`. `--check` verifies the card is complete and
-in sync, that every literal `"/....bmp"` path in each sketch is on it, and that it has one
-clip for every `GPWS_CLIP_*` number. See `../SD_Cards/README.md`.
+Builds `../SD_Cards/KCMk1_Display_Card/`, the one ready-to-copy card image every display uses
+(the four 7" displays and the Sys Info Display), from `../assets/`. `--check` verifies the
+card is complete and in sync, that every literal `"/....bmp"` path in each sketch is on it,
+and that the hand-kept DFPlayer card (`../SD_Cards/KCMk1_Annunciator_DFPlayer/`) has one clip
+for every `GPWS_CLIP_*` number. See `../SD_Cards/README.md`.
 
 ```
 python3 tools/make_sd_cards.py
 python3 tools/make_sd_cards.py --check
 ```
 
-`render_screen.py --sd SD_Cards/KCMk1_SD_Card` renders with the card as the SD root, to
+`render_screen.py --sd SD_Cards/KCMk1_Display_Card` renders with the card as the SD root, to
 confirm a panel draws everything from it.
