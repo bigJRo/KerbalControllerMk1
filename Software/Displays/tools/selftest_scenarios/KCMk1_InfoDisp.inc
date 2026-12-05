@@ -225,11 +225,17 @@ int main(int, char **) {
     state.semiMajorAxis = 720000; state.eccentricity = 0.0069f; state.inclination = 6;
     state.argOfPe = 118; state.trueAnomaly = 200; state.orbitalPeriod = 2043;
     state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
+    state.mnvrDeltaV = 0; state.mnvrTime = 0; state.mnvrDuration = 0;
     OrbScene sc; _orbComputeScene(sc);
     CHECK(!sc.hasPlan && sc.a_px == (float)ORB_MAX_R && sc.cx == ORB_PCX && sc.cy == ORB_CY,
           "no plan: the view is the unplanned one, unchanged");
     const OrbSceneSig s0 = _orbSceneSig(sc);
     const float R = 600000.0f, rad = PI / 180.0f;
+    state.mnvrDeltaV = 842; state.mnvrTime = 185; state.mnvrDuration = 48; _orbComputeScene(sc);
+    CHECK(sc.hasPlan && sc.planKsp && sc.burnValid && !sc.planShape
+          && fabsf(_orbWrap2Pi(sc.burnNu_rad) - 232.6f * rad) < 1.0f * rad,
+          "by hand, a KSP node is marked 185 s on (32.6 deg of a 2,043 s orbit), on either unit");
+    state.mnvrDeltaV = 0; state.mnvrTime = 0; state.mnvrDuration = 0;
     state.obFlags = 0x01; state.obMode = 2; state.obTargetAp = 250000; state.obTargetPe = 30000;
     state.obTargetInc = 0; state.obDvTotal = 112;
     _orbComputeScene(sc);
@@ -266,8 +272,8 @@ int main(int, char **) {
     CHECK(sc.planIncl && !sc.planShape && sc.burnAtAN && fabsf(sc.planIncl_deg) < 1e-3f,
           "INC plan: the plane edge-on, at the nearer node (AN 42 deg ahead, DN 222)");
     state.obMode = 1; state.mnvrTime = 185; _orbComputeScene(sc);
-    CHECK(sc.burnValid && fabsf(_orbWrap2Pi(sc.burnNu_rad) - 232.6f * rad) < 1.0f * rad,
-          "NODE: the node point 185 s on (32.6 deg of a 2,043 s orbit)");
+    CHECK(sc.burnValid && !sc.planKsp && fabsf(_orbWrap2Pi(sc.burnNu_rad) - 232.6f * rad) < 1.0f * rad,
+          "NODE armed: the autopilot's plan, at the node point");
     state.mnvrTime = 0; _orbComputeScene(sc);
     CHECK(sc.hasPlan && !sc.burnValid, "NODE without a time: the PLAN line only");
     state.obMode = 2; state.obDvTotal = 0; _orbComputeScene(sc);
@@ -276,7 +282,7 @@ int main(int, char **) {
     CHECK(!sc.hasPlan, "an escape trajectory takes no plan");
     state.eccentricity = 0.0069f; state.apoapsis = 125000;
 #else
-    CHECK(!sc.hasPlan, "unit 1 never draws a plan: it receives no 0xA8 targets");
+    CHECK(!sc.hasPlan, "unit 1 draws no autopilot plan: it receives no 0xA8 targets");
 #endif
     state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
   }

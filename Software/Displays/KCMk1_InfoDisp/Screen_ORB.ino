@@ -64,7 +64,8 @@
    focus, dashed in sky (yellow when its Pe is below the orbit-safe height); both
    orbits and the body are fitted to the panel together (_orbFitPlan), keeping the
    header strip free for the PLAN line. INC: the planned plane, dashed edge-on on the
-   INCL panel. NODE: the node point only (Simpit has no node direction). A sky ring
+   INCL panel. NODE: the node point only (Simpit has no node direction) -- also flying
+   by hand, from Simpit's own node data, which both units receive. A sky ring
    marks the burn point; a hollow ring in the new apsis colour marks the moved apsis.
    PeA, ApA and Inc read "now -> planned". The plan is part of the scene signature, and
    the vessel-dot patch restores it (planned arc under the current one, then rings).
@@ -282,6 +283,7 @@ struct OrbScene {
     // Planned orbit -- the orbital autopilot's armed plan (unit 2 only; see _orbComputePlan)
     bool     hasPlan;       // a plan is armed and drawable on this orbit
     uint8_t  planMode;      // obMode: 1 NODE, 2 Ap, 3 Pe, 4 INC
+    bool     planKsp;       // NODE from KSP's own manoeuvre node, no autopilot armed
     bool     burnValid;     // the burn point is known (always but a NODE with no time)
     float    burnNu_rad;    // true anomaly of the burn on the current orbit
     float    burnR_m;       // radius of the burn point
@@ -514,13 +516,29 @@ static float _orbNuAfter(float nu0, float e, float period, float dt) {
 }
 
 static void _orbComputePlan(OrbScene &sc, float nu_rad) {
-    sc.hasPlan = sc.burnValid = sc.planShape = sc.planIncl = false;
+    sc.hasPlan = sc.burnValid = sc.planShape = sc.planIncl = sc.planKsp = false;
     sc.planMode = 0;
-#if INFO_DISP_IS_MISSION_UNIT
     if (sc.isEscape || sc.useSoiView) return;
-    if (!(state.obFlags & 0x01)) return;                 // armed (PLANNED .. BURN)
-    if (state.obMode < 1 || state.obMode > 4) return;
-    if (state.obDvTotal <= 0.0f) return;                 // the master sends no plan as 0
+    bool apPlan = false;
+#if INFO_DISP_IS_MISSION_UNIT
+    apPlan = (state.obFlags & 0x01)                      // armed (PLANNED .. BURN)
+          && state.obMode >= 1 && state.obMode <= 4
+          && state.obDvTotal > 0.0f;                     // the master sends no plan as 0
+#endif
+    if (!apPlan) {
+        // Flying by hand, a KSP manoeuvre node is still marked: Simpit sends its time and
+        // Δv to both units, so the panel draws it whenever there is one (the owner's rule
+        // for the phase-screen graphics). Only its point -- Simpit has no direction.
+        if (state.mnvrDeltaV > 0.01f && state.mnvrTime > 0.0f && state.orbitalPeriod > 0.0f) {
+            sc.hasPlan    = true;
+            sc.planMode   = 1;
+            sc.planKsp    = true;
+            sc.burnNu_rad = _orbNuAfter(nu_rad, sc.ecc, state.orbitalPeriod, state.mnvrTime);
+            sc.burnValid  = true;
+            sc.burnR_m    = sc.sma_m * (1.0f - sc.ecc * sc.ecc) / (1.0f + sc.ecc * cosf(sc.burnNu_rad));
+        }
+        return;
+    }
     sc.hasPlan  = true;
     sc.planMode = state.obMode;
 
@@ -578,9 +596,6 @@ static void _orbComputePlan(OrbScene &sc, float nu_rad) {
             sc.planCol = (sc.planRpe_m - sc.bodyR_m < safeH) ? TFT_YELLOW : TFT_SKY;
         }
     }
-#else
-    (void)nu_rad;
-#endif
 }
 
 // Fit the current and planned orbits (and the body) into the panel together. Works in
@@ -1257,11 +1272,23 @@ static void _orbDrawPlanMarks(KCM_TFT &tft, const OrbScene &sc) {
             tft.drawCircle(x, y, 8, TFT_SKY);
             tft.drawCircle(x, y, 9, TFT_SKY);
             if (sc.planMode == 1) {
-                // Outboard of the ring, beside it on the side the ray leaves.
+                // Outboard of the ring, beside it on the side the ray leaves -- or, when
+                // the node sits by Pe or Ap, whose labels take the outboard spot, inboard
+                // toward the body.
                 const int16_t LW = 44;
                 float c = cosf(phiB), sn = sinf(phiB);
-                int16_t lx = (c >= 0.0f) ? x + 14 : x - 14 - LW;
-                int16_t ly = y - 9 - (int16_t)(18.0f * sn);
+                float cA = cosf(sc.argOfPe_rad), sA = sinf(sc.argOfPe_rad);
+                int16_t pex = sc.cx + (int16_t)(sc.a_px * cA), pey = sc.cy - (int16_t)(sc.a_px * sA);
+                int16_t apx = sc.cx - (int16_t)(sc.a_px * cA), apy = sc.cy + (int16_t)(sc.a_px * sA);
+                auto near = [&](int16_t ax, int16_t ay) { int dx = ax - x, dy = ay - y; return dx * dx + dy * dy < 40 * 40; };
+                int16_t lx, ly;
+                if (near(pex, pey) || near(apx, apy)) {
+                    lx = x - (int16_t)(34.0f * c) - LW / 2;
+                    ly = y + (int16_t)(34.0f * sn) - 9;
+                } else {
+                    lx = (c >= 0.0f) ? x + 14 : x - 14 - LW;
+                    ly = y - 9 - (int16_t)(18.0f * sn);
+                }
                 lx = (int16_t)constrain((int)lx, (int)PLAN_X0 + 2, (int)PLAN_X1 - LW - 2);
                 // Kept a full text cell above PLAN_Y1: the repaint's fill stops there.
                 ly = (int16_t)constrain((int)ly, (int)HDR_Y1 + 2, (int)PLAN_Y1 - 24);
@@ -1327,13 +1354,14 @@ static void _orbDrawPlanLine(KCM_TFT &tft, const OrbScene &sc, bool force) {
                           (sc.bodyR_m + state.obTargetPe >= sc.rPe_m) ? "RAISE" : "LOWER"); break;
         default: snprintf(left, sizeof(left), "PLANE AT %s", sc.burnAtAN ? "AN" : "DN"); break;
     }
-    bool exec = (state.obFlags & 0x02) != 0;
-    long dv = lroundf(exec ? state.obDvRemaining : state.obDvTotal);
+    bool exec = !sc.planKsp && (state.obFlags & 0x02) != 0;
+    long dv = lroundf(sc.planKsp ? state.mnvrDeltaV : exec ? state.obDvRemaining : state.obDvTotal);
+    float tIgn = sc.planKsp ? state.mnvrTime - 0.5f * state.mnvrDuration : state.obTIgnition;
     if (exec) {
         snprintf(right, sizeof(right), "\x94V REM %ld m/s", dv);
     } else {
         char t[20];
-        if (state.obTIgnition > 0.0f) formatTimeCompactBuf(state.obTIgnition, t, sizeof(t));
+        if (tIgn > 0.0f) formatTimeCompactBuf(tIgn, t, sizeof(t));
         else snprintf(t, sizeof(t), "NOW");
         snprintf(right, sizeof(right), "\x94V %ld m/s   IGN %s", dv, t);
     }
