@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
 """
-make_sd_cards.py -- build one SD-card folder per display firmware.
+make_sd_cards.py -- build the one microSD card image every display uses.
 
-Each folder under ../SD_Cards/<firmware>/ holds exactly the files that
-firmware reads from its microSD card, laid out as they go on the card (copy the
-folder's CONTENTS to the card root). The source of every file is ../assets/,
-which stays the single place art is generated or edited; this script copies from
-it, so rerun it after changing anything there.
+../SD_Cards/KCMk1_SD_Card/ holds every file any KCMk1 card needs, laid out as it goes on
+the card: copy the folder's CONTENTS to the root of each card. All six cards are the same
+(owner, 2026-12-05): the Annunciator, Information Display 1 and 2 and Resource Display
+(Teensy 4.1 slots), the Annunciator's DFPlayer Mini (GPWS voice, /01) and the Sys Info
+Display (/KCMK1/SPLASH.BMP). Each device reads only its own files and ignores the rest.
 
-    python3 tools/make_sd_cards.py           # rebuild every card folder
-    python3 tools/make_sd_cards.py --check   # verify the folders are complete and in
-                                             # sync, and that every literal "/....bmp"
-                                             # path in each sketch is on its card
+The art comes from ../assets/ (generated or edited there), the GPWS voice clips from
+../assets/GPWS_Voice/01 (recorded, kept by hand); rerun this after changing either.
 
-The Sys Info Display's card holds only its optional splash (/KCMK1/SPLASH.BMP); the
-master and the ATtiny modules have no card (../SD_Cards/README.md).
+    python3 tools/make_sd_cards.py           # rebuild the card folder
+    python3 tools/make_sd_cards.py --check   # verify it is complete and in sync, that every
+                                             # literal "/....bmp" path in each sketch is on
+                                             # it, and one GPWS clip per GPWS_CLIP_* number
+
+The master and the ATtiny modules have no card (../SD_Cards/README.md).
 """
 import argparse
 import filecmp
@@ -27,8 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DISPLAYS = os.path.normpath(os.path.join(HERE, ".."))
 ASSETS = os.path.join(DISPLAYS, "assets")
 CARDS = os.path.join(DISPLAYS, "SD_Cards")
+CARD = "KCMk1_SD_Card"                      # the one card image
+VOICE = os.path.join(ASSETS, "GPWS_Voice")  # source of the DFPlayer clips (/01)
 BODY_PARAMS = os.path.normpath(os.path.join(DISPLAYS, "..", "Common", "body_params.h"))
-DFP_CARD = os.path.join(CARDS, "KCMk1_Annunciator_DFPlayer")
+DFP_CARD = os.path.join(CARDS, CARD)
 GPWS_INO = os.path.join(DISPLAYS, "KCMk1_Annunciator", "GPWS.ino")
 
 
@@ -63,6 +67,20 @@ def manifest():
 NO_STANDBY = {"KCMk1_SysInfo"}              # not on the shared 7" library: no standby splash
 
 
+def voice_files():
+    d = os.path.join(VOICE, "01")
+    return sorted("01/" + f for f in os.listdir(d) if f.lower().endswith((".mp3", ".wav")))
+
+
+def source(f):
+    return os.path.join(VOICE, f) if f.startswith("01/") else os.path.join(ASSETS, f)
+
+
+def card_list(man):
+    """Every file on the card: the union of the firmware manifests and the voice clips."""
+    return sorted(set(f for files in man.values() for f in files) | set(voice_files()))
+
+
 def card_files(card):
     root = os.path.join(CARDS, card)
     found = []
@@ -83,46 +101,50 @@ def sketch_paths(card):
 
 
 def build(man):
-    for card, files in man.items():
-        root = os.path.join(CARDS, card)
-        want = set(files)
-        for f in card_files(card):          # drop files no longer in the manifest
-            if f not in want:
-                os.remove(os.path.join(root, f))
-        for f in files:
-            src, dst = os.path.join(ASSETS, f), os.path.join(root, f)
-            os.makedirs(os.path.dirname(dst), exist_ok=True)
-            if not os.path.exists(dst) or not filecmp.cmp(src, dst, shallow=False):
-                shutil.copyfile(src, dst)
-        for d, dirs, files_ in os.walk(root, topdown=False):   # prune empty folders
-            if d != root and not os.listdir(d):
-                os.rmdir(d)
-        size = sum(os.path.getsize(os.path.join(root, f)) for f in files)
-        print("%-20s %4d files  %5.1f MB" % (card, len(files), size / 1e6))
+    root = os.path.join(CARDS, CARD)
+    files = card_list(man); want = set(files)
+    for d in os.listdir(CARDS):                 # the old per-firmware folders
+        p = os.path.join(CARDS, d)
+        if os.path.isdir(p) and d != CARD:
+            shutil.rmtree(p)
+    for f in card_files(CARD):                  # drop files no longer wanted
+        if f not in want:
+            os.remove(os.path.join(root, f))
+    for f in files:
+        src, dst = source(f), os.path.join(root, f)
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        if not os.path.exists(dst) or not filecmp.cmp(src, dst, shallow=False):
+            shutil.copyfile(src, dst)
+    for d, dirs, files_ in os.walk(root, topdown=False):   # prune empty folders
+        if d != root and not os.listdir(d):
+            os.rmdir(d)
+    size = sum(os.path.getsize(os.path.join(root, f)) for f in files)
+    print("%-20s %4d files  %5.1f MB" % (CARD, len(files), size / 1e6))
 
 
 def check(man):
     bad = 0
-    for card, files in man.items():
-        root = os.path.join(CARDS, card)
-        have = set(card_files(card))
-        for f in files:
-            if not os.path.exists(os.path.join(ASSETS, f)):
-                print("%s: %s missing from assets/" % (card, f)); bad += 1
-            elif f not in have:
-                print("%s: %s missing from the card folder" % (card, f)); bad += 1
-            elif not filecmp.cmp(os.path.join(ASSETS, f), os.path.join(root, f), shallow=False):
-                print("%s: %s differs from assets/" % (card, f)); bad += 1
-        for f in sorted(have - set(files)):
-            print("%s: %s is not in the manifest" % (card, f)); bad += 1
+    root = os.path.join(CARDS, CARD)
+    files = card_list(man); have = set(card_files(CARD))
+    for f in files:
+        if not os.path.exists(source(f)):
+            print("%s missing from its source" % f); bad += 1
+        elif f not in have:
+            print("%s missing from the card folder" % f); bad += 1
+        elif not filecmp.cmp(source(f), os.path.join(root, f), shallow=False):
+            print("%s differs from its source" % f); bad += 1
+    for f in sorted(have - set(files)):
+        print("%s is on the card but not wanted" % f); bad += 1
+    for d in os.listdir(CARDS):
+        if os.path.isdir(os.path.join(CARDS, d)) and d != CARD:
+            print("SD_Cards/%s: an old per-firmware folder (one card for all now)" % d); bad += 1
+    for card in man:                            # each sketch's literal paths are on the card
         for p in sorted(sketch_paths(card)):
             if p not in files and not p.startswith("Rover/"):
-                print("%s: the sketch reads /%s, which is not on its card" % (card, p)); bad += 1
-    bad += check_dfplayer()
-    # the shared library's standby splash
-    for card in man:
+                print("%s: the sketch reads /%s, which is not on the card" % (card, p)); bad += 1
         if card not in NO_STANDBY and "StandbySplash_1024x600.bmp" not in man[card]:
             print("%s: no standby splash" % card); bad += 1
+    bad += check_dfplayer()
     print("check: %s" % ("OK" if not bad else "%d problem(s)" % bad))
     return bad
 

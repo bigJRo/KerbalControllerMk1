@@ -81,7 +81,7 @@ def sysinfo_meatball():
          svg(240, 320, body, "Systems Information Display splash, meatball variant"))
 
 # ---- 2. Rear-panel labels (mm) -------------------------------------------------------------
-PORTS = [("DC_IN", "12 V DC IN", "10 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
+PORTS = [("DC_IN", "12 V DC IN", "8 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
          ("USB_EXP", "USB EXP", "EXPANSION"), ("EXPANSION", "EXPANSION I/O", "GX16-10")]
 
 def nameplate(style):
@@ -93,7 +93,7 @@ def nameplate(style):
     body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if dark else []) + [m,
         T("KERBAL CONTROLLER MK1", 4.15, tx, 9.2, ink, 800),
         T("KC-01-1000  ·  FINAL ASSEMBLY", 2.5, tx, 13.4, sub, 500),
-        T("INPUT  12 V DC,  10 A MAX", 3.0, tx, 19.2, ink, 700),
+        T("INPUT  12 V DC,  8 A MAX", 3.0, tx, 19.2, ink, 700),
         T("S/N", 3.0, tx, 25.2, ink, 700),
         f'<rect x="{tx + 6.2:.2f}" y="24.6" width="{W - tx - 9.7:.2f}" height="0.3" fill="{sub}"/>',
         T("JEB'S CONTROLLER WORKS", 2.05, tx, 30.6, sub, 500)]

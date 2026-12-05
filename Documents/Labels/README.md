@@ -33,8 +33,8 @@ outline round each label, rounded as the label is (2.5 mm nameplate, 1.2 mm port
 
 | Label | Text |
 |---|---|
-| `Nameplate` | KERBAL CONTROLLER MK1 / KC-01-1000 · FINAL ASSEMBLY / INPUT 12 V DC, 10 A MAX / S/N and a line to write it on / JEB'S CONTROLLER WORKS |
-| `Port_DC_IN` | 12 V DC IN / 10 A MAX |
+| `Nameplate` | KERBAL CONTROLLER MK1 / KC-01-1000 · FINAL ASSEMBLY / INPUT 12 V DC, 8 A MAX / S/N and a line to write it on / JEB'S CONTROLLER WORKS |
+| `Port_DC_IN` | 12 V DC IN / 8 A MAX |
 | `Port_USB_HOST` | USB HOST / TO PC |
 | `Port_USB_EXP` | USB EXP / EXPANSION |
 | `Port_EXPANSION` | EXPANSION I/O / GX16-10 |
