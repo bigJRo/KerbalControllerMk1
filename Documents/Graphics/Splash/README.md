@@ -31,5 +31,7 @@ red KASA worm and `SYSTEM INFO` (Jost, outlined) on black (owner's choice, 2026-
 the firmware (`KCMk1_SysInfo` 1.2.1 and later) draws its own version there, so the card file never
 goes out of date. `Documents/Graphics/tools/build_display_bitmaps.py` makes the card file,
 `Software/Displays/assets/KCMK1/SPLASH.BMP` (24-bit), and `tools/make_sd_cards.py` copies it to the
-`KCMk1_SysInfo` card folder. Without the card the firmware draws its built-in wordmark, as before.
+`KCMk1_SysInfo` card folder. Without the card the firmware (1.3.0 and later) draws the same screen from art built into it
+(`KCMk1_SysInfo/src/splash_art.h`, made from this SVG by `Software/Displays/tools/sysinfo_splash_art.py`;
+rerun that after changing the SVG).
 The source is `Documents/Graphics/tools/build_new_art.py`.

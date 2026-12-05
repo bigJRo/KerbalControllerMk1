@@ -209,7 +209,7 @@ The status screen can sit unchanged for hours, the case the datasheet warns abou
 ### 3.4 Splash (optional)
 
 - At power-on the display shows a splash for 2 s, or until the first BOOT_LINE, whichever comes later, and never more than 5 s *(built: the cap, so a master that never speaks still gets MASTER SILENT)*. Frames that arrive meanwhile still update the model.
-- The built-in splash is the `KCMk1` wordmark in Roboto Black 48.
+- The built-in splash is the card splash's own art, the red KASA worm and SYSTEM INFO, built into the firmware (`src/splash_art.h`, 4-bit coverage, from `Documents/Graphics/Splash/SysInfo_Splash_240x320.svg`), with the version below *(built: v1.3.0; was the `KCMk1` wordmark in Roboto Black 48)*.
 - If a card mounts and holds `/KCMK1/SPLASH.BMP` (240 × 320, uncompressed 16- or 24-bit), that is shown instead. The card is read once, then left alone. Status read flag bit 1 = *card mounted*; a clear bit is not an error.
 
 ### 3.5 Leaving the boot screen
@@ -439,7 +439,7 @@ These follow `Software/Displays/tools`:
 | 2 | The ST7789 at 62.5 MHz on this wiring; drop to 40 MHz if the image tears |
 | 3 | **Readability on the mounted panel** at the real eye distance: every screen, at the flight level and at the standby level, in the room's normal light |
 | 4 | Backlight: no flicker at low duty; the 5 % floor and the standby level readable |
-| 5 | Splash: a card with `/KCMK1/SPLASH.BMP` shows it; no card and a bad card both show the wordmark |
+| 5 | Splash: a card with `/KCMK1/SPLASH.BMP` shows it; no card and a bad card both show the built-in splash, the same screen |
 | 6 | Power-on order: the display ahead of the master, and behind it (replay) |
 | 7 | Watchdog: a hung loop restarts the display within 2 s, and the master brings it back to status |
 | 8 | Image sticking: a day on the status screen leaves no ghost on the next screen |
@@ -472,3 +472,4 @@ Nothing in the design is still open. The remaining checks are on the bench (§9.
 | 3 (built) | 2026-11-01 | Built: `KCMk1_SysInfo` v1.0.0, master v0.10.0, I2C spec v2.21. The frame queue is 32 deep and drops new frames when full; the size rule is checked by the firmware's own counters and `tools/sysinfo_host.py`; replayed boot lines carry REPLAY and never REPLACE. Firmware renders in `Documents/User/assets/sysinfo/` |
 | 3 (built), rev 1 | 2026-11-26 | Versions three-place on the bus (I2C spec v2.22): STATUS byte 27 carries the master version's patch (28 bytes, master v0.10.5), the status read appends the display's patch (5 bytes, `KCMk1_SysInfo` v1.1.0), and MASTER FW / SYSINFO FW show X.Y.Z. §2.2, §4.3, §7.2 and §7.4 note the change; the Draft 3 mockups are not redrawn |
 | 3 (built), rev 2 | 2026-12-05 | D7 revised (owner, 2026-12-04, `Preorder_Review.md` §5): current caution above 4.5 A and warning above 5 A, at or below the 5 A class of the 5.5 × 2.1 mm barrel input (were 7 A and 8 A); `KCMk1_SysInfo` v1.2.0 (`A_CAUTION_MA` / `A_WARNING_MA`). §4.1, §4.2, §4.3 and Q2 updated; the firmware renders are redrawn (`STATUS_FAULTS` now 5.31 A, red; `STATUS_FAULTS_2` 4.72 A, yellow); the Draft 3 mockups are not redrawn and still show 8.31 A and 7.24 A |
+| 3 (built), rev 3 | 2026-12-05 | §3.4: the splash is the red KASA worm and SYSTEM INFO, from the card (`/KCMK1/SPLASH.BMP`, version drawn below from v1.2.1) or, with no card, from art built into the firmware (`KCMk1_SysInfo` v1.3.0; was the `KCMk1` wordmark) |

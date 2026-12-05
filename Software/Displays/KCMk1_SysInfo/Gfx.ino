@@ -128,6 +128,20 @@ int16_t gfxText(int16_t x, int16_t y, const ILI9341_t3_font_t *f, const char *s,
   return x;
 }
 
+// 4-bit coverage art (src/splash_art.h) in one colour over black: each pixel is the
+// colour scaled by its coverage, so edges are anti-aliased. Zero-coverage pixels are left.
+void gfxAlpha(const AlphaArt &a) {
+  const uint16_t r = a.colour >> 11, g = (a.colour >> 5) & 0x3F, b = a.colour & 0x1F;
+  const int16_t rowBytes = (a.w + 1) / 2;
+  for (int16_t y = 0; y < a.h; y++)
+    for (int16_t x = 0; x < a.w; x++) {
+      uint8_t v = a.data[y * rowBytes + x / 2];
+      uint8_t k = (x & 1) ? (v & 0x0F) : (v >> 4);
+      if (!k) continue;
+      gfxPixel(a.x + x, a.y + y, (uint16_t)(((r * k / 15) << 11) | ((g * k / 15) << 5) | (b * k / 15)));
+    }
+}
+
 // A 16 x 16 icon at 2x.
 void gfxIcon(int16_t x, int16_t y, const Icon &ic, uint16_t c) {
   for (uint8_t r = 0; r < 16; r++)

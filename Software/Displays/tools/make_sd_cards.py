@@ -61,7 +61,7 @@ def manifest():
             "StandbySplash_1024x600.bmp",
             "Standby_ResourceDisp_1024x600.bmp",
         ],
-        "KCMk1_SysInfo": [                  # optional: without it the sketch draws its wordmark
+        "KCMk1_SysInfo": [                  # optional: without it the sketch draws the same splash
             "KCMK1/SPLASH.BMP",
         ],
     }

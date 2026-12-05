@@ -222,6 +222,17 @@ It checks, and exits non-zero on any failure:
 - **renders (14):** `SysInfo_<SCENARIO>.png`, 240 × 320, the design's mockups drawn by the
   firmware.
 
+## `sysinfo_splash_art.py`
+
+Builds `../KCMk1_SysInfo/src/splash_art.h`, the Sys Info Display's built-in splash (shown with no
+card), from `Documents/Graphics/Splash/SysInfo_Splash_240x320.svg`: the worm and the SYSTEM INFO
+text, each rendered alone and stored as 4-bit coverage, so it matches the card splash. Rerun it
+after changing that SVG (needs Node + Playwright and Pillow), then `sysinfo_host.py`.
+
+```
+python3 tools/sysinfo_splash_art.py
+```
+
 ## `../libraries/KerbalDisplayCommon/src/fonts_ili/`
 
 The font pipeline lives with the fonts: `ilifont.py` (parse/decode an ILI9341_t3 `.c`),

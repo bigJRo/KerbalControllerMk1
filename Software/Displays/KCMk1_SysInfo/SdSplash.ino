@@ -4,11 +4,12 @@
    Shown for SPLASH_MIN_MS, or until the first BOOT_LINE, whichever is later, and never
    longer than SPLASH_MAX_MS. Frames that arrive meanwhile still update the model.
 
-   Built in: the KCMk1 wordmark (Roboto Black 48) with SYS INFO and the version.
+   Built in (1.3.0): the card splash's own art, the red KASA worm and SYSTEM INFO, from
+   src/splash_art.h (tools/sysinfo_splash_art.py), with the version below.
    From the card, if one mounts and holds /KCMK1/SPLASH.BMP: an uncompressed 240 x 320
    BMP, 24-bit, or 16-bit RGB565 (BI_BITFIELDS), bottom-up or top-down. The card is read
    once here, before the I2C slave starts, and never again, so the loop never shares SPI.
-   No card, or a file it cannot use: the wordmark. Neither is an error. The version is
+   No card, or a file it cannot use: the built-in splash. Neither is an error. The version is
    drawn over the card image too (from 1.2.1), at y 284: the KCMk1 card art
    (Software/Displays/assets/KCMK1/SPLASH.BMP) leaves that band black.
 ****************************************************************************************/
@@ -62,7 +63,7 @@ void splashBegin() {
   if (!g_cardMounted) return;
   File f = SD.open(SPLASH_PATH, FILE_READ);
   if (!f) return;
-  if (!splashLoad(f)) Serial.println("SPLASH.BMP: not a 240 x 320 24-bit or RGB565 BMP; using the wordmark");
+  if (!splashLoad(f)) Serial.println("SPLASH.BMP: not a 240 x 320 24-bit or RGB565 BMP; using the built-in splash");
   f.close();
 }
 
@@ -87,7 +88,8 @@ void splashDraw() {
     gfxText(SI_W / 2, 284, F32, "v" SYSINFO_VERSION, C_GREY, AL_CENTRE);
     return;
   }
-  gfxText(SI_W / 2, 100, F48, "KCMk1", C_WHITE, AL_CENTRE);
-  gfxText(SI_W / 2, 170, F32, "SYS INFO", C_LGREY, AL_CENTRE);
-  gfxText(SI_W / 2, 214, F32, "v" SYSINFO_VERSION, C_GREY, AL_CENTRE);
+  // No card (1.3.0): the same screen, from art built into the firmware.
+  gfxAlpha(SPLASH_WORM);
+  gfxAlpha(SPLASH_TEXT);
+  gfxText(SI_W / 2, 284, F32, "v" SYSINFO_VERSION, C_GREY, AL_CENTRE);
 }
