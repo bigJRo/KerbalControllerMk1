@@ -129,8 +129,10 @@ static void kcmAscent() {
   kcmBaseShip();
   state.situation = sit_Flying; state.inAtmo = true; state.airDensity = 0.12f;
   state.altitude = 18500.0f; state.radarAlt = 18400.0f;
-  state.apoapsis = 46000.0f; state.periapsis = -580000.0f;
-  state.timeToAp = 62.0f; state.timeToPe = 800.0f;
+  // Apoapsis and its time are the orbit through this state (a 690 m/s orbital speed at
+  // 18.5 km is far from orbit): ASCENT's coast prediction tops out at the same 24.1 km.
+  state.apoapsis = 24100.0f; state.periapsis = -580000.0f;
+  state.timeToAp = 37.0f; state.timeToPe = 800.0f;
   state.orbitalVel = 690.0f; state.surfaceVel = 520.0f; state.verticalVel = 310.0f;
   state.throttle = 1.0f; state.machNumber = 1.8f; state.gForce = 2.1f;
   state.heading = 90.0f; state.pitch = 62.0f; state.roll = 0.0f;
