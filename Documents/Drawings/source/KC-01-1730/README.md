@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1730 Panel Hub: drawing sources
 
 Source files for the Rev B board drawings of the Panel Hub (board V2.1; Rev B released 2026-11-28, owner; supersedes Rev A)

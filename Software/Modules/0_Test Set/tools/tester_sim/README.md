@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # Tester simulation
 
 Runs each per-module tester sketch on the host against the **real module firmware**, with a scripted operator, and checks the result.

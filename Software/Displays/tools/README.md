@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # Display sketch tools
 
 Static checks, host renders and behaviour tests, and font utilities for the KCMk1 display firmware. Everything here is

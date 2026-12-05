@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../Social/README_Banner_1280x320.png)
+
 # Vessel-type icons (vector)
 
 The 17 vessel-type icons the Annunciator and the Information Displays draw (`VIcon_NN.bmp` at

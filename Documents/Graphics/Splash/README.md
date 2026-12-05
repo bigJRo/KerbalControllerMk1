@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../Social/README_Banner_1280x320.png)
+
 # Display screens (vector)
 
 The 1024 × 600 screens of the 7in displays (`Software/Displays/assets/*_1024x600.bmp`), rebuilt
@@ -12,15 +14,14 @@ element its own group):
 | `CompanyLogo_1024x600` | spare: JCW (white lettering), centred | #231F20 |
 | `KASA_Worm_1024x600` | spare: red worm lettering | black |
 
-The logos come from `../Logos`. The 800 × 480 bitmaps are legacy (RA8875) sizes and have no
-vector copy; scale these to 0.78125 for them.
+The logos come from `../Logos`.
 
 ## Standby screens, one per display (1024 × 600)
 
 `Standby_Annunciator`, `Standby_InfoDisp1`, `Standby_InfoDisp2`, `Standby_ResourceDisp` (`.svg`,
 `.ai`): the meatball on a star field, the display's name over a red rule, STAND BY FOR LINK and
 KERBAL CONTROLLER MK1 (owner's choice, 2026-12-05: concept B with the meatball in place of the
-retro shield; `../Concepts`). Background #0B1020. `build_display_bitmaps.py` makes
+retro shield). Background #0B1020. `build_display_bitmaps.py` makes
 `Software/Displays/assets/Standby_<display>_1024x600.bmp`, and each display reads its own from
 Annunciator 3.12.0, Information Display 1.21.0 and Resource Display 3.17.0 (KerbalDisplayCommon
 3.13.0). `StandbySplash_1024x600` stays on every card as the fallback for a card without them.

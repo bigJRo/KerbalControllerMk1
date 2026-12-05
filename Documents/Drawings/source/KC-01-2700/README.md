@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-2700 7in TFT Expansion Unit: drawing sources
 
 Source files for the released Rev - board drawings of the Expansion Main Board

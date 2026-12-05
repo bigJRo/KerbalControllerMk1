@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # Annunciator DFPlayer card (GPWS voice)
 
 This folder is the card for the **DFPlayer Mini's own microSD slot** on the Annunciator, not the Teensy's slot (that card is the display card, `../KCMk1_Display_Card/`). The GPWS plays its voice callouts from folder `01` (`GPWS.ino`, `GPWS_FOLDER 1`), and nothing else uses this card.

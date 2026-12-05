@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1_Master
 
 The new master firmware for the Kerbal Controller Mk1: Teensy 4.1 on the Ctrl Module (KC-01-1701 V2.0). It replaced `Software/Controller_Main`, deleted at the cutover (stage 8); its autopilots were ported here (stage 7).

@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KerbalDisplayAudio
 
 **Kerbal Controller Mk1 — Audio Feedback Library** · v1.4.0

@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1850 Encoder: drawing sources
 
 Source files for the Encoder board drawings (schematic KC-01-1851, PCB KC-01-1852). This

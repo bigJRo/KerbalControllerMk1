@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1060 Top Panel: drawing sources
 
 Source files for the Rev A drawings of the top panel: assembly KC-01-1060 (Top Panel Complete)

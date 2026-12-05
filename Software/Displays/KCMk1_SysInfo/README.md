@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1_SysInfo — Sys Info Display
 
 The small portrait screen on Panel A2 (I2C 0x14, slot P2). It has no touch and no buttons, and shows what the master sends it.

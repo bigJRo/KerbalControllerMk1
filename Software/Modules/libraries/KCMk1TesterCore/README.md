@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1TesterCore
 
 **Version:** 1.1.2

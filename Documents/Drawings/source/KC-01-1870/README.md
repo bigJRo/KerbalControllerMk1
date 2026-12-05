@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1870 Throttle Module: drawing sources
 
 Source files for the Rev E drawings (released 2026-11-29, owner; supersedes Rev D) of the Throttle Module, board V2.1 (assembly KC-01-1870,

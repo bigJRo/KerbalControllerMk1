@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1700 Control Module: drawing sources
 
 Source files for the Control Module drawings (assembly KC-01-1700, schematic KC-01-1701,

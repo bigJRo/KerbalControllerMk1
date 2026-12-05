@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../Graphics/Social/README_Banner_1280x320.png)
+
 # Pre-order review 1: working notes
 
 Supporting notes from the first pre-order review (2026-11-28), kept for reference. Their

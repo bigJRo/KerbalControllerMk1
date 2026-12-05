@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../Social/README_Banner_1280x320.png)
+
 # Logos (vector)
 
 Vector versions of the logos used on the manual cover, the drawing title blocks and the display

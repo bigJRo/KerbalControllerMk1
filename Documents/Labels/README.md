@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1 Panel Label Artwork
 
 Printed artwork for the button labels, keycap legends and 7-segment window graphics of

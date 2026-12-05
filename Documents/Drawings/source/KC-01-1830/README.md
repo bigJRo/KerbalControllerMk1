@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1830 Joystick Module: drawing sources
 
 Source files for the Rev F drawings (released 2026-11-29, owner; supersedes Rev E) of the Joystick Module, board V2.1 (assembly KC-01-1830,

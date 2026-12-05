@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1080 Panel Brace: drawing sources
 
 Source files for the Rev B drawing of the panel brace KC-01-1080 (part control drawing), the

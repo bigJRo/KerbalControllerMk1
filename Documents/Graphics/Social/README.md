@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](README_Banner_1280x320.png)
+
 # Repository banner and social preview
 
 | File | Size | Use |

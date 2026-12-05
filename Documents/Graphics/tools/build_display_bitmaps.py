@@ -7,11 +7,10 @@ Software/Displays/assets/png.
     python3 build_display_bitmaps.py        # needs Node + Playwright (Chromium) and Pillow
 
 Sources:
-  <Body>-Display_236x164      Graphics/Bodies/KSPWiki/Display/*.png (already 236 x 164)
+  <Body>-Display_236x164      Graphics/Bodies/Display/*.png (already 236 x 164)
   KASA_Meatball_236x164       Graphics/Logos/KASA_Meatball.svg, placed as the old bitmap
-  StandbySplash, CompanyLogo, KASA_Meatball, KASA_Retro, KASA_Worm  (1024 x 600 and 800 x 480)
-                              Graphics/Splash/*_1024x600.svg; 800 x 480 is the same screen
-                              scaled to fit and centred on its background colour
+  StandbySplash, CompanyLogo, KASA_Meatball, KASA_Retro, KASA_Worm  (1024 x 600)
+                              Graphics/Splash/*_1024x600.svg
   VIcon_NN (72 x 72), VIcon60_NN (60 x 60)
                               Graphics/VesselIcons/VIcon_NN_*.svg
   Standby_<display>_1024x600  each 7in display's own standby screen (Annunciator, InfoDisp1,
@@ -52,7 +51,7 @@ def main():
     for name, bg in (("StandbySplash", "#000000"), ("CompanyLogo", "#231F20"), ("KASA_Meatball", "#231F20"),
                      ("KASA_Retro", "#231F20"), ("KASA_Worm", "#000000")):
         svg = os.path.join(G, "Splash", f"{name}_1024x600.svg")
-        for w, h in ((1024, 600), (800, 480)):
+        for w, h in ((1024, 600),):
             jobs.append({"svg": svg, "out": os.path.join(PNG, f"{name}_{w}x{h}.png"), "w": w, "h": h, "bg": bg})
     for key in ("Annunciator", "InfoDisp1", "InfoDisp2", "ResourceDisp"):      # each display's own standby
         jobs.append({"svg": os.path.join(G, "Splash", f"Standby_{key}_1024x600.svg"),
@@ -65,7 +64,7 @@ def main():
         jobs.append({"svg": svg, "out": os.path.join(PNG, f"VIcon60_{nn}.png"), "w": 60, "h": 60, "bg": "#000000"})
     jf = os.path.join(tmp, "jobs.json"); json.dump(jobs, open(jf, "w"))
     subprocess.run(["node", os.path.join(HERE, "render_jobs.js"), jf], check=True)
-    for f in sorted(glob.glob(os.path.join(G, "Bodies", "KSPWiki", "Display", "*-Display_236x164.png"))):
+    for f in sorted(glob.glob(os.path.join(G, "Bodies", "Display", "*-Display_236x164.png"))):
         shutil.copyfile(f, os.path.join(PNG, os.path.basename(f)))
     n = 0
     for png in sorted(glob.glob(os.path.join(PNG, "*.png"))):
