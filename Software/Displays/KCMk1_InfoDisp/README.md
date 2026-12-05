@@ -1,6 +1,6 @@
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.20.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.21.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -536,6 +536,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.21.0** | **Own standby screen per unit** (owner, 2026-12-05). Unit 1 shows `/Standby_InfoDisp1_1024x600.bmp`, unit 2 `/Standby_InfoDisp2_1024x600.bmp` (both on the one card image), with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **1.20.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link, the console queue and the screen carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **1.19.1** | **ROVER AUTOPILOT's DIST in whole metres.** 1.16.x fixed ROVER's DIST strip (#75): the target distance is rounded to the metre, and `formatAlt()` prints two decimals below 1 km, so it always read `850.00 m`. The Rover Autopilot console's DRIVE DATA DIST still went through `formatAltBuf()` and read the same `.00`. It now prints `850 m` below 1 km and keeps `formatAlt()`'s separators and unit scaling above, like ROVER. |
 | **1.19.0** | **A proper rover on the ROVER screen.** The compass centre and the PITCH and ROLL boxes showed grey boxes with wheels. They now show an original near-future pressurised rover — white cabin with an orange stripe, wraparound windscreen, roof solar array, comms mast and dish, six wheels on rocker suspension, rear airlock — in matching top, side and rear views. The art is anti-aliased and pre-rendered by `tools/rover_art.py` into `assets/Rover/`: `Top.bmp` (116×164, drawn once with the chrome) and 91 frames per tilt view (`Pm45`..`Pp45`, `Rm45`..`Rp45`, 124×124), so tilting is a single blit of the frame for the whole-degree angle: no erase, no flicker. Each frame fills the box's 125-px picture area and keeps clear of the horizon ticks at ±45°. If a file cannot be drawn (no card, file missing) the screen uses the old vector rover until it is next entered. Copy `Software/Displays/SD_Cards/KCMk1_InfoDisp/` (which includes `Rover/`) to the card root. |

@@ -554,7 +554,8 @@ void drawStandbyScreen(KCM_TFT &tft) {
   // hidden page, then flip. During standby the loop returns early (no further
   // flips), so this held image stays on screen.
   infoDB.beginFrame(tft);
-  drawStandbySplash(tft);   // #5A delegates to KDC library (subsumes #11 setXY fix)
+  // Own screen per unit (1.21.0); KDC falls back to the shared splash on an older card.
+  drawStandbySplash(tft, INFO_DISP_UNIT == 1 ? "/Standby_InfoDisp1_1024x600.bmp" : "/Standby_InfoDisp2_1024x600.bmp");
   infoDB.flip(tft);
 }
 

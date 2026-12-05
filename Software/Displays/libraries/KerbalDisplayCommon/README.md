@@ -1,6 +1,6 @@
 # KerbalDisplayCommon
 
-**Kerbal Controller Mk1 — Shared Display Library** · v3.12.0
+**Kerbal Controller Mk1 — Shared Display Library** · v3.13.0
 UI toolkit for LT7683 (RA8876-compatible) touchscreen display panels used in KSP controller builds.
 Part of the KCMk1 controller system.
 
@@ -101,6 +101,7 @@ All display, touch, and SD pin assignments now live in **`KCMk1_SystemConfig.h`*
 **BMPResult codes:** `BMP_OK`, `BMP_ERR_NO_CARD`, `BMP_ERR_SD_INIT`, `BMP_ERR_FILE`, `BMP_ERR_SIGNATURE`, `BMP_ERR_DIB`, `BMP_ERR_COMPRESSED`, `BMP_ERR_DIMENSIONS`, `BMP_ERR_READ`, `BMP_ERR_NOT_24BIT`.
 
 `drawStandbySplash(tft)` — convenience wrapper: calls `fillScreen(BLACK)`, then `drawBMP("/StandbySplash_1024x600.bmp", 0, 0)`. Used by all KCMk1 panels for their shared standby screen. `setupSD()` must have been called first.
+`drawStandbySplash(tft, path)` (3.13.0) — a display's own standby BMP, for example `/Standby_Annunciator_1024x600.bmp`; when that file is missing or unusable, the shared `/StandbySplash_1024x600.bmp` instead, so an older card still works.
 
 ### Capacitive Touch
 
@@ -372,6 +373,7 @@ All colours are RGB565 format with `TFT_` prefix, defined in `KerbalDisplayCommo
 
 | Version | Notes |
 |---------|-------|
+| **3.13.0** | **Per-display standby screens.** `drawStandbySplash(tft, path)` draws the display's own standby BMP and falls back to the shared `/StandbySplash_1024x600.bmp` (owner, 2026-12-05). Used by Annunciator 3.12.0, Information Display 1.21.0 and Resource Display 3.17.0 |
 | **3.12.0** | **Board inputs: RST and AUDIO_BUSY** (`Preorder_Review.md` 7.3.2, §5). `kdcBoardInputsBegin()` gives the 7" driver's RST input from the master (pin 1) and the DFPlayer's AUDIO_BUSY (pin 11) `INPUT_PULLUP`, and watches RST with an interrupt; `kdcRstPulseTaken()` reports each low pulse of at least `KDC_RST_MIN_US` (2 ms) once, for the sketch's loop to act on. The master drives RST open drain from master v0.11.0 (low 10 ms, then released). |
 | **3.11.1** | **U+00B2 SUPERSCRIPT TWO in all ten Roboto Black sizes** (issue #57). `0xB2` was a zero-size entry inside index2, so the units of the Info Display's Orbital Autopilot ACCEL readout and the Annunciator's SURF. GRAVITY row rendered as `m/s`. `fonts_ili/add_superscript2.py` builds it from each size's own `2` (see the font notes above); all 151 other glyphs per font verified unchanged. `KerbalDisplayCommon.h` now carries the version `library.properties` does: it still said 3.10.0 after 3.11.0 shipped (issue #64). |
 | **3.11.0** | **Buffer forms of the telemetry formatters.** `formatSepBuf`, `formatTimeBuf`, `formatTimeCompactBuf` and `formatAltBuf` write into a caller's buffer; the String forms are now thin wrappers over them, so the two cannot disagree. A screen that formats every row every frame (the Info Display's ORBIT, ORBIT ADVANCED, ASCENT AUTOPILOT and pre-launch board) can format into a stack buffer, compare against its row cache with `String == const char*`, which allocates nothing, and construct a String only for a value that changed. |

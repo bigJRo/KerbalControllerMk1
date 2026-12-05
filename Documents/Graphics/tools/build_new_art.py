@@ -237,6 +237,31 @@ def concept_d(key, name):            # worm, minimal
             T("STAND BY FOR LINK", 26, 512, 490, GREEN, 600, "middle", 0.12))
     return body
 
+def standby(key, name):              # chosen 2026-12-05: option B, with the meatball
+    mh = 420; mw = mh * 900 / 776
+    m = place("KASA_Meatball", 40, (600 - mh) / 2, h=mh)[0]
+    cx, maxw = 40 + mw + (1024 - 40 - mw - 30) / 2, 1024 - 40 - mw - 60
+    body = ('<rect width="1024" height="600" fill="#0B1020"/>' + stars(key, 1024, 600, 140) + m +
+            T(name, fit(name, 40, maxw, 700, 0.06), cx, 250, WHITE, 700, "middle", 0.06) +
+            f'<rect x="{cx - 220:.1f}" y="282" width="440" height="3" fill="{RED}"/>' +
+            T("STAND BY FOR LINK", fit("STAND BY FOR LINK", 52, maxw, 700), cx, 360, "#3FCF5A", 700, "middle") +
+            T("KERBAL CONTROLLER MK1", 22, cx, 420, GREY, 600, "middle", 0.12))
+    return body
+
+def sysinfo_variant(tag):
+    """Sys Info splash candidates: JCW or the worm in place of the meatball."""
+    if tag == "JCW":
+        lw = 190; g, _, lh = place("JCW_Logo_White", 0, 0, w=lw)
+        g = g.replace("translate(0.00 0.00)", f"translate({(240 - lw) / 2:.2f} {40:.2f})")
+    else:
+        lw = 212; g, _, lh = place("KASA_Worm", 0, 0, w=lw)
+        g = g.replace("translate(0.00 0.00)", f"translate({(240 - lw) / 2:.2f} {150 - lh:.2f})")
+    size = fit("SYSTEM INFO", 34, 212, 800)
+    body = ('<rect width="240" height="320" fill="#000000"/>' + g +
+            T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
+    save(os.path.join(G, "Concepts", "SysInfo", f"SysInfo_Splash_{tag}_240x320.svg"),
+         svg(240, 320, body, f"Systems Information Display splash, {tag} variant"))
+
 def concepts():
     for tag, fn in (("A_Named", concept_a), ("B_Patch", concept_b), ("C_Terminal", concept_c), ("D_Worm", concept_d)):
         for key, name in DISPLAYS:
@@ -314,6 +339,13 @@ def render_all():
     for f in sorted(os.listdir(cd)):
         if f.endswith(".svg"):
             j.append({"svg": os.path.join(cd, f), "png": os.path.join(cd, f[:-4] + ".png"), "bg": "#000000"})
+    sc = os.path.join(G, "Concepts", "SysInfo")
+    for f in sorted(os.listdir(sc)):
+        if f.endswith(".svg"):
+            j.append({"svg": os.path.join(sc, f), "png": os.path.join(sc, f[:-4] + ".png"), "scale": 2, "bg": "#000000"})
+    for key, _ in DISPLAYS:
+        b = os.path.join(G, "Splash", f"Standby_{key}_1024x600")
+        j.append({"svg": b + ".svg", "pdf": b + ".ai"})
     for n in ("Social_Preview_1280x640", "README_Banner_1280x320"):
         b = os.path.join(G, "Social", n)
         j.append({"svg": b + ".svg", "pdf": b + ".ai", "png": b + ".png", "bg": NAVY})
@@ -345,6 +377,10 @@ if __name__ == "__main__":
         nameplate(st)
         for p in PORTS: port_label(*p, st)
     concepts()
+    for key, name in DISPLAYS:
+        save(os.path.join(G, "Splash", f"Standby_{key}_1024x600.svg"), svg(1024, 600, standby(key, name), f"Standby screen: {name}"))
+    for tag in ("JCW", "Worm"):
+        sysinfo_variant(tag)
     social(1280, 640, "Social_Preview_1280x640.svg")
     social(1280, 320, "README_Banner_1280x320.svg")
     for st in ("colour", "black"):

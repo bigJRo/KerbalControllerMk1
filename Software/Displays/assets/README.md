@@ -47,7 +47,10 @@ Pol-Display_236x164.bmp      Eeloo-Display_236x164.bmp
 Other:
 ```
 KASA_Meatball_236x164.bmp     (SOI screen, top-left)
-StandbySplash_1024x600.bmp    (standby screen, full panel)
+StandbySplash_1024x600.bmp    (shared standby screen, full panel: the fallback)
+Standby_Annunciator_1024x600.bmp, Standby_InfoDisp1_1024x600.bmp,
+Standby_InfoDisp2_1024x600.bmp, Standby_ResourceDisp_1024x600.bmp
+                              (each display's own standby screen, from 3.12.0 / 1.21.0 / 3.17.0)
 VIcon_00.bmp .. VIcon_16.bmp  (vessel-type icons — see section below)
 ```
 

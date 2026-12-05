@@ -10,7 +10,7 @@
    STATIC CHROME -- draw once on screen entry
 ****************************************************************************************/
 void drawStaticStandby(KCM_TFT &tft) {
-  drawStandbySplash(tft);   // #5A delegates to KDC library
+  drawStandbySplash(tft, "/Standby_Annunciator_1024x600.bmp");   // own screen (3.12.0); KDC falls back to the shared one
 }
 
 

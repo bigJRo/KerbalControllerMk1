@@ -1,6 +1,6 @@
 # KCMk1_Annunciator
 
-**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.11.0
+**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.12.0
 Teensy 4.1 firmware for the KSP annunciator display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -228,7 +228,7 @@ Size: **4 bytes** (`KCM_I2C_BACKLIGHT_LEN`), a length the command never uses: `[
 
 Three screens are available. Transitions are managed by `switchToScreen()` in `AAA_Globals.ino`; all screen state, dirty tracking, and chrome invalidation flow through this single function.
 
-**Standby** — full-screen splash BMP (`/StandbySplash_1024x600.bmp` from SD). No dynamic content. Displayed when `flightScene` is false and `idle_state` is asserted by the master, or on initial boot before a flight scene is active. Standby is not touch-navigable; the panel leaves it automatically when a flight scene begins (`SCENE_CHANGE`).
+**Standby** — full-screen splash BMP: the Annunciator's own `/Standby_Annunciator_1024x600.bmp` from SD (3.12.0), or the shared `/StandbySplash_1024x600.bmp` when the card does not have it. No dynamic content. Displayed when `flightScene` is false and `idle_state` is asserted by the master, or on initial boot before a flight scene is active. Standby is not touch-navigable; the panel leaves it automatically when a flight scene begins (`SCENE_CHANGE`).
 
 **Main** — primary operational view. Contains:
 - MASTER ALARM button (top-left, 274×176 px) — illuminates red when any master-alarm-mask C&W bit is set. Touch to silence audio.
@@ -485,6 +485,7 @@ The Annunciator follows a deterministic startup handshake with the master before
 
 | Version | Notes |
 |---------|-------|
+| **3.12.0** | **Own standby screen** (owner, 2026-12-05). The standby screen is `/Standby_Annunciator_1024x600.bmp` (meatball, ANNUNCIATOR, STAND BY FOR LINK), with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **3.11.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and the DFPlayer's AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and resets the display state as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: Simpit, GPWS and the alarm audio carry on. **GPWS volume** at the DFPlayer cap, 8 of 30 (`KCM_DFP_VOLUME_MAX`, KerbalDisplayAudio 1.4.0; was 24), so a clip cannot sag the AP2112K's 3.3 V below the DFPlayer's minimum (7.3.1). Requires KerbalDisplayCommon ≥ 3.12.0 and KerbalDisplayAudio ≥ 1.4.0. |
 | **3.10.1** | **Mode tile 3 reads A/P ENAB** (was A/P ARM): the panel A2 switch is now engraved INHIB / ENAB, so it does not repeat ENGINE SAFE / ARM beside it. Same bit (`MF_AP_ARM`, 3); the test-mode entry is renamed to match. |
 | **3.10.0** | **Demo follows the master's flag only; DOCK tile touch; backlight dimming.** *Demo:* Simpit is serviced in demo too (`simpit.update()` whenever `simpitConnected`) and `demoLifecycle()` takes only the scene, flight status and dock / undock from it, so the link stays up and the scene is known when demo ends. Leaving demo (`leaveDemoMode()`) is a fresh start: alarm audio silenced, GPWS and the display state reset, a dock / undock seen during demo applied, then Main with a refresh in a flight scene or Standby (Hardware Inventory §8.8, §11 #12). *DOCK touch:* a tap on the DOCK tile toggles DOCK, the pilot's correction for a missed dock / undock event; the next real event overrides it (§11 #2). *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame `[0xB8, flight %, standby %, 0]` from the master; the standby level on the Standby screen, the flight level otherwise, clamped to 5 % and ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |

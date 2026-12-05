@@ -2,7 +2,7 @@
 #define KERBAL_DISPLAY_COMMON_H
 
 #define KDC_VERSION_MAJOR 3
-#define KDC_VERSION_MINOR 12
+#define KDC_VERSION_MINOR 13
 #define KDC_VERSION_PATCH 0
 
 /***************************************************************************************
@@ -872,6 +872,10 @@ void drawVerticalText(KCM_TFT &tft,
 // Equivalent to: fillScreen(BLACK) + drawBMP("/StandbySplash_1024x600.bmp", 0, 0).
 // setupSD() must have been called first. Shared across all KCMk1 panels.
 void drawStandbySplash(KCM_TFT &tft);
+
+// Draw a display's own standby BMP (path on the card, e.g. "/Standby_Annunciator_1024x600.bmp"),
+// falling back to the shared /StandbySplash_1024x600.bmp when it is missing or unusable (3.13.0).
+void drawStandbySplash(KCM_TFT &tft, const char *path);
 
 // setupSD() must be called once in setup() before any drawBMP() calls.
 // Returns true if the SD card was found and initialised successfully.

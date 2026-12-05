@@ -44,12 +44,16 @@ def manifest():
         "KCMk1_Annunciator": body_images() + [
             "KASA_Meatball_236x164.bmp",
             "StandbySplash_1024x600.bmp",
+            "Standby_Annunciator_1024x600.bmp",
         ] + ["VIcon_%02d.bmp" % i for i in range(17)],
-        "KCMk1_InfoDisp": [
+        "KCMk1_InfoDisp": [                 # one card image for both units
             "StandbySplash_1024x600.bmp",
+            "Standby_InfoDisp1_1024x600.bmp",
+            "Standby_InfoDisp2_1024x600.bmp",
         ] + ["VIcon60_%02d.bmp" % i for i in range(17)] + rover,
         "KCMk1_ResourceDisp": [
             "StandbySplash_1024x600.bmp",
+            "Standby_ResourceDisp_1024x600.bmp",
         ],
         "KCMk1_SysInfo": [                  # optional: without it the sketch draws its wordmark
             "KCMK1/SPLASH.BMP",

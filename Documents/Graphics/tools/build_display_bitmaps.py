@@ -14,6 +14,9 @@ Sources:
                               scaled to fit and centred on its background colour
   VIcon_NN (72 x 72), VIcon60_NN (60 x 60)
                               Graphics/VesselIcons/VIcon_NN_*.svg
+  Standby_<display>_1024x600  each 7in display's own standby screen (Annunciator, InfoDisp1,
+                              InfoDisp2, ResourceDisp), from Graphics/Splash/Standby_*.svg;
+                              StandbySplash stays on every card as the fallback
   KCMK1/SPLASH.BMP (240 x 320) Sys Info Display card splash, from
                               Graphics/Splash/SysInfo_Splash_240x320.svg (PNG copy
                               png/SysInfo_Splash_240x320.png); the firmware draws its version
@@ -51,6 +54,9 @@ def main():
         svg = os.path.join(G, "Splash", f"{name}_1024x600.svg")
         for w, h in ((1024, 600), (800, 480)):
             jobs.append({"svg": svg, "out": os.path.join(PNG, f"{name}_{w}x{h}.png"), "w": w, "h": h, "bg": bg})
+    for key in ("Annunciator", "InfoDisp1", "InfoDisp2", "ResourceDisp"):      # each display's own standby
+        jobs.append({"svg": os.path.join(G, "Splash", f"Standby_{key}_1024x600.svg"),
+                     "out": os.path.join(PNG, f"Standby_{key}_1024x600.png"), "w": 1024, "h": 600, "bg": "#0B1020"})
     jobs.append({"svg": os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
                  "out": os.path.join(PNG, "SysInfo_Splash_240x320.png"), "w": 240, "h": 320, "bg": "#000000"})
     for svg in sorted(glob.glob(os.path.join(G, "VesselIcons", "VIcon_[0-9][0-9]_*.svg"))):
