@@ -12,6 +12,7 @@ splash screens, traced from the existing rasters (2026-12-05). Each logo comes a
 | `KASA_Meatball` | `Documents/Drawings/tools/assets/kasa_meatball.png` (900 × 776) | blue #2E3192, white, red #DF2226 |
 | `JCW_Logo` | `Documents/Drawings/tools/assets/jcw_logo.png` (640 × 555) | grey #606060, white, black |
 | `JCW_Logo_White` | `Software/Displays/assets/CompanyLogo_1024x600.bmp` (logo cropped, 672 × 529): the variant with white lettering for dark backgrounds | grey #58595B, white |
+| `KASA_Worm` | `Software/Displays/assets/KASA_Worm_1024x600.bmp`, lettering cropped (818 × 214) | red #FF0000 |
 | `KSP_Logo` | manual cover (`Technical_Information_Manual.docx`, header image), about 470 × 670 px | red #EE0000 |
 | `KASA_Retro_Shield` | `Software/Displays/assets/KASA_Retro_1024x600.bmp`, shield cropped (395 × 546) | white, black, red #ED2024 / #D22026 / #B82025, light blue #3B99D4, navy #14234A, pale #D1E8F7 |
 
@@ -27,6 +28,9 @@ this fan-built controller only.
 (`Software/Displays/assets/StandbySplash_1024x600.bmp`) at its 1024 × 600 size: black background,
 "STAND BY / FOR LINK" in green #008000 (traced from the splash), and the meatball and white-lettered
 JCW logo above, placed to match the bitmap. Each element is its own group.
+
+`../Splash/KASA_Worm_1024x600.ai` / `.svg` is the spare worm screen (red lettering on black) at
+its 1024 × 600 size.
 
 ## Regenerating
 
