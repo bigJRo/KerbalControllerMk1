@@ -193,7 +193,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 21;  // 1.21.0: its own standby screen per unit; 1.20.0: RST restarts the I2C target
+static const uint8_t SKETCH_VERSION_MINOR = 22;  // 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

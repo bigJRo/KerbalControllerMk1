@@ -75,5 +75,42 @@ int main(int, char **) {
   CHECK(!(_itHaveIn && stubMillis() - _itInMs < 1500), "no frames for 1.5 s: NO DATA");
   pull(900, 60, 980, 110, 200);
   CHECK(!inputTestIsOpen(), "closed again on standby");
+
+  SECTION("mission ladder: routing gaps (1.22.0)");
+  {
+    // The mission ladder (Info Display 2) evaluated directly; _lastContextWant stands in
+    // for the screen the panel already holds, which is what the release bands and holds read.
+    auto set = [](const char *body, uint8_t type, uint8_t sit, bool atmo, float radar, float vv,
+                  float pe, float mach, float thr, float burn, float tgt) {
+      currentBody = getBodyParams(body);
+      state.vesselType = (VesselType)type; state.situation = (VesselSituation)sit; state.inAtmo = atmo;
+      state.radarAlt = radar; state.verticalVel = vv; state.periapsis = pe; state.apoapsis = radar + 1000.0f;
+      state.machNumber = mach; state.throttle = thr; state.stageBurnTime = burn; state.surfaceVel = 0.0f;
+      state.targetAvailable = tgt > 0.0f; state.tgtDistance = tgt > 0.0f ? tgt : 0.0f; _lastTargetInfoMs = 0;
+      state.mnvrTime = 0.0f; state.mnvrDeltaV = 0.0f; state.mnvrDuration = 0.0f;
+      state.apArmed = false; state.obFlags = state.ldFlags = state.hpFlags = state.rvFlags = 0;
+      _lastContextWant = screen_ORB;
+    };
+    set("Kerbin", type_Ship, sit_SubOrb, true, 40000, -150, -580000, 1.5f, 0, 10, 0);
+    CHECK(missionContextScreen() == screen_LNDGRE, "G1: a capsule falling back at Mach 1.5 gets RE-ENTRY (was ORBIT)");
+    set("Kerbin", type_Ship, sit_Flying, true, 1000, -6, -600000, 0.02f, 0, 0, 0);
+    CHECK(missionContextScreen() == screen_LNDGRE, "G1: under parachutes, RE-ENTRY (was POWERED DESCENT)");
+    set("Duna", type_Probe, sit_Flying, true, 3000, -60, -300000, 0.2f, 0.6f, 60, 0);
+    CHECK(missionContextScreen() == screen_LNDG, "G1: engines thrusting in the air is a powered descent");
+    _lastContextWant = screen_LNDG; state.throttle = 0.0f;
+    CHECK(missionContextScreen() == screen_LNDG, "G1: a pulsed landing burn does not flip back to RE-ENTRY");
+    set("Kerbin", type_Plane, sit_Flying, true, 3000, -20, -590000, 0.5f, 0.3f, 100, 0);
+    CHECK(missionContextScreen() == screen_NAV, "G1: a descending aircraft keeps NAVIGATION");
+    set("Kerbin", type_Ship, sit_Flying, true, 5000, 250, -590000, 1, 1, 30, 0);
+    CHECK(missionContextScreen() == screen_LNCH, "G1: a rocket climbing out keeps LAUNCH");
+    set("Kerbin", type_Rover, sit_Landed, true, 0.5f, 0, -600000, 0, 0, 0, 120);
+    CHECK(missionContextScreen() == screen_TGT, "G3: a rover 120 m from its target gets TARGET (was DOCKING)");
+    set("Mun", type_Rover, sit_Flying, false, 8, 3, -200000, 0, 0, 0, 0);
+    CHECK(missionContextScreen() == screen_VEH, "G4: a rover airborne off a crest keeps VEHICLE INFO (was ORBIT)");
+    set("Mun", type_Rover, sit_Flying, false, 8, -9, -200000, 0, 0, 0, 900);
+    CHECK(missionContextScreen() == screen_TGT, "G4: dropping back with a target set, TARGET (was POWERED DESCENT)");
+    set("Mun", type_Rover, sit_SubOrb, false, 2000, -40, -200000, 0, 0, 0, 0);
+    CHECK(missionContextScreen() == screen_LNDG, "G4: a rover-typed vessel 2 km up follows the ordinary rules");
+  }
   return stDone();
 }

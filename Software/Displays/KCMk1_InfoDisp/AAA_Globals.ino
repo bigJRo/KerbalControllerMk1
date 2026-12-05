@@ -165,7 +165,8 @@ ScreenType vehicleContextScreen() {
 // ── Info Display 2: mission-phase ladder ────────────────────────────────────────────
 // Answers "what phase am I in?" and nothing else, highest priority first:
 //   1. Pre-launch                        -> LAUNCH (pre-launch board)
-//   2. Descending into an atmosphere     -> RE-ENTRY
+//  1a. Rover on or just off the ground   -> TARGET if one is set, else VEHICLE INFO
+//   2. Descending into an atmosphere     -> RE-ENTRY (fast, or unpowered at any speed)
 //   3. Descending close to the ground    -> POWERED DESCENT
 //   4. Aircraft flying in an atmosphere  -> NAVIGATION
 //   5. Target inside docking range       -> DOCKING
@@ -221,6 +222,17 @@ ScreenType missionContextScreen() {
   if (state.situation & sit_PreLaunch)
     return screen_LNCH;
 
+  // 1a. A rover on the ground, or just off it -> TARGET when one is set, otherwise
+  //     VEHICLE INFO (the surface rule, 6, answered early). A rover is a ground vehicle:
+  //     airborne off a crest it is not "landed", and the rules below sent it to POWERED
+  //     DESCENT as it dropped or to ORBIT (gap G4); within 200 m of its target the
+  //     docking rule gave it port alignment for a waypoint flag (gap G3). Rule 5 also
+  //     excludes rovers, for a rover-typed vessel flying above ROVR_CTX_HOP_M.
+  if (state.vesselType == type_Rover &&
+      ((state.situation & (sit_Landed | sit_Splashed)) ||
+       (state.radarAlt > 0.0f && state.radarAlt < ROVR_CTX_HOP_M)))
+    return state.targetAvailable ? screen_TGT : screen_VEH;
+
   // 2. Coming down under an atmosphere -> RE-ENTRY. The test is the RE-ENTRY screen's
   //    own corridor classifier, so the rule and the screen cannot disagree about what
   //    counts as a re-entry, and it fires before entry interface — which is when the
@@ -248,6 +260,20 @@ ScreenType missionContextScreen() {
     bool comingIn = (!state.inAtmo || state.machNumber > REENTRY_CTX_MACH);
     if ((reg == 0 || reg == 1) && comingIn) return screen_LNDGRE;
   }
+  //    2b. An UNPOWERED descent inside the atmosphere -> RE-ENTRY too (1.22.0, gap G1).
+  //    The corridor test above needs Mach 3 or a start outside the atmosphere, so a slow
+  //    return -- a suborbital capsule falling back at Mach 1.5 -- never qualified: it sat
+  //    on ORBIT on the way down and reached POWERED DESCENT under parachutes, whose fuel
+  //    rows read red for a vessel with no engine. Once chosen, the hold above carries it
+  //    to touchdown. Not once a powered descent has started (the engines in use, rule 3
+  //    owns it): a pulsed landing burn must not flip the panel between the two screens.
+  if (currentBody.hasAtmo && state.inAtmo &&
+      state.vesselType != type_Plane && state.vesselType != type_EVA &&
+      !(state.situation & (sit_Landed | sit_Splashed)) &&
+      state.verticalVel < REENTRY_CTX_FALL_MS &&
+      _lastContextWant != screen_LNDG &&
+      !(state.throttle > REENTRY_HOLD_THROTTLE && state.stageBurnTime > 0.0f))
+    return screen_LNDGRE;
 
   // 3. Powered terminal descent -> POWERED DESCENT. Gated on proximity and a real
   //    descent rate rather than on vessel type: the old `type_Lander && sit_SubOrb`
@@ -303,7 +329,8 @@ ScreenType missionContextScreen() {
   //    The limit widens once DOCKING owns the screen: holding station at exactly
   //    200 m must not oscillate the panel. Same pattern in rules 7, 8 and 9.
   const float dockLim = (_lastContextWant == screen_DOCK) ? DOCK_CTX_RELEASE_M : DOCK_DIST_WARN_M;
-  if (targetPresent() && state.tgtDistance > 0.0f && state.tgtDistance <= dockLim)
+  if (state.vesselType != type_Rover &&
+      targetPresent() && state.tgtDistance > 0.0f && state.tgtDistance <= dockLim)
     return screen_DOCK;
 
   // 6. On the surface -> TARGET when one is set, otherwise VEHICLE INFO. ORBIT was the

@@ -259,6 +259,18 @@ const float REENTRY_HOLD_CLIMB_MS = 50.0f;
 // ... or when the engines are thrusting (throttle above this with a stage that has burn
 // time), which is a powered landing and belongs to POWERED DESCENT.
 const float REENTRY_HOLD_THROTTLE = 0.02f;
+// RE-ENTRY also takes an UNPOWERED descent inside an atmosphere (1.22.0, gap G1): a
+// slow return -- a suborbital capsule falling back at Mach 1.5 -- never passed the Mach 3
+// gate above, so it showed ORBIT on the way down and POWERED DESCENT under parachutes.
+// Descending at least this fast, engines not thrusting:
+const float REENTRY_CTX_FALL_MS = -5.0f;
+
+// ROVERS stay on their surface screen (1.22.0, gaps G3 and G4). A rover airborne off a
+// crest is no longer "landed"; below this radar altitude it is treated as on the ground,
+// so it keeps TARGET / VEHICLE INFO instead of falling through to ORBIT (or POWERED
+// DESCENT as it drops). Higher than this, a rover-typed vessel is flying, and the
+// ordinary rules apply.
+const float ROVR_CTX_HOP_M = 50.0f;
 
 // NO-PROPELLANT NEUTRAL. A craft carrying neither liquid fuel nor oxidizer -- a re-entry
 // capsule -- reports 0 stage dV and 0 burn time, and every stage readout used to show

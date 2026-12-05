@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.21.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.22.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -348,10 +348,11 @@ This panel answers one question and admits no exceptions: the answer is always a
 |---|---|---|
 | 0 | An autopilot is armed, engaged or executing (`apConsoleEngaged()`) | That autopilot's console |
 | 1 | Pre-launch (`sit_PreLaunch`) — every vessel type, spaceplanes included | LAUNCH (pre-launch board) |
-| 2 | Descending, periapsis below the top of the safe corridor, and either above the atmosphere or past `REENTRY_CTX_MACH`; once chosen it holds until touchdown, a climb away, leaving the atmosphere or engine thrust | RE-ENTRY |
+| 1a | A rover landed or splashed, or airborne below `ROVR_CTX_HOP_M` (50 m) radar altitude (1.22.0) | TARGET if one is set, else VEHICLE INFO |
+| 2 | Descending, periapsis below the top of the safe corridor, and either above the atmosphere or past `REENTRY_CTX_MACH`; **or** (1.22.0) any unpowered descent inside the atmosphere faster than `REENTRY_CTX_FALL_MS` (−5 m/s), planes and Kerbals excluded and not once a powered descent has started. Once chosen it holds until touchdown, a climb away, leaving the atmosphere or engine thrust | RE-ENTRY |
 | 3 | Descending faster than `LNDG_CTX_VVERT_MS` below `LNDG_CTX_ALT_M` radar altitude (planes in atmosphere excluded) | POWERED DESCENT |
 | 4 | An aircraft flying in an atmosphere, apoapsis below the top of it — flying, not climbing out | NAVIGATION |
-| 5 | Target within `DOCK_DIST_WARN_M` (200 m) | DOCKING |
+| 5 | Target within `DOCK_DIST_WARN_M` (200 m); not a rover (1.22.0) | DOCKING |
 | 6 | Landed or splashed | TARGET if one is set, else VEHICLE INFO |
 | 7 | Climbing (vertical speed positive) with periapsis below the orbit-safe altitude | LAUNCH (ascent / circularisation) |
 | 8 | Node planned and T+Ign < `MNVR_CONTEXT_LEAD_S` (10 min), including during the burn | MANEUVER |
@@ -538,6 +539,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.22.0** | **Mission-ladder gaps G1, G3 and G4** (Info Display pairing review, 2026-12-05: 13 missions, 78 phases walked through both units on the host). *G1:* a slow return (a suborbital capsule falling back at Mach 1.5) never passed the Mach 3 gate, so it showed ORBIT on the way down and POWERED DESCENT under parachutes, with fuel rows red on a vessel with no engine; rule 2 now also takes any unpowered descent inside the atmosphere (`REENTRY_CTX_FALL_MS`), and the existing hold carries it to touchdown. Planes and Kerbals are excluded, and it does not fire once a powered descent has started, so a pulsed landing burn cannot flip the panel. *G3:* a rover within 200 m of its target got the docking reticle; rovers are excluded from DOCKING. *G4:* a rover airborne off a crest fell through to ORBIT (or POWERED DESCENT as it dropped); new rule 1a keeps a rover on its surface screen below `ROVR_CTX_HOP_M` (50 m). The other 74 phases are unchanged; 10 host checks added (`behaviour_selftest.py`) |
 | **1.21.0** | **Own standby screen per unit** (owner, 2026-12-05). Unit 1 shows `/Standby_InfoDisp1_1024x600.bmp`, unit 2 `/Standby_InfoDisp2_1024x600.bmp` (both on the one card image), with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **1.20.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link, the console queue and the screen carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **1.19.1** | **ROVER AUTOPILOT's DIST in whole metres.** 1.16.x fixed ROVER's DIST strip (#75): the target distance is rounded to the metre, and `formatAlt()` prints two decimals below 1 km, so it always read `850.00 m`. The Rover Autopilot console's DRIVE DATA DIST still went through `formatAltBuf()` and read the same `.00`. It now prints `850 m` below 1 km and keeps `formatAlt()`'s separators and unit scaling above, like ROVER. |
