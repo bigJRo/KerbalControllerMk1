@@ -9,6 +9,17 @@ uncompressed BMPs via `drawBMP()` in `KerbalDisplayCommon`. Assets are **not**
 compiled into the firmware — they live on the microSD card the Teensy 4.1 reads
 via `BUILTIN_SDCARD`.
 
+
+## Source of the art (2026-12-05)
+
+The body globes, the SOI meatball, the splash and spare screens (1024 x 600 and 800 x 480) and
+the vessel icons (`VIcon_NN` 72 x 72, `VIcon60_NN` 60 x 60) are built from the artwork in
+`Documents/Graphics` by `Documents/Graphics/tools/build_display_bitmaps.py`: body globes from the
+KSP wiki renders (`Graphics/Bodies/KSPWiki`), the rest from the vector logos, screens and icons.
+Rerun it after changing that artwork, then `tools/make_sd_cards.py`. `png/` holds a PNG of every
+bitmap here (including `png/Rover/`); the Rover frames themselves still come from
+`tools/rover_art.py`.
+
 ## Format (required)
 
 `drawBMP()` accepts **24-bit, uncompressed (BI_RGB)** BMPs only, up to 1024×600.
