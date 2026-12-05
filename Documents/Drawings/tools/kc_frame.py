@@ -15,6 +15,7 @@ zones 1-8 / A-F, revision block (top right), drawing-package strip and title
 block (bottom right) with the KASA and Jeb's Controller Works logos.
 """
 import base64
+import re
 import html
 import os
 
@@ -34,8 +35,16 @@ def _b64(name):
     return base64.b64encode(open(os.path.join(HERE, "assets", name), "rb").read()).decode()
 
 
-JCW = _b64("jcw_logo.png")          # 640 x 555
-KASA = _b64("kasa_meatball.png")    # 900 x 776 (2160 x 1862 source)
+def _vec(name):
+    """The colour groups of a vector logo (Documents/Graphics/Logos), and its viewBox."""
+    t = open(os.path.join(HERE, "assets", name), encoding="utf-8").read()
+    vb = re.search(r'viewBox="([^"]+)"', t).group(1)
+    return vb, "".join(re.findall(r"<g id=.*?</g>", t, re.S))
+
+
+# Title-block logos, vector (traced 2026-12-05; the PNGs they were traced from stay in assets/)
+JCW_VB, JCW_SVG = _vec("jcw_logo.svg")          # 640 x 555
+KASA_VB, KASA_SVG = _vec("kasa_meatball.svg")   # 900 x 776
 
 DOC_TYPES = {"0": ("ASSY", "CCA Assembly Drawing"), "1": ("SCH", "Schematic"),
              "2": ("PWB", "PCB Fabrication Drawing"), "3": ("BOM", "Bill of Materials"),
@@ -218,12 +227,12 @@ def frame(s, f):
     s.rect(lx, ly, lw, lh)
     kw = 26.5
     kh = kw * 1862 / 2160
-    s.add(f'<image x="{lx + 2:.2f}" y="{ly + (lh - kh) / 2:.2f}" width="{kw:.2f}" height="{kh:.2f}" '
-          f'href="data:image/png;base64,{KASA}"/>')
+    s.add(f'<svg x="{lx + 2:.2f}" y="{ly + (lh - kh) / 2:.2f}" width="{kw:.2f}" height="{kh:.2f}" '
+          f'viewBox="{KASA_VB}">{KASA_SVG}</svg>')
     jw = 30.5
     jh = jw * 555 / 640
-    s.add(f'<image x="{lx + lw - jw - 1.5:.2f}" y="{ly + (lh - jh) / 2:.2f}" width="{jw:.2f}" height="{jh:.2f}" '
-          f'href="data:image/png;base64,{JCW}"/>')
+    s.add(f'<svg x="{lx + lw - jw - 1.5:.2f}" y="{ly + (lh - jh) / 2:.2f}" width="{jw:.2f}" height="{jh:.2f}" '
+          f'viewBox="{JCW_VB}">{JCW_SVG}</svg>')
     rx2, rw2 = tx + lw, tw - lw
     A = 72
     s.cell(rx2, ty + 9, A, 10, "Document type", f.get("doc_type", ""), vsize=3.2)
