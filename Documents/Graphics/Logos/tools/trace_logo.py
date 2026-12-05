@@ -21,7 +21,7 @@ def trace_mask(mask, s, turd=6, alphamax=1.0, opttol=0.2):
     return "".join(d)
 
 def run(src, out, palette, order, scale=4, bg=None, crop=None, title="", median=5, turd=6,
-        soft=0.0, alphamax=1.0, opttol=0.2, weights=None):
+        soft=0.0, alphamax=1.0, opttol=0.2, weights=None, mix=False):
     im = Image.open(src).convert("RGBA")
     if crop: im = im.crop(crop)
     W, H = im.size
@@ -34,9 +34,24 @@ def run(src, out, palette, order, scale=4, bg=None, crop=None, title="", median=
         a0 = np.asarray(im).astype(np.int32)
         d0 = ((a0[:, :, None, :3] - cols[None, None, :, :]) ** 2).sum(-1)
         c0 = d0.argmin(-1); c0[a0[:, :, 3] < 128] = len(names)
+        n = len(names)
+        if mix:
+            # unmix each pixel as a blend of the two palette colours that explain it best, so an
+            # antialiased hairline keeps its share of coverage instead of snapping to one colour
+            px = a0[:, :, :3].astype(np.float32); cf = cols.astype(np.float32)
+            best = np.full(px.shape[:2], np.inf, np.float32); cov = np.zeros(px.shape[:2] + (n + 1,), np.float32)
+            for i in range(n):
+                for j in range(i + 1, n):
+                    v = cf[j] - cf[i]; vv = float((v * v).sum()) or 1.0
+                    t = np.clip(((px - cf[i]) * v).sum(-1) / vv, 0, 1)
+                    r = ((px - (cf[i] + t[..., None] * v)) ** 2).sum(-1)
+                    m = r < best; best[m] = r[m]
+                    cov[m] = 0; cov[m, i] = 1 - t[m]; cov[m, j] = t[m]
+            cov[a0[:, :, 3] < 128] = 0; cov[a0[:, :, 3] < 128, n] = 1
         covs = []
-        for i in range(len(names) + 1):
-            m = Image.fromarray(((c0 == i) * 255).astype(np.uint8)).resize((W * scale, H * scale), Image.BICUBIC)
+        for i in range(n + 1):
+            src_m = (cov[:, :, i] * 255).astype(np.uint8) if mix else ((c0 == i) * 255).astype(np.uint8)
+            m = Image.fromarray(src_m).resize((W * scale, H * scale), Image.BICUBIC)
             m = m.filter(ImageFilter.GaussianBlur(soft * scale))
             covs.append(np.asarray(m).astype(np.float32) * ((weights or {}).get(names[i], 1.0) if i < len(names) else 1.0))
         cls = np.stack(covs, -1).argmax(-1)
