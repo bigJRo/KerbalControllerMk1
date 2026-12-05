@@ -21,6 +21,27 @@ outlines (see [Vector files](#vector-files)).
 | Rotation joystick buttons | `B2/Rotation_Joystick_0x28` | 14.5 × 14.5 mm | Bold 12 pt, black |
 | Pre-Warp Time keycaps (MBK 1u) | `B2/PreWarp_Time_0x2B` | 17.5 × 16.5 mm | Regular 12 pt, white, upper legend position |
 | Pre-Warp Time 7-segment window | `B2/PreWarp_Time_0x2B` | 40.4 × 16 mm | LED green on black |
+| Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm (colour) or 72 × 34 mm (black) nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A, meatball on the nameplate) and `black` (black on clear). See [Rear panel](#rear-panel) |
+
+## Rear panel
+
+`Rear/` holds the rear-panel labels, each in two styles (`_colour` and `_black`), as 600 dpi PNGs
+with `vector/NAME.svg` and `.pdf` beside them, and a print sheet per style
+(`vector/Rear_colour_sheet` and `Rear_black_sheet`, `.svg` and `.pdf`) with a 0.1 mm magenta cut
+outline round each label, rounded as the label is (2.5 mm nameplate, 1.2 mm ports).
+
+| Label | Text |
+|---|---|
+| `Nameplate` | KERBAL CONTROLLER MK1 / KC-01-1000 · FINAL ASSEMBLY / INPUT 12 V DC, 5 A MAX / S/N and a line to write it on / JEB'S CONTROLLER WORKS · MADE ON KERBIN |
+| `Port_DC_IN` | 12 V DC IN / 5 A MAX |
+| `Port_USB_HOST` | USB HOST / TO PC |
+| `Port_USB_EXP` | USB EXP / EXPANSION |
+| `Port_EXPANSION` | EXPANSION I/O / GX16-10 |
+
+They are made by `Documents/Graphics/tools/build_new_art.py` (typeface Jost, OFL, in
+`Documents/Graphics/tools/fonts`), not by the scripts below. The rear sheets' cut outlines are a
+separate group named `cut` in the SVG; the PDFs are printed from the SVG by Chromium, so they
+have no layers: pick the cut lines out by their colour.
 
 ## File names
 

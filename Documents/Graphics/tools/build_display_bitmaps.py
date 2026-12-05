@@ -14,6 +14,10 @@ Sources:
                               scaled to fit and centred on its background colour
   VIcon_NN (72 x 72), VIcon60_NN (60 x 60)
                               Graphics/VesselIcons/VIcon_NN_*.svg
+  KCMK1/SPLASH.BMP (240 x 320) Sys Info Display card splash, from
+                              Graphics/Splash/SysInfo_Splash_240x320.svg (PNG copy
+                              png/SysInfo_Splash_240x320.png); the firmware draws its version
+                              in the black band at the foot
   Rover/*                     unchanged (made by Software/Displays/tools/rover_art.py); PNG
                               copies only
 """
@@ -47,6 +51,8 @@ def main():
         svg = os.path.join(G, "Splash", f"{name}_1024x600.svg")
         for w, h in ((1024, 600), (800, 480)):
             jobs.append({"svg": svg, "out": os.path.join(PNG, f"{name}_{w}x{h}.png"), "w": w, "h": h, "bg": bg})
+    jobs.append({"svg": os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
+                 "out": os.path.join(PNG, "SysInfo_Splash_240x320.png"), "w": 240, "h": 320, "bg": "#000000"})
     for svg in sorted(glob.glob(os.path.join(G, "VesselIcons", "VIcon_[0-9][0-9]_*.svg"))):
         nn = os.path.basename(svg)[6:8]
         jobs.append({"svg": svg, "out": os.path.join(PNG, f"VIcon_{nn}.png"), "w": 72, "h": 72, "bg": "#000000"})
@@ -59,6 +65,8 @@ def main():
     for png in sorted(glob.glob(os.path.join(PNG, "*.png"))):
         Image.open(png).convert("RGB").save(png)               # opaque RGB, no alpha
         to_bmp(png, os.path.join(ASSETS, os.path.basename(png)[:-4] + ".bmp")); n += 1
+    os.makedirs(os.path.join(ASSETS, "KCMK1"), exist_ok=True)     # the Sys Info card's path
+    os.replace(os.path.join(ASSETS, "SysInfo_Splash_240x320.bmp"), os.path.join(ASSETS, "KCMK1", "SPLASH.BMP"))
     for bmp in sorted(glob.glob(os.path.join(ASSETS, "Rover", "*.bmp"))):
         Image.open(bmp).convert("RGB").save(os.path.join(PNG, "Rover", os.path.basename(bmp)[:-4] + ".png"))
     shutil.rmtree(tmp)

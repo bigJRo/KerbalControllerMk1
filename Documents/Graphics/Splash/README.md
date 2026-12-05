@@ -14,3 +14,13 @@ element its own group):
 
 The logos come from `../Logos`. The 800 × 480 bitmaps are legacy (RA8875) sizes and have no
 vector copy; scale these to 0.78125 for them.
+
+## Sys Info Display splash (240 × 320)
+
+`SysInfo_Splash_240x320` (`.svg`, `.ai`): the power-on splash of the 2" Sys Info Display: the
+meatball, `KCMk1` and `SYS INFO` (Jost, outlined) on black. The band below y 280 is left black:
+the firmware (`KCMk1_SysInfo` 1.2.1 and later) draws its own version there, so the card file never
+goes out of date. `Documents/Graphics/tools/build_display_bitmaps.py` makes the card file,
+`Software/Displays/assets/KCMK1/SPLASH.BMP` (24-bit), and `tools/make_sd_cards.py` copies it to the
+`KCMk1_SysInfo` card folder. Without the card the firmware draws its built-in wordmark, as before.
+The source is `Documents/Graphics/tools/build_new_art.py`.

@@ -13,8 +13,8 @@ it, so rerun it after changing anything there.
                                              # sync, and that every literal "/....bmp"
                                              # path in each sketch is on its card
 
-Firmware with no card content (Sys Info Display: optional splash only; the master
-and the ATtiny modules have no card) is described in ../SD_Cards/README.md.
+The Sys Info Display's card holds only its optional splash (/KCMK1/SPLASH.BMP); the
+master and the ATtiny modules have no card (../SD_Cards/README.md).
 """
 import argparse
 import filecmp
@@ -51,7 +51,12 @@ def manifest():
         "KCMk1_ResourceDisp": [
             "StandbySplash_1024x600.bmp",
         ],
+        "KCMk1_SysInfo": [                  # optional: without it the sketch draws its wordmark
+            "KCMK1/SPLASH.BMP",
+        ],
     }
+
+NO_STANDBY = {"KCMk1_SysInfo"}              # not on the shared 7" library: no standby splash
 
 
 def card_files(card):
@@ -112,7 +117,7 @@ def check(man):
     bad += check_dfplayer()
     # the shared library's standby splash
     for card in man:
-        if "StandbySplash_1024x600.bmp" not in man[card]:
+        if card not in NO_STANDBY and "StandbySplash_1024x600.bmp" not in man[card]:
             print("%s: no standby splash" % card); bad += 1
     print("check: %s" % ("OK" if not bad else "%d problem(s)" % bad))
     return bad
