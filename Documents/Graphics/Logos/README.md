@@ -1,0 +1,28 @@
+# Logos (vector)
+
+Vector versions of the logos used on the manual cover, the drawing title blocks and the display
+splash screens, traced from the existing rasters (2026-12-05). Each logo comes as:
+
+- `.ai`: PDF-compatible Illustrator file (opens directly in Illustrator; every colour is one
+  compound path on its own layer group, no embedded images);
+- `.svg`: the same paths, one `<g>` per colour.
+
+| File | Source raster | Colours |
+|---|---|---|
+| `KASA_Meatball` | `Documents/Drawings/tools/assets/kasa_meatball.png` (900 × 776) | blue #2E3192, white, red #DF2226 |
+| `JCW_Logo` | `Documents/Drawings/tools/assets/jcw_logo.png` (640 × 555) | grey #606060, white, black |
+| `KSP_Logo` | manual cover (`Technical_Information_Manual.docx`, header image), about 470 × 670 px | red #EE0000 |
+| `KASA_Retro_Shield` | `Software/Displays/assets/KASA_Retro_1024x600.bmp`, shield cropped (395 × 546) | white, black, red #ED2024 / #D22026 / #B82025, light blue #3B99D4, navy #14234A, pale #D1E8F7 |
+
+Lettering is outlined (no fonts needed). The traces follow their rasters, so detail below the
+source resolution is approximate: the meatball's hairline orbit tail is partly lost, and the
+retro shield comes from the smallest source; redraw or clean up in Illustrator where a large
+print needs it. The KSP logo is the game publisher's trademark; it is here for the manual cover of
+this fan-built controller only.
+
+## Regenerating
+
+`tools/trace_logo.py` separates a raster into its palette colours (4× upsampled, nearest colour,
+median-cleaned, each colour grown 1 px so neighbours overlap) and traces each colour with potrace
+(`pip install potracer`); `tools/render.js` (Node + Playwright Chromium) writes a PNG preview and
+the vector PDF that is saved as the `.ai`.
