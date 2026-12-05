@@ -4,7 +4,7 @@
 
 > **Loading a card?** Use `../SD_Cards/KCMk1_Display_Card/` instead: the one ready-to-copy
 > card image every display uses. This folder is the source it is built from
-> (`../tools/make_sd_cards.py`), and also holds spares no sketch loads. The GPWS voice clips
+> (`../tools/make_sd_cards.py`). The GPWS voice clips
 > are on the DFPlayer's own card, `../SD_Cards/KCMk1_Annunciator_DFPlayer/`.
 
 The display panels load artwork from the **root of the SD card** as 24-bit
@@ -15,7 +15,7 @@ via `BUILTIN_SDCARD`.
 
 ## Source of the art (2026-12-05)
 
-The body globes, the SOI meatball, the splash and spare screens (1024 x 600) and
+The body globes, the SOI meatball, the standby screens (1024 x 600),
 the vessel icons (`VIcon_NN` 72 x 72, `VIcon60_NN` 60 x 60) and the Sys Info Display's card
 splash (`KCMK1/SPLASH.BMP`, 240 x 320) are built from the artwork in
 `Documents/Graphics` by `Documents/Graphics/tools/build_display_bitmaps.py`: body globes from the
@@ -75,15 +75,8 @@ right); roll +N lowers the right side. All are generated, over black, by
 editing the BMPs, then rerun `../tools/make_sd_cards.py`. Without these files the screen
 draws its old vector rover.
 
-## Spares (not on the card)
-
-Logo screens no sketch loads, kept here for later use; they are not copied to the card:
-```
-CompanyLogo_1024x600.bmp   KASA_Meatball_1024x600.bmp
-KASA_Retro_1024x600.bmp    KASA_Worm_1024x600.bmp
-```
-(The rev-1 800 × 480 bitmaps were removed on 2026-12-05: every display is on the 1024 × 600
-driver.)
+Every file here is on the display card. The spare logo screens and the rev-1 800 × 480 bitmaps
+were removed on 2026-12-05.
 
 ## Vessel-type icons (72×72)
 

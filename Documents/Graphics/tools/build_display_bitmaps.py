@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build every image the displays' microSD cards use (and the spare screens) from the
+"""Build every image the displays' microSD cards use from the
 artwork in Documents/Graphics, as 24-bit BMPs in Software/Displays/assets (the card source;
 run Software/Displays/tools/make_sd_cards.py afterwards) and as PNGs in
 Software/Displays/assets/png.
@@ -9,8 +9,8 @@ Software/Displays/assets/png.
 Sources:
   <Body>-Display_236x164      Graphics/Bodies/Display/*.png (already 236 x 164)
   KASA_Meatball_236x164       Graphics/Logos/KASA_Meatball.svg, placed as the old bitmap
-  StandbySplash, CompanyLogo, KASA_Meatball, KASA_Retro, KASA_Worm  (1024 x 600)
-                              Graphics/Splash/*_1024x600.svg
+  StandbySplash_1024x600      the shared standby screen (the fallback)
+                              Graphics/Splash/StandbySplash_1024x600.svg
   VIcon_NN (72 x 72), VIcon60_NN (60 x 60)
                               Graphics/VesselIcons/VIcon_NN_*.svg
   Standby_<display>_1024x600  each 7in display's own standby screen (Annunciator, InfoDisp1,
@@ -48,8 +48,7 @@ def main():
                         '<rect width="236" height="164" fill="#000000"/><g transform="translate(57 20) scale(0.16)">'
                         + groups(os.path.join(G, "Logos", "KASA_Meatball.svg")) + "</g></svg>")
     jobs.append({"svg": mb, "out": os.path.join(PNG, "KASA_Meatball_236x164.png"), "w": 236, "h": 164, "bg": "#000000"})
-    for name, bg in (("StandbySplash", "#000000"), ("CompanyLogo", "#231F20"), ("KASA_Meatball", "#231F20"),
-                     ("KASA_Retro", "#231F20"), ("KASA_Worm", "#000000")):
+    for name, bg in (("StandbySplash", "#000000"),):
         svg = os.path.join(G, "Splash", f"{name}_1024x600.svg")
         for w, h in ((1024, 600),):
             jobs.append({"svg": svg, "out": os.path.join(PNG, f"{name}_{w}x{h}.png"), "w": w, "h": h, "bg": bg})

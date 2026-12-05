@@ -2,17 +2,15 @@
 
 # Display screens (vector)
 
-The 1024 × 600 screens of the 7in displays (`Software/Displays/assets/*_1024x600.bmp`), rebuilt
-as vectors at the same size and placed to match the bitmaps (`.ai` PDF-compatible and `.svg`; each
-element its own group):
+The screens of the displays as vectors (`.ai` PDF-compatible and `.svg`; each element its own
+group). `Documents/Graphics/tools/build_display_bitmaps.py` makes the card bitmaps from them.
+The spare logo screens (meatball, retro shield, JCW, worm) were removed on 2026-12-05.
 
 | File | Screen | Background |
 |---|---|---|
-| `StandbySplash_1024x600` | standby screen: STAND BY FOR LINK, meatball, JCW (white lettering) | black |
-| `KASA_Meatball_1024x600` | spare: meatball, centred | #231F20 |
-| `KASA_Retro_1024x600` | spare: retro shield, centred | #231F20 |
-| `CompanyLogo_1024x600` | spare: JCW (white lettering), centred | #231F20 |
-| `KASA_Worm_1024x600` | spare: red worm lettering | black |
+| `StandbySplash_1024x600` | the shared standby screen, the fallback when a display's own is missing: STAND BY FOR LINK, meatball, JCW (white lettering) | black |
+| `Standby_<display>_1024x600` | each 7in display's own standby screen (below) | #0B1020 |
+| `SysInfo_Splash_240x320` | the Sys Info Display's power-on splash (below) | black |
 
 The logos come from `../Logos`.
 
