@@ -9,6 +9,10 @@ frame; the Fusion PDFs themselves are the sources. The released PDFs are in `Doc
 rest of the enclosure: the top panel (now KC-01-1060 / 1061, own package), the internal brace
 KC-01-1070 / 1071 (own package) and the panel brace KC-01-1080.
 
+**Rev C of KC-01-1014 only (2026-12-05):** note 3 names the 12 V input, now a Tensility 10-06256 in the
+printed bezel KC-01-1015 (`Preorder_Review.md` 9.1), and gives the holes' two flats, 21.20 apart
+(design review 2 measured them in the model; the note gave only Ø22.70). KC-01-1010 to 1013 stay at Rev A.
+
 **Rev B of KC-01-1014 only (released 2026-11-29, owner):** back panel note 3 names the Adafruit 4218 USB-C
 panel-mount extension (pre-order review 3.2.1; review 2, `Preorder_Review.md` 7.4.6) instead of
 the 4259. The config gives 1014 its own revision, history and issue date (`doc_rev`,
@@ -66,7 +70,7 @@ the 4259. The config gives 1014 its own revision, history and issue date (`doc_r
 
     | Insert | Part |
     |---|---|
-    | 12 V power jack | Adafruit 5607 |
+    | 12 V power jack | Tensility 10-06256 in the printed bezel KC-01-1015 (was Adafruit 5607; `Preorder_Review.md` 9.1, KC-01-1014 Rev C) |
     | USB-C to the PC | Adafruit 4218 (was 4259; pre-order review 3.2.1) |
     | USB-C to the expansion | Adafruit 4218 |
     | Close-out plug (blank) | Amazon B07DYWNZHY |

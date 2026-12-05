@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 1.2  
+**Version:** 1.3  
 **Date:** 2026-12-05  
 **Location:** `Documents/Developer/Preorder_Review.md`
 
@@ -24,14 +24,14 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 | Area | Item | Owner / when | Refs |
 |---|---|---|---|
 | Order | Order from the manual's parts tables and KC-01-1000 Rev C; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
-| Parts on arrival | Diode-test one PB26 (common anode); 5607 M22 thread through the back-panel hole (file the flats if not); 4218 USB data with the plug both ways round; joystick M2 screw length with the seal | Owner | 4, 3.2.1, 7.2.3 |
-| Parts on arrival | **Rear label rating:** the nameplate and DC IN label say 8 A MAX (owner, 2026-12-05) while the 5607's 5.5 × 2.1 barrel is about 5 A class; settle before printing the rear labels | Owner | 4, 8.1 |
+| Parts on arrival | Diode-test one PB26 (common anode); print the DC input bezel KC-01-1015 and fit it (the supply plug must be 5.5 × 2.5 mm); 4218 USB data with the plug both ways round; joystick M2 screw length with the seal | Owner | 4, 3.2.1, 7.2.3, 9.1 |
+| Bench (first build) | **12 V input heat check:** the Tensility 10-06256 jack and the supply's plug after 30 minutes at normal load; then decide whether to raise the firmware current caution and warning (4.5 / 5 A) | Bench | 9.1 |
 | Bench (first build) | Turn-off hold time (then set the manual and Hardware Reference to it); Q1 gate at turn-off; turn-on inrush; SDA_BUS low level and edges at the far slots; Throttle 9 V with only the programmer; Annunciator audio rails; enclosure temperature rise | Bench | 7.1.3, 7.1.4, 7.3.4–7.3.6, 7.3.1; manual Table 25-1 |
 | Bench (first build) | Firmware of 2026-12-05 on hardware: RST restarts the 7in displays; current alarms 4.5 / 5.0 A under real load; LED brightness and DFPlayer volume caps acceptable; each display finds its standby screen and the Sys Info splash on the card; build with `KCM_I2C_100KHZ` only if the bus edges are poor | Bench | 5, 8.3 |
 | Bench (first build) | Internal labels: check one panel's addresses, slots and INT lines against the build | Bench | 8.4 |
 | Fit | 7in display glass about 0.9 mm from the panel; throttle handle 0.45 mm over the screw heads | Assembly | 7.5.2, 7.5.3 |
 | Next revisions | EXT_INT_2 protection (until the expansion is designed); KC-01-1030 item 19 "DISPL"; KC-01-2702 review-1 power fixes; KC-01-2713 / 2714 title blocks | Owner / next revision | 7.4.11, 7.4.14, 8.2; Hardware Reference §15 #4 |
-| Fusion model | At the next export: A2 model panel hole sizes; brace and fan frames slightly proud; joystick M2 × 12; no 7in touch-glass stand-in | Owner | 7.5.4, 7.5.5 |
+| Fusion model | At the next export: A2 model panel hole sizes; brace and fan frames slightly proud; joystick M2 × 12; no 7in touch-glass stand-in; the rear 12 V jack is now the 10-06256 in the printed bezel | Owner | 7.5.4, 7.5.5, 9.3 |
 | Repository | Upload `Documents/Graphics/Social/Social_Preview_1280x640.png` as the GitHub social preview (Settings → General) | Owner | 8.5 |
 
 ---
@@ -129,7 +129,7 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 | Part | Check |
 |---|---|
 | PB26-13M RGB buttons | Common-anode LED needed (anode pin 1/5, cathodes 4/7/6). Diode-test one sample: meter + on pin 1, − on 4/6/7 lights each colour. Datasheet not found. |
-| Adafruit 5607 | 20 AWG pigtail, no current rating published; the 5.5 × 2.1 barrel is about 5 A class. Set the firmware current warning at or below 5 A (done: 4.5 / 5.0 A). The rear labels say 8 A MAX (owner, 2026-12-05; 8.1). Its thread is M22 (Adafruit also quotes 23 mm): the model's rear holes are Ø22.7 with 21.2 mm flats, which an M22 thread won't pass. If the built back panel doesn't already take it, file the flats off that hole; the nut holds the jack. |
+| Adafruit 5607 | 20 AWG pigtail, no current rating published; the 5.5 × 2.1 barrel is about 5 A class. Set the firmware current warning at or below 5 A (done: 4.5 / 5.0 A). The rear labels say 8 A MAX (owner, 2026-12-05; 8.1). Its thread is M22 (Adafruit also quotes 23 mm): the model's rear holes are Ø22.7 with 21.2 mm flats, which an M22 thread won't pass. If the built back panel doesn't already take it, file the flats off that hole; the nut holds the jack. **Superseded 2026-12-05 (9.1): the input is now a Tensility 10-06256 in the printed bezel KC-01-1015.** |
 | Adafruit 4218 | Test USB data with the plug both ways round. |
 | Joystick JH-D400X-R4 | Mounting screws (M2?) and recommended cut-out vs Ø38. |
 | PEC11R-4220F-S0024 | Closed (owner, 2026-11-28): bushing thread 7 mm, about 4 mm above the 3 mm panel; each encoder comes with its own nut (1.13). |
@@ -260,10 +260,23 @@ manual at Revision B.
 
 | # | Item | Where | Status |
 |---|---|---|---|
-| 8.1 | **Rear label rating.** The nameplate and DC IN label read INPUT 12 V DC, 8 A MAX (owner, 2026-12-05: the peak draw is above 5 A), while the Adafruit 5607's 5.5 × 2.1 barrel is about 5 A class (section 4) and the manual's Table 17-1 says so. Confirm the rating to print, or change the input connector | `Documents/Labels/Rear`, Table 17-1 | Open (owner) |
+| 8.1 | **Rear label rating.** The nameplate and DC IN label read INPUT 12 V DC, 8 A MAX (owner, 2026-12-05: the peak draw is above 5 A), while the Adafruit 5607's 5.5 × 2.1 barrel is about 5 A class (section 4) and the manual's Table 17-1 says so. Confirm the rating to print, or change the input connector | `Documents/Labels/Rear`, Table 17-1 | Done (9.1): 8 A MAX stands |
 | 8.2 | KC-01-2713 and 2714 (Expansion Keyboard BOM and placement, draft) were not re-issued with the vector title blocks: their BOM's part C3347 is missing from the drawing tool's parts list (`Documents/Drawings/tools/parts.json`) | KC-01-2710 package | Open (next KC-01-2710 revision) |
 | 8.3 | Firmware of 2026-12-05 not yet run on hardware: RST restart, alarm thresholds under load, the brightness and volume caps, the standby and splash files from the cards, the 100 kHz option | firmware | Bench |
 | 8.4 | Internal labels carry the I2C address, panel, slot and INT line of each board, from Hardware Reference §8.3; check one panel against the build before fitting them | `Documents/Labels/Internal` | Bench |
 | 8.5 | The repository's social preview image is not set (GitHub has no API for it) | GitHub settings | Open (owner) |
 | 8.6 | Manual Revisions C, D and E (2026-12-05) folded into Revision B, December 5, 2026 (owner) | manual | Done (PR #134) |
+
+## 9. 12 V input (2026-12-05)
+
+The question behind 8.1 was the rear input's rating. The supply (10 A), the Control Module's DC1
+(12 A terminal), the soft latch and the 12 V distribution are all good for 10 A; the limit was the
+Adafruit 5607 barrel jack (5.5 × 2.1 mm, no published rating, about 5 A class). With the
+expansion powered from the console, the peak is about 8.0 A (Power Budget v1.6).
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 9.1 | **Rear 12 V input: Tensility 10-06256 in a printed bezel (owner, 2026-12-05).** A 5.5 × 2.5 mm panel-mount jack (54-00402) rated 10 A at 48 V (the maker's operating rating, 20 % below its maximum), with 305 mm 18 AWG leads, red to the centre. It takes panels 1.5–4.5 mm, so it is held in a Ø22.70 back-panel hole (with its 21.2 mm flats) by the printed bezel KC-01-1015 (bezel and ring nut, `Documents/Drawings/source/KC-01-1015`). Leads to DC1 in 0.75 mm² ferrules. The supply plug must be 5.5 × 2.5 mm: the owner's ALITOVE 12 V 10 A is (retailer listings; its listing suggests loads under 96 W). Each half is rated on its own, not as a pair, so the first build gets a heat check. The rear labels' 8 A MAX stands (closes 8.1). Firmware current caution and warning stay at 4.5 / 5 A until the heat check. Considered and not taken: a 4-pin DIN input with a Mean Well GST160A12-R7B; a Switchcraft ST10U, rated only with its own S10 plug; generic "10 A" jacks rated by the seller only. | KC-01-1014 Rev C (note 3, which now also gives the holes' flats); KC-01-1000 Rev D (items 12, 42, 43; cable table; step 3); KC-01-1015 (new); Hardware Reference 2.22 §6.1; Power Budget 1.6; wiring figures | Done (drawings); print and fit, heat check on the first build |
+| 9.2 | Manual (Revision B): Table 17-1 input connector, Tables 20-1 / 21-1 parts, Table 23-1 power lead, the wiring figures | manual | Open (next manual update) |
+| 9.3 | Fusion model: replace the 5607 with the 10-06256 and the bezel at the next export (`KC-01-1015_Assembly.step`) | Fusion | Open (owner, next export) |
 

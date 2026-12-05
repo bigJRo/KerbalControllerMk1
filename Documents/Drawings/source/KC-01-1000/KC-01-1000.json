@@ -3,10 +3,10 @@
   "name": "Final Assembly",
   "title": "Final Assembly",
   "subtitle": "Kerbal Controller Mk1 · Top-level assembly",
-  "rev": "C",
+  "rev": "D",
   "board_version": "Mk1",
   "version_label": "Unit",
-  "date": "2026-11-29",
+  "date": "2026-12-05",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -43,6 +43,12 @@
       "C",
       "Cables and harness materials, items 29–41; new sheet 4 (steps now sheets 5–14)",
       "2026-11-29",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "12 V input: Tensility 10-06256 (10 A) in printed bezel KC-01-1015, items 12, 42, 43",
+      "2026-12-05",
       "J. Kerman"
     ]
   ],
@@ -119,9 +125,9 @@
         },
         {
           "qty": 1,
-          "pn": "5607",
-          "name": "Panel Mount - Power Plug Connector",
-          "desc": "Round panel mount 5.5 mm / 2.1 mm DC barrel jack extension cable, 30 cm long; Adafruit"
+          "pn": "10-06256",
+          "name": "Panel Mount - DC Power Jack - 10A",
+          "desc": "Tensility 10-06256: 5.5 × 2.5 mm panel-mount DC jack (54-00402, 10 A, 48 V) with 305 mm 18 AWG leads, red centre (+12 V), black sleeve (GND); fitted in item 42 (DigiKey)"
         },
         {
           "qty": 2,
@@ -265,7 +271,7 @@
           "qty": "AR",
           "pn": "B0DHRX91G2",
           "name": "Ferrule - 0.5mm² - Insulated",
-          "desc": "Insulated bootlace ferrule, 0.5 mm² (AWG 20), 8 mm pin (DIN 46228-4, E0508), HKS 1000-pack (Amazon): harness ends at screw terminals, the 5607 leads into DC1"
+          "desc": "Insulated bootlace ferrule, 0.5 mm² (AWG 20), 8 mm pin (DIN 46228-4, E0508), HKS 1000-pack (Amazon): harness ends at screw terminals"
         },
         {
           "qty": "AR",
@@ -296,6 +302,18 @@
           "pn": "—",
           "name": "Heat Shrink - 6mm",
           "desc": "Polyolefin heat-shrink tubing, 2:1, Ø6 mm (1/4 in): bundling and strain relief"
+        },
+        {
+          "qty": 1,
+          "pn": "KC-01-1015",
+          "name": "Bezel - DC Input - Printed",
+          "desc": "Printed bezel (-1) and ring nut (-2), PETG or ABS: holds item 12 in a Ø22.70 back-panel hole (the 6 mm acrylic is too thick for the jack alone)"
+        },
+        {
+          "qty": 2,
+          "pn": "—",
+          "name": "Ferrule - 0.75mm² - Insulated",
+          "desc": "Insulated bootlace ferrule, 0.75 mm² (AWG 18), 8 mm pin (DIN 46228-4, E7508): item 12 leads into DC1"
         }
       ],
       "notes": [
@@ -522,7 +540,7 @@
               1,
               28
             ],
-            "title": "PARTS LIST (ITEMS 29 TO 41 ON SHEET 4)"
+            "title": "PARTS LIST (ITEMS 29 TO 43 ON SHEET 4)"
           },
           "views": [],
           "notes": true
@@ -564,7 +582,7 @@
             {
               "at": [
                 16,
-                136
+                143
               ],
               "title": "CABLES (PURCHASED)",
               "cols": [
@@ -629,8 +647,8 @@
                 [
                   "12",
                   "1",
-                  "5607 own leads",
-                  "Rear DC jack → Control Module DC1: red +12 V to pin 1, black GND to pin 2, in ferrules (item 36)"
+                  "10-06256 own leads",
+                  "Rear DC jack → Control Module DC1: red +12 V to pin 1, black GND to pin 2, 18 AWG in ferrules (item 43)"
                 ],
                 [
                   "13",
@@ -650,7 +668,7 @@
             {
               "at": [
                 16,
-                188
+                196
               ],
               "title": "HARNESSES (MADE FROM ITEMS 35 TO 41)",
               "cols": [
@@ -719,7 +737,7 @@
                   "own"
                 ]
               ],
-              "size": 2.3
+              "size": 2.1
             }
           ],
           "views": [],
@@ -736,10 +754,10 @@
               48,
               180
             ],
-            "size": 2.3,
+            "size": 2.1,
             "items": [
               29,
-              41
+              43
             ],
             "title": "PARTS LIST (CONTINUED)"
           }
@@ -1018,6 +1036,26 @@
               "size": 2.6,
               "anchor": "start",
               "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                31
+              ],
+              "text": "Note: fit the DC jack (item 12) in the printed bezel (item 42): bezel through a Ø22.70 hole from outside, ring nut finger-tight inside;",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                35
+              ],
+              "text": "then the jack in from outside, its own nut tightened on the bezel's web from inside (13 mm spanner).",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
             }
           ],
           "tables": [
@@ -1089,8 +1127,8 @@
                 [
                   "12",
                   "1",
-                  "5607",
-                  "Panel Mount - Power Plug Connector"
+                  "10-06256",
+                  "Panel Mount - DC Power Jack - 10A"
                 ],
                 [
                   "13",
@@ -1109,6 +1147,12 @@
                   "1",
                   "GX16-10",
                   "Connector - GX16-10"
+                ],
+                [
+                  "42",
+                  "1",
+                  "KC-01-1015",
+                  "Bezel - DC Input - Printed"
                 ]
               ],
               "size": 2.1

@@ -129,7 +129,7 @@ def ctag(x, y, rows, kind, size=9.5):
           fill=col if i == 0 else "#546e7a")
 
 
-# Cable tag second line (KC-01-1000 Rev C, sheet 4): length and KC-01-1000 item for a
+# Cable tag second line (KC-01-1000 Rev D, sheet 4): length and KC-01-1000 item for a
 # purchased cable; "own lead" where a part's own lead plugs in; "made" and the cut length
 # for a harness made from hookup wire (item 35).
 IDC50 = "20 cm \u00b7 item 29"
@@ -137,7 +137,7 @@ IDC34 = "30 cm \u00b7 item 30"
 USB_AB = "short \u00b7 item 34"
 SLOT = {10: "10 cm \u00b7 item 31", 20: "20 cm \u00b7 item 32", 30: "30 cm \u00b7 item 33"}
 OWN = "own lead"
-DC_TAG = ["5607 · 12 V", "own leads"]   # Adafruit 5607 DC jack, its own leads in ferrules
+DC_TAG = ["10-06256 · 12 V", "own leads"]   # Tensility 10-06256 DC jack (in bezel KC-01-1015), its own leads in ferrules
 USBC_TAG = ["4218 USB-C", "own lead"]   # Adafruit 4218 panel mount, its own lead and plug
 SAFE = ["6-pin", "made", "200/300 mm"]   # ABORT / STAGE harness to Panel Hub U4
 EXP10 = ["10-pin", "cross-mapped", "made item"]   # GX16-10 harness: no part number yet
@@ -210,7 +210,7 @@ def build():
         rect(x0, y - 20, x1, y + 20, fill="#ffffff", stroke="#8d6e63", sw=1.2, r=4)
         lines((x0 + x1) / 2, y - 3, rows, size=10.5, gap=13)
 
-    rp(30, 174, 460, ["12 V DC IN", ("5.5 × 2.1 mm barrel, ≥10 A", {"fill": "#6d4c41"})])
+    rp(30, 174, 460, ["12 V DC IN", ("5.5 × 2.5 mm barrel, 10 A", {"fill": "#6d4c41"})])
     rp(30, 174, 512, ["USB-C · HOST PC", ("panel mount", {"fill": "#6d4c41"})])
     rp(30, 174, 564, ["USB-C · EXPANSION", ("panel mount, reserved", {"fill": "#6d4c41"})])
     rp(30, 174, 616, ["FAN 1", ("120 mm PWM, tach", {"fill": "#6d4c41"})])

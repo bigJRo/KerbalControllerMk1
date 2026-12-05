@@ -105,6 +105,12 @@
         "Back panel note 3: Adafruit 4218 USB-C",
         "2026-11-29",
         "J. Kerman"
+      ],
+      [
+        "C",
+        "Back panel note 3: 12 V DC jack Tensility 10-06256 in printed bezel KC-01-1015; holes have flats 21.20 apart",
+        "2026-12-05",
+        "J. Kerman"
       ]
     ]
   },
@@ -1446,16 +1452,16 @@
       "notes": [
         "1. Material: acrylic, opaque black, 6.00 mm. Supplier: TAP Plastics.",
         "2. Outline 850.00 × 200.00 × 6.00 mm. Edges polished or machined (routed) for gluing, as marked.",
-        "3. Cut-outs (sheets 1 and 2): 2 × Ø116.00 fan openings with 8 × Ø4.76 fan screw holes; 5 × Ø22.70 for the panel-mount inserts (12 V power jack Adafruit 5607, 2 × USB-C Adafruit 4218, GX16-10 in a close-out plug cut to Ø16, 1 close-out plug Amazon B07DYWNZHY).",
+        "3. Cut-outs (sheets 1 and 2): 2 × Ø116.00 fan openings with 8 × Ø4.76 fan screw holes; 5 × Ø22.70 with two flats 21.20 apart (the model's holes), for the panel-mount inserts (12 V DC jack Tensility 10-06256 in printed bezel KC-01-1015, 2 × USB-C Adafruit 4218, GX16-10 in a close-out plug cut to Ø16, 1 close-out plug Amazon B07DYWNZHY).",
         "4. Holes A1 to A14 (sheet 3): Ø4.76 through, for the enclosure brackets. Datum: lower-left corner.",
         "5. Views at 1:4 on A3; isometric view not to scale."
       ]
     }
   },
   "doc_rev": {
-    "4": "B"
+    "4": "C"
   },
   "doc_date": {
-    "4": "2026-11-29"
+    "4": "2026-12-05"
   }
 }

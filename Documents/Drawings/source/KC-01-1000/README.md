@@ -79,6 +79,21 @@ python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1000/KC-01-1000.json --out <output folder>
 ```
 
+## Rev D (2026-12-05)
+
+The 12 V input (`Preorder_Review.md` 9.1). No Fusion changes; the model still shows the 5607 until
+the next export (9.3).
+
+- **Item 12:** Tensility 10-06256 (5.5 × 2.5 mm DC jack, 10 A, 305 mm 18 AWG leads, red centre)
+  replaces the Adafruit 5607.
+- **Item 42 (new):** the printed DC input bezel KC-01-1015 (bezel and ring nut), which holds item 12
+  in a Ø22.70 back-panel hole; the 6 mm acrylic is too thick for the jack alone.
+- **Item 43 (new):** 0.75 mm² ferrules (AWG 18) for item 12's leads into DC1. Item 36 no longer
+  mentions the 5607.
+- **Sheet 4:** the parts list runs to item 43 (text size 2.1 to fit); the cable table's item-12 row;
+  the cable and harness tables moved down to make room.
+- **Sheet 7 (step 3):** item 42 in the step's item list and a note on fitting the jack in the bezel.
+
 ## Rev C (2026-11-29)
 
 Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
