@@ -1,7 +1,7 @@
 /**
  * @file        KerbalModuleCommon.h
- * @version     1.9.0
- * @date        2026-11-26
+ * @version     1.10.0
+ * @date        2026-12-05
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -44,6 +44,50 @@ inline RGBColor scaleColor(RGBColor c, uint8_t brightness) {
     return { (uint8_t)((uint16_t)c.r * brightness / 255),
              (uint8_t)((uint16_t)c.g * brightness / 255),
              (uint8_t)((uint16_t)c.b * brightness / 255) };
+}
+
+// ============================================================
+//  RGB brightness cap (KMC 1.10.0; Preorder_Review 7.3.1, §5)
+//
+//  No NeoPixel channel is ever driven above KMC_RGB_MAX_BRIGHTNESS.
+//  kmcCapColor() is applied where each library writes a pixel
+//  (KerbalButtonCore render, KerbalJoystickCore buttonsRender,
+//  Kerbal7SegmentCore buttonSetPixel), bulb test included. A colour
+//  whose brightest channel is over the cap is scaled down so that
+//  channel sits at the cap, keeping its hue; dimmer colours (the
+//  ENABLED backlight, KMC_BACKLIT) pass unchanged. The worst case is
+//  then white at (cap, cap, cap): the LTG TEST bulb test.
+//
+//  Arithmetic (Power_Budget v1.4: 56 mA per pixel at full white,
+//  5 V rail through each module's MPM3610 at 88 %, so 1 mA at 5 V
+//  is 5/12/0.88 = 0.473 mA at the 12 V input):
+//    Pixels in the build: 7 button modules x 12 + GPWS and Pre-Warp
+//    x 3 + the two joysticks x 2 = 94.
+//    Full white: 94 x 56 = 5,264 mA at 5 V = 2,492 mA at 12 V.
+//    At 96/255: 94 x 56 x 96/255 = 1,982 mA at 5 V = 938 mA at 12 V,
+//    a saving of 1,554 mA at 12 V (16.5 mA per pixel).
+//    A+B peak, Power Budget v1.4: 7,077 mA. Capped: 5,523 mA, of which
+//    the Throttle's fader motor at stall is 1,100 mA; the stall is
+//    time-limited to 0.5 s (Throttle 2.6.0, THR_STALL_MS), so the
+//    sustained worst case counts the motor running (550 mA):
+//    5,523 - 550 = 4,973 mA, under the about 5 A of the 5.5 x 2.1 mm
+//    barrel input. The DFPlayer at its cap (KerbalDisplayAudio 1.4.0)
+//    adds about 17 mA over the budget's capped audio line: 4,990 mA.
+//  Per button module the bulb test drops from 882 to 463 mA at 5 V.
+// ============================================================
+
+#ifndef KMC_RGB_MAX_BRIGHTNESS
+#define KMC_RGB_MAX_BRIGHTNESS  96
+#endif
+
+/** @brief Limit a colour to KMC_RGB_MAX_BRIGHTNESS on its brightest channel. */
+inline RGBColor kmcCapColor(RGBColor c) {
+    uint8_t m = c.r > c.g ? c.r : c.g;
+    if (c.b > m) m = c.b;
+    if (m <= KMC_RGB_MAX_BRIGHTNESS) return c;
+    return { (uint8_t)((uint16_t)c.r * KMC_RGB_MAX_BRIGHTNESS / m),
+             (uint8_t)((uint16_t)c.g * KMC_RGB_MAX_BRIGHTNESS / m),
+             (uint8_t)((uint16_t)c.b * KMC_RGB_MAX_BRIGHTNESS / m) };
 }
 
 // ============================================================

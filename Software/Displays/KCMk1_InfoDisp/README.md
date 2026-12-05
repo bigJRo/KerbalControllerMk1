@@ -1,6 +1,6 @@
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.19.1
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.20.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -70,10 +70,10 @@ All pins are defined in `KCMk1_SystemConfig.h` (hardware rev 2: Teensy 4.1 + LT7
 | 6 | Touch INT (data-ready) | IN | `KCM_CTP_INT` |
 | 29 | Master-alarm tone → PAM8302A amp | OUT | `KCM_AUDIO_TONE_PIN` |
 | 7,8 | DFPlayer Mini serial (Serial2 RX2/TX2) | — | `KCM_DFPLAYER_SERIAL` |
-| 11 | DFPlayer BUSY (net AUDIO_BUSY, LOW = playing) | IN | `KCM_AUDIO_BUSY_PIN` |
+| 11 | DFPlayer BUSY (net AUDIO_BUSY, LOW = playing); `INPUT_PULLUP` | IN | `KCM_AUDIO_BUSY_PIN` |
 | 24,25 | I2C slave bus to master (Wire2 SCL2/SDA2) | — | `KCM_I2C_BUS` |
 | 0 | I2C INT (active-LOW, output to master) | OUT | `KCM_I2C_INT_PIN` |
-| 1 | I2C RST (shared reset line from master) | IN | `KCM_I2C_RST_PIN` |
+| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and redraws, no reboot (1.20.0) | IN | `KCM_I2C_RST_PIN` |
 
 **Serial ports:**
 - `Serial` (USB COM port 1) — debug output when `debugMode = true`
@@ -536,6 +536,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.20.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link, the console queue and the screen carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **1.19.1** | **ROVER AUTOPILOT's DIST in whole metres.** 1.16.x fixed ROVER's DIST strip (#75): the target distance is rounded to the metre, and `formatAlt()` prints two decimals below 1 km, so it always read `850.00 m`. The Rover Autopilot console's DRIVE DATA DIST still went through `formatAltBuf()` and read the same `.00`. It now prints `850 m` below 1 km and keeps `formatAlt()`'s separators and unit scaling above, like ROVER. |
 | **1.19.0** | **A proper rover on the ROVER screen.** The compass centre and the PITCH and ROLL boxes showed grey boxes with wheels. They now show an original near-future pressurised rover — white cabin with an orange stripe, wraparound windscreen, roof solar array, comms mast and dish, six wheels on rocker suspension, rear airlock — in matching top, side and rear views. The art is anti-aliased and pre-rendered by `tools/rover_art.py` into `assets/Rover/`: `Top.bmp` (116×164, drawn once with the chrome) and 91 frames per tilt view (`Pm45`..`Pp45`, `Rm45`..`Rp45`, 124×124), so tilting is a single blit of the frame for the whole-degree angle: no erase, no flicker. Each frame fills the box's 125-px picture area and keeps clear of the horizon ticks at ±45°. If a file cannot be drawn (no card, file missing) the screen uses the old vector rover until it is next entered. Copy `Software/Displays/SD_Cards/KCMk1_InfoDisp/` (which includes `Rover/`) to the card root. |
 | **1.18.0** | **Input test screen (unit 1); demo follows the master's flag only; backlight dimming.** *Input test screen* (Hardware Inventory §8.11, §11 #14): a hidden full-panel overlay opened and closed by a two-finger diagonal pull down from the top-right corner (both fingers in the 320 × 220 px corner zone, midpoint ≥ 140 px left and down within 1.5 s), any time; status byte 2 reads 18 while open and the master pushes three `0xAB` frames (page 0, the inputs, 40 bytes every 100 ms; page 1, INT lines, display-module values and lifecycles, and page 2, the four 7" displays' status, 24 bytes each every 500 ms), taken in demo too. Button modules light from the state word as sent; STATE shows the reported lifecycle, red on a FAULT; a DISPLAYS section shows the four displays; NO DATA after 1.5 s without page 0. New tab `InputTest.ino`; render scenario `INPUT`. *Demo* (§8.8, §11 #10): the leftover `demoMode = false` on scene changes is removed; Simpit is serviced in demo and `demoLifecycle()` takes only the lifecycle; leaving demo (`leaveDemoMode()`) re-enters the flight scene with the per-vessel reset (`resetForVesselSwitch()`, factored out of the vessel-switch handler) or shows standby. *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame; standby level on the standby splash, clamped to 5 %, ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |
@@ -628,7 +629,7 @@ label-and-value rows elsewhere.
 - **`demoMode`** defaults to `false` (live Simpit telemetry). Set `true` for the sine-wave demo without KSP. At runtime only the master's flag changes it.
 - **Display rotation** — `DISPLAY_ROTATION = 2` for inverted mounting, `0` for production.
 - **Backlight** is on pin 9 (`KCM_TFT_BL`, PWM from the master's BACKLIGHT levels, `KCM_BL_BRIGHTNESS_PCT` / `KCM_BL_STANDBY_PCT` until the first frame; see **Backlight**); the master-alarm tone (`tone()` → PAM8302A amp) is on pin 29 (amp enable TONE_EN on pin 30) and the DFPlayer on Serial2 — all defined in `KCMk1_SystemConfig.h`.
-- **KerbalDisplayCommon ≥ 3.11.0** is required (hardware rev 2 / `KCM_TFT`, `RA8876_t41_p`; 3.5.0 carries the shared reticle marker layer and the `kspBodyAxes` / `kspBoresightAngles` boresight projection). Do not downgrade.
+- **KerbalDisplayCommon ≥ 3.12.0** is required (3.12.0: the RST and AUDIO_BUSY inputs) (hardware rev 2 / `KCM_TFT`, `RA8876_t41_p`; 3.5.0 carries the shared reticle marker layer and the `kspBodyAxes` / `kspBoresightAngles` boresight projection). Do not downgrade.
 - **Closure velocity** — the TARGET and DOCKING screens both show closure as a signed **V.Close** value (negative = closing, positive = opening); the intercept-time rows (T+Int / T+Dock) are shown only while closing.
 - **EC** on the pre-launch board and Rover screen may require the Alternate Resource Panel (ARP) mod in KSP1.
 

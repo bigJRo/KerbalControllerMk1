@@ -30,12 +30,14 @@ void runStage8() {
   rig.attachAll();
   ina(rig.ina, 12.0f, 1.5f, 18.0f);
   emc(rig.emc, 22, 1800);
+  rig.emc.regs[0x03] = { 0x10 };                // DAC output on: setup must turn it off
   stubSimpit().kspUp = true;
   boot(1);
   bool cal = false;
   for (auto &w : rig.ina.writes) if (w.size() == 3 && w[0] == 0x02 && (w[1] << 8 | w[2]) == 3750) cal = true;
   CHECK(cal, "INA228 SHUNT_CAL = 3750 (15 mOhm, 10 A full scale)");
   CHECK(rig.emc.regs[0x03][0] & 0x04, "EMC2101 TACH input on");
+  CHECK(!(rig.emc.regs[0x03][0] & 0x10), "EMC2101 FAN pin in open-drain PWM mode (DAC bit cleared)");
   CHECK((rig.emc.regs[0x4A][0] & 0x20) && rig.emc.regs[0x4D][0] == 0x1F, "EMC2101 direct fan setting, PWM_F 0x1F");
 
   printf("board: readings and the Sys Info STATUS frame\n");

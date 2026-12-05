@@ -1,6 +1,6 @@
 /**
  * @file        KBC_Colors.h
- * @version     2.5.1
+ * @version     2.6.0
  * @date        2026-04-09
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker

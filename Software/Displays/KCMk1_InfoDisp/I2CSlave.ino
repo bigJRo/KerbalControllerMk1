@@ -11,6 +11,9 @@
                   InfoDisp asserts LOW when a fresh packet is ready.
                   Master reads via KCM_I2C_BUS.requestFrom(I2C_SLAVE_ADDR, I2C_PACKET_SIZE).
                   Pin returns HIGH after the onRequest handler fires.
+     RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
+                  A low pulse (10 ms, at the master's start-up and on MSTR RESET)
+                  restarts the I2C target and redraws (onRstPulse); no reboot.
 
    Outbound packet (InfoDisp -> Master), I2C_PACKET_SIZE = 10 bytes:
      Byte 0  : 0xAE  -- sync/magic byte for framing validation (was 0xAD; collision fix)
@@ -456,9 +459,11 @@ static void onI2CRequest() {
 
 /***************************************************************************************
    SETUP I2C SLAVE
-   Call from setup() after display and touch are initialised.
+   Call from setup() after display and touch are initialised. i2cSlaveStart() is also
+   the restart on an RST pulse from the master: INT released, the target (re)started,
+   a fresh packet.
 ****************************************************************************************/
-void setupI2CSlave() {
+static void i2cSlaveStart() {
   pinMode(I2C_INT_PIN, OUTPUT);
   digitalWriteFast(I2C_INT_PIN, HIGH);   // idle high
 
@@ -467,11 +472,40 @@ void setupI2CSlave() {
   KCM_I2C_BUS.onReceive(onI2CReceive);
 
   buildI2CPacket();
+  i2cPacketReady = false;
+}
+
+void setupI2CSlave() {
+  kdcBoardInputsBegin();                 // RST (pin 1) and AUDIO_BUSY (pin 11): INPUT_PULLUP
+  i2cSlaveStart();
 
   if (debugMode) {
     Serial.print(F("InfoDisp: I2C slave ready at 0x"));
     Serial.println(I2C_SLAVE_ADDR, HEX);
   }
+}
+
+
+/***************************************************************************************
+   RST PULSE FROM THE MASTER
+   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RESET
+   (Preorder_Review 7.3.2). The I2C target is started again; past the boot hold the
+   current screen is redrawn as for DISPLAY_RESET; in the boot hold the packet is
+   offered again with INT asserted, as setup() left it. No reboot: the Simpit link, the
+   console queue and the screen selection carry on.
+****************************************************************************************/
+uint16_t i2cRstRestarts = 0;   // RST pulses acted on since power-up (debug output, host test)
+
+static void onRstPulse() {
+  i2cRstRestarts++;
+  if (debugMode) {
+    Serial.print(F("InfoDisp: RST pulse "));
+    Serial.print(i2cRstRestarts);
+    Serial.println(F(" -- I2C slave restarted, display reset"));
+  }
+  i2cSlaveStart();
+  if (!i2cProceedReceived) { buildI2CPacketAndAssert(); return; }
+  switchToScreen(activeScreen);
 }
 
 
@@ -510,6 +544,7 @@ void updateI2CState() {
   interrupts();
   if (haveCmd) processI2CCommand(cmd);
   blApply();
+  if (kdcRstPulseTaken()) onRstPulse();
 
   // --- Apply inbound Ascent-AP status push (live mode only) ---
   if (havePush && push[0] == 0xAB) inputTestFrame(push, pushN);   // the input test frames, demo or not

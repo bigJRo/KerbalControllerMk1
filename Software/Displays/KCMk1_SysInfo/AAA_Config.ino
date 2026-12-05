@@ -41,8 +41,13 @@ static const uint32_t WDT_MS           = 2000;
 --------------------------------------------------------------------------------------*/
 static const uint16_t V_CAUTION_CV  = 1150;   // below 11.50 V: yellow
 static const uint16_t V_WARNING_CV  = 1100;   // below 11.00 V: red (the master's POWER_LOW_V)
-static const int16_t  A_CAUTION_MA  = 7000;   // above 7 A: yellow (D7)
-static const int16_t  A_WARNING_MA  = 8000;   // above 8 A: red (D7)
+// 12 V input current (owner decision 2026-12-04, Preorder_Review §5): the rear input is a
+// 5.5 x 2.1 mm barrel, Adafruit 5607, whose contacts are about 5 A class. Caution leaves
+// 0.5 A of warning before that; red at the connector's class. With the RGB cap
+// (KerbalModuleCommon 1.10.0) the sustained worst case is about 4.99 A (a bulb test with
+// everything else at its peak), so yellow there is right; normal flight is about 4 A.
+static const int16_t  A_CAUTION_MA  = 4500;   // above 4.5 A: yellow (D7)
+static const int16_t  A_WARNING_MA  = 5000;   // above 5.0 A: red (D7)
 static const int8_t   T_CAUTION_C   = 50;     // from 50 C: yellow (D8)
 static const int8_t   T_WARNING_C   = 60;     // from 60 C: red (D8)
 

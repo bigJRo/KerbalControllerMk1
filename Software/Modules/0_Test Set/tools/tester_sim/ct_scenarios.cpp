@@ -5,6 +5,7 @@
 // (for a fault run: when the fault was indicated as documented).
 #include <Arduino.h>
 #include "sim.h"
+#include <KerbalModuleCommon.h>
 #include <functional>
 #include <string>
 #include <vector>
@@ -15,6 +16,9 @@ namespace {
 
 struct Rgb { uint8_t r, g, b; };
 bool same(const uint8_t* p, Rgb c) { return p[0] == c.r && p[1] == c.g && p[2] == c.b; }
+// A colour as a module library shows it: Kerbal7SegmentCore (from 2.2.0) writes every
+// pixel through kmcCapColor() (KerbalModuleCommon 1.10.0, KMC_RGB_MAX_BRIGHTNESS).
+Rgb capped(Rgb c) { RGBColor k = kmcCapColor({ c.r, c.g, c.b }); return { k.r, k.g, k.b }; }
 std::string rgbStr(const uint8_t* p) { char b[24]; snprintf(b, sizeof b, "%u,%u,%u", p[0], p[1], p[2]); return b; }
 
 // ------------------------------------------------------------
@@ -309,7 +313,7 @@ struct Ct7Seg : Timed {
                 static const uint8_t PIN[4] = {PIN_PA1, PIN_PC2, PIN_PC1, PIN_PB3};
                 if (stage <= 4) {
                     uint8_t pin = PIN[stage - 1];
-                    if (stage <= 3 && !same(p[stage - 1], {0, 255, 0}) && !same(p[stage - 1], {255, 0, 0})) { fail("prompt " + std::to_string(stage) + ": LED not green"); return; }
+                    if (stage <= 3 && !same(p[stage - 1], capped({0, 255, 0})) && !same(p[stage - 1], capped({255, 0, 0}))) { fail("prompt " + std::to_string(stage) + ": LED not green"); return; }
                     sim::pin_set(pin, true);          // a dead input times out after 15 s
                     sim::at(150, [](int pn) { sim::pin_set((uint8_t)pn, false); }, pin);
                 } else { clicks = 4; clickDir = stage == 5 ? 1 : -1; nextClick = now; }
@@ -323,13 +327,13 @@ struct Ct7Seg : Timed {
         if (stage == 7) {
             if (deadPin >= 0) {
                 if (now > stageAt + 8000) {
-                    if (t != "2" || !same(p[1], {255, 0, 0})) fail("fail code: display '" + d + "', LED 2 " + rgbStr(p[1]));
+                    if (t != "2" || !same(p[1], capped({255, 0, 0}))) fail("fail code: display '" + d + "', LED 2 " + rgbStr(p[1]));
                     sim::finish(true, "dead BTN02 reported as fail code 2");
                 }
                 return;
             }
             if (now > stageAt + 4000) {
-                bool green = same(p[0], {0, 255, 0}) && same(p[1], {0, 255, 0}) && same(p[2], {0, 255, 0});
+                bool green = same(p[0], capped({0, 255, 0})) && same(p[1], capped({0, 255, 0})) && same(p[2], capped({0, 255, 0}));
                 if (t != "0" || !green) fail("result: display '" + d + "', LEDs " + rgbStr(p[0]));
                 sim::finish(true, "all six inputs passed, result held");
             }

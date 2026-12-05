@@ -1,6 +1,6 @@
 /**
  * @file        KBC_LEDControl.ipp
- * @version     2.5.1
+ * @version     2.6.0
  * @date        2026-04-07
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -141,10 +141,10 @@ bool KBCLEDControl::update() {
 void KBCLEDControl::render() {
     // Render NeoPixel buttons (KBC indices 0-11). Indices 12-15 are panel
     // switch inputs with no LEDs on the KC-01-1801/1811 boards, so there is
-    // nothing to drive for them.
+    // nothing to drive for them. Every pixel goes through _setNeoPixel(), and
+    // so through the RGB cap (2.6.0), the bulb test's white included.
     for (uint8_t i = 0; i < KBC_NEO_COUNT; i++) {
-        if (_bulb) _pixels.setPixelColor(i, 255, 255, 255);   // bulb test: full white
-        else       _setNeoPixel(i, _resolveColor(i, _flashOn));
+        _setNeoPixel(i, _bulb ? KMC_WHITE : _resolveColor(i, _flashOn));   // bulb test: white
     }
     _pixels.show();
 }
@@ -244,8 +244,15 @@ RGBColor KBCLEDControl::_resolveColor(uint8_t index, bool flashOn) const {
 
 // ============================================================
 //  _setNeoPixel() — internal
+//
+//  The one place a pixel is written. kmcCapColor() holds every
+//  channel at or under KMC_RGB_MAX_BRIGHTNESS (96 of 255), keeping the
+//  hue; the ENABLED backlight (32) is under it and passes unchanged.
+//  At the cap the bulb test draws about 21 mA a button, 253 mA for 12
+//  (was 672 mA at full white): KerbalModuleCommon.h has the arithmetic.
 // ============================================================
 
 void KBCLEDControl::_setNeoPixel(uint8_t index, RGBColor color) {
-    _pixels.setPixelColor(index, color.r, color.g, color.b);
+    RGBColor c = kmcCapColor(color);
+    _pixels.setPixelColor(index, c.r, c.g, c.b);
 }

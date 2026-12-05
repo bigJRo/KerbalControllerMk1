@@ -15,8 +15,19 @@ static void testNormalBoot(Rig &r) {
   stubSimpit().kspUp = false;
   stubMillis() = 0; stubRetain()[0] = stubRetain()[1] = stubRetain()[2] = 0;
   resetStubs(); stubSimpit().onInit = captureFirstInit; stubSrsr() = 1;
+  stubPins().writes.clear();
   setup();
   CHECK(r.si.shows("I2C 400 kHz") && serialHas("CONFIG  I2C 400 kHz"), "CONFIG line (short on Sys Info, long on Serial)");
+  { int lows = 0, highs = 0;
+    for (auto &w : stubPins().writes) if (w.first == PIN_RST) { if (w.second == LOW) lows++; else highs++; }
+    CHECK(lows == 1 && highs == 0 && stubPins().mode[PIN_RST] == INPUT,
+          "RST: one low pulse at start-up, then released (input), never driven high"); }
+  CHECK(stubPins().mode[PIN_SAFE_ABORT] == INPUT_PULLDOWN && stubPins().mode[PIN_SAFE_A1] == INPUT_PULLDOWN &&
+        stubPins().mode[PIN_SAFE_STAGE] == INPUT_PULLDOWN && stubPins().mode[PIN_SAFE_B1] == INPUT_PULLDOWN,
+        "safe lines have the pull-down (an unplugged panel reads open)");
+  { bool allPulled = true;
+    for (uint8_t i = 0; i < INT_LINE_COUNT; i++) if (stubPins().mode[PIN_INT_LINE[i]] != INPUT_PULLDOWN) allPulled = false;
+    CHECK(allPulled && stubPins().mode[PIN_EXT_INT_2] == INPUT_PULLUP, "every INT line has a pull (EXT_INT_1: 4.7k on the board)"); }
   CHECK(r.si.shows("MASTER v" KCM_MASTER_VERSION) && serialHas("KCMk1 MASTER v" KCM_MASTER_VERSION), "banner with version");
   { char v[16]; snprintf(v, sizeof v, "%u.%u.%u", KCM_MASTER_VERSION_MAJOR, KCM_MASTER_VERSION_MINOR, KCM_MASTER_VERSION_PATCH);
     CHECK(strcmp(v, KCM_MASTER_VERSION) == 0, "version string %s from the numbers", KCM_MASTER_VERSION); }

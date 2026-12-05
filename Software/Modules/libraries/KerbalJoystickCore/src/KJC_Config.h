@@ -1,6 +1,6 @@
 /**
  * @file        KJC_Config.h
- * @version     2.4.0
+ * @version     2.5.0
  * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -47,7 +47,7 @@
 // ============================================================
 
 #define KJC_FIRMWARE_MAJOR      2
-#define KJC_FIRMWARE_MINOR      4   // 2.4: the identity reports X.Y.Z
+#define KJC_FIRMWARE_MINOR      5   // 2.4: the identity reports X.Y.Z; 2.5: RGB cap (KMC_RGB_MAX_BRIGHTNESS)
 #define KJC_FIRMWARE_PATCH      0
 
 // ============================================================

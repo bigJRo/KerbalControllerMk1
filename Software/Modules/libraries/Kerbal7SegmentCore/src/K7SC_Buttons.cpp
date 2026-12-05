@@ -1,6 +1,6 @@
 /**
  * @file        K7SC_Buttons.cpp
- * @version     2.1.0
+ * @version     2.2.0
  * @date        2026-04-27
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -86,9 +86,14 @@ void buttonsPoll() {
 }
 
 // ── buttonSetPixel() ──────────────────────────────────────────
+// The one place a pixel is written, so the RGB cap (2.2.0) applies to every colour
+// the sketch asks for, the bulb test's white included: kmcCapColor() holds the
+// brightest channel at or under KMC_RGB_MAX_BRIGHTNESS (96 of 255), keeping the hue
+// (arithmetic in KerbalModuleCommon.h). KMC_BACKLIT and the ENABLED level are under it.
 void buttonSetPixel(uint8_t index, uint8_t r, uint8_t g, uint8_t b) {
     if (index >= K7SC_NEO_COUNT) return;
-    _pixels.setPixelColor(index, r, g, b);
+    RGBColor c = kmcCapColor({ r, g, b });
+    _pixels.setPixelColor(index, c.r, c.g, c.b);
 }
 
 // ── buttonsShow() ─────────────────────────────────────────────

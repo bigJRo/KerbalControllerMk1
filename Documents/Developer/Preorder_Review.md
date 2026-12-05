@@ -117,6 +117,8 @@ cables of each panel) and KC-01-1000 (50- and 34-pin cables, USB leads, power-bu
 
 ## 5. Firmware follow-ups (no ordering impact)
 
+**Done (firmware of 2026-12-05: master 0.11.0, displays, module libraries, Throttle 2.6.0):** current alarms 4.5 / 5.0 A; EMC2101 DAC bit cleared (open-drain PWM); safe lines INPUT_PULLDOWN (INT lines already pulled); 7in drivers' RST and AUDIO_BUSY INPUT_PULLUP; RGB brightness cap 96/255 and DFPlayer volume cap 8/30; fader stall limit 500 ms; `KCM_I2C_100KHZ` build option (default 400 kHz). Capped peak about 5.0 A sustained, 5.5 A momentary with the fader stalled (Power Budget 1.5).
+
 - Current caution and warning thresholds at or below 5 A (barrel connector).
 - Configure the EMC2101 PWM output as open drain; keep the fan curve.
 - Pull-ups or pull-downs on the master's INT and safe-line inputs so unplugged panels don't float; INPUT_PULLUP on the 7in drivers' RST input (pin 1) and AUDIO_BUSY (pin 11).
@@ -177,9 +179,9 @@ repo's files and datasheets.
 
 | # | Item | Severity |
 |---|---|---|
-| 7.3.1 | **Audio is in no power budget.** Each 7in driver's PAM8302A (5 V) and DFPlayer (from the 600 mA AP2112K, 3.3 V, near the DFPlayer's 3.2 V minimum) drive 4 Ω speakers: worst case about 1.6 A on one 1.2 A MPM3610 (recalled). Cap R10's trim and the DFPlayer volume; bench-measure both rails at full brightness and capped volume. | Should fix |
-| 7.3.2 | **RST has no consumer.** No display sketch reads `KCM_I2C_RST_PIN` and the master never calls `boardDisplayReset()`. Either use it (pull low, then release: the display's /RESET is open collector, so pin 35 should go to input, not drive high) or drop the claim from the docs. | Should fix |
-| 7.3.3 | Safe lines (master pins 31, 8, 35, 34) are plain `INPUT` (`boot.cpp`); use `INPUT_PULLDOWN` like the INT lines so an unplugged cable doesn't float ABORT / STAGE. | Should fix |
+| 7.3.1 | **Audio is in no power budget.** Each 7in driver's PAM8302A (5 V) and DFPlayer (from the 600 mA AP2112K, 3.3 V, near the DFPlayer's 3.2 V minimum) drive 4 Ω speakers: worst case about 1.6 A on one 1.2 A MPM3610 (recalled). Cap R10's trim and the DFPlayer volume; bench-measure both rails at full brightness and capped volume. | Done (firmware 2026-12-05: RGB cap 96/255, DFPlayer volume cap 8/30; bench check of the rails remains) |
+| 7.3.2 | **RST has no consumer.** No display sketch reads `KCM_I2C_RST_PIN` and the master never calls `boardDisplayReset()`. Either use it (pull low, then release: the display's /RESET is open collector, so pin 35 should go to input, not drive high) or drop the claim from the docs. | Done (master 0.11.0 pulses RST at start-up and MSTR RESET; 7in drivers restart I2C/display state on it) |
+| 7.3.3 | Safe lines (master pins 31, 8, 35, 34) are plain `INPUT` (`boot.cpp`); use `INPUT_PULLDOWN` like the INT lines so an unplugged cable doesn't float ABORT / STAGE. | Done (master 0.11.0: safe lines INPUT_PULLDOWN) |
 | 7.3.4 | I2C sink current with the Teensy (22 kΩ ×5, recalled) and XIAO internal pull-ups: about 2.9 mA as planned, 3.5 mA with every slot (1.3 says 3.0). Keep the SDA low-level bench check; disabling the internal pull-ups is optional. About 5.1 m of ribbon on SDA_BUS (600–800 pF estimated) and the bus now relies on the LTC4311: scope the far slots. | Bench |
 | 7.3.5 | Turn-on inrush into about 220 µF of converter inputs: VIN dips to about 5–6 V; check the latch holds on the first press. | Bench |
 | 7.3.6 | Throttle programmed unpowered: the programmer's 5 V back-feeds about 4.3 V onto the 12 V node, so the 9 V converter may start (1.10 said the 9 V rail stays off). Check +12V and +9V with only the programmer; if +9V comes up, program the Throttle in its slot (UPDI and GND only). | Bench |

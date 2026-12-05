@@ -2092,3 +2092,42 @@ void disconnectUSB() {
   USB1_USBCMD = 2;  // begin USB controller reset
   delay(20);
 }
+
+/***************************************************************************************
+   BOARD INPUTS — RST and AUDIO_BUSY (see KerbalDisplayCommon.h)
+   The ISR times each low on RST: the falling edge records micros(), the rising edge
+   latches a pulse if the line was low for at least KDC_RST_MIN_US. A line already low
+   when watching starts counts from then, so a pulse in progress is not lost.
+****************************************************************************************/
+static volatile uint32_t _kdcRstFellUs = 0;
+static volatile bool     _kdcRstLow    = false;
+static volatile bool     _kdcRstPulse  = false;
+
+static void _kdcRstIsr() {
+  if (digitalReadFast(KCM_I2C_RST_PIN) == LOW) {
+    _kdcRstFellUs = micros();
+    _kdcRstLow    = true;
+  } else if (_kdcRstLow) {
+    _kdcRstLow = false;
+    if ((uint32_t)(micros() - _kdcRstFellUs) >= KDC_RST_MIN_US) _kdcRstPulse = true;
+  }
+}
+
+void kdcBoardInputsBegin() {
+  pinMode(KCM_AUDIO_BUSY_PIN, INPUT_PULLUP);
+  pinMode(KCM_I2C_RST_PIN, INPUT_PULLUP);
+  noInterrupts();
+  _kdcRstFellUs = micros();
+  _kdcRstLow    = digitalReadFast(KCM_I2C_RST_PIN) == LOW;
+  _kdcRstPulse  = false;
+  interrupts();
+  attachInterrupt(digitalPinToInterrupt(KCM_I2C_RST_PIN), _kdcRstIsr, CHANGE);
+}
+
+bool kdcRstPulseTaken() {
+  noInterrupts();
+  bool p = _kdcRstPulse;
+  _kdcRstPulse = false;
+  interrupts();
+  return p;
+}

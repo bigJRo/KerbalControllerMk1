@@ -1,6 +1,6 @@
 # KerbalModuleCommon
 
-**Version:** 1.9.0  
+**Version:** 1.10.0  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
 
@@ -38,6 +38,20 @@ struct RGBColor { uint8_t r, g, b; };
 
 All hardware on this system uses NEO_GRB 3-byte pixels. Colours are stored as `RGBColor` and passed directly to `setPixelColor(i, r, g, b)` — the NeoPixel library handles wire-order reordering internally.
 
+### RGB brightness cap (1.10.0)
+
+`KMC_RGB_MAX_BRIGHTNESS` (96 of 255) is the most any NeoPixel channel is driven. `kmcCapColor(c)` scales a colour whose brightest channel is over the cap down so that channel sits at the cap, keeping its hue, and passes dimmer colours (the ENABLED backlight, `KMC_BACKLIT`) unchanged. KerbalButtonCore, KerbalJoystickCore and Kerbal7SegmentCore apply it where they write each pixel, bulb test included, so the palette below is what is asked for and the cap is what is shown.
+
+Why 96 (`Preorder_Review.md` 7.3.1, §5; owner decision 2026-12-04: keep the peak under about 5 A, the class of the 5.5 × 2.1 mm barrel input). From Power Budget v1.4, at 56 mA per pixel at full white and 5 V through each module's MPM3610 at 88 % (1 mA at 5 V = 0.473 mA at 12 V):
+
+| | Pixels | 5 V (mA) | 12 V input (mA) |
+|---|---|---|---|
+| Full white, all pixels (7 button modules × 12, GPWS and Pre-Warp × 3, two joysticks × 2) | 94 | 5,264 | 2,492 |
+| Capped, white at 96 / 255 (the bulb test) | 94 | 1,982 | 938 |
+| Saving | | | 1,554 |
+
+The A+B peak in Power Budget v1.4 is 7,077 mA; capped it is 5,523 mA, which still counts the Throttle's fader motor at stall (1,100 mA). The stall is limited to 0.5 s (Throttle 2.6.0), so the sustained worst case counts the motor running (550 mA): 4,973 mA, or about 4,990 mA with the DFPlayer at its volume cap (KerbalDisplayAudio 1.4.0). A Button Module's bulb test drops from 882 to 463 mA at 5 V.
+
 ---
 
 ## System Colour Palette
@@ -50,7 +64,7 @@ All colours hardware-validated on SK6812MINI-EA (KC-01-1841 v2.0, NEO_GRB mode).
 |---|---|---|
 | `KMC_OFF` | 0, 0, 0 | Fully unlit |
 | `KMC_DISCRETE_ON` | 1, 1, 1 | Discrete indicator on — not for NeoPixel positions |
-| `KMC_WHITE` | 255, 255, 255 | Full white — bulb test / diagnostics only. Reads green-tinged on SK6812MINI-EA |
+| `KMC_WHITE` | 255, 255, 255 | Full white — bulb test / diagnostics only. Reads green-tinged on SK6812MINI-EA. Shown at the cap, 96, 96, 96 (1.10.0) |
 
 ### Semantic — fixed meaning across all modules
 
@@ -207,6 +221,9 @@ Used with `KMC_CMD_SET_LED_STATE` and `kmcLedPackGet()` / `kmcLedPackSet()` help
 ---
 
 ## Changelog
+
+### v1.10.0 (2026-12-05)
+- `KMC_RGB_MAX_BRIGHTNESS` (96) and `kmcCapColor()`: the RGB brightness cap every module library applies where it writes a pixel, so the bulb-test worst case keeps the controller's sustained peak under about 5 A (`Preorder_Review.md` 7.3.1, §5; arithmetic above)
 
 ### v1.9.0 (2026-11-26)
 - `KMC_IDENTITY_SIZE` 4 → 8 (I2C spec v2.22 §6): the identity response appends the library patch at byte 4, so every module reports X.Y.Z, and the module sketch's own X.Y.Z at bytes 5–7, so a change to a sketch alone can be seen from the bus

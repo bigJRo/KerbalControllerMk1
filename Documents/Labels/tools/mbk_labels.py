@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """MBK 1u keycap legends: 17.5 x 16.5 mm, white text on transparent, 12 pt regular,
 centred horizontally, the text's ink centred at LEGEND_Y of the height (the upper
-legend position, as in the owner's drawing).
+legend position, as in the owner's drawing). An SVG and PDF of each legend, and a sheet
+of the set, go to OUTDIR/vector (tools/vec.py).
 Usage: mbk_labels.py FONT OUTDIR [--weight 400]"""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
+import vec
 
 font_path, out = sys.argv[1], sys.argv[2]
 WEIGHT = int(sys.argv[sys.argv.index("--weight") + 1]) if "--weight" in sys.argv else 400
@@ -15,18 +17,16 @@ LEGEND_Y = 0.35                           # ink centre, from the top (the drawin
 INK = (255, 255, 255, 255)
 LABELS = [("01_ENA", "ENA"), ("02_PROX", "PROX"), ("03_RNDZ", "RNDZ")]
 
-f = ImageFont.truetype(font_path, EM)
-try:
-    f.set_variation_by_axes([WEIGHT])
-except Exception:
-    pass
+f = vec.truetype(font_path, EM, WEIGHT)
 os.makedirs(out, exist_ok=True)
 for name, text in LABELS:
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    d = vec.Draw(im, (W_MM, H_MM))
     l, t, r, b = d.textbbox((0, 0), text, font=f, anchor="ls")
     x = (W - (r - l)) / 2 - l
     y = H * LEGEND_Y - (t + b) / 2
     d.text((x, y), text, font=f, fill=INK, anchor="ls")
     im.save(os.path.join(out, name + ".png"), dpi=(W / (W_MM / 25.4), H / (H_MM / 25.4)))
+    vec.save(d, os.path.join(out, name + ".png"))
+vec.sheet(out)
 print("%d x %d px, weight %d" % (W, H, WEIGHT))

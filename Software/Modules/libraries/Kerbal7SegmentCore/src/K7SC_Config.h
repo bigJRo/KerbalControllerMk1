@@ -1,6 +1,6 @@
 /**
  * @file        K7SC_Config.h
- * @version     2.1.0
+ * @version     2.2.0
  * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -47,7 +47,7 @@
 // ============================================================
 
 #define K7SC_FIRMWARE_MAJOR     2
-#define K7SC_FIRMWARE_MINOR     1
+#define K7SC_FIRMWARE_MINOR     2
 #define K7SC_FIRMWARE_PATCH     0
 
 // ============================================================

@@ -2,9 +2,11 @@
 """Button labels: 14.5 x 14.5 mm, 12 pt bold, black on transparent, text centred both ways
 (by its ink, one or two rows). Arrow labels are solid triangles.
 A label whose widest row would not fit with a 5 % margin is set smaller, alone.
-Usage: btn_labels.py FONT OUTDIR"""
+An SVG and PDF of each label, and a sheet of the set, go to OUTDIR/vector (tools/vec.py).
+Usage: cam_labels.py FONT OUTDIR"""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
+import vec
 
 font_path, out = sys.argv[1], sys.argv[2]
 SIZE_MM, PX = 14.5, 343
@@ -17,16 +19,12 @@ LABELS = [  # file name, rows: top label, then bottom label
     ("01_CYCLE_CAM", ["CYCLE", "CAM"]), ("02_CAM_RESET", ["CAM", "RESET"]),
 ]
 
-f = ImageFont.truetype(font_path, EM)
-try:
-    f.set_variation_by_axes([700])
-except Exception:
-    pass
+f = vec.truetype(font_path, EM, 700)
 os.makedirs(out, exist_ok=True)
 INK = (0, 0, 0, 255)
 for name, rows in LABELS:
     im = Image.new("RGBA", (PX, PX), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    d = vec.Draw(im, (SIZE_MM, SIZE_MM))
     if isinstance(rows, str):
         cx, cy, hw, hh = PX / 2, PX / 2, TRI_W / 2, TRI_H / 2
         pts = [(cx + hw, cy), (cx - hw, cy - hh), (cx - hw, cy + hh)] if rows == ">" else \
@@ -38,9 +36,7 @@ for name, rows in LABELS:
         em, ff = EM, f
         while max(d.textlength(t, font=ff) for t in rows) > PX * 0.90:
             em -= 1
-            ff = ImageFont.truetype(font_path, em)
-            try: ff.set_variation_by_axes([700])
-            except Exception: pass
+            ff = vec.truetype(font_path, em, 700)
         if em != EM: print("%s: %.1f pt to fit" % (name, em * 72 / DPI))
         f_, pitch = ff, round(em * LEAD)
         boxes = [d.textbbox((0, 0), t, font=f_, anchor="ls") for t in rows]
@@ -51,4 +47,6 @@ for name, rows in LABELS:
             x = (PX - (b[2] - b[0])) / 2 - b[0]
             d.text((x, y0 + i * pitch), t, font=f_, fill=INK, anchor="ls")
     im.save(os.path.join(out, name + ".png"), dpi=(DPI, DPI))
+    vec.save(d, os.path.join(out, name + ".png"))
+vec.sheet(out)
 print("ok", EM, "%.2f dpi" % DPI)

@@ -9,6 +9,9 @@
                   ResourceDisp asserts LOW when a fresh packet is ready.
                   Master reads via KCM_I2C_BUS.requestFrom(0x11, I2C_PACKET_SIZE).
                   Pin returns HIGH after the onRequest handler fires.
+     RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
+                  A low pulse (10 ms, at the master's start-up and on MSTR RESET)
+                  restarts the I2C target and redraws (onRstPulse); no reboot.
 
    Outbound packet (ResourceDisp -> Master), I2C_PACKET_SIZE = 4 bytes:
      Byte 0  : 0xAD  -- sync/magic byte for framing validation
@@ -273,9 +276,11 @@ static void onI2CRequest() {
 
 /***************************************************************************************
    SETUP I2C SLAVE
-   Call from setup() after Wire2 (KCM_I2C_BUS) is ready.
+   Call from setup() after Wire2 (KCM_I2C_BUS) is ready. i2cSlaveStart() is also the
+   restart on an RST pulse from the master: INT released, the target (re)started, a
+   fresh packet.
 ****************************************************************************************/
-void setupI2CSlave() {
+static void i2cSlaveStart() {
   pinMode(I2C_INT_PIN, OUTPUT);
   digitalWriteFast(I2C_INT_PIN, HIGH);   // idle high
 
@@ -284,8 +289,37 @@ void setupI2CSlave() {
   KCM_I2C_BUS.onReceive(onI2CReceive);
 
   buildI2CPacket();
+  i2cPacketReady = false;
+}
+
+void setupI2CSlave() {
+  kdcBoardInputsBegin();                 // RST (pin 1) and AUDIO_BUSY (pin 11): INPUT_PULLUP
+  i2cSlaveStart();
 
   if (debugMode) Serial.println(F("ResourceDisp: I2C slave ready at 0x11"));
+}
+
+
+/***************************************************************************************
+   RST PULSE FROM THE MASTER
+   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RESET
+   (Preorder_Review 7.3.2). The I2C target is started again; past the boot hold the
+   current screen is redrawn as for DISPLAY_RESET; in the boot hold the packet is
+   offered again with INT asserted, as setup() left it. No reboot: the Simpit link and
+   the bar layout carry on.
+****************************************************************************************/
+uint16_t i2cRstRestarts = 0;   // RST pulses acted on since power-up (debug output, host test)
+
+static void onRstPulse() {
+  i2cRstRestarts++;
+  if (debugMode) {
+    Serial.print(F("ResourceDisp: RST pulse "));
+    Serial.print(i2cRstRestarts);
+    Serial.println(F(" -- I2C slave restarted, display reset"));
+  }
+  i2cSlaveStart();
+  if (!i2cProceedReceived) { buildI2CPacketAndAssert(); return; }
+  switchToScreen(activeScreen);
 }
 
 
@@ -308,6 +342,7 @@ void updateI2CState() {
   interrupts();
   if (haveCmd) processI2CCommand(cmd);
   blApply();
+  if (kdcRstPulseTaken()) onRstPulse();
 
   // --- Detect outbound state changes (#21) ---
   if (!i2cPacketReady) {

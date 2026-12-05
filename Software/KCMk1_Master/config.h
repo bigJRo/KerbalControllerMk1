@@ -15,8 +15,8 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 10
-#define KCM_MASTER_VERSION_PATCH 5
+#define KCM_MASTER_VERSION_MINOR 11
+#define KCM_MASTER_VERSION_PATCH 0
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
 #define KCM_MASTER_VERSION KCM_VERSION_STR(KCM_MASTER_VERSION_MAJOR) "." \
@@ -44,13 +44,18 @@ static const char *const INT_LINE_NAME[INT_LINE_COUNT] = {
   "B_INT_9", "B_INT_10", "B_INT_11", "B_INT_12"
 };
 
-// Safe-switch lines: plain inputs, active-HIGH (10k/20k divider on the hub; no pull-up).
+// Safe-switch lines: active-HIGH. The hub's switch closes +5V into a 10k / 20k divider
+// (about 3.3 V at the master when closed, 0 V when open); the divider is on the hub, so
+// an unplugged panel cable would leave the pin floating. They take the Teensy's 100k
+// pull-down, like the INT lines (master v0.11.0; Preorder_Review 7.3.3): open or
+// unplugged reads LOW, so ABORT / STAGE cannot float. Closed, 20k || 100k gives about
+// 3.1 V, still well above the Teensy's input-high level.
 static const uint8_t PIN_SAFE_ABORT  = 31;   // INT_SAFE    (A2 Panel Hub)  — ABORT
 static const uint8_t PIN_SAFE_A1     = 8;    // INT_SAFE2   (A1)            — unused
 static const uint8_t PIN_SAFE_STAGE  = 35;   // B_INT_SAFE  (B2 Panel Hub)  — STAGE
 static const uint8_t PIN_SAFE_B1     = 34;   // B_INT_SAFE2 (B1)            — unused
 
-static const uint8_t PIN_RST         = 2;    // global reset to the 7" displays (out, idle high)
+static const uint8_t PIN_RST         = 2;    // global reset to the 7" displays: open drain (see RST_PULSE_MS)
 static const uint8_t PIN_SDA_BUS     = 18;   // Wire  (BUS)
 static const uint8_t PIN_SCL_BUS     = 19;
 static const uint8_t PIN_EXT_INT_1   = 33;   // expansion — reserved, left as input
@@ -92,11 +97,26 @@ static const uint32_t INPUT_TEST_RECENT_MS  = 300;   // a press event stays lit 
 static const uint8_t BL_FLIGHT_PCT    = 70;
 static const uint8_t BL_STANDBY_PCT   = 20;
 
-static const uint32_t I2C_CLOCK_HZ    = 400000;
+// The BUS clock. Fast Mode (400 kHz) by default. If the bench finds poor rise times on
+// the far slots (about 5 m of ribbon on SDA_BUS, Hardware Reference §15 item 13), set
+// KCM_I2C_100KHZ to 1 here, or build with -DKCM_I2C_100KHZ=1, to drop the bus to
+// Standard Mode (100 kHz). Nothing else depends on the clock: every transaction is
+// bounded the same way, and the longest one (the 52-byte orbital frame) takes about
+// 5 ms at 100 kHz. The CONFIG boot line reports the speed in use.
+#ifndef KCM_I2C_100KHZ
+#define KCM_I2C_100KHZ 0
+#endif
+static const uint32_t I2C_CLOCK_HZ    = KCM_I2C_100KHZ ? 100000 : 400000;
 
 /***************************************************************************************
    Timings
 ****************************************************************************************/
+// RST (pin 2) to the four 7" displays (and the planned expansion), through R15 (47 ohm).
+// Each display reads it with INPUT_PULLUP, so the line idles high on their pull-ups and
+// the master never drives it high: it pulls it low for RST_PULSE_MS, then releases it by
+// making the pin an input again. Pulsed at start-up (boot step 1) and on MSTR RESET; a
+// display restarts its I2C target and redraws on the pulse (Preorder_Review 7.3.2).
+static const uint32_t RST_PULSE_MS           = 10;
 static const uint32_t SIMPIT_RETRY_MS        = 2000;   // handshake retry while KSP is down
 static const uint32_t SIMPIT_LOST_MS         = 5000;   // in flight, no inbound message → SIMPIT LOST
 static const uint32_t CARRIER_PUSH_MS        = 100;    // display commands

@@ -28,7 +28,7 @@ extern "C" {
    The numbers are the one place it is set; the string is built from them.
 ****************************************************************************************/
 #define SYSINFO_VERSION_MAJOR 1
-#define SYSINFO_VERSION_MINOR 1
+#define SYSINFO_VERSION_MINOR 2
 #define SYSINFO_VERSION_PATCH 0
 #define SI_STR_(x) #x
 #define SI_STR(x)  SI_STR_(x)

@@ -1,6 +1,6 @@
 # KCMk1_ResourceDisp
 
-**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.15.0
+**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.16.0
 Teensy 4.1 firmware for the KSP resource monitoring display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -69,6 +69,8 @@ All display, touch, SD and I2C pins are defined centrally in `KCMk1_SystemConfig
 | 24 | I2C SCL2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 25 | I2C SDA2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 0 | I2C interrupt output to master (active-LOW) | OUT | `KCM_I2C_INT_PIN` |
+| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and redraws, no reboot (3.16.0) | IN | `KCM_I2C_RST_PIN` |
+| 11 | DFPlayer BUSY (net AUDIO_BUSY; no DFPlayer used on this panel); `INPUT_PULLUP` | IN | `KCM_AUDIO_BUSY_PIN` |
 
 **Serial ports:**
 - `Serial` (USB COM port 4) — debug output only
@@ -355,6 +357,7 @@ The ResourceDisp follows the same deterministic startup handshake as the other K
 
 | Version | Notes |
 |---------|-------|
+| **3.16.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link and the bar layout carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **3.15.0** | **Demo follows the master's flag only, and keeps the vessel's layout; backlight dimming.** *Demo* (Hardware Inventory §8.8, §11 #11): Simpit is serviced in demo too (`simpit.update()` whenever `simpitConnected`) and `demoLifecycle()` takes only the scene from it, so the link stays up and the scene is known when demo ends. *Layout bug fixed:* demo's default bars used to be saved over the vessel's remembered layout. Entering demo (`enterDemoMode()`) now saves the vessel's layout while persistence is live, and leaving it (`leaveDemoMode()`) forgets the vessel name, so the next `VESSEL_NAME` recalls the vessel's own layout; then the flight scene is entered again or Standby is shown. *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame from the master; the standby level on the Standby screen, the flight level otherwise, clamped to 5 % and ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |
 | **3.14.3** | **The TAC-LS waste meters have no limit bands.** CO2, Waste and Liquid Waste no longer go yellow at 80 % full or red at 95 %, and raise no `HIGH` message on the alert strip; their scale is plain, as Ore's and Intake Air's are. They still count time to full under TTE (TTF on Detail), and a reserve bug on one still trips above it. Depleted Fuel keeps its 80 % / 95 % bands. The Annunciator's LIFE SUPPORT tile stops watching the same three resources in 3.8.2. |
 | **3.14.2** | **The spacecraft preset is `SPC`.** It was `SPCT`; the Information Display's key 1 caption and the Annunciator's control-mode legend both say `SPC`, so the three panels now share one name for the vehicle class. Label only. |

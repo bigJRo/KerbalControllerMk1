@@ -2,7 +2,7 @@
    Screen_Status.ino -- the status screen (design §4)
 
      0-45     bolt, bus voltage (Roboto Black 48)
-     46-80    current left, power right (the current's colour: > 7 A yellow, > 8 A red)
+     46-80    current left, power right (the current's colour: > 4.5 A yellow, > 5 A red)
      92-126   thermometer + board temperature; fan + rpm (STOP when stalled)
      136-175  link + KSP n/5 -- in demo on the Annunciator's DEMO blue, white text (D11)
      180-214  chip + MOD n/13

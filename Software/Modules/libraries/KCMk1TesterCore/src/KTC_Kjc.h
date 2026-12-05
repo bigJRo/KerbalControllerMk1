@@ -1,6 +1,6 @@
 /**
  * @file        KTC_Kjc.h
- * @version     1.1.1
+ * @version     1.1.2
  * @project     Kerbal Controller Mk1 — Module Tester per-module sketches
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -28,8 +28,8 @@
 #pragma once
 #include "KTC_Steps.h"
 
-#define KTC_KJC_FW_MAJOR   2   // KerbalJoystickCore 2.4.0 (KJC_FIRMWARE_* in KJC_Config.h);
-#define KTC_KJC_FW_MINOR   4   // 2.3 and later: full negative deflection raises INT (#114)
+#define KTC_KJC_FW_MAJOR   2   // KerbalJoystickCore 2.5.0 (KJC_FIRMWARE_* in KJC_Config.h);
+#define KTC_KJC_FW_MINOR   5   // 2.3 and later: full negative deflection raises INT (#114)
 #define KTC_KJC_FW_PATCH   0
 
 extern const KtcBootCfg    ktcKjcBoot;

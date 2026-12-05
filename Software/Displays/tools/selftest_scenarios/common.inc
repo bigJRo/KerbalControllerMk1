@@ -63,3 +63,25 @@ static void backlightChecks(void (*onStandby)(), void (*inFlight)()) {
   CHECK(kcmBacklightPct() == 100, "over 100 % is clamped to 100");
   blFrame(KCM_BL_BRIGHTNESS_PCT, KCM_BL_STANDBY_PCT); frames(10);
 }
+
+// ---- RST from the master, shared by the three panels ------------------------------
+// The master pulls RST (pin 1) low for 10 ms; the panel restarts its I2C target and
+// redraws, once per pulse, and ignores a glitch shorter than KDC_RST_MIN_US.
+static void rstLevel(int v) {
+  stubFastPin(KCM_I2C_RST_PIN) = v;
+  if (stubIsr(KCM_I2C_RST_PIN)) stubIsr(KCM_I2C_RST_PIN)();
+}
+static void rstPulse(uint32_t us) { rstLevel(LOW); stubMicros() += us; rstLevel(HIGH); stubMicros() += 1000; }
+static void rstChecks() {
+  SECTION("RST from the master");
+  kdcBoardInputsBegin();
+  CHECK(stubIsr(KCM_I2C_RST_PIN) != nullptr && stubPinMode(KCM_I2C_RST_PIN) == INPUT_PULLUP &&
+        stubPinMode(KCM_AUDIO_BUSY_PIN) == INPUT_PULLUP, "RST and AUDIO_BUSY pulled up; RST watched by an interrupt");
+  uint16_t n0 = i2cRstRestarts;
+  rstPulse(500); frames(2);
+  CHECK(i2cRstRestarts == n0, "a 0.5 ms glitch on RST is ignored");
+  rstPulse(10000); frames(2);
+  CHECK(i2cRstRestarts == n0 + 1, "the master's 10 ms pulse restarts the I2C target");
+  frames(5);
+  CHECK(i2cRstRestarts == n0 + 1, "once per pulse");
+}

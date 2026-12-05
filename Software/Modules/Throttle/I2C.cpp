@@ -1,7 +1,7 @@
 /**
  * @file        I2C.cpp
- * @version     2.5.0
- * @date        2026-11-26
+ * @version     2.6.0
+ * @date        2026-12-05
  * @project     Kerbal Controller Mk1 — Throttle Module
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -373,6 +373,9 @@ void i2cSyncINT() {
     bool touched = wiperIsTouched();
     uint32_t now = millis();
     if (touched && !_wasTouched) _touchMs = now;
+    // A touch, or its release, frees a target the stall limit dropped: the stall
+    // may have been this hand, and the lever drives back on release.
+    if (touched != _wasTouched) motorClearStall();
 
     // Where the lever belongs when nobody holds it: 0 while DISABLED (or
     // BOOT_READY), the master's target while it holds the lever, otherwise

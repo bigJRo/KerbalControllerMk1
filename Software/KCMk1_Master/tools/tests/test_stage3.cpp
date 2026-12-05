@@ -280,7 +280,11 @@ static void testMomentary(Bench &b) {
   ModuleSim &f = b.m(MOD_FUNCTION);
   enterFlight();
   for (auto &m : b.mods) m.cmds.clear();
+  stubPins().writes.clear();
   f.press(SG1_MSTR); f.release(SG1_MSTR); runFor(30);   // a flick between two reads
+  { int lows = 0, highs = 0;
+    for (auto &w : stubPins().writes) if (w.first == PIN_RST) { if (w.second == LOW) lows++; else highs++; }
+    CHECK(lows == 1 && highs == 0 && stubPins().mode[PIN_RST] == INPUT, "MSTR RESET: one RST pulse, then released"); }
   bool all = true, active = true;
   for (auto &m : b.mods) { if (m.countCmd(KMC_CMD_RESET) != 1) all = false; if (m.life != KMC_STATUS_ACTIVE) active = false; }
   CHECK(all && active, "MSTR RESET: CMD_RESET to every module, which stay ACTIVE in flight");
@@ -294,7 +298,10 @@ static void testMomentary(Bench &b) {
   CHECK(b.m(MOD_VEHICLE).countCmd(KMC_CMD_RESET) == 1 && b.m(MOD_VEHICLE).life == KMC_STATUS_DISABLED,
         "outside flight: reset, then back to DISABLED");
   b.m(MOD_GPWS).value = b.m(MOD_PREWARP).value = 77;
+  stubPins().writes.clear();
   f.press(SG1_DISP); runFor(150); f.release(SG1_DISP); runFor(150);
+  { bool rst = false; for (auto &w : stubPins().writes) if (w.first == PIN_RST) rst = true;
+    CHECK(!rst, "DISP CLR: no RST pulse (the I2C DISPLAY_RESET only)"); }
   CHECK(b.m(MOD_GPWS).value == 0 && b.m(MOD_PREWARP).value == 0, "DISP CLR: GPWS and Pre-Warp to 0");
   CHECK(carrierResets(b.rig.ann) == 3 && carrierResets(b.rig.res) == 3, "DISP CLR: displays reset (third reset)");
   for (auto &m : b.mods) m.cmds.clear();

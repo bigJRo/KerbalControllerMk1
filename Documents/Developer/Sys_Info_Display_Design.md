@@ -46,7 +46,7 @@ Answered in the review of 2026-10-31 (§10):
 | # | Decision |
 |---|---|
 | D6 | **Design eye distance 600 mm** (§1.1) |
-| D7 | **Current caution above 7 A (yellow), warning above 8 A (red)** (§4.2) |
+| D7 | **Current caution above 4.5 A (yellow), warning above 5 A (red)** (§4.2). Revised by the owner on 2026-12-04 (`Preorder_Review.md` §5): the rear 12 V input is a 5.5 × 2.1 mm barrel whose contacts are about 5 A class, so both thresholds sit at or below it. The review of 2026-10-31 had set 7 A and 8 A |
 | D8 | **Temperature caution 50 °C, warning 60 °C** (§4.2) |
 | D9 | **No screen saver:** the screen always shows its information (§2.4) |
 | D10 | **Shorter boot lines** from the master, each fitting two rows, with the long forms kept on Serial (§8.2) |
@@ -223,7 +223,7 @@ BOOT_DONE switches to the status screen, unchanged from today. A display that st
 *Left to right:*
 1. *normal;*
 2. *the message area on a service item;*
-3. *low supply, current above 8 A, hot board with the fan stopped, two displays down, a module missing;*
+3. *low supply, current above 5 A, hot board with the fan stopped, two displays down, a module missing;*
 4. *no frame for 7 s.*
 
 ![Supply caution, current caution](assets/sysinfo/SysInfo_STATUS_FAULTS_2_x3.png) ![Demo mode, message entry](assets/sysinfo/SysInfo_STATUS_DEMO_x3.png) ![Demo mode, all well](assets/sysinfo/SysInfo_STATUS_DEMO_2_x3.png)
@@ -248,7 +248,7 @@ BOOT_DONE switches to the status screen, unchanged from today. A display that st
 | Row | Green | Yellow | Orange | Red |
 |---|---|---|---|---|
 | Voltage | ≥ 11.5 V | 11.0–11.5 V | | < 11.0 V (the master's `POWER_LOW_V`) |
-| Current, power | white, ≤ 7 A | > 7 A | | > 8 A (D7). Power takes the current's colour |
+| Current, power | white, ≤ 4.5 A | > 4.5 A | | > 5 A (D7). Power takes the current's colour |
 | Temperature | < 50 °C | 50–59 °C | | ≥ 60 °C. The fan reaches 100 % at 50 °C (`board.cpp`) |
 | Fan rpm | white | | | `STOP`, when the duty is above 0 and the rpm reads 0 |
 | KSP | 5 / 5 | | fewer | |
@@ -265,7 +265,7 @@ Two lines of Roboto Black 32, about 11 characters each. The firmware keeps a lis
 |---|---|---|---|
 | Master silent | (replaced by the red block, §4.4) | | |
 | Supply low | `SUPPLY LOW` | `10.84 V` | red / yellow |
-| Current high | `CURRENT` | `HIGH 8.31 A` | red / yellow |
+| Current high | `CURRENT` | `HIGH 5.31 A` | red / yellow |
 | Board hot | `BOARD TEMP` | `62 C` | red / yellow |
 | Fan stopped | `FAN STOPPED` | `DUTY 100 %` | red |
 | A sensor missing | `POWER MON` / `FAN CTRL` | `NO READING` | yellow |
@@ -452,7 +452,7 @@ The questions of Draft 2, answered by the owner on 2026-10-31:
 | # | Question | Answer |
 |---|---|---|
 | Q1 | Design eye distance to Panel A2 | **600 mm** (D6) |
-| Q2 | A current warning? | **Yellow above 7 A, red above 8 A** (D7) |
+| Q2 | A current warning? | **Yellow above 7 A, red above 8 A** (D7); revised on 2026-12-04 to 4.5 A and 5 A |
 | Q3 | Temperature thresholds 50 / 60 °C | **As proposed** (D8) |
 | Q4 | Screen saver outside flight | **No:** the screen always shows its information (D9) |
 | Q5 | Shorter master boot lines | **Yes** (D10, §8.2) |
@@ -471,3 +471,4 @@ Nothing in the design is still open. The remaining checks are on the bench (§9.
 | 3 | 2026-10-31 | Review answers D6–D11: 600 mm; current caution > 7 A and warning > 8 A; 50 / 60 °C; no screen saver; short boot lines (full table, §8.2); demo keeps the screen live, with the KSP row on the Annunciator's DEMO blue (white on `TFT_BLUE`) in place of the magenta border. New mockups: current caution / warning, demo |
 | 3 (built) | 2026-11-01 | Built: `KCMk1_SysInfo` v1.0.0, master v0.10.0, I2C spec v2.21. The frame queue is 32 deep and drops new frames when full; the size rule is checked by the firmware's own counters and `tools/sysinfo_host.py`; replayed boot lines carry REPLAY and never REPLACE. Firmware renders in `Documents/User/assets/sysinfo/` |
 | 3 (built), rev 1 | 2026-11-26 | Versions three-place on the bus (I2C spec v2.22): STATUS byte 27 carries the master version's patch (28 bytes, master v0.10.5), the status read appends the display's patch (5 bytes, `KCMk1_SysInfo` v1.1.0), and MASTER FW / SYSINFO FW show X.Y.Z. §2.2, §4.3, §7.2 and §7.4 note the change; the Draft 3 mockups are not redrawn |
+| 3 (built), rev 2 | 2026-12-05 | D7 revised (owner, 2026-12-04, `Preorder_Review.md` §5): current caution above 4.5 A and warning above 5 A, at or below the 5 A class of the 5.5 × 2.1 mm barrel input (were 7 A and 8 A); `KCMk1_SysInfo` v1.2.0 (`A_CAUTION_MA` / `A_WARNING_MA`). §4.1, §4.2, §4.3 and Q2 updated; the firmware renders are redrawn (`STATUS_FAULTS` now 5.31 A, red; `STATUS_FAULTS_2` 4.72 A, yellow); the Draft 3 mockups are not redrawn and still show 8.31 A and 7.24 A |

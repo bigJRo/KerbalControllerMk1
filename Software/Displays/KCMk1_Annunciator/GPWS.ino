@@ -191,7 +191,9 @@ static const uint8_t LAND_LADDER_COUNT = sizeof(LAND_LADDER) / sizeof(LAND_LADDE
 /***************************************************************************************
    TUNABLES  (all GPWS flight-tuning lives here)
 ****************************************************************************************/
-static const uint8_t GPWS_VOLUME   = 24;      // DFPlayer volume 0..30
+// DFPlayer volume 0..30, at its cap KCM_DFP_VOLUME_MAX (8; KCM_DFPlayer.h, Preorder_Review
+// 7.3.1): was 24, which could draw about 0.36 A at 3.3 V through the AP2112K.
+static const uint8_t GPWS_VOLUME   = KCM_DFP_VOLUME_MAX;
 
 // Mode 1 -- descent-rate envelopes (m/s vs m AGL), floored, active below the ceiling.
 static const float M1_CEIL_M       = 746.8f;  // 2450 ft

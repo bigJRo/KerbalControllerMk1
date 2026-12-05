@@ -232,12 +232,19 @@ static void powerService(uint32_t now) {
 /***************************************************************************************
    Fan — EMC2101 (design §12.1). Its INTERNAL sensor is the board temperature (nothing
    is fitted on H4, so the remote channel is unused). Direct fan setting, LUT off:
-     0x00 internal temperature (°C, signed)   0x03 CONFIG bit 2 = TACH input on
+     0x00 internal temperature (°C, signed)   0x03 CONFIG bit 2 = TACH input on,
+                                              bit 4 = DAC output (kept 0: PWM)
      0x46 / 0x47 TACH low / high: rpm = 5 400 000 / count (0xFFFF: stopped / none)
      0x4A FAN_CONFIG bit 5 = direct setting   0x4C FAN_SETTING 0..63 (duty × 63 / 100)
      0x4D PWM_F = 0x1F
    Duty 30 / 40 / 50 / 70 / 100 % from 25 / 30 / 40 / 50 °C, 2 °C hysteresis on the way
    down, once a second. Bench check: duty and rpm on the Ctrl Module fan.
+   FAN pin: open drain. In PWM mode the EMC2101's FAN output only sinks (open drain, 5 V
+   tolerant, 8 mA): FAN_PWM is pulled up by R25 (10 kΩ to 3.3 V) and by each fan's own
+   pull-up. The part has no push-pull PWM option; the one other mode, the DAC output
+   (CONFIG bit 4), drives the pin with an analogue voltage against those pull-ups, so
+   setup clears that bit rather than trusting the power-on value (Preorder_Review §5;
+   master v0.11.0).
 ****************************************************************************************/
 static const uint32_t FAN_MS = 1000;
 static const int8_t   FAN_HYST_C = 2;
@@ -247,11 +254,14 @@ static const uint8_t  FAN_LEVELS  = sizeof kFanDuty;
 
 static bool emcWrite(uint8_t reg, uint8_t v) { uint8_t b[2] = { reg, v }; return busWrite(ADDR_EMC2101, b, 2) == BUS_OK; }
 
+static const uint8_t EMC_CFG_ALT_TCH = 0x04;   // CONFIG bit 2: pin 6 is the TACH input
+static const uint8_t EMC_CFG_DAC     = 0x10;   // CONFIG bit 4: DAC output on FAN (0 = open-drain PWM)
+
 static bool emcSetup() {
   uint8_t cfg, fc;
   if (busReadReg(ADDR_EMC2101, 0x03, &cfg, 1) != BUS_OK || busReadReg(ADDR_EMC2101, 0x4A, &fc, 1) != BUS_OK) return false;
-  return emcWrite(0x03, cfg | 0x04) && emcWrite(0x4A, fc | 0x20) && emcWrite(0x4D, 0x1F) &&
-         emcWrite(0x4C, (uint8_t)(kFanDuty[0] * 63 / 100));
+  return emcWrite(0x03, (uint8_t)((cfg | EMC_CFG_ALT_TCH) & ~EMC_CFG_DAC)) && emcWrite(0x4A, fc | 0x20) &&
+         emcWrite(0x4D, 0x1F) && emcWrite(0x4C, (uint8_t)(kFanDuty[0] * 63 / 100));
 }
 
 static uint8_t fanLevelFor(int t) {
@@ -301,9 +311,12 @@ void boardServicesInit() {
   consoleRegister("board", "12 V supply, board temperature, fan", cmdBoard);
 }
 
+// RST is open drain (config.h RST_PULSE_MS): pull it low, then let it go. The pin is
+// never an output high; the displays' INPUT_PULLUP brings the line back up.
 void boardDisplayReset() {
+  pinMode(PIN_RST, OUTPUT);
   digitalWrite(PIN_RST, LOW);
-  delay(10);
-  digitalWrite(PIN_RST, HIGH);
-  dbg(DBG_BOARD, "display reset pulse");
+  delay(RST_PULSE_MS);
+  pinMode(PIN_RST, INPUT);
+  dbg(DBG_BOARD, "display reset pulse (RST low %lu ms)", (unsigned long)RST_PULSE_MS);
 }

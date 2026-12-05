@@ -2,6 +2,7 @@
 // inputs on the simulated module hardware.
 #include <Arduino.h>
 #include "sim.h"
+#include <KerbalModuleCommon.h>
 #include <map>
 #include <functional>
 #include <algorithm>
@@ -20,7 +21,13 @@ static uint8_t g_rel;   // index released by the timed action
 static void kbcRelease(int idx) { sim::kbc_set((uint8_t)idx, false); }
 
 struct Rgb { uint8_t r, g, b; };
-static bool eq(const uint8_t* p, Rgb c) { return p[0] == c.r && p[1] == c.g && p[2] == c.b; }
+// The operator expects a colour as the module shows it: every module library writes its
+// pixels through kmcCapColor() (KerbalModuleCommon 1.10.0, the RGB cap), so an expected
+// palette colour is compared after the same cap. Colours under the cap are unchanged.
+static bool eq(const uint8_t* p, Rgb c) {
+    RGBColor k = kmcCapColor({ c.r, c.g, c.b });
+    return p[0] == k.r && p[1] == k.g && p[2] == k.b;
+}
 static const Rgb C_OFF = {0, 0, 0}, C_WHITE = {255, 255, 255}, C_AMBER = {255, 80, 0}, C_RED = {255, 0, 0},
                  C_CYAN = {6, 182, 212}, C_GREEN = {0, 255, 0};
 

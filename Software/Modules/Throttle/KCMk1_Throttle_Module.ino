@@ -1,7 +1,7 @@
 /**
  * @file        KCMk1_Throttle_Module.ino
- * @version     2.5.0
- * @date        2026-11-26
+ * @version     2.6.0
+ * @date        2026-12-05
  * @project     Kerbal Controller Mk1 — Throttle Module
  * @author      J. Rostoker
  * @organization Jeb's Controller Works

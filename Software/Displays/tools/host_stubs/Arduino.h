@@ -51,10 +51,21 @@ extern volatile uint32_t ARM_DWT_CYCCNT, ARM_DWT_CTRL, ARM_DEMCR;
 // Clock the host harnesses can drive: stubMillis() is the settable value millis() reads.
 inline uint32_t &stubMillis() { static uint32_t m = 0; return m; }
 inline uint32_t millis() { return stubMillis(); }
-inline uint32_t micros() { return 0; }
+inline uint32_t &stubMicros() { static uint32_t u = 0; return u; }   // settable; 0 unless a harness sets it
+inline uint32_t micros() { return stubMicros(); }
 inline void delay(uint32_t) {}
 inline void delayMicroseconds(uint32_t) {}
-inline void pinMode(int, int) {}
+inline int &stubPinMode(int p) { static int m[64]; return m[p & 63]; }   // last pinMode() per pin
+inline void pinMode(int p, int m) { stubPinMode(p) = m; }
+// Interrupts: attachInterrupt() keeps the handler, so a harness can raise the edge.
+#define CHANGE 4
+#define FALLING 2
+#define RISING 3
+typedef void (*StubIsr)();
+inline StubIsr &stubIsr(int p) { static StubIsr v[64]; return v[p & 63]; }
+inline int  digitalPinToInterrupt(int p) { return p; }
+inline void attachInterrupt(int p, StubIsr f, int) { stubIsr(p) = f; }
+inline void detachInterrupt(int p) { stubIsr(p) = nullptr; }
 inline void digitalWrite(int, int) {}
 inline void digitalWriteFast(int, int) {}
 inline int &stubPin(int p) { static int v[64]; return v[p & 63]; }   // settable input level

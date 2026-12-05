@@ -1,6 +1,6 @@
 # Kerbal7SegmentCore
 
-**Version:** 2.1.0  
+**Version:** 2.2.0  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
 **Hardware:** KC-01-1841/1842 7-Segment Display Module, board V2.1  
@@ -270,7 +270,7 @@ Content and length are module-specific. The library treats the payload as opaque
 | 6 | Sketch version minor |
 | 7 | Sketch version patch |
 
-Bytes 1, 2 and 4 are the library's version (`K7SC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `K7SC_Config.h`): 2.1.0 for this release, on both the GPWS Input Panel and Pre-Warp Time (I2C spec v2.22 §6). Bytes 5–7 are the module sketch's own version, which the sketch passes with `k7scSetSketchVersion()` before `k7scBegin()`, from its `SKETCH_VERSION_*` constants; until then they read 0xFF (unknown).
+Bytes 1, 2 and 4 are the library's version (`K7SC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `K7SC_Config.h`): 2.2.0 for this release, on both the GPWS Input Panel and Pre-Warp Time (I2C spec v2.22 §6). Bytes 5–7 are the module sketch's own version, which the sketch passes with `k7scSetSketchVersion()` before `k7scBegin()`, from its `SKETCH_VERSION_*` constants; until then they read 0xFF (unknown).
 
 ---
 
@@ -309,6 +309,9 @@ All `#ifndef`-guarded in `K7SC_Config.h`:
 ---
 
 ## Changelog
+
+### v2.2.0 (2026-12-05)
+- RGB brightness cap: `buttonSetPixel()` writes every pixel through `kmcCapColor()` (KerbalModuleCommon 1.10.0), so no channel exceeds `KMC_RGB_MAX_BRIGHTNESS` (96 of 255), with the hue kept. It covers every colour a sketch sets, the bulb test's `KMC_WHITE` included; `KMC_BACKLIT` and the ENABLED level are under the cap (`Preorder_Review.md` 7.3.1, §5)
 
 ### v2.1.0 (2026-11-26)
 - The identity packet is 8 bytes (I2C spec v2.22 §6): the library patch is appended at byte 4, and the module sketch's own version follows at bytes 5–7

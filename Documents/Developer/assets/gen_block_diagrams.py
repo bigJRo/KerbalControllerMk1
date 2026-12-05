@@ -161,8 +161,8 @@ def power():
 
     # Supply limits, under the INA228
     block(458, 144, 640, 206, "SUPPLY LIMITS (INA228)", ["on the Systems Information Display",
-                                                         "CAUTION: below 11.5 V or above 7 A",
-                                                         "WARNING: below 11.0 V or above 8 A",
+                                                         "CAUTION: below 11.5 V or above 4.5 A",
+                                                         "WARNING: below 11.0 V or above 5 A",
                                                          ], size=10, fill="#fffde7", stroke="#f9a825")
     t(549, 220, "The master also warns below 11.0 V", size=10, fill=MUTED)
 
