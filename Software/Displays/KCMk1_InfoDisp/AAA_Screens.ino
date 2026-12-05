@@ -680,7 +680,7 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
   switch (c) {
     case screen_ORBTAP: {
       if (state.obFlags & 0x40) { add("APPR"); break; }
-      static const char *const M[4] = { "NODE", "AP", "PE", "INC" };
+      static const char *const M[4] = { "NODE", "Ap", "Pe", "INC" };   // apsides in mixed case, as on every screen
       add(state.obMode >= 1 && state.obMode <= 4 ? M[state.obMode - 1] : "");
       add(obPhaseName(state.obPhase));
       abort = (state.obPhase == 7);
