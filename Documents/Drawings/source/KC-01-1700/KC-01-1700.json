@@ -382,13 +382,13 @@
   "mount_hole_note": "Ø6.00 pads, no net (isolated)",
   "fab_notes": [
     "1. Material: FR-4, 1.6 mm, 6 layers, JLCPCB JLC06161H-3313 stackup (sheet 2 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: ENIG (JLCPCB offers no HASL on 6-layer boards).",
+    "3. Solder mask green, silkscreen white, both sides. Vias epoxy filled and capped (JLCPCB's 6-layer default): this fills the vias in the U8 and U9 exposed pads and the Q1 tab.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
     "7. Plated slots for the USB and USB-C tabs are routed; sizes in the drill chart (sheet 2).",
-    "8. No controlled impedance, castellations, edge plating or gold fingers."
+    "8. No controlled impedance ordered: the USB pairs are about 90 Ω differential on the JLC06161H-3313 stackup (Hardware Reference §7.8), so order that stackup. No castellations, edge plating or gold fingers."
   ],
   "bom_notes": [
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
@@ -531,5 +531,45 @@
     "index": 3,
     "dx": 14,
     "dy": 22
+  },
+  "doc_rev": {
+    "2": "E"
+  },
+  "doc_revisions": {
+    "2": [
+      [
+        "A",
+        "Initial release (V2.0 drawings)",
+        "2026-06-20",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Redrawn in the KC drawing frame; H4 and TP1 fitted",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "Board V2.1: USB-A ports, 5-pin TP1, +5V LED, dimmer LEDs",
+        "2026-11-25",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "DC1 terminal, IRF4905S / 2N7002 latch, EN pull-up, F1",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "E",
+        "Fab notes: ENIG, filled vias, USB 90 Ω note",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "2": "2026-12-05"
   }
 }

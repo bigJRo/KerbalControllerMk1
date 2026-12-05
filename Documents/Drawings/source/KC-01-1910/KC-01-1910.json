@@ -265,7 +265,7 @@
       "name": "Top Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
-      "use": "Components, signals, GND pour"
+      "use": "Display header, signals, GND pour"
     },
     {
       "layer": "",
@@ -276,10 +276,10 @@
     },
     {
       "layer": "2",
-      "name": "GND PL 1",
+      "name": "5V_PL",
       "material": "Copper 0.5 oz",
       "thickness": "0.015",
-      "use": "Ground plane (GND)"
+      "use": "5 V plane (5V)"
     },
     {
       "layer": "",
@@ -290,10 +290,10 @@
     },
     {
       "layer": "3",
-      "name": "3P3V PL",
+      "name": "GND_PL",
       "material": "Copper 0.5 oz",
       "thickness": "0.015",
-      "use": "3.3 V plane (V_3P3)"
+      "use": "Ground plane (GND)"
     },
     {
       "layer": "",
@@ -304,10 +304,10 @@
     },
     {
       "layer": "4",
-      "name": "GND PL 2",
+      "name": "VIN_PL",
       "material": "Copper 0.5 oz",
       "thickness": "0.015",
-      "use": "Ground plane (GND)"
+      "use": "12 V plane (V_IN)"
     },
     {
       "layer": "",
@@ -318,10 +318,10 @@
     },
     {
       "layer": "5",
-      "name": "12V PL",
+      "name": "GND2_PL",
       "material": "Copper 0.5 oz",
       "thickness": "0.015",
-      "use": "12 V plane (V_12)"
+      "use": "Ground plane (GND)"
     },
     {
       "layer": "",
@@ -335,7 +335,7 @@
       "name": "Bottom Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
-      "use": "Signals, GND pour"
+      "use": "Components, signals, 3V3 pour"
     }
   ],
   "stackup_note": "JLCPCB JLC06161H-3313: dielectric materials and thicknesses as that stackup. Finished thickness 1.6 mm ±10 %.",
@@ -407,9 +407,9 @@
     "0.30 PTH": "Via"
   },
   "fab_notes": [
-    "1. Material: FR-4, 1.6 mm, 6 layers, JLCPCB JLC06161H-3313 stackup (sheet 2 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "1. Material: FR-4, 1.6 mm, 6 layers, JLCPCB JLC06161H-3313 stackup (sheet 2 table) or any JLCPCB 6-layer 1.6 mm stackup: no controlled impedance.",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: ENIG (JLCPCB offers no HASL on 6-layer boards).",
+    "3. Solder mask green, silkscreen white, both sides. Vias epoxy filled and capped (JLCPCB's 6-layer default).",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -607,7 +607,8 @@
     }
   ],
   "doc_rev": {
-    "0": "D"
+    "0": "D",
+    "2": "D"
   },
   "doc_revisions": {
     "0": [
@@ -635,9 +636,36 @@
         "2026-11-29",
         "J. Kerman"
       ]
+    ],
+    "2": [
+      [
+        "A",
+        "Initial release (V2.0 / V2.1 drawings)",
+        "2026-06-20",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Board V2.1 throughout; redrawn in the KC drawing frame",
+        "2026-11-25",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "MPM3610 EN pull-up R3; 10 µF in (C5), 22 µF out (C4)",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "Fab notes: ENIG, filled vias; stack-up table",
+        "2026-12-05",
+        "J. Kerman"
+      ]
     ]
   },
   "doc_date": {
-    "0": "2026-11-29"
+    "0": "2026-11-29",
+    "2": "2026-12-05"
   }
 }

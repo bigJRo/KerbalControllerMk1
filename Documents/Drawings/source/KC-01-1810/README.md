@@ -81,3 +81,9 @@ The other drawings of the package stay at Rev D (`doc_rev`, `doc_revisions`, `do
   2026-11-28 export names. The schematic (KC-01-1811) still names the SN74HC165PWR, as BOM note 6 says, until the
   part is swapped in the EasyEDA project and re-exported (owner).
 
+## PWB KC-01-1812 Rev E (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). ENIG for the 0.4 mm-pitch ATtiny816; vias tented or plugged (JLCPCB now plugs by default; no via is in a pad). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

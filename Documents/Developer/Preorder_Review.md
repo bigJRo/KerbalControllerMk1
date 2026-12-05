@@ -23,7 +23,7 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 
 | Area | Item | Owner / when | Refs |
 |---|---|---|---|
-| Order | Order from the manual's parts tables and KC-01-1000 Rev C; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
+| Order | Boards: the per-build quantities and fab choices in 12.1 (the owner confirms each board as it goes on the order). Order from the manual's parts tables and KC-01-1000 Rev C; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
 | Parts on arrival | Diode-test one PB26 (common anode); print the DC input bezel KC-01-1015 and fit it (the supply plug must be 5.5 × 2.5 mm); 4218 USB data with the plug both ways round; joystick M2 screw length with the seal | Owner | 4, 3.2.1, 7.2.3, 9.1 |
 | Bench (first build) | **12 V input heat check:** the Tensility 10-06256 jack and the supply's plug after 30 minutes at normal load; then decide whether to raise the firmware current caution and warning (4.5 / 5 A) | Bench | 9.1 |
 | Bench (first build) | Turn-off hold time (then set the manual and Hardware Reference to it); Q1 gate at turn-off; turn-on inrush; SDA_BUS low level and edges at the far slots; Throttle 9 V with only the programmer; Annunciator audio rails; enclosure temperature rise | Bench | 7.1.3, 7.1.4, 7.3.4–7.3.6, 7.3.1; manual Table 25-1 |
@@ -185,7 +185,7 @@ repo's files and datasheets.
 | 7.1.3 | **Turn-off hold shorter than 3.6 s.** C9 (10 µF 25 V X5R 0805) times at 6–10 V, where it keeps about 40–60 % (recalled): about 2.2–2.6 s typical. Either accept and update the docs after the bench check (1.5), or R12 150 kΩ → 220 kΩ (about 3.3–3.8 s). **Owner (2026-11-29): no board change;** measure the hold on the first board (1.5) and set the manual and Hardware Reference to the measured value. | 1700 C9, R12 | Decide | Decided (bench) |
 | 7.1.4 | **Turn-off stress on Q1 / Q2.** Pressing the button with the controller on kicks Q1's gate through C10 to about −11 V (VGS about −21 to −23 V against ±20 V), and Q2 discharges C10 with a few amperes for microseconds (2N7002 pulse about 0.8 A, recalled). Small energy, failure unlikely. Fix: 1 kΩ in series with C10 (C21190), or a 12–15 V Zener gate to VIN; else scope Q1's gate on the first board. **Owner (2026-11-29): no board change;** scope Q1's gate-source at turn-off on the first board; if it goes past −20 V, add the series resistor at the next revision. | 1700 Q1, Q2, C10 | Decide | Decided (bench) |
 | 7.1.5 | **L293DD inputs float during reset and programming** (SPEED and the direction inputs have no pull-down); the motor is more likely braked than driven. Optional: 10 kΩ 0402 SPEED to GND. **Owner (2026-11-29): add it** in Throttle Rev E: 10 kΩ 0402 (UNI-ROYAL 0402WGF1002TCE, C25744, the board's existing 10 kΩ, JLCPCB basic) from SPEED (U9 pins 1 / 11) to GND, near U9 or the ATtiny's PC0. | 1870 | Optional | Done (1870 Rev E, R22) |
-| 7.1.6 | Notes, no change needed now: pours and planes stop 0.257 mm from the outline (pull back 0.4–0.5 mm optionally, all central boards); via-in-pad under the CH334F pads and the Q1 tab, tented (order filled vias or accept); 1900 microSD DAT1/DAT2 float and the shell is not grounded; 1910 bottom silkscreen line across U3's pads (JLCPCB clips it); 1700 EMC2101 remote-sensor input has no 2200 pF capacitor (only if H4 is used); the 7in drivers without a DFPlayer have no load on 3V3 (same as 1.8, bounded to about 3.6 V by R12; add a bleeder on a future revision). | various | Note | — |
+| 7.1.6 | Notes, no change needed now: pours and planes stop 0.257 mm from the outline (pull back 0.4–0.5 mm optionally, all central boards); via-in-pad under the CH334F pads and the Q1 tab (closed 2026-12-05: JLCPCB fills and caps vias on 6-layer boards by default, KC-01-1702 Rev E note 3, 12.1); 1900 microSD DAT1/DAT2 float and the shell is not grounded; 1910 bottom silkscreen line across U3's pads (JLCPCB clips it); 1700 EMC2101 remote-sensor input has no 2200 pF capacitor (only if H4 is used); the 7in drivers without a DFPlayer have no load on 3V3 (same as 1.8, bounded to about 3.6 V by R12; add a bleeder on a future revision). | various | Note | — |
 
 ### 7.2 Panels and hardware
 
@@ -295,4 +295,36 @@ the spacers' tolerance), and the gap shows round the window at an angle (7.5.2).
 | # | Item | Where | Status |
 |---|---|---|---|
 | 11.1 | **Button and Wide Button shift registers: Nexperia 74HC165PW,118 (owner, 2026-12-05).** The TI SN74HC165PWR (LCSC C43420) was short of stock at JLCPCB. Replaced by the Nexperia 74HC165PW,118 (C80696, in stock): the same 74HC165 function, pinout, TSSOP-16 footprint and 2–6 V supply. Considered and not taken: the TI SN74HCS165PWR (C2867845), Schmitt-trigger inputs at about three times the price, no gain with switch inputs on 10 kΩ pull-downs and firmware debounce; it stays the fallback. Two per Button Module (U16, U17), three per Wide Button Module (U18–U20), 16 per build. | KC-01-1803 Rev D, KC-01-1813 Rev E; BOM and pick-and-place CSVs; `tools/parts.json` | Done (drawings); swap the part in the two EasyEDA projects at the next export (owner). The manual does not name the part |
+
+## 12. PCB fabrication choices (2026-12-05)
+
+From a survey of JLCPCB's current options (owner's quotes for the Button Module, 10 assembled: baseline green,
+lead-free HASL, Economic $154.55; ENIG $167.95; green on Standard assembly $188.04; black, which forces Standard,
+$196.04). Every board stays 1.6 mm (the stack heights and display gaps depend on it), FR-4 at the standard Tg
+(TG135; nothing runs hot, so TG155 is not worth paying for), 1 oz outer and 0.5 oz inner copper. Vias: JLCPCB now
+plugs vias with mask ink by default on 2- and 4-layer boards, free; no via on those boards is in a pad.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 12.1 | **Per-board fab choices (owner, 2026-12-05), in the PWB fab notes.** Assembly side from the pick-and-place files: a board with JLCPCB-fitted parts on both sides must use Standard assembly. | PWB drawings below | Done (drawings); the owner confirms each board as it goes on the order |
+| 12.2 | Leaded or lead-free HASL: lead-free, as drawn (a few dollars dearer; leaded hand solder works on it). OSP not used: it does not survive the wait between JLCPCB's reflow and the hand-fitted switches and sockets. | all HASL boards | Decided |
+
+| Board | Per build | PWB | Layers / stackup | Finish | Mask | Vias | JLCPCB assembly |
+|---|---|---|---|---|---|---|---|
+| Control Module | 1 | KC-01-1702 Rev E | 6, JLC06161H-3313 (USB pairs about 90 Ω) | ENIG (forced) | Green | Filled and capped | Economic, top side (check the quote accepts the 3313 stackup) |
+| Control Module Extension | 1 | KC-01-1712 Rev B | 2 | Lead-free HASL | Green | Tented or plugged | Economic (through-hole connectors only) |
+| Panel Hub | 2 | KC-01-1732 Rev C | 4, JLC04161H-7628 | Lead-free HASL | Green | Tented or plugged | Economic, bottom side |
+| Button Module | 5 | KC-01-1802 Rev D | 4, 7628 | ENIG | Green | Tented or plugged | Economic, bottom side |
+| Wide Button Module | 2 | KC-01-1812 Rev E | 4, 7628 | ENIG | Green | Tented or plugged | Economic, bottom side |
+| Joystick Module | 2 | KC-01-1832 Rev G | 4, 7628 | ENIG | Green | Tented or plugged | Economic, bottom side |
+| 7-Segment Display Module | 2 | KC-01-1842 Rev E | 4, 7628 | ENIG | **Black** (shows in the panel window) | Tented or plugged | Standard (display, encoder and keys on top) |
+| Dual Encoder Module | 1 | KC-01-1862 Rev D | 4, 7628 | ENIG | Green | Tented or plugged | Standard (encoders on top) |
+| Throttle Module | 1 | KC-01-1872 Rev F | 4, 7628 | ENIG | Green | Tented or plugged | Economic, bottom side |
+| 2in TFT Display Driver | 1 | KC-01-1902 Rev D | 4, 7628 | Lead-free HASL | Green | Tented or plugged | Standard (display header on top) |
+| 7in TFT Display Driver | 4 | KC-01-1912 Rev D | 6, JLC06161H-3313 or any JLCPCB 6-layer 1.6 mm (no impedance need) | ENIG (forced) | Green | Filled and capped | Standard (display header on top) |
+
+22 boards per build: 13 ATtiny modules, 2 Panel Hubs, 5 display drivers, the Control Module and its Extension. The
+Encoder (KC-01-1852) is for the expansion only, and the Expansion Unit and Keyboard (KC-01-2702, 2712) are decided
+when they are ordered. JLCPCB makes at least 5 bare boards of a design and assembles at least 2, so a board needed
+once comes with assembled spares.
 

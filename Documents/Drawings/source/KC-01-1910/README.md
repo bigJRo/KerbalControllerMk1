@@ -77,3 +77,10 @@ KC-01-1911 to 1914 stay at Rev C (`doc_rev`, `doc_revisions`, `doc_date` give th
   2026-11-29). In the A1 and B1 STEPs the plate sits 1.0 mm under the panel (the model TFT body is 0.2 mm
   thinner than the datasheet's 3.6 mm).
 - New Fusion export (owner, 2026-11-29): item numbers and view positions unchanged.
+
+## PWB KC-01-1912 Rev D (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). ENIG (JLCPCB offers no HASL on 6-layer boards); vias epoxy filled and capped (JLCPCB's 6-layer default); note 1 allows any JLCPCB 6-layer 1.6 mm stackup, since the board has no controlled-impedance lines. Sheet 2 stack-up table: the inner layers are now named and described as the Gerbers and layer sheets have them (5V_PL, GND_PL, VIN_PL, GND2_PL); they had been copied from the Control Module. Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

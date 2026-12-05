@@ -226,7 +226,7 @@
   "fab_notes": [
     "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 2 table).",
     "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -261,5 +261,33 @@
     "2": "RELEASED",
     "3": "RELEASED",
     "4": "RELEASED"
+  },
+  "doc_rev": {
+    "2": "C"
+  },
+  "doc_revisions": {
+    "2": [
+      [
+        "A",
+        "Supersedes V2.0; board V2.1 (U4 pin 1 to +5V); KC drawing frame",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "MPM3610 EN pull-up R3; 10 µF in, 22 µF out; 3.3 V bleeder R5",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "Fab notes: vias tented or plugged",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "2": "2026-12-05"
   }
 }

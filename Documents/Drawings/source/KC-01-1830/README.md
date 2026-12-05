@@ -72,3 +72,10 @@ Paths in the config are relative to the config file. The Gerber zip is unpacked
 for each run.
 - Rev D (2026-11-26, released) corrects the stick in the notes again, to the SaiDian JH-D400X-R4
   (owner, 2026-11-26). Rev C's JH-DX400B-R4 came from the Fusion part name. Sources unchanged.
+
+## PWB KC-01-1832 Rev G (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). ENIG for the 0.4 mm-pitch ATtiny816; vias tented or plugged (JLCPCB now plugs by default; no via is in a pad). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

@@ -53,3 +53,10 @@ and its Chromium; `pdftocairo` (Poppler).
 python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1700/KC-01-1700.json --out <output folder>
 ```
+
+## PWB KC-01-1702 Rev E (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). ENIG (JLCPCB offers no HASL on 6-layer boards); vias epoxy filled and capped, JLCPCB's 6-layer default, which fills the vias in the U8 and U9 exposed pads and the Q1 tab (closes `Preorder_Review.md` 7.1.6); note 8 now says the USB pairs get their 90 Ω from the JLC06161H-3313 stackup, so order that stackup (no impedance control ordered). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

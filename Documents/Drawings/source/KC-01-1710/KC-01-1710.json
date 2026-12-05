@@ -169,7 +169,7 @@
   "fab_notes": [
     "1. Material: FR-4, 1.6 mm, 2 layers, JLCPCB standard (sheet 2 table).",
     "2. Copper: 1 oz both sides. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -204,5 +204,27 @@
     "2": "RELEASED",
     "3": "RELEASED",
     "4": "RELEASED"
+  },
+  "doc_rev": {
+    "2": "B"
+  },
+  "doc_revisions": {
+    "2": [
+      [
+        "A",
+        "Supersedes the V2.0 drawings; redrawn in the KC drawing frame",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Fab notes: vias tented or plugged",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "2": "2026-12-05"
   }
 }
