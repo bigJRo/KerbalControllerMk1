@@ -178,6 +178,27 @@ int main(int, char **) {
     { char b[48]; bool ab; CHECK(!apAnnunciation(b, sizeof b, ab), "nothing engaged: no annunciator"); }
   }
 
+  SECTION("ASCENT profile: downrange and the path flown (1.25.0)");
+  {
+    const bool fs = flightScene; flightScene = true;
+    currentBody = getBodyParams("Kerbin");
+    state.situation = sit_PreLaunch; state.altitude = 70; state.surfaceVel = 0; state.verticalVel = 0;
+    lnchProfileService();
+    CHECK(_lpCount == 0 && _lpDownrange == 0.0f, "on the pad: no path, no downrange");
+    state.situation = sit_Flying; state.surfaceVel = 500.0f; state.verticalVel = 300.0f;   // 400 m/s across
+    for (int i = 0; i < 100; i++) { stubMillis() += 100; state.altitude += 30.0f; lnchProfileService(); }
+    CHECK(fabsf(_lpDownrange - 4000.0f) < 50.0f, "10 s at 400 m/s across: 4 km downrange");
+    CHECK(_lpCount >= 5 && _lpCount <= 7, "a point every 2 s");
+    for (int i = 0; i < 2600; i++) { stubMillis() += 100; lnchProfileService(); }
+    CHECK(_lpCount <= LP_N && _lpCount > LP_N / 2, "a long flight halves the history instead of dropping its start");
+    CHECK(_lpDr[0] == 0.0f || _lpDr[0] < 1000.0f, "the path still starts at the pad");
+    stubMillis() += 5000; const float d0 = _lpDownrange; lnchProfileService();
+    CHECK(_lpDownrange == d0, "no integration across a 5 s gap");
+    state.situation = sit_Landed; lnchProfileService();
+    CHECK(_lpCount == 0 && _lpDownrange == 0.0f, "back on the ground: reset");
+    flightScene = fs;
+  }
+
   SECTION("DE-ORBIT braking plan");
   {
     currentBody = getBodyParams("Mun");

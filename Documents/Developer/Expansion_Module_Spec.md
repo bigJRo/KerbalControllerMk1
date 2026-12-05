@@ -347,6 +347,15 @@ The autopilot flight graphics are added to the main controller's Information Dis
 
 The ASCENT, DESCENT, ORBIT and NAVIGATION changes can be made before the expansion is built, since Information Display 2 already receives the status frames.
 
+**Status (2026-12-05, Info Display pairing review).** The owner chose to draw each graphic whenever the panel's own telemetry supports it, adding the autopilot's targets while it is armed, rather than only while an autopilot is armed; and to keep Information Display 2 on the flight-phase screen while an autopilot flies, with the console one press away (Mission_Autopilot.md §3.2). Built so far:
+
+- **ASCENT**, Information Display 1.25.0. As above, except that the predicted path is the coast to apoapsis with the engines cut now (shown always), since the ascent frame carries no predicted trajectory; armed, the target apoapsis line and the pitch and heading bugs are added.
+- **NAVIGATION**, 1.24.0, as above.
+- **The braking profile** went to a new **DE-ORBIT** mode of RE-ENTRY for airless bodies (1.23.0), covering the fall from orbit to the braking burn; POWERED DESCENT is unchanged. The landing autopilot's BRAKE now places its ignition point by the same burn simulation (master 0.13.0).
+- **Every phase screen** carries an autopilot mode annunciator in its title bar while one flies (1.24.0).
+
+Still to build: ORBIT's planned orbit and the ROVER MAP. AIRCRAFT on Information Display 1 waits for E-23.
+
 ---
 
 ## 9. I2C Addresses and the EXT Protocol

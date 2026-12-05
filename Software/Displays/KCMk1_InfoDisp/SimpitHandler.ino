@@ -69,6 +69,7 @@ static void resetForVesselSwitch() {
     _lnchOrbitalMode    = false;   //   the old vessel; the new one re-derives them
     _lnchCoastLatched   = false;
     rovrEnduranceReset();          // the charge window is the old vessel's
+    lnchProfileClear();            // so is the ascent path
     _lndgReentryRow0TPe = false;
     _lndgReentryRow1SL  = false;
     _drogueDeployed  = false;

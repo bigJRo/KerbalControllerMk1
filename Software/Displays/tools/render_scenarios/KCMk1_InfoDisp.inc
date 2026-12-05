@@ -15,7 +15,7 @@
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
 //            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
-//            NAVAP DEORBAP (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
+//            NAVAP DEORBAP LNCHAPF (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
 //            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
 //                   inputs down, the throttle touched, the Pre-Warp module missing, TIME
@@ -162,6 +162,16 @@ static void kcmMunDeorbit() {
   }
 }
 
+// The path flown up to the kcmAscent state: a gravity turn from the pad to 18.5 km and
+// 12.6 km downrange, one point every 2 s (lnchProfileService's own spacing).
+static void kcmAscentPath() {
+  lnchProfileClear();
+  for (int i = 0; i <= 30; i++) {
+    const float f = i / 30.0f;
+    lnchProfilePush(12600.0f * powf(f, 2.2f), 18500.0f * powf(f, 1.15f));
+  }
+}
+
 static void kcmSetLnchPrelaunch(bool pre) { _lnchPrelaunchMode = pre; _lnchPrelaunchDismissed = !pre; _lnchCoastLatched = false; }
 
 struct KcmScenario { const char *name; ScreenType s; void (*setup)(); };
@@ -177,7 +187,7 @@ static void scLNCHPRE(){ kcmBaseShip(); state.situation = sit_PreLaunch; state.i
                          state.altitude = 72.0f; state.radarAlt = 0.0f; state.throttle = 0.0f; state.stageDeltaV = 1650.0f;
                          state.totalDeltaV = 3100.0f; state.stageBurnTime = 128.0f; state.heading = 90.0f; state.pitch = 90.0f;
                          state.electricChargePercent = 100.0f; state.gear_on = true; kcmSetLnchPrelaunch(true); }
-static void scLNCH()   { kcmAscent(); kcmSetLnchPrelaunch(false); }
+static void scLNCH()   { kcmAscent(); kcmSetLnchPrelaunch(false); kcmAscentPath(); }
 static void scLNCHCIRC(){ kcmAscent(); kcmSetLnchPrelaunch(false);
                          // Coasting to apoapsis with a circularisation node placed there. Suborbital
                          // (Pe -300 km); vis-viva gives 497 m/s to circularise at the 82.5 km Ap.
@@ -209,7 +219,7 @@ static void scLNDGRE() { kcmReentry(); }
 static void scDEORB()  { kcmMunDeorbit(); }
 static void scSCFTDESC() { kcmReentry(); }    // SPACECRAFT with the descent rows (Info 1)
 static void scSCFTSTAGE() { kcmAscent(); state.stageDeltaV = 0.0f; state.stageBurnTime = 0.0f; state.totalDeltaV = 1450.0f; }
-static void scLNCHAP() { kcmAscent(); state.apArmed = true; state.apPhase = 2; state.apTargetAlt = 80000.0f;
+static void scLNCHAP() { kcmAscent(); kcmAscentPath(); state.apArmed = true; state.apPhase = 2; state.apTargetAlt = 80000.0f;
                          state.apInclination = 0.0f; state.apSoutherly = false; state.apLoft = 1.0f; state.apRollEnable = false;
                          state.apMaxG = 4.0f; state.apCmdPitch = 62.0f; state.apCmdHeading = 90.0f; state.apCmdThrottle = 1.0f;
                          state.apDynPressure = 16200.0f; state.hpFlags = 0x10; }
@@ -238,13 +248,16 @@ static void scNAVAP()  { scACFTAP(); state.hpHdg = 280.0f; state.targetAvailable
 static void scDEORBAP() { kcmMunDeorbit(); state.ldMode = 3; state.ldFlags = 0x01 | 0x02; state.ldAccelSource = 0;
                           state.ldAccelEst = 11.1f; state.ldMargin = 150.0f; state.ldDescRate = -3.0f; state.ldIgnAlt = 16200.0f; }
 
+// ASCENT with the ascent autopilot flying (1.25.0): its target, guidance bugs and launch.
+static void scLNCHAPF() { scLNCHAP(); kcmSetLnchPrelaunch(false); }
+
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
   { "ORB", screen_ORB, scORB }, { "ORBADV", screen_ORBADV, scORBADV }, { "MNVR", screen_MNVR, scMNVR },
   { "TGT", screen_TGT, scTGT }, { "DOCK", screen_DOCK, scDOCK }, { "NAV", screen_NAV, scNAV },
   { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
-  { "NAVAP", screen_NAV, scNAVAP }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
+  { "NAVAP", screen_NAV, scNAVAP }, { "LNCHAPF", screen_LNCH, scLNCHAPF }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
   { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },
   { "ACFTAP", screen_ACFTAP, scACFTAP }, { "ROVRAP", screen_ROVRAP, scROVRAP },
