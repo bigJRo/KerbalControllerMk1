@@ -28,11 +28,11 @@ typedef ILI9341_t3_font_t tFont;
      MAJOR — incompatible structural changes
      MINOR — new features or screens added
      PATCH — bug fixes, threshold tuning, comment/style changes
-   This sketch requires KerbalDisplayCommon >= 3.12.0 (the RST and AUDIO_BUSY inputs), KCMk1_SystemConfig >= 1.3.0
+   This sketch requires KerbalDisplayCommon >= 3.13.0 (the standby screen with fallback; the RST and AUDIO_BUSY inputs), KCMk1_SystemConfig >= 1.3.0
    (the backlight levels and BACKLIGHT frame) and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 3;   // rev-2: RA8876/Teensy 4.1, 1024x600 relayout
-static const uint8_t SKETCH_VERSION_MINOR = 16;  // 3.16.0: RST from the master restarts the I2C target and redraws
+static const uint8_t SKETCH_VERSION_MINOR = 17;  // 3.17.0: its own standby screen; 3.16.0: RST restarts the I2C target
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

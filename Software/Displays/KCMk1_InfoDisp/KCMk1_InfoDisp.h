@@ -188,12 +188,12 @@ void switchToScreen(ScreenType s);
      MAJOR — incompatible structural changes (screen layout overhaul, new hardware)
      MINOR — new features added (new screen, new data source, new display element)
      PATCH — bug fixes, tuning, colour/label tweaks
-   This sketch requires KerbalDisplayCommon >= 3.12.0 (buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
+   This sketch requires KerbalDisplayCommon >= 3.13.0 (the standby screen with fallback; buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
    and KCMk1_SystemConfig >= 1.3.0 (KCM_HIGH_Q_PA; the backlight levels and BACKLIGHT frame),
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 20;  // 1.20.0: RST from the master restarts the I2C target and redraws
+static const uint8_t SKETCH_VERSION_MINOR = 21;  // 1.21.0: its own standby screen per unit; 1.20.0: RST restarts the I2C target
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

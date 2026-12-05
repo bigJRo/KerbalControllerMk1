@@ -8,7 +8,9 @@
    From the card, if one mounts and holds /KCMK1/SPLASH.BMP: an uncompressed 240 x 320
    BMP, 24-bit, or 16-bit RGB565 (BI_BITFIELDS), bottom-up or top-down. The card is read
    once here, before the I2C slave starts, and never again, so the loop never shares SPI.
-   No card, or a file it cannot use: the wordmark. Neither is an error.
+   No card, or a file it cannot use: the wordmark. Neither is an error. The version is
+   drawn over the card image too (from 1.2.1), at y 284: the KCMk1 card art
+   (Software/Displays/assets/KCMK1/SPLASH.BMP) leaves that band black.
 ****************************************************************************************/
 static const char *const SPLASH_PATH = "/KCMK1/SPLASH.BMP";
 static bool      g_cardMounted;
@@ -80,6 +82,9 @@ bool splashFromCard() { return g_splash != nullptr; }
 void splashDraw() {
   if (g_splash) {
     memcpy(gfxBuffer(), g_splash, (size_t)SI_W * SI_H * 2);   // whole screen, no shift
+    // The card art (Documents/Graphics/Splash/SysInfo_Splash_240x320) leaves
+    // y 280-320 black for the version, drawn here so it never goes stale.
+    gfxText(SI_W / 2, 284, F32, "v" SYSINFO_VERSION, C_GREY, AL_CENTRE);
     return;
   }
   gfxText(SI_W / 2, 100, F48, "KCMk1", C_WHITE, AL_CENTRE);

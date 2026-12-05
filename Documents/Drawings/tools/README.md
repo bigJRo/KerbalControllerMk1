@@ -1,0 +1,17 @@
+# Drawing tools
+
+`kc_package.py` builds each drawing package from the JSON config in
+`Documents/Drawings/source/<KC-01-xxxx>/`; `kc_frame.py` draws the common A3 frame, revision
+block and title block. Each source folder's README gives the command that regenerates its
+drawings.
+
+## Re-issues
+
+- **2026-12-05:** released drawings regenerated at their current revisions and dates with
+  vector title-block logos (KASA meatball and JCW drawn from `assets/*.svg` instead of PNGs);
+  no content change, no revision rows added. Each re-issued PDF was checked page by page
+  against the one it replaces: differences only inside the title-block logo box.
+  KC-01-1021 Rev B needed `doc_date` "1": 2026-11-26 in `KC-01-1020.json` to reproduce its
+  released date (added). Not re-issued (still with PNG logos): KC-01-2713 and KC-01-2714 Rev -
+  (`parts.json` now gives C3347 a different package and description from the released ones;
+  they take the vector logos at their next revision).

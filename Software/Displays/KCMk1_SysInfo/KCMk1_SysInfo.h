@@ -29,7 +29,7 @@ extern "C" {
 ****************************************************************************************/
 #define SYSINFO_VERSION_MAJOR 1
 #define SYSINFO_VERSION_MINOR 2
-#define SYSINFO_VERSION_PATCH 0
+#define SYSINFO_VERSION_PATCH 1
 #define SI_STR_(x) #x
 #define SI_STR(x)  SI_STR_(x)
 #define SYSINFO_VERSION SI_STR(SYSINFO_VERSION_MAJOR) "." SI_STR(SYSINFO_VERSION_MINOR) "." SI_STR(SYSINFO_VERSION_PATCH)

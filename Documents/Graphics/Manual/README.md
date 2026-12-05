@@ -15,3 +15,6 @@ JPGs (`word/media/image1.jpg`, `image2.jpg` up to Revision B):
 Colours are the CMYK originals converted through their SWOP profile to sRGB: blue #2E3192, red
 #DF2226 (meatball) / #EE0000 (KSP), black #231F20, grey #58595B. In the manual (from r23) each is
 an SVG picture with a 300 dpi PNG fallback for Word versions without SVG support.
+
+The meatball in these files was retraced smoother on 2026-12-05 (see `../Logos`); the manual
+(Revision C, re-issued the same day at the same revision) embeds these files.

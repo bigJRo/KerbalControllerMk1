@@ -1,13 +1,26 @@
 # KCMk1 Display Assets (SD card)
 
-> **Loading a card?** Use `../SD_Cards/<firmware>/` instead: one ready-to-copy folder
-> per display firmware with exactly the files it reads. This folder is the source those
-> are built from (`../tools/make_sd_cards.py`), and also holds spares no sketch loads.
+> **Loading a card?** Use `../SD_Cards/KCMk1_Display_Card/` instead: the one ready-to-copy
+> card image every display uses. This folder is the source it is built from
+> (`../tools/make_sd_cards.py`), and also holds spares no sketch loads. The GPWS voice clips
+> are on the DFPlayer's own card, `../SD_Cards/KCMk1_Annunciator_DFPlayer/`.
 
 The display panels load artwork from the **root of the SD card** as 24-bit
 uncompressed BMPs via `drawBMP()` in `KerbalDisplayCommon`. Assets are **not**
 compiled into the firmware — they live on the microSD card the Teensy 4.1 reads
 via `BUILTIN_SDCARD`.
+
+
+## Source of the art (2026-12-05)
+
+The body globes, the SOI meatball, the splash and spare screens (1024 x 600 and 800 x 480) and
+the vessel icons (`VIcon_NN` 72 x 72, `VIcon60_NN` 60 x 60) and the Sys Info Display's card
+splash (`KCMK1/SPLASH.BMP`, 240 x 320) are built from the artwork in
+`Documents/Graphics` by `Documents/Graphics/tools/build_display_bitmaps.py`: body globes from the
+KSP wiki renders (`Graphics/Bodies/KSPWiki`), the rest from the vector logos, screens and icons.
+Rerun it after changing that artwork, then `tools/make_sd_cards.py`. `png/` holds a PNG of every
+bitmap here (including `png/Rover/`); the Rover frames themselves still come from
+`tools/rover_art.py`.
 
 ## Format (required)
 
@@ -35,7 +48,10 @@ Pol-Display_236x164.bmp      Eeloo-Display_236x164.bmp
 Other:
 ```
 KASA_Meatball_236x164.bmp     (SOI screen, top-left)
-StandbySplash_1024x600.bmp    (standby screen, full panel)
+StandbySplash_1024x600.bmp    (shared standby screen, full panel: the fallback)
+Standby_Annunciator_1024x600.bmp, Standby_InfoDisp1_1024x600.bmp,
+Standby_InfoDisp2_1024x600.bmp, Standby_ResourceDisp_1024x600.bmp
+                              (each display's own standby screen, from 3.12.0 / 1.21.0 / 3.17.0)
 VIcon_00.bmp .. VIcon_16.bmp  (vessel-type icons — see section below)
 ```
 

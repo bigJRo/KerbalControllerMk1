@@ -9,5 +9,6 @@ traced from the 72 × 72 originals in `Documents/User/assets/vessel_icons` (2026
 - `VesselIcons_sheet.ai` / `.svg`: all 17 with their names, for reference.
 
 The sources are only 72 px, so fine detail (thin lines, small dots) is approximate. Traced with
-`../Logos/tools/trace_logo.py` (8× upsampled) and saved as PDF-compatible `.ai` with
+`../Logos/tools/trace_logo.py` (8× upsampled, colour unmixing and a 0.6 px blur for smooth
+edges) and saved as PDF-compatible `.ai` with
 `../Logos/tools/render.js`.

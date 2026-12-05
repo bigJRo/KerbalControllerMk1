@@ -20,7 +20,10 @@ Lettering is outlined (no fonts needed). The KSP logo and the three JCW versions
 (2026-12-05) in the tracer's soft mode to take out the wavy edges the source pixels left: each
 colour's coverage is upsampled and blurred by 1.6 source pixels before the boundary is traced
 (the KSP lettering by 0.7), and potrace fits longer curves (alphamax 1.3). Corners are very slightly
-rounder than in the rasters. The traces follow their rasters, so detail below the
+rounder than in the rasters. The meatball, retro shield and worm were retraced the same way
+(blur 0.6 to 1.2 px); the meatball also unmixes each pixel into its two nearest palette colours
+(`mix`), so the hairline orbit tail stays a solid line (its faintest last few millimetres at full
+size, under a pixel wide in the source, are left out). The traces follow their rasters, so detail below the
 source resolution is approximate: the meatball's hairline orbit tail is partly lost, and the
 retro shield comes from the smallest source; redraw or clean up in Illustrator where a large
 print needs it. The KSP logo is the game publisher's trademark; it is here for the manual cover of

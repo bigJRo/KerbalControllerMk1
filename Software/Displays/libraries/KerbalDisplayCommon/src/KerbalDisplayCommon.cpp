@@ -1812,6 +1812,16 @@ void drawStandbySplash(KCM_TFT &tft) {
   drawBMP(tft, "/StandbySplash_1024x600.bmp", 0, 0);
 }
 
+// (3.13.0) Each panel's own standby screen, named for the display; the shared splash if
+// the card does not have it (an older card), so a card update is never required.
+void drawStandbySplash(KCM_TFT &tft, const char *path) {
+  tft.fillScreen(TFT_BLACK);
+  if (path == nullptr || drawBMP(tft, path, 0, 0) != BMP_OK) {
+    tft.fillScreen(TFT_BLACK);
+    drawBMP(tft, "/StandbySplash_1024x600.bmp", 0, 0);
+  }
+}
+
 BMPResult drawBMP(KCM_TFT &tft, const char *filename, uint16_t x, uint16_t y) {
   // --- Defensive checks ---
   if (filename == nullptr) return BMP_ERR_FILE;

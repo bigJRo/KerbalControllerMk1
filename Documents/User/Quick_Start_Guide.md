@@ -132,8 +132,6 @@ and read it from the glass.
 | A tap is ignored | Two fingers on the glass, a sliding touch, or a second tap within 500 ms |
 | The Annunciator's control-mode tile is red | The control-mode switch does not suit the vessel type, so the sticks are mapped for another vehicle |
 
-Each panel's own reference covers its screens in detail:
-[Annunciator](Annunciator_Caution_Warning_Reference.md),
-[Information Displays](Info_Display_Screen_Reference.md),
-[Resource Display](Resource_Display_Reference.md);
+The Technical Information Manual (`Technical_Information_Manual.docx`), chapter 4, covers the
+Annunciator, Information Display and Resource Display screens in detail;
 the Sys Info Display is covered by `Documents/Developer/Sys_Info_Display_Design.md`.

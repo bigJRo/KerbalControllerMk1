@@ -1,6 +1,6 @@
 # Annunciator DFPlayer card (GPWS voice)
 
-This folder is the card for the **DFPlayer Mini's own microSD slot** on the Annunciator, not the Teensy's slot (that card is `../KCMk1_Annunciator/`). The GPWS plays its voice callouts from folder `01` (`GPWS.ino`, `GPWS_FOLDER 1`), and nothing else uses this card.
+This folder is the card for the **DFPlayer Mini's own microSD slot** on the Annunciator, not the Teensy's slot (that card is the display card, `../KCMk1_Display_Card/`). The GPWS plays its voice callouts from folder `01` (`GPWS.ino`, `GPWS_FOLDER 1`), and nothing else uses this card.
 
 Copy the `01` folder to the root of the DFPlayer's card (FAT32), so the clips sit at `/01/001_PULL_UP.mp3` … `/01/034_GROUND_PROX.mp3`.
 

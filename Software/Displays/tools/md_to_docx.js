@@ -10,7 +10,7 @@
 
   Usage:
       npm install docx            (once, anywhere on the NODE_PATH or next to this file)
-      node tools/md_to_docx.js Documents/User/Annunciator_Caution_Warning_Reference.md [out.docx]
+      node tools/md_to_docx.js Documents/User/Quick_Start_Guide.md [out.docx]
 */
 const fs = require("fs");
 const path = require("path");

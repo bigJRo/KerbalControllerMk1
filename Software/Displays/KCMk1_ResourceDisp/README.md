@@ -1,6 +1,6 @@
 # KCMk1_ResourceDisp
 
-**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.16.0
+**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.17.0
 Teensy 4.1 firmware for the KSP resource monitoring display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -235,7 +235,7 @@ Size: **4 bytes** (`KCM_I2C_BACKLIGHT_LEN`), told apart from the 2-byte command 
 
 ### Screens
 
-**Standby** — full-screen BMP splash (`/StandbySplash_1024x600.bmp` from SD card). Displayed on boot and whenever the panel is not in an active KSP flight scene. In live mode, `SCENE_CHANGE_MESSAGE` entering flight transitions to Main automatically. In demo mode, any touch advances to Main.
+**Standby** — full-screen BMP splash: the Resource Display's own `/Standby_ResourceDisp_1024x600.bmp` from the SD card (3.17.0), or the shared `/StandbySplash_1024x600.bmp` when the card does not have it. Displayed on boot and whenever the panel is not in an active KSP flight scene. In live mode, `SCENE_CHANGE_MESSAGE` entering flight transitions to Main automatically. In demo mode, any touch advances to Main.
 
 **Main** — primary operational view: one vertical tape meter per active slot, laid out the way the Shuttle's F7/O3 panel meters were, with a left-hand sidebar and an alert strip across the top. Sidebar keys are achromatic — white-on-black with a grey border — so the panel's colour budget belongs entirely to the meters, their limit bands and their alert states; the TTE key reverse-videos while engaged to show it has moved off the default. See the InfoDisp README for the full rationale. A shared 0–100% axis sits just inboard of the sidebar.
 
@@ -357,6 +357,7 @@ The ResourceDisp follows the same deterministic startup handshake as the other K
 
 | Version | Notes |
 |---------|-------|
+| **3.17.0** | **Own standby screen** (owner, 2026-12-05). The standby screen is `/Standby_ResourceDisp_1024x600.bmp`, with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **3.16.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link and the bar layout carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **3.15.0** | **Demo follows the master's flag only, and keeps the vessel's layout; backlight dimming.** *Demo* (Hardware Inventory §8.8, §11 #11): Simpit is serviced in demo too (`simpit.update()` whenever `simpitConnected`) and `demoLifecycle()` takes only the scene from it, so the link stays up and the scene is known when demo ends. *Layout bug fixed:* demo's default bars used to be saved over the vessel's remembered layout. Entering demo (`enterDemoMode()`) now saves the vessel's layout while persistence is live, and leaving it (`leaveDemoMode()`) forgets the vessel name, so the next `VESSEL_NAME` recalls the vessel's own layout; then the flight scene is entered again or Standby is shown. *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame from the master; the standby level on the Standby screen, the flight level otherwise, clamped to 5 % and ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |
 | **3.14.3** | **The TAC-LS waste meters have no limit bands.** CO2, Waste and Liquid Waste no longer go yellow at 80 % full or red at 95 %, and raise no `HIGH` message on the alert strip; their scale is plain, as Ore's and Intake Air's are. They still count time to full under TTE (TTF on Detail), and a reserve bug on one still trips above it. Depleted Fuel keeps its 80 % / 95 % bands. The Annunciator's LIFE SUPPORT tile stops watching the same three resources in 3.8.2. |
