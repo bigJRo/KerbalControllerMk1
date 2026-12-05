@@ -13,4 +13,4 @@ current firmware.
 
 Their content was merged into the manual's chapter 4 (Flight Displays); they were last updated
 2026-11-09. The manual's Reference Documents table (Table 27-1) no longer lists them from
-Revision D.
+Revision B of December 5, 2026.
