@@ -355,7 +355,7 @@
     "3. The PB26 switches SW1–SW12 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1810 item 2.",
     "4. Designators ending $CBB14 belong to the I²C level converter block and $CBB15 to the 5 V converter block (schematic sheet 3); R3$CBB14 and R3$CBB15 are different parts.",
     "5. U16 and U17 are the panel input terminal blocks.",
-    "6. U18–U20 are TI SN74HCS165PWR (LCSC C2867845), pin for pin the SN74HC165PWR the schematic (KC-01-1811) still names, with Schmitt-trigger inputs. Changed 2026-12-05: C43420 short of stock.",
+    "6. U18–U20 are Nexperia 74HC165PW,118 (LCSC C80696), pin for pin the TI SN74HC165PWR the schematic (KC-01-1811) still names. Changed 2026-12-05: C43420 short of stock.",
     "7. Substitutes need the approval of the design authority."
   ],
   "bom_parts": {
@@ -609,7 +609,7 @@
       ],
       [
         "E",
-        "U18–U20: SN74HCS165PWR (C2867845), was C43420",
+        "U18–U20: Nexperia 74HC165PW (C80696), was C43420",
         "2026-12-05",
         "J. Kerman"
       ]

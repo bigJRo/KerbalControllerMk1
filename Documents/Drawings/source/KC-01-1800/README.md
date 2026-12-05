@@ -63,8 +63,10 @@ for each run.
 The other drawings of the package stay at Rev C (`doc_rev`, `doc_revisions`, `doc_date` give the BOM its own revision).
 
 - **Shift registers U16, U17 (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 11.1):** the TI SN74HC165PWR
-  (LCSC C43420) was short of stock at JLCPCB. They are now the TI SN74HCS165PWR (C2867845): the same pinout,
-  TSSOP-16 package and 2–6 V supply, with Schmitt-trigger inputs. No schematic, layout or firmware change (the
+  (LCSC C43420) was short of stock at JLCPCB. They are now the Nexperia 74HC165PW,118 (C80696): the same
+  74HC165 function, pinout, TSSOP-16 package and 2–6 V supply. The TI SN74HCS165PWR (C2867845, Schmitt-trigger
+  inputs) was considered and not taken: about three times the price for no gain with switch inputs on 10 kΩ
+  pull-downs and firmware debounce. No schematic, layout or firmware change (the
   firmware's 5 µs load and clock pulses suit either part).
 - The BOM and pick-and-place CSVs were edited by hand to match (part, LCSC number, device name); they keep their
   2026-11-28 export names. The schematic (KC-01-1801) still names the SN74HC165PWR, as BOM note 5 says, until the
