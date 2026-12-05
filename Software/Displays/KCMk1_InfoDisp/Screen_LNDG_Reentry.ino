@@ -78,7 +78,6 @@ static const int16_t  RE_RCX    = 428;                      // shared horizontal
 static const int16_t  RE_ATT_CX = RE_RCX;
 static const int16_t  RE_ATT_CY = 212;
 static const int16_t  RE_ATT_R  = 122;
-static const float    RE_ATT_FS = (float)RE_ATT_R / 40.0f;  // px per degree (outer ring = 40°)
 
 // Parachute deploy SPEED BAR (horizontal). The green/yellow/red zone boundaries are the
 // altitude-corrected safe-deploy speeds derived from live dynamic pressure, so they
