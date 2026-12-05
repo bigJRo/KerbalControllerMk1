@@ -193,7 +193,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 22;  // 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 23;  // 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -497,6 +497,26 @@ struct ReCorridor { float dangerLine, safeTop, atmoTop; bool valid; };
 // that computes it returns one by value, and Arduino's generated prototype for that
 // helper is emitted ahead of anything the .ino declares itself.
 struct ApsisTape { float top, bottom, step; bool valid; };
+
+// The DE-ORBIT braking plan (Screen_LNDG_ReentryDeorbit.ino). Here for the same reason:
+// its helpers take one by reference.
+static const uint8_t DO_CURVE_N = 48;
+struct DeorbPlan {
+  bool  falling;       // descending with radar altitude: the profile has something to show
+  float h, vh, vv;     // radar altitude, horizontal and vertical surface speed now
+  float an;            // net downward acceleration with no burn (gravity - centrifugal)
+  float tImpact;       // s to the ground with no burn, -1 none
+  float a;             // braking acceleration, 0 when unknown
+  bool  ap;            // figures are the landing autopilot's (BRAKE armed)
+  bool  lowTwr;        // a <= 1.2 g: the autopilot would refuse BRAKE
+  float k, margin, desc;
+  float tIgn, hIgn;    // ignition time from now and its radar altitude; tIgn -1 none
+  bool  late;          // already below the ignition altitude
+  float tBurn, hEnd;   // braking burn length and the altitude it ends at
+  float tTouch;        // s from now to touchdown on the plan
+  float stopDv;        // dV to brake and set down
+  uint8_t nCurve; float cT[DO_CURVE_N], cH[DO_CURVE_N];   // braking curve (t from now, h)
+};
 
 // Re-entry corridor, shared by the RE-ENTRY screen and the mission context ladder so
 // both agree on what a re-entry is. _rePeRegime: 0 danger, 1 safe, 2 aerobrake,

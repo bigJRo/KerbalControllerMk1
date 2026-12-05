@@ -14,7 +14,8 @@
 // reads the way it would in flight.
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
-//            LNDG LNDGRE  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
 //                   inputs down, the throttle touched, the Pre-Warp module missing, TIME
 //                   reporting a FAULT, the four displays' status)
@@ -136,6 +137,30 @@ static void kcmAscent() {
   state.stageDeltaV = 1650.0f; state.totalDeltaV = 3100.0f; state.stageBurnTime = 95.0f;
 }
 
+// Lander falling onto the Mun from 20 km, just after the de-orbit burn from a 30 km orbit:
+// 480 m/s across and 110 m/s down, nose retrograde, engine off. Self-consistent: that
+// state puts Ap at 38.5 km and Pe 67 km below the datum. The DE-ORBIT path flown is
+// filled in behind it (the fall up to now, every 2 s) so the profile has a history.
+static void kcmMunDeorbit() {
+  kcmBaseShip();
+  state.vesselName = "Munar Lander"; state.vesselType = type_Lander; state.crewCount = 2; state.crewCapacity = 2;
+  state.gameSOI = "Mun"; currentBody = getBodyParams("Mun");
+  state.situation = sit_SubOrb; state.inAtmo = false; state.airDensity = 0.0f;
+  state.altitude = 20000.0f; state.radarAlt = 18400.0f;
+  state.apoapsis = 38500.0f; state.periapsis = -66700.0f; state.timeToAp = 0.0f; state.timeToPe = 640.0f;
+  state.orbitalVel = 500.0f; state.surfaceVel = 492.4f; state.verticalVel = -110.0f;
+  state.heading = 270.0f; state.pitch = 12.0f; state.roll = 0.0f;
+  state.srfVelHeading = 90.0f; state.srfVelPitch = -12.9f; state.orbVelHeading = 90.0f; state.orbVelPitch = -12.6f;
+  state.throttle = 0.0f; state.sasMode = 2; state.gear_on = false; state.rcs_on = false;
+  state.stageDeltaV = 900.0f; state.totalDeltaV = 900.0f; state.stageBurnTime = 81.0f;
+  deorbHistoryClear();
+  const float an = 0.30f;   // net downward acceleration at 480 m/s across (gravity - centrifugal)
+  for (int i = 40; i >= 0; i--) {
+    const float t = -2.0f * i;
+    deorbHistoryPush(stubMillis() - (uint32_t)(2000 * i), state.radarAlt + state.verticalVel * t - 0.5f * an * t * t);
+  }
+}
+
 static void kcmSetLnchPrelaunch(bool pre) { _lnchPrelaunchMode = pre; _lnchPrelaunchDismissed = !pre; _lnchCoastLatched = false; }
 
 struct KcmScenario { const char *name; ScreenType s; void (*setup)(); };
@@ -180,6 +205,9 @@ static void scNAV()    { kcmPlane(); state.targetAvailable = true; state.tgtDist
                          state.tgtHeading = 284.0f; state.tgtPitch = -1.0f; }
 static void scLNDG()   { kcmMunDescent(); }
 static void scLNDGRE() { kcmReentry(); }
+static void scDEORB()  { kcmMunDeorbit(); }
+static void scSCFTDESC() { kcmReentry(); }    // SPACECRAFT with the descent rows (Info 1)
+static void scSCFTSTAGE() { kcmAscent(); state.stageDeltaV = 0.0f; state.stageBurnTime = 0.0f; state.totalDeltaV = 1450.0f; }
 static void scLNCHAP() { kcmAscent(); state.apArmed = true; state.apPhase = 2; state.apTargetAlt = 80000.0f;
                          state.apInclination = 0.0f; state.apSoutherly = false; state.apLoft = 1.0f; state.apRollEnable = false;
                          state.apMaxG = 4.0f; state.apCmdPitch = 62.0f; state.apCmdHeading = 90.0f; state.apCmdThrottle = 1.0f;
@@ -207,7 +235,8 @@ static const KcmScenario kcmScenarios[] = {
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
   { "ORB", screen_ORB, scORB }, { "ORBADV", screen_ORBADV, scORBADV }, { "MNVR", screen_MNVR, scMNVR },
   { "TGT", screen_TGT, scTGT }, { "DOCK", screen_DOCK, scDOCK }, { "NAV", screen_NAV, scNAV },
-  { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE },
+  { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
+  { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },
   { "ACFTAP", screen_ACFTAP, scACFTAP }, { "ROVRAP", screen_ROVRAP, scROVRAP },
 };

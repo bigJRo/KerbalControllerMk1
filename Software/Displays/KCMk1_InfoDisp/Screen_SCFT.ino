@@ -107,6 +107,30 @@ static bool _scftVelRef() { return modeResolve(_scftVelRefOverride, _scftAutoOrb
 static inline bool _scftEvaMode() { return state.vesselType == type_EVA; }
 static bool _scftPrevEvaMode = false;
 
+// ── Descent mode (1.23.0) ─────────────────────────────────────────────────────────────
+// While the mission panel has a descent up -- DE-ORBIT, RE-ENTRY or POWERED DESCENT,
+// by its own ladder, which this panel runs in the background (missionDescentUp) -- the
+// orbit rows say little: ApA, PeA and T+Ap describe an orbit that is ending. Rows 2-5
+// swap to what a descent is flown on, as the EVA rows do for a Kerbal: radar altitude,
+// vertical speed, time to the ground, and horizontal speed, the component a braking burn
+// is there to kill (POWERED DESCENT shows it only split into forward and lateral). Rows
+// 0, 1 and 6 (dV.STG, what the braking burn has to spend) stay.
+static inline bool _scftDescentMode() { return !_scftEvaMode() && missionDescentUp(); }
+static bool _scftPrevDescentMode = false;
+
+// ── STAGE cue (1.23.0) ────────────────────────────────────────────────────────────────
+// White on red across the lower half of the attitude ball when the current stage is
+// spent under power and a later stage still has dV: the ascent concept's STAGE overlay,
+// where the pilot's eyes already are. Not on the pad or the ground, where the launch
+// screen's pre-launch board and the landed state speak for themselves.
+static bool _scftStageCue() {
+  if (state.situation & (sit_PreLaunch | sit_Landed | sit_Splashed)) return false;
+  return state.throttle > SCFT_STAGE_CUE_THROTTLE &&
+         state.stageDeltaV <= LNCH_AS_STAGE_EMPTY_MS &&
+         state.totalDeltaV > state.stageDeltaV + LNCH_AS_STAGE_EMPTY_MS;
+}
+static bool _scftStageCueShown = false;
+
 
 // ── Row 5: descent rate, ignition countdown, or the burn itself ───────────────────────
 // Three states, not two. Below the mode switch the row is V.Vrt (see the chrome, which
@@ -576,6 +600,17 @@ static void _scftUpdateRates(KCM_TFT &tft) {
 }
 
 
+// The STAGE banner: centred on the ball, below the boresight so the horizon and the
+// attitude symbol stay readable.
+static void _scftDrawStageCue(KCM_TFT &tft) {
+    const int16_t w = 176, h = 48;
+    const int16_t x = SCFT_CX - w / 2, y = SCFT_CY + SCFT_R / 2 - h / 2;
+    tft.fillRect(x, y, w, h, TFT_RED);
+    tft.drawRect(x, y, w, h, TFT_WHITE);
+    tft.drawRect(x + 1, y + 1, w - 2, h - 2, TFT_WHITE);
+    textCenter(tft, &Roboto_Black_36, x, y, w, h, String("STAGE"), TFT_WHITE, TFT_RED);
+}
+
 // ── Screen chrome ─────────────────────────────────────────────────────────────────────
 static void chromeScreen_SCFT(KCM_TFT &tft) {
     eadiBallResetState();
@@ -585,6 +620,8 @@ static void chromeScreen_SCFT(KCM_TFT &tft) {
     // screen) the first draw pass re-entered the screen before painting any value: one
     // frame of labels with empty rows, then a second full chrome pass.
     _scftPrevEvaMode           = _scftEvaMode();
+    _scftPrevDescentMode       = _scftDescentMode();
+    _scftStageCueShown         = false;
     _scftPrevOrbMode           = _scftVelRef();
     _scftPrevRow4Pe            = false;
     _scftTrimShown             = false;
@@ -696,7 +733,11 @@ static void chromeScreen_SCFT(KCM_TFT &tft) {
     static const char *evaPanelLabels[] = {
         "ALT.SL", "V.ORB", "ALT.RDR", "V.SRF", "DIST", "V.CLOSE", "EC"
     };
-    const bool evaChrome = _scftEvaMode();
+    static const char *descPanelLabels[] = {
+        nullptr, nullptr, "ALT.RDR", "V.VRT", "T+GRND", "V.HRZ", nullptr
+    };
+    const bool evaChrome  = _scftEvaMode();
+    const bool descChrome = !evaChrome && _scftDescentMode();
     for (uint8_t r = 0; r < 7; r++) {
         // Row 5 is T+Ign in orbit and V.Vrt below the mode-switch altitude. Real
         // spacecraft treat altitude rate as a phase-specific instrument rather than a
@@ -712,6 +753,7 @@ static void chromeScreen_SCFT(KCM_TFT &tft) {
         // so it must not simply be dropped. Below the switch a node countdown is close
         // to meaningless and descent rate is the number being flown.
         const char *lbl = evaChrome ? evaPanelLabels[r]
+                        : (descChrome && descPanelLabels[r]) ? descPanelLabels[r]
                         : (r == 1) ? (_scftVelRef() ? "V.ORB" : "V.SRF")
                         : (r == 5) ? _scftRow5Label(_scftRow5Mode())
                         : panelLabels[r];
@@ -722,7 +764,7 @@ static void chromeScreen_SCFT(KCM_TFT &tft) {
 
     // Chrome has just painted row 5 with whichever label was current; record it so the
     // update below only relabels when it actually changes.
-    _scftPrevRow5Mode = evaChrome ? (uint8_t)255 : _scftRow5Mode();
+    _scftPrevRow5Mode = (evaChrome || descChrome) ? (uint8_t)255 : _scftRow5Mode();
 
     // Row 7 — split divider (2px)
     {
@@ -800,6 +842,47 @@ static void _scftUpdatePanel(KCM_TFT &tft, bool orbMode) {
             char buf[8];
             snprintf(buf, sizeof(buf), "%d%%", (int)lroundf(ec));
             attPanelVal(6, 6, "EC", String(buf), fg, bg);
+        }
+    } else if (_scftDescentMode()) {
+        // Row 2 — Alt.Rdr, with the landing screens' low-altitude colours.
+        {
+            const float ra = state.radarAlt;
+            const uint16_t fg = (ra < ALT_RDR_ALARM_M) ? TFT_WHITE : (ra < ALT_RDR_WARN_M) ? TFT_YELLOW : TFT_DARK_GREEN;
+            const uint16_t bg = (ra < ALT_RDR_ALARM_M) ? TFT_RED : TFT_BLACK;
+            attPanelVal(2, 2, "ALT.RDR", ra > 0.0f ? formatAlt(ra) : String("---"), fg, bg);
+        }
+        // Row 3 — V.Vrt; hazard colours only near the ground, as on the descent screens.
+        {
+            const float vv = state.verticalVel;
+            uint16_t fg = TFT_DARK_GREEN, bg = TFT_BLACK;
+            if (state.radarAlt < ALT_RDR_WARN_M) {
+                fg = (vv < LNDG_VVRT_ALARM_MS) ? TFT_WHITE : (vv < LNDG_VVRT_WARN_MS) ? TFT_YELLOW : TFT_DARK_GREEN;
+                bg = (vv < LNDG_VVRT_ALARM_MS) ? TFT_RED : TFT_BLACK;
+            }
+            attPanelVal(3, 3, "V.VRT", fmtMs(vv), fg, bg);
+        }
+        // Row 4 — T+Grnd, the descent screens' estimate and colours.
+        {
+            ttgAdvanceAccel();
+            const float tg = estimateTimeToGround();
+            uint16_t fg, bg;
+            lndgTGroundColors(tg, fg, bg);
+            attPanelVal(4, 4, "T+GRND", tg >= 0.0f ? formatTimeCompact(tg) : String("---"), fg, bg);
+        }
+        // Row 5 — V.Hrz, horizontal surface speed.
+        {
+            const float vh = sqrtf(fmaxf(0.0f, state.surfaceVel * state.surfaceVel - state.verticalVel * state.verticalVel));
+            attPanelVal(5, 5, "V.HRZ", fmtMs(vh), TFT_DARK_GREEN, TFT_BLACK);
+        }
+        // Row 6 — dV.Stg, as in the orbit set.
+        {
+            uint16_t fg, bg;
+            thresholdColor(state.stageDeltaV,
+                           DV_STG_ALARM_MS, TFT_WHITE,  TFT_RED,
+                           DV_STG_WARN_MS,  TFT_YELLOW, TFT_BLACK,
+                           TFT_DARK_GREEN, TFT_BLACK, fg, bg);
+            propNeutral(fg, bg);
+            attPanelVal(6, 6, "\xCE\x94V.STG", fmtMs(state.stageDeltaV), fg, bg);
         }
     } else {
 
@@ -1004,6 +1087,14 @@ static void drawScreen_SCFT(KCM_TFT &tft) {
         return;
     }
 
+    const bool descMode = _scftDescentMode();
+    if (descMode != _scftPrevDescentMode) {
+        _scftPrevDescentMode  = descMode;
+        _scftFullRedrawNeeded = true;
+        switchToScreen(screen_SCFT);
+        return;
+    }
+
     bool orbMode = _scftVelRef();
     if (orbMode != _scftPrevOrbMode) {
         _scftPrevOrbMode      = orbMode;
@@ -1061,6 +1152,7 @@ static void drawScreen_SCFT(KCM_TFT &tft) {
         _scftPrevMnvrActiveBall = (state.mnvrTime > 0.0f);
         _scftPrevTgtAvailBall   = state.targetAvailable;
         _scftFullRedrawNeeded = false;
+        if (_scftStageCueShown) _scftDrawStageCue(tft);   // the ball just painted over it
         uint32_t dt = micros() - t0;
         if (debugMode) {
             Serial.print(full ? "SCFT_FULL total=" : "SCFT_DELTA total=");
@@ -1068,6 +1160,14 @@ static void drawScreen_SCFT(KCM_TFT &tft) {
             Serial.print("ms  pitch="); Serial.print(state.pitch, 1);
             Serial.print("  roll=");    Serial.println(state.roll, 1);
         }
+    }
+
+    // STAGE cue: drawn on its rising edge (and after every ball repaint, above); on its
+    // falling edge the ball is repainted whole next frame to clear it.
+    {
+        const bool cue = _scftStageCue();
+        if (cue && !_scftStageCueShown) { _scftStageCueShown = true; _scftDrawStageCue(tft); }
+        else if (!cue && _scftStageCueShown) { _scftStageCueShown = false; _scftFullRedrawNeeded = true; }
     }
 
     // Roll indicator — update whenever roll changes, independent of ball redraw

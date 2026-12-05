@@ -112,5 +112,82 @@ int main(int, char **) {
     set("Mun", type_Rover, sit_SubOrb, false, 2000, -40, -200000, 0, 0, 0, 0);
     CHECK(missionContextScreen() == screen_LNDG, "G4: a rover-typed vessel 2 km up follows the ordinary rules");
   }
+
+  SECTION("mission ladder: DE-ORBIT (1.23.0, gap G2)");
+  {
+    auto set = [](const char *body, uint8_t type, float radar, float vv, float pe, float thr, float burn,
+                  ScreenType held) {
+      currentBody = getBodyParams(body);
+      state.vesselType = (VesselType)type; state.situation = sit_SubOrb; state.inAtmo = false;
+      state.radarAlt = radar; state.altitude = radar + 1000.0f; state.verticalVel = vv;
+      state.periapsis = pe; state.apoapsis = radar + 5000.0f;
+      state.machNumber = 0; state.throttle = thr; state.stageBurnTime = burn; state.surfaceVel = 0.0f;
+      state.targetAvailable = false; state.tgtDistance = 0; _lastTargetInfoMs = 0;
+      state.mnvrTime = 0.0f; state.mnvrDeltaV = 0.0f; state.mnvrDuration = 0.0f;
+      state.apArmed = false; state.obFlags = state.ldFlags = state.hpFlags = state.rvFlags = 0;
+      _lastContextWant = held;
+    };
+    set("Mun", type_Lander, 20000, -120, -45000, 0, 70, screen_ORB);
+    CHECK(missionContextScreen() == screen_LNDGRE, "a lander falling from 20 km onto the Mun gets DE-ORBIT (was ORBIT)");
+    set("Mun", type_Lander, 30000, -8, 25000, 0, 70, screen_ORB);
+    CHECK(missionContextScreen() == screen_ORB, "a low but safe Mun orbit (Pe above the highest terrain) keeps ORBIT");
+    set("Mun", type_Lander, 12000, -150, -45000, 0, 70, screen_LNDGRE);
+    CHECK(missionContextScreen() == screen_LNDGRE, "DE-ORBIT holds below POWERED DESCENT's 10 km entry");
+    stubMillis() += 1000; state.throttle = 1.0f;
+    CHECK(missionContextScreen() == screen_LNDGRE, "a burn under 2 s (a trim) does not hand over");
+    stubMillis() += 2500;
+    CHECK(missionContextScreen() == screen_LNDG, "the braking burn hands over to POWERED DESCENT");
+    stubMillis() += 100; state.throttle = 0.0f; _lastContextWant = screen_COUNT; deorbBrakingBurn();
+    set("Mun", type_Lander, 450, -40, -45000, 0, 70, screen_LNDGRE);
+    CHECK(missionContextScreen() == screen_LNDG, "below 500 m DE-ORBIT hands over to POWERED DESCENT");
+    set("Mun", type_Lander, 60, -1, -190000, 0.4f, 70, screen_LNDG);
+    CHECK(missionContextScreen() == screen_LNDG, "POWERED DESCENT holds through a hover on the Mun (was ORBIT)");
+    set("Mun", type_Lander, 300, 15, -190000, 1, 70, screen_LNDG);
+    CHECK(missionContextScreen() != screen_LNDG, "climbing away releases the hold");
+    set("Mun", type_Lander, 13000, -8, -60000, 0, 70, screen_LNCH);
+    CHECK(missionContextScreen() == screen_LNCH, "a late circularisation over the top stays on LAUNCH");
+    set("Mun", type_EVA, 3000, -30, -190000, 0, 0, screen_ORB);
+    CHECK(missionContextScreen() != screen_LNDGRE, "a Kerbal on EVA is not de-orbiting");
+    set("Kerbin", type_Ship, 90000, -50, 20000, 0, 0, screen_ORB);
+    state.inAtmo = false;
+    CHECK(missionContextScreen() != screen_LNDG, "airless rules only: a Kerbin return is RE-ENTRY's business");
+  }
+
+  SECTION("DE-ORBIT braking plan");
+  {
+    currentBody = getBodyParams("Mun");
+    // 480 m/s across and 110 down at 20 km: just after a de-orbit burn from 30 km.
+    state.situation = sit_SubOrb; state.radarAlt = 18400; state.altitude = 20000; state.verticalVel = -110;
+    state.surfaceVel = 492.4f; state.stageDeltaV = 780; state.stageBurnTime = 70; state.ldFlags = 0;
+    DeorbPlan p; _doComputePlan(p);
+    printf("    plan: impact %.0f s, ign %.0f s at %.0f m, burn %.0f s to %.0f m, touch %.0f s, stop dV %.0f\n",
+           p.tImpact, p.tIgn, p.hIgn, p.tBurn, p.hEnd, p.tTouch, p.stopDv);
+    CHECK(p.falling && p.tImpact > 60 && p.tImpact < 240, "no-burn impact in a plausible window");
+    CHECK(p.tIgn > 0 && p.tIgn < p.tImpact && !p.late, "the ignition point is ahead, before the impact");
+    CHECK(p.hIgn > p.margin, "ignition is above the margin");
+    CHECK(p.stopDv > 480 && p.stopDv < 1000, "stopping costs at least the speed, and a plausible gravity loss");
+    CHECK(p.hEnd >= p.margin, "the planned burn ends above the margin");
+    state.stageDeltaV = 0; state.stageBurnTime = 0; _doComputePlan(p);
+    CHECK(p.tIgn < 0 && p.a == 0, "no thrust on the stage: no ignition point");
+    state.stageDeltaV = 780; state.stageBurnTime = 70;
+    state.ldFlags = 0x03; state.ldAccelEst = 15.0f; state.ldAccelSource = 1; state.ldMargin = 300; state.ldDescRate = -4;
+    _doComputePlan(p);
+    CHECK(p.ap && p.margin == 300 && p.a == 15.0f, "with BRAKE armed the autopilot's figures are used");
+    state.ldFlags = 0;
+  }
+
+  SECTION("SPACECRAFT STAGE cue (1.23.0)");
+  {
+    state.situation = sit_Flying; state.throttle = 1.0f; state.stageDeltaV = 0.2f; state.totalDeltaV = 2400;
+    CHECK(_scftStageCue(), "a spent stage under power with dV above it: STAGE");
+    state.totalDeltaV = 0.2f;
+    CHECK(!_scftStageCue(), "nothing left to stage to: no cue");
+    state.totalDeltaV = 2400; state.throttle = 0.0f;
+    CHECK(!_scftStageCue(), "throttle closed: no cue");
+    state.throttle = 1.0f; state.situation = sit_PreLaunch;
+    CHECK(!_scftStageCue(), "not on the pad");
+    state.situation = sit_Flying; state.stageDeltaV = 900;
+    CHECK(!_scftStageCue(), "a stage with dV: no cue");
+  }
   return stDone();
 }

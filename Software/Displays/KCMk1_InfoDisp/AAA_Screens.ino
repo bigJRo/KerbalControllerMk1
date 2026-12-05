@@ -172,7 +172,7 @@ const char *sbButtonLabel(uint8_t i) {
       return (activeScreen == screen_DOCK) ? "DOCK"
            : (activeScreen == screen_NAV)  ? "NAV" : "TGT";
     case SB_LNDG_BTN:
-      return (activeScreen == screen_LNDGRE) ? "ENTR" : "DESC";
+      return (activeScreen == screen_LNDGRE) ? (lndgDeorbitMode() ? "DEORB" : "ENTR") : "DESC";
 #if INFO_DISP_IS_MISSION_UNIT
     case SB_AP_BTN:
       return (activeScreen == screen_ACFTAP) ? "ACAP"
@@ -840,6 +840,8 @@ void drawStaticScreen(KCM_TFT &tft, ScreenType s) {
     // The manual-override red dot that used to sit here is gone: the panel-level
     // AUTO/MAN chip (updateModeChip) covers this screen's phase override too, and one
     // explicit indicator beats a coloured dot whose meaning has to be remembered.
+  } else if (s == screen_LNDGRE && lndgDeorbitMode()) {
+    drawTitleBar(tft, "DE-ORBIT");
   } else if (s == screen_DOCK) {
     // Vessel name from Simpit reflects the active/combined vessel after docking.
     String dockTitle = String("DOCKING [ ") + state.vesselName + " ]";

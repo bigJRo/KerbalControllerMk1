@@ -62,8 +62,8 @@ LIB_CPPS = [
 SCENARIO_NAMES = {
     "KCMk1_Annunciator": ["MainOrbit", "MainReentry", "MainLampTest", "SOI", "Standby"],
     "KCMk1_InfoDisp": ["SCFT", "ACFT", "ROVR", "VEH", "LNCHPRE", "LNCH", "LNCHCIRC", "ORB", "ORBADV", "MNVR",
-                       "TGT", "DOCK", "NAV", "LNDG", "LNDGRE", "LNCHAP", "ORBTAP", "LNDGAP", "ACFTAP", "ROVRAP",
-                       "Standby", "INPUT"],
+                       "TGT", "DOCK", "NAV", "LNDG", "LNDGRE", "DEORB", "LNCHAP", "ORBTAP", "LNDGAP", "ACFTAP", "ROVRAP",
+                       "SCFTDESC", "SCFTSTAGE", "Standby", "INPUT"],
     "KCMk1_ResourceDisp": ["Main", "MainTTE", "EVA", "Select", "Detail", "Standby"],
 }
 

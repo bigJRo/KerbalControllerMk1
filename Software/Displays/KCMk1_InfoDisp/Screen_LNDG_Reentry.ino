@@ -335,8 +335,9 @@ static void _reDrawAtmo(KCM_TFT &tft) {
 /***************************************************************************************
    WIDGET: HEAT-SHIELD / RETROGRADE ALIGNMENT BALL
 ****************************************************************************************/
-static void _reDrawBall(KCM_TFT &tft) {
-  const int16_t cx = RE_ATT_CX, cy = RE_ATT_CY, R = RE_ATT_R;
+// Drawn at any centre and radius: DE-ORBIT carries a smaller copy.
+static void _reDrawBallAt(KCM_TFT &tft, int16_t cx, int16_t cy, int16_t R) {
+  const float fs = (float)R / 40.0f;   // px per degree (outer ring = 40 deg)
 
   // Shared reticle chrome (disc, good-zone ring, rings, cardinals, nose crosshair,
   // 30° ticks, bezel) — identical style to the MNVR / TGT / DOCK reticles.
@@ -395,8 +396,8 @@ static void _reDrawBall(KCM_TFT &tft) {
   uint16_t mc  = (aoa < 10.0f) ? TFT_NEON_GREEN : (aoa < 30.0f) ? TFT_YELLOW : TFT_RED;
 
   if (moving) {
-    float rx =  retroRight * RE_ATT_FS;
-    float ry = -retroUp    * RE_ATT_FS;
+    float rx =  retroRight * fs;
+    float ry = -retroUp    * fs;
     float mag = sqrtf(rx * rx + ry * ry);
     float lim = R - 23;                          // keep the whole (r=14) symbol inside the disc
     if (mag > lim && mag > 0.0f) { float k = lim / mag; rx *= k; ry *= k; }
@@ -414,6 +415,7 @@ static void _reDrawBall(KCM_TFT &tft) {
   tft.setCursor(cx - tw / 2, cy + R + 6);
   tft.print(buf);
 }
+static void _reDrawBall(KCM_TFT &tft) { _reDrawBallAt(tft, RE_ATT_CX, RE_ATT_CY, RE_ATT_R); }
 
 /***************************************************************************************
    WIDGET: CHUTE DEPLOY SPEED TAPE (airspeed vs live safe-deploy limits)

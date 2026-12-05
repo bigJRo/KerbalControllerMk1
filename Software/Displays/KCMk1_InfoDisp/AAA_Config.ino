@@ -272,6 +272,34 @@ const float REENTRY_CTX_FALL_MS = -5.0f;
 // ordinary rules apply.
 const float ROVR_CTX_HOP_M = 50.0f;
 
+// DE-ORBIT (1.23.0, gap G2): RE-ENTRY's mode on a body with no atmosphere. Entered when
+// the vessel is falling this fast with its periapsis below the body's highest terrain
+// (minSafe), not on the engines, and higher than the handover altitude.
+const float    DEORB_CTX_FALL_MS     = -5.0f;
+// It hands over to POWERED DESCENT when the braking burn starts (engines thrusting for
+// this long, so a short trim burn on the way down does not) or below this radar
+// altitude, where the final-approach drift grid is wanted; POWERED DESCENT then holds
+// to the ground on an airless body (its own rule dropped it in a hover, under -5 m/s).
+const float    DEORB_HANDOVER_M      = 500.0f;
+const uint32_t DEORB_BURN_CONFIRM_MS = 2000;
+// Either hold ends on climbing faster than this (an abort, or a hop).
+const float    DEORB_HOLD_CLIMB_MS   = 10.0f;
+// The braking plan without the landing autopilot: the autopilot's own defaults for the
+// margin added to the ignition altitude and the final descent rate.
+const float    DEORB_MARGIN_M        = 150.0f;
+const float    DEORB_DESC_RATE_MS    = -3.0f;
+// ... and the latency allowance taken off the latest ignition time (the autopilot adds
+// |vs| x 2 s to its ignition altitude for telemetry and throttle spool-up).
+const float    DEORB_LATENCY_S       = 2.0f;
+// T+IGN turns amber inside this (the landing console's T+GRND threshold).
+const float    DEORB_TIGN_WARN_S     = 30.0f;
+
+// SPACECRAFT on Info Display 1 swaps its orbit rows for descent rows (ALT.RDR, V.VRT,
+// T+GRND, V.HRZ) while the mission ladder has a descent up (1.23.0). And it shows a
+// STAGE cue across the attitude ball when the current stage is spent under power and a
+// later stage still has dV (LNCH_AS_STAGE_EMPTY_MS is what counts as spent).
+const float    SCFT_STAGE_CUE_THROTTLE = 0.02f;
+
 // NO-PROPELLANT NEUTRAL. A craft carrying neither liquid fuel nor oxidizer -- a re-entry
 // capsule -- reports 0 stage dV and 0 burn time, and every stage readout used to show
 // its low-fuel alarm for a vessel that has no fuel to be low on. Below this many units
