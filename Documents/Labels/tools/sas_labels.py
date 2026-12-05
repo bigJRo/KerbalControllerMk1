@@ -2,9 +2,12 @@
 """Stability Control (0x23) labels from the owner's guide: KSP navball markers for the
 ten SAS modes, HOLD and INVERT as text (the AG style, bold 12 pt, set smaller to fit).
 14.5 x 14.5 mm, transparent. Two sets: markers in the guide's KSP colours, and all black.
+An SVG and PDF of each label, and a print sheet of each set, go to the set's vector
+folder (tools/vec.py).
 Usage: sas_labels.py FONT OUTDIR"""
 import sys, os, math
 from PIL import Image, ImageDraw, ImageFont
+import vec
 
 font_path, outdir = sys.argv[1], sys.argv[2]
 DPI, MM = 600, 14.5
@@ -45,10 +48,12 @@ def tri(d, pts, col):
 def stability_assist(d, col):              # ring, a sine wave across it
     ring(d, 0.5, 0.5, 0.300, col)
     n = 400
+    pts = []
     for i in range(n + 1):
         x = 0.335 + i * 0.33 / n
         y = 0.5 - 0.050 * math.sin(i / n * 2 * math.pi)
-        d.ellipse((x * S - LW / 2, y * S - LW / 2, x * S + LW / 2, y * S + LW / 2), fill=col)
+        pts.append((x * S, y * S))
+    d.dot_stroke(pts, LW, col)             # a dot of the stroke's width at each point
 
 def prograde(d, col):                      # ring and dot, legs up, left and right
     cx, cy, r = 0.5, 0.58, 0.185
@@ -128,18 +133,15 @@ GRID = [[10, 8, 6, 4, 2, 0], [11, 9, 7, 5, 3, 1]]
 
 def text_label(t):
     im = Image.new("RGBA", (PX, PX), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    d = vec.Draw(im, (MM, MM))
     em = round(12 / 72 * DPI)
     def f(e):
-        ft = ImageFont.truetype(font_path, e)
-        try: ft.set_variation_by_axes([700])
-        except Exception: pass
-        return ft
+        return vec.truetype(font_path, e, 700)
     ft = f(em)
     while d.textlength(t, font=ft) > PX * 0.90: em -= 1; ft = f(em)
     l, tp, r, b = d.textbbox((0, 0), t, font=ft, anchor="ls")
     d.text(((PX - (r - l)) / 2 - l, (PX - (b - tp)) / 2 - tp), t, font=ft, fill=BLACK, anchor="ls")
-    return im, em * 72 / DPI
+    return im, d, em * 72 / DPI
 
 for setname, coloured in (("colour", True), ("black", False)):
     out = os.path.join(outdir, "Stability_Control_0x23_" + setname)
@@ -147,13 +149,16 @@ for setname, coloured in (("colour", True), ("black", False)):
     ims = {}
     for b, (name, fn, col) in ICONS.items():
         big = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-        fn(ImageDraw.Draw(big), COL[col] if coloured else BLACK)
+        d = vec.Draw(big, (MM, MM))
+        fn(d, COL[col] if coloured else BLACK)
         im = big.resize((PX, PX), Image.LANCZOS)
         im.save(os.path.join(out, "B%02d_%s.png" % (b, name)), dpi=(DPI * PX / (MM / 25.4 * DPI),) * 2)
+        vec.save(d, os.path.join(out, "B%02d_%s.png" % (b, name)))
         ims[b] = im
     for b, t in TEXT.items():
-        im, pt = text_label(t)
+        im, d, pt = text_label(t)
         im.save(os.path.join(out, "B%02d_%s.png" % (b, t)), dpi=(PX / (MM / 25.4),) * 2)
+        vec.save(d, os.path.join(out, "B%02d_%s.png" % (b, t)))
         ims[b] = im
         if setname == "colour": print("%s: %.1f pt" % (t, pt))
     gap = 30
@@ -164,4 +169,5 @@ for setname, coloured in (("colour", True), ("black", False)):
             sheet.paste((235, 235, 235, 255), (x, y, x + PX, y + PX))
             sheet.alpha_composite(ims[b], (x, y))
     sheet.convert("RGB").save(os.path.join(outdir, "Stability_Control_0x23_%s_layout.png" % setname))
+    vec.sheet(out)
 print("ok")

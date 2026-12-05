@@ -2,11 +2,15 @@
 """4-digit 7-segment graphic, 40.4 x 16 mm: LED green on black, unlit segments faintly
 visible, leading zeros blank (as Kerbal7SegmentCore). The layout follows the owner's
 reference drawing, so a full "8.8.8.8." -- four digits and four decimal points -- fits across.
+With an SVG and PDF of it in vector/ beside OUT.png (tools/vec.py): the same segments and
+points as filled paths; the glow, a blur in the PNG, as a few translucent outlines stepped
+out from the lit segments.
 
 Usage: seg7.py VALUE OUT.png      e.g. 200
        seg7.py 8.8.8.8. OUT.png   every segment and decimal point lit (fit check)"""
-import sys
+import sys, math
 from PIL import Image, ImageDraw, ImageFilter
+import vec
 
 arg, out = sys.argv[1], sys.argv[2]
 W_MM, H_MM, DPI = 40.4, 16.0, 600
@@ -76,14 +80,17 @@ off = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 lit = Image.new("RGBA", (w, h), (0, 0, 0, 0))
 do, dl = ImageDraw.Draw(off), ImageDraw.Draw(lit)
 right = 0
+shapes = []                                       # (lit, "dp" or "seg", geometry), for the vector copy
 for i, (on, dp) in enumerate(cells):
     segs = digit_segments(x0 + i * CELL, y0)
     for k, poly in segs.items():
         if k == "dp":
             (dl if dp else do).ellipse(poly, fill=LIT if dp else OFF)
+            shapes.append((dp, "dp", poly))
             right = max(right, poly[1][0])
             continue
         (dl if k in on else do).polygon(poly, fill=LIT if k in on else OFF)
+        shapes.append((k in on, "seg", poly))
         right = max(right, max(p[0] for p in poly))
 
 glow = lit.filter(ImageFilter.GaussianBlur(T * 0.45))
@@ -92,5 +99,40 @@ glow = Image.merge("RGBA", (g[0], g[1], g[2], g[3].point(lambda a: int(a * 0.55)
 img = Image.alpha_composite(Image.alpha_composite(Image.alpha_composite(bg, off), glow), lit)
 img = img.resize((W, H), Image.LANCZOS)
 img.save(out, dpi=(W / (W_MM / 25.4), H / (H_MM / 25.4)))
+
+# The vector copy, in mm. Pillow's coordinates are pixel centres (+0.5) and its ellipse box
+# is inclusive (+1). The glow: across a segment's edge, the blurred copy of a strip T wide
+# covers c = Phi(-x / s) - Phi(-(x + T) / s); the blur takes the colour down with the alpha
+# (straight RGBA), so on black the PNG shows LIT at 0.55 * c * c. Outlines of the lit
+# shapes grown by the outer edge of each band are painted in LIT at an opacity that brings
+# the stacked coverage in each band to that profile at the band's middle.
+k = W_MM / w                                      # mm per supersampled pixel
+sig, t_mm = T * 0.45 * k, T * k
+BANDS = [0, 0.3, 0.65, 1.0, 1.4, 1.85, 2.4, 3.1]  # band edges, in s
+phi = lambda z: 0.5 * (1 + math.erf(z / math.sqrt(2)))
+prof = lambda x: 0.55 * (phi(-x / sig) - phi(-(x + t_mm) / sig)) ** 2
+glow_layers, above = [], 0.0                      # above: coverage of the bands further out
+for b0, b1 in reversed(list(zip(BANDS, BANDS[1:]))):
+    a = 1 - (1 - prof((b0 + b1) / 2 * sig)) / (1 - above)
+    glow_layers.append((b1 * sig, a))
+    above = 1 - (1 - above) * (1 - a)
+
+def vshape(kind, g, grow=0.0):
+    if kind == "dp":
+        (x0, y0), (x1, y1) = g
+        cx, cy, r = (x0 + x1 + 1) / 2 * k, (y0 + y1 + 1) / 2 * k, (x1 - x0 + 1) / 2 * k + grow
+        return vec.ellipse_path(cx - r, cy - r, cx + r, cy + r)
+    pts = [((x + 0.5) * k, (y + 0.5) * k) for x, y in g]
+    return vec.offset_convex(pts, grow) if grow else vec.poly_path(pts)
+
+sc = vec.Scene(W_MM, H_MM)
+sc.fill(vec.poly_path([(0, 0), (W_MM, 0), (W_MM, H_MM), (0, H_MM)]), BG)
+for lit_, kind, g in shapes:
+    if not lit_: sc.fill(vshape(kind, g), OFF)
+for grow, a in glow_layers:                       # each layer one path: the union, painted once
+    sc.fill(sum((vshape(kind, g, grow) for lit_, kind, g in shapes if lit_), []), LIT, alpha=a)
+for lit_, kind, g in shapes:
+    if lit_: sc.fill(vshape(kind, g), LIT)
+vec.save(sc, out)
 print("%s: %d x %d px; digits %.1f x %.1f mm; 8.8.8.8. spans %.1f-%.1f mm of %.1f" % (
     out, W, H, DW / SS / DPI * 25.4, DH / SS / DPI * 25.4, x0 / SS / DPI * 25.4, right / SS / DPI * 25.4, W_MM))

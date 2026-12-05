@@ -2,7 +2,9 @@
 
 Printed artwork for the button labels, keycap legends and 7-segment window graphics of
 panels A2 and B2. Each file is a 600 dpi PNG on a transparent background (the 7-segment
-graphics are on black), at the finished size of the label.
+graphics are on black), at the finished size of the label. Each PNG has a vector copy, as
+SVG and PDF, in the `vector/` folder beside it, and each set has a print sheet with cut
+outlines (see [Vector files](#vector-files)).
 
 | Set | Folder | Size | Style |
 |---|---|---|---|
@@ -28,13 +30,41 @@ graphics are on black), at the finished size of the label.
 
 The Action Control set replaces an earlier set labelled "AP", and the Stability Control icons replace an earlier text-only set.
 
+## Vector files
+
+For a label printer, cutter or print shop. Every label PNG (not the `_layout` previews) has two vector copies of the same name in a `vector/` folder beside it, for example `A2/UI_Control_0x20/vector/01_ENA.svg` and `01_ENA.pdf`. The Stability Control sets have theirs in `colour/vector/` and `black/vector/`.
+
+| File | Contents |
+|---|---|
+| `NAME.svg` | One label at its finished size: `width` and `height` in mm, `viewBox` in mm (0 0 W H) |
+| `NAME.pdf` | One page at the label's finished size (MediaBox = TrimBox), PDF 1.7 |
+| `SET_sheet.svg` / `.pdf` | Every label of the set, 1:1, in file name order: 2 mm apart and 2 mm from the edge, in rows up to 110 mm wide. A 0.1 mm magenta (#FF00FF) cut outline runs round each label's edge, on a layer of its own named `cut`; the artwork is on the layer `artwork` (an Inkscape layer in the SVG, an optional content group in the PDF). |
+
+`SET` is the folder name (`UI_Control_0x20_sheet.pdf`, `Stability_Control_0x23_colour_sheet.pdf`). The GPWS and Pre-Warp folders have a second sheet for their 7-segment graphics: `GPWS_7seg_sheet` (200 and the 8.8.8.8. fit check) and `PreWarp_7seg_sheet`.
+
+- **Text is outlined.** The glyphs are paths taken from the same font file at the same weight as the PNG, each at the pen position the PNG layout gave it (advances and kerning), so no font is needed at the printer. The PDFs embed no fonts and no images.
+- **Everything is a filled path** in the PNG's colours (sRGB): text, arrows, navball markers, 7-segment segments and decimal points, and the black of the 7-segment window. There are no strokes in the artwork; the only stroke is the cut outline on the sheets. The labels themselves have no outline.
+- **The 7-segment glow** is a blur in the PNG. The vector copy builds it from seven translucent outlines stepped out from the lit segments, which follows the blur closely: the two differ by less than 1/255 on average, and by a few levels at most in the glow.
+- **Keycap legends** are white on transparent, as the PNGs, so they do not show on a white page in a viewer.
+- **Against the PNG,** text and shapes agree to within about one 600 dpi pixel (0.05 mm). The PNG's glyphs are hinted to the pixel grid; the vector glyphs are the font's own outlines.
+
 ## Typeface
 
 The panel typeface is **Futura PT**. Futura PT is a commercial font and was not available when this artwork was made. The labels were therefore rendered with **Jost**, an open-source typeface modelled on Futura: Jost Bold for the button labels and Jost Regular for the keycap legends. To produce the artwork in Futura PT, run the scripts below with the Futura PT font file.
 
+The Jost file is the variable font `Jost[wght].ttf`, version 3.710, from the Google Fonts repository (`ofl/jost/` in github.com/google/fonts; SHA-256 `6343b70971000b04c5d401c96ae08ce371086135e999d5e1e1413039c0213076`). With it the scripts reproduce the PNGs here byte for byte.
+
 ## Regenerating
 
-The scripts in `tools/` produced this artwork. They need Python 3 with Pillow.
+The scripts in `tools/` produced this artwork. They need Python 3 with Pillow, and fontTools for the vector files.
+
+To regenerate everything in place, PNGs and vector files:
+
+```
+python3 tools/make_all.py FONT
+```
+
+It runs the scripts below into a scratch folder and copies each set into its folder here.
 
 | Script | Produces | Usage |
 |---|---|---|
@@ -47,5 +77,9 @@ The scripts in `tools/` produced this artwork. They need Python 3 with Pillow.
 | `b2_labels.py` | Vehicle, Time, AUX CTRL and Rotation joystick, with layout previews | `b2_labels.py FONT OUTDIR` |
 | `sas_labels.py` | Stability Control, both sets, with layout previews | `sas_labels.py FONT OUTDIR` |
 | `seg7.py` | 7-segment window graphic | `seg7.py VALUE OUT.png` |
+| `vec.py` | The vector copies, used by the scripts above; from the shell, a sheet from label SVGs | `vec.py sheet NAME FILE.svg…` |
+| `make_all.py` | All of the above, into this folder | `make_all.py FONT [LABELS_DIR]` |
 
-`FONT` is the path to a `.ttf` / `.otf` file. With a variable font, the keycap scripts take `--weight` to select the weight. Some scripts' usage lines still give the name of the script they were copied from.
+`FONT` is the path to a `.ttf` / `.otf` file. With a variable font, the keycap scripts take `--weight` to select the weight.
+
+Each script writes the vector copies of its labels to `vector/` beside the PNGs, and the sheet of each set it makes. `seg7.py` makes one graphic per run, so its sheets are made with `vec.py sheet`. The scripts' own folder names differ from the folders here in two places, which `make_all.py` sorts out: `b2_labels.py` writes the layout previews as `MODULE_layout.png` beside the module folders, and also writes the earlier text-only Stability Control set, which is not used; `sas_labels.py` writes `Stability_Control_0x23_colour` and `_black` and their previews beside them.

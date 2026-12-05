@@ -4,10 +4,13 @@ black bold 12 pt on transparent, centred both ways by the ink, one or two rows; 
 label whose widest row would leave less than a 5 % margin each side is set smaller,
 alone. "<" / ">" are drawn as solid triangles, as the UI Control arrows.
 Each file is named by its button input (B00..B11). A preview sheet per module lays
-the labels out as the buttons sit on the panel, viewed from the front.
+the labels out as the buttons sit on the panel, viewed from the front. An SVG and PDF of
+each label, and a print sheet of each module's set, go to OUTDIR/<module>/vector
+(tools/vec.py).
 Usage: b2_labels.py FONT OUTDIR"""
 import sys, os
 from PIL import Image, ImageDraw, ImageFont
+import vec
 
 font_path, outdir = sys.argv[1], sys.argv[2]
 DPI = 600
@@ -41,15 +44,12 @@ MODULES = [
 ]
 
 def font(em):
-    f = ImageFont.truetype(font_path, em)
-    try: f.set_variation_by_axes([700])
-    except Exception: pass
-    return f
+    return vec.truetype(font_path, em, 700)
 
 def label(size_mm, rows):
     W, H = round(size_mm[0] / 25.4 * DPI), round(size_mm[1] / 25.4 * DPI)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
+    d = vec.Draw(im, size_mm)
     note = ""
     if isinstance(rows, str):                     # an arrow: a solid triangle, 45 % of the height
         th, tw = H * 0.44, H * 0.38
@@ -57,7 +57,7 @@ def label(size_mm, rows):
         pts = [(cx + tw / 2, cy), (cx - tw / 2, cy - th / 2), (cx - tw / 2, cy + th / 2)] if rows == ">" else \
               [(cx - tw / 2, cy), (cx + tw / 2, cy - th / 2), (cx + tw / 2, cy + th / 2)]
         d.polygon(pts, fill=INK)
-        return im, (W, H), note
+        return im, d, (W, H), note
     em, f = EM, font(EM)
     while max(d.textlength(t, font=f) for t in rows) > W * 0.90:
         em -= 1; f = font(em)
@@ -69,19 +69,20 @@ def label(size_mm, rows):
     y0 = (H - (bottom - top)) / 2 - top
     for i, (t, b) in enumerate(zip(rows, boxes)):
         d.text(((W - (b[2] - b[0])) / 2 - b[0], y0 + i * pitch), t, font=f, fill=INK, anchor="ls")
-    return im, (W, H), note
+    return im, d, (W, H), note
 
 for name, size, grid, labels in MODULES:
     out = os.path.join(outdir, name)
     os.makedirs(out, exist_ok=True)
     ims = {}
     for b, rows in sorted(labels.items()):
-        im, (W, H), note = label(size, rows)
+        im, d, (W, H), note = label(size, rows)
         text = rows if isinstance(rows, str) else " ".join(rows)
         fn = "B%02d_%s.png" % (b, "".join(c if c.isalnum() else "_" for c in text).strip("_").replace("__", "_") or ("RIGHT" if rows == ">" else "LEFT"))
         if rows in (">", "<"): fn = "B%02d_%s.png" % (b, "FASTER" if rows == ">" else "SLOWER")
         if name.startswith("Rotation"): fn = "BTN%02d_%s.png" % (b, "_".join(rows))
         im.save(os.path.join(out, fn), dpi=(W / (size[0] / 25.4), H / (size[1] / 25.4)))
+        vec.save(d, os.path.join(out, fn))
         ims[b] = im
         if note: print("  %s %s: %s to fit" % (name, text, note))
     # preview: the panel layout, labels on grey caps
@@ -96,3 +97,4 @@ for name, size, grid, labels in MODULES:
             sheet.alpha_composite(ims[b], (x, y))
     sheet.convert("RGB").save(os.path.join(outdir, name + "_layout.png"))
     print(name, len(ims), "labels", "%.1f x %.1f mm" % size)
+    vec.sheet(out)
