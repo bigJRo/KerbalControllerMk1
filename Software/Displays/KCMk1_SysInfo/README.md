@@ -6,7 +6,7 @@ The small portrait screen on Panel A2 (I2C 0x14, slot P2). It has no touch and n
 
 | | |
 |---|---|
-| **Version** | 1.2.1 (`SYSINFO_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `KCMk1_SysInfo.h`; `SYSINFO_VERSION` is built from them). 1.2.1: over the card splash (`/KCMK1/SPLASH.BMP`, the `KCMk1_SysInfo` card) the version is drawn at y 284, in the band the art leaves black. 1.2.0: the supply current turns yellow above 4.5 A and red above 5 A (`A_CAUTION_MA` / `A_WARNING_MA`, `AAA_Config.ino`; were 7 A and 8 A), at or below the 5 A class of the 5.5 × 2.1 mm barrel input (owner, 2026-12-04; design D7). 1.1.0: versions are three-place on the bus: the status read is 5 bytes `[0xAF, flags, major, minor, patch]`, and MASTER FW shows X.Y.Z from the 28-byte STATUS of master v0.10.5 (X.Y from a 27-byte one). 1.0.1: the A/P switch reads INHIB / ENAB (was ARM) |
+| **Version** | 1.3.0 (`SYSINFO_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `KCMk1_SysInfo.h`; `SYSINFO_VERSION` is built from them). 1.3.0: with no card the splash is the card splash's own art, the red KASA worm and SYSTEM INFO, drawn from `src/splash_art.h` (4-bit coverage, made by `tools/sysinfo_splash_art.py` from `Documents/Graphics/Splash/SysInfo_Splash_240x320.svg`, about 8.5 KB of flash) with the version below; was the `KCMk1` wordmark. 1.2.1: over the card splash (`/KCMK1/SPLASH.BMP`, the `KCMk1_SysInfo` card) the version is drawn at y 284, in the band the art leaves black. 1.2.0: the supply current turns yellow above 4.5 A and red above 5 A (`A_CAUTION_MA` / `A_WARNING_MA`, `AAA_Config.ino`; were 7 A and 8 A), at or below the 5 A class of the 5.5 × 2.1 mm barrel input (owner, 2026-12-04; design D7). 1.1.0: versions are three-place on the bus: the status read is 5 bytes `[0xAF, flags, major, minor, patch]`, and MASTER FW shows X.Y.Z from the 28-byte STATUS of master v0.10.5 (X.Y from a 27-byte one). 1.0.1: the A/P switch reads INHIB / ENAB (was ARM) |
 | **Board** | 2" TFT Display Driver KC-01-1901 / 1902 V2.0: Seeed XIAO RP2350, ER-TFTM020-2 240 × 320 IPS (ST7789) used in portrait, microSD on the same SPI bus |
 | **Design** | `Documents/Developer/Sys_Info_Display_Design.md` (Draft 3, built) |
 | **Protocol** | `Documents/Developer/I2C_Protocol_Specification.md` §15.4 (v2.22); master side `Software/KCMk1_Master/sysinfo.*` (v0.10.0 or later; v0.10.5 for the master's patch) |
@@ -16,7 +16,7 @@ The small portrait screen on Panel A2 (I2C 0x14, slot P2). It has no touch and n
 
 | Screen | When | Content |
 |---|---|---|
-| Splash | Power-on, 2–5 s | `KCMk1 / SYS INFO / v1.2.1`, or `/KCMK1/SPLASH.BMP` from the card with the version drawn below it |
+| Splash | Power-on, 2–5 s | The red KASA worm, SYSTEM INFO and `v1.3.0`: from `/KCMK1/SPLASH.BMP` on the card, or the same art built in |
 | Boot | Until BOOT_DONE | Newest boot line, OK / warning / error counts, newest problem |
 | Status | After boot, demo included | Supply volts, amps (yellow above 4.5 A, red above 5 A) and watts; board temperature and fan; KSP links up; modules present; a message area naming each problem in turn, or `ALL SYSTEMS NOMINAL` and service items |
 | SWITCH ERR | While the master reports switch errors | Each switch in error and the vessel's state, five a page |

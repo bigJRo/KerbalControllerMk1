@@ -17,6 +17,7 @@
 #include <Adafruit_ST7789.h>
 #include <KCMk1_SystemConfig.h>     // header-only: backlight levels, addresses, sync bytes
 #include "src/fonts/kcm_ili9341_font.h"
+#include "src/splash_art.h"           // built-in splash art (tools/sysinfo_splash_art.py)
 
 extern "C" {
   extern const ILI9341_t3_font_t Roboto_Black_32;
@@ -28,8 +29,8 @@ extern "C" {
    The numbers are the one place it is set; the string is built from them.
 ****************************************************************************************/
 #define SYSINFO_VERSION_MAJOR 1
-#define SYSINFO_VERSION_MINOR 2
-#define SYSINFO_VERSION_PATCH 1
+#define SYSINFO_VERSION_MINOR 3
+#define SYSINFO_VERSION_PATCH 0
 #define SI_STR_(x) #x
 #define SI_STR(x)  SI_STR_(x)
 #define SYSINFO_VERSION SI_STR(SYSINFO_VERSION_MAJOR) "." SI_STR(SYSINFO_VERSION_MINOR) "." SI_STR(SYSINFO_VERSION_PATCH)
