@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../Social/README_Banner_1280x320.png)
+
 # Manual cover and page art (vector)
 
 The Technical Information Manual (KSC-MAN-0117) draws its cover and its running header/footer art

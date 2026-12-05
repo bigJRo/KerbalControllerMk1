@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1_Annunciator
 
 **Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.12.0

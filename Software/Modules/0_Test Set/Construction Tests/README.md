@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1 Construction Test Firmware
 
 **Version:** 1.0.0

@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1800 Button Module: drawing sources
 
 Source files for the Rev C drawings (released 2026-11-28, owner; supersedes Rev B) of the Button Module, board V2.1 (assembly KC-01-1800,

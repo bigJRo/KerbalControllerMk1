@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../Graphics/Social/README_Banner_1280x320.png)
+
 # Drawing tools
 
 `kc_package.py` builds each drawing package from the JSON config in

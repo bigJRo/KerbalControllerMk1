@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../Graphics/Social/README_Banner_1280x320.png)
+
 # Archived user documents
 
 Retired documents, kept for reference only. They are no longer maintained and may not match the

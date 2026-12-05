@@ -1,8 +1,10 @@
+![Kerbal Controller Mk1](../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KCMk1 Display Assets (SD card)
 
 > **Loading a card?** Use `../SD_Cards/KCMk1_Display_Card/` instead: the one ready-to-copy
 > card image every display uses. This folder is the source it is built from
-> (`../tools/make_sd_cards.py`), and also holds spares no sketch loads. The GPWS voice clips
+> (`../tools/make_sd_cards.py`). The GPWS voice clips
 > are on the DFPlayer's own card, `../SD_Cards/KCMk1_Annunciator_DFPlayer/`.
 
 The display panels load artwork from the **root of the SD card** as 24-bit
@@ -13,11 +15,11 @@ via `BUILTIN_SDCARD`.
 
 ## Source of the art (2026-12-05)
 
-The body globes, the SOI meatball, the splash and spare screens (1024 x 600 and 800 x 480) and
+The body globes, the SOI meatball, the standby screens (1024 x 600),
 the vessel icons (`VIcon_NN` 72 x 72, `VIcon60_NN` 60 x 60) and the Sys Info Display's card
 splash (`KCMK1/SPLASH.BMP`, 240 x 320) are built from the artwork in
 `Documents/Graphics` by `Documents/Graphics/tools/build_display_bitmaps.py`: body globes from the
-KSP wiki renders (`Graphics/Bodies/KSPWiki`), the rest from the vector logos, screens and icons.
+KSP wiki renders (`Graphics/Bodies`), the rest from the vector logos, screens and icons.
 Rerun it after changing that artwork, then `tools/make_sd_cards.py`. `png/` holds a PNG of every
 bitmap here (including `png/Rover/`); the Rover frames themselves still come from
 `tools/rover_art.py`.
@@ -73,21 +75,8 @@ right); roll +N lowers the right side. All are generated, over black, by
 editing the BMPs, then rerun `../tools/make_sd_cards.py`. Without these files the screen
 draws its old vector rover.
 
-## Also included (alternates / spares — not wired to code)
-
-These ship on the card for convenience but no sketch loads them yet:
-```
-CompanyLogo_1024x600.bmp   CompanyLogo_800x480.bmp
-KASA_Meatball_1024x600.bmp KASA_Meatball_800x480.bmp
-KASA_Retro_1024x600.bmp    KASA_Retro_800x480.bmp
-KASA_Worm_1024x600.bmp     KASA_Worm_800x480.bmp
-StandbySplash_800x480.bmp
-```
-The `*_1024x600` variants are candidates for the standby splash / a logo screen on
-the rev-2 panels; the `*_800x480` variants are the rev-1 (RA8875) sizes, retained
-only as legacy spares (all three displays are now on the 1024×600 carrier). Say which KASA logo you want as the
-standby splash and I'll point `drawStandbySplash()` at it (or copy your pick to
-`StandbySplash_1024x600.bmp`).
+Every file here is on the display card. The spare logo screens and the rev-1 800 × 480 bitmaps
+were removed on 2026-12-05.
 
 ## Vessel-type icons (72×72)
 

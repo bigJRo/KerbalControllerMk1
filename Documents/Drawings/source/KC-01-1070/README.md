@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1070 Internal Brace: drawing sources
 
 Source files for the KC-frame drawings of the internal brace: assembly KC-01-1070 (Rev A) and

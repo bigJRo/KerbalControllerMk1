@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # ILI9341_t3 fonts (converted from sumotoy tFont)
 
 These `.c` files are the KCMk1 display fonts converted from the original sumotoy

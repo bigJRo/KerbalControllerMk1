@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1030 Panel A2: drawing sources
 
 Source files for the drawings of Panel A2, the left input panel: assembly KC-01-1030 and

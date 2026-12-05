@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sys Info Display splash, rear-panel labels, standby-screen concepts and the repository
+"""Sys Info Display splash, rear-panel and internal labels, standby screens and the repository
 banner / social preview, as SVG (text outlined with tools/textpath.py, logos from ../Logos).
 
     python3 build_new_art.py          # needs fontTools, Pillow, Node + Playwright (Chromium)
@@ -10,7 +10,7 @@ Writes
       Labels/Rear/vector/Rear_{colour,black}_sheet.svg, .pdf (cut outlines in magenta)
   Labels/Internal/ the same for the internal labels: one per board as fitted (Board_*), one
       per completed panel (P*_*), sheets Internal_{Boards,Panels}_{colour,black}_sheet
-  Graphics/Concepts/Standby/Standby_*.svg, .png and Standby_Concepts_sheet.png
+  Graphics/Splash/Standby_<display>_1024x600.svg, .ai   (the card BMPs: build_display_bitmaps.py)
   Graphics/Social/{Social_Preview_1280x640,README_Banner_1280x320}.svg, .ai, .png
 The .ai files are PDFs (Illustrator opens them as editable vectors).
 """
@@ -68,17 +68,6 @@ def sysinfo_splash():
             T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
     save(os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
          svg(240, 320, body, "Systems Information Display splash (240 x 320); version drawn by the firmware below y 280"))
-
-def sysinfo_meatball():
-    """The earlier candidate: the meatball over SYSTEM INFO (kept with the concepts)."""
-    mw = 196
-    m, _, mh = place("KASA_Meatball", 0, 0, w=mw)
-    m = m.replace("translate(0.00 0.00)", f"translate({(240 - mw) / 2 + 4:.2f} 30)")
-    size = fit("SYSTEM INFO", 34, 212, 800)
-    body = ('<rect width="240" height="320" fill="#000000"/>' + m +
-            T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
-    save(os.path.join(G, "Concepts", "SysInfo", "SysInfo_Splash_Meatball_240x320.svg"),
-         svg(240, 320, body, "Systems Information Display splash, meatball variant"))
 
 # ---- 2. Rear-panel labels (mm) -------------------------------------------------------------
 PORTS = [("DC_IN", "12 V DC IN", "8 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
@@ -205,50 +194,11 @@ def panel_label(key, title, pn, lines, style):
     body.append(T("JEB'S CONTROLLER WORKS", 2.05, tx, 31.2, sub, 500))
     save(os.path.join(INTERNAL, "vector", f"{key}_{style}.svg"), svg(W, H, "".join(body), f"Internal label {title} ({style})", "mm"))
 
-# ---- 3. Standby-screen concepts, 1024 x 600 ------------------------------------------------
+# ---- 3. Standby screens, one per 7in display, 1024 x 600 -----------------------------------
 DISPLAYS = [("Annunciator", "ANNUNCIATOR"), ("InfoDisp1", "INFORMATION DISPLAY 1"),
             ("InfoDisp2", "INFORMATION DISPLAY 2"), ("ResourceDisp", "RESOURCE DISPLAY")]
 
-def concept_a(key, name):            # today's screen, plus the display's name
-    m = place("KASA_Meatball", 147, 330, w=0.258 * 900)[0]
-    j = place("JCW_Logo_White", 647, 352, w=223 * 672 / 663)[0]
-    body = ('<rect width="1024" height="600" fill="#000000"/>' +
-            T("STAND BY FOR LINK", 74, 512, 150, GREEN, 700, "middle") +
-            T(name, 34, 512, 222, LGREY, 600, "middle", 0.08) +
-            f'<rect x="312" y="250" width="400" height="3" fill="{GREY}" fill-opacity="0.5"/>' + m + j)
-    return body
-
-def concept_b(key, name):            # mission patch
-    s, sw, sh = place("KASA_Retro_Shield", 80, 70, h=460)
-    body = ('<rect width="1024" height="600" fill="#0B1020"/>' + stars(key, 1024, 600, 140) + s +
-            T(name, 40, 700, 250, WHITE, 700, "middle", 0.06) +
-            f'<rect x="470" y="282" width="460" height="3" fill="{RED}"/>' +
-            T("STAND BY FOR LINK", 52, 700, 360, "#3FCF5A", 700, "middle") +
-            T("KERBAL CONTROLLER MK1", 22, 700, 420, GREY, 600, "middle", 0.12))
-    return body
-
-def concept_c(key, name):            # mission-control terminal
-    lines = "".join(f'<rect x="0" y="{y}" width="1024" height="1" fill="#0F2A12" fill-opacity="0.55"/>' for y in range(0, 600, 4))
-    box = '<rect x="40" y="40" width="944" height="520" fill="none" stroke="#2BD14A" stroke-width="3" stroke-opacity="0.8"/>'
-    G2 = "#2BD14A"
-    body = ('<rect width="1024" height="600" fill="#020802"/>' + lines + box +
-            T("KASA MISSION CONTROL", 30, 80, 110, G2, 600, tracking=0.1) +
-            T("KCMk1 // " + name, 30, 80, 160, G2, 500, tracking=0.06) +
-            f'<rect x="80" y="190" width="864" height="2" fill="{G2}" fill-opacity="0.6"/>' +
-            T("STAND BY FOR LINK", 80, 80, 330, G2, 700, tracking=0.04) +
-            f'<rect x="80" y="352" width="40" height="8" fill="{G2}"/>' +
-            T("AWAITING KERBAL SIMPIT ON USB", 26, 80, 450, "#1E9A36", 500, tracking=0.08) +
-            T("NO FLIGHT IN PROGRESS", 26, 80, 495, "#1E9A36", 500, tracking=0.08))
-    return body
-
-def concept_d(key, name):            # worm, minimal
-    w = place("KASA_Worm", 512 - 300, 170, w=600)[0]
-    body = ('<rect width="1024" height="600" fill="#000000"/>' + w +
-            T(name, 30, 512, 440, LGREY, 600, "middle", 0.12) +
-            T("STAND BY FOR LINK", 26, 512, 490, GREEN, 600, "middle", 0.12))
-    return body
-
-def standby(key, name):              # chosen 2026-12-05: option B, with the meatball
+def standby(key, name):              # owner's choice, 2026-12-05
     mh = 420; mw = mh * 900 / 776
     m = place("KASA_Meatball", 40, (600 - mh) / 2, h=mh)[0]
     cx, maxw = 40 + mw + (1024 - 40 - mw - 30) / 2, 1024 - 40 - mw - 60
@@ -258,26 +208,6 @@ def standby(key, name):              # chosen 2026-12-05: option B, with the mea
             T("STAND BY FOR LINK", fit("STAND BY FOR LINK", 52, maxw, 700), cx, 360, "#3FCF5A", 700, "middle") +
             T("KERBAL CONTROLLER MK1", 22, cx, 420, GREY, 600, "middle", 0.12))
     return body
-
-def sysinfo_variant(tag):
-    """Sys Info splash candidates: JCW or the worm in place of the meatball."""
-    if tag == "JCW":
-        lw = 190; g, _, lh = place("JCW_Logo_White", 0, 0, w=lw)
-        g = g.replace("translate(0.00 0.00)", f"translate({(240 - lw) / 2:.2f} {40:.2f})")
-    else:
-        lw = 212; g, _, lh = place("KASA_Worm", 0, 0, w=lw)
-        g = g.replace("translate(0.00 0.00)", f"translate({(240 - lw) / 2:.2f} {150 - lh:.2f})")
-    size = fit("SYSTEM INFO", 34, 212, 800)
-    body = ('<rect width="240" height="320" fill="#000000"/>' + g +
-            T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
-    save(os.path.join(G, "Concepts", "SysInfo", f"SysInfo_Splash_{tag}_240x320.svg"),
-         svg(240, 320, body, f"Systems Information Display splash, {tag} variant"))
-
-def concepts():
-    for tag, fn in (("A_Named", concept_a), ("B_Patch", concept_b), ("C_Terminal", concept_c), ("D_Worm", concept_d)):
-        for key, name in DISPLAYS:
-            save(os.path.join(G, "Concepts", "Standby", f"Standby_{tag}_{key}.svg"),
-                 svg(1024, 600, fn(key, name), f"Standby concept {tag}: {name}"))
 
 # ---- 5. Repository banner and social preview -----------------------------------------------
 def social(W, H, fname):
@@ -346,14 +276,6 @@ def render_all():
                 j.append({"svg": os.path.join(rv, f), "pdf": os.path.join(rv, n + ".pdf"),
                           **({} if n.endswith("_sheet") else {"png": os.path.join(top, n + ".png"),
                                                               "scale": 600 / 25.4})})
-    cd = os.path.join(G, "Concepts", "Standby")
-    for f in sorted(os.listdir(cd)):
-        if f.endswith(".svg"):
-            j.append({"svg": os.path.join(cd, f), "png": os.path.join(cd, f[:-4] + ".png"), "bg": "#000000"})
-    sc = os.path.join(G, "Concepts", "SysInfo")
-    for f in sorted(os.listdir(sc)):
-        if f.endswith(".svg"):
-            j.append({"svg": os.path.join(sc, f), "png": os.path.join(sc, f[:-4] + ".png"), "scale": 2, "bg": "#000000"})
     for key, _ in DISPLAYS:
         b = os.path.join(G, "Splash", f"Standby_{key}_1024x600")
         j.append({"svg": b + ".svg", "pdf": b + ".ai"})
@@ -363,36 +285,14 @@ def render_all():
     tmp = tempfile.mkdtemp(); jf = os.path.join(tmp, "jobs.json"); json.dump(j, open(jf, "w"))
     subprocess.run(["node", os.path.join(HERE, "render_vector.js"), jf], check=True)
     shutil.rmtree(tmp)
-    concept_sheet(cd)
-
-def concept_sheet(cd):
-    from PIL import Image, ImageDraw, ImageFont
-    tags = [("A_Named", "A  Named"), ("B_Patch", "B  Patch"), ("C_Terminal", "C  Terminal"), ("D_Worm", "D  Worm")]
-    tw, th, pad, lw, top = 384, 225, 16, 150, 40
-    sheet = Image.new("RGB", (lw + 4 * (tw + pad) + pad, top + 4 * (th + pad) + pad), "#202020")
-    d = ImageDraw.Draw(sheet)
-    f = ImageFont.truetype(os.path.join(HERE, "fonts", "Jost-wght.ttf"), 22)
-    for c, (key, _) in enumerate(DISPLAYS):
-        d.text((lw + pad + c * (tw + pad) + tw / 2, top / 2 + 4), key, fill="#DDDDDD", font=f, anchor="mm")
-    for r, (tag, label) in enumerate(tags):
-        y = top + pad + r * (th + pad)
-        d.text((pad, y + th / 2), label, fill="#DDDDDD", font=f, anchor="lm")
-        for c, (key, _) in enumerate(DISPLAYS):
-            im = Image.open(os.path.join(cd, f"Standby_{tag}_{key}.png")).convert("RGB").resize((tw, th), Image.LANCZOS)
-            sheet.paste(im, (lw + pad + c * (tw + pad), y))
-    sheet.save(os.path.join(cd, "Standby_Concepts_sheet.png"))
 
 if __name__ == "__main__":
     sysinfo_splash()
     for st in ("colour", "black"):
         nameplate(st)
         for p in PORTS: port_label(*p, st)
-    concepts()
     for key, name in DISPLAYS:
         save(os.path.join(G, "Splash", f"Standby_{key}_1024x600.svg"), svg(1024, 600, standby(key, name), f"Standby screen: {name}"))
-    for tag in ("JCW", "Worm"):
-        sysinfo_variant(tag)
-    sysinfo_meatball()
     social(1280, 640, "Social_Preview_1280x640.svg")
     social(1280, 320, "README_Banner_1280x320.svg")
     for st in ("colour", "black"):

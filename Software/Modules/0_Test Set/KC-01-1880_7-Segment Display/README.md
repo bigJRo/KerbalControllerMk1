@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../../Documents/Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1880 Tester Scripts
 
 **Target board:** Xiao RA4M1  

@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-2710 Expansion Keyboard: drawing sources
 
 Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711, PCB KC-01-2712).

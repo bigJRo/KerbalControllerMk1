@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1840 7-Segment Display Module: drawing sources
 
 Source files for the Rev D drawings (released 2026-11-29, owner; supersedes Rev C) of the 7-Segment Display Module, board V2.1 (assembly KC-01-1840,

@@ -1,6 +1,6 @@
-# KerbalControllerMk1
-
 ![Kerbal Controller Mk1](Documents/Graphics/Social/README_Banner_1280x320.png)
+
+# KerbalControllerMk1
 
 Code base for the **Kerbal Controller Mk1** — a modular hardware flight controller
 for *Kerbal Space Program*, built around Teensy microcontrollers that talk to KSP

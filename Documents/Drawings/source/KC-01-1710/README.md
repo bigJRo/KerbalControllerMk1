@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1710 Control Module Extension: drawing sources
 
 Source files for the Rev A board drawings of the Control Module Extension

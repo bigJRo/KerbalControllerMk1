@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1010 Enclosure: drawing sources
 
 Source files for the Rev A drawings of the acrylic box: assembly KC-01-1010 and its plates, the

@@ -1,3 +1,5 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
 # KC-01-1000 Final Assembly: drawing sources
 
 Source files for the top-level assembly drawing of the Kerbal Controller Mk1, KC-01-1000. Fusion
