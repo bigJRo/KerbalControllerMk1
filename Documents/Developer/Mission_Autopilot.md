@@ -375,9 +375,16 @@ use the acceleration estimate of §2.
 - **DESC**: throttle PI on vertical-speed error, `Kp` 0.05 per m/s, `Ki` 0.02, integrator initialised
   to the current throttle for a bumpless engage, slew 0.5/s. Output floor 0 and ceiling 1.
 - **HOVR**: `vsCmd = clamp(0.3 · (alt_sp − radarAlt), ±10)` into DESC.
-- **BRAKE**: `h_ign = v²/(2(a − g)) · (1 + k) + |vs| · 2 s + MARGIN`, with `v` the total speed,
-  `a` the acceleration estimate, `g` the body's surface gravity (decided as option C in review,
-  §10 q.4). The safety factor `k` follows the **source of the acceleration number**: 5 % for a
+- **BRAKE** (master 0.13.0): the ignition point is found by **integrating the burn**, not by a
+  closed form. From each trial point on the no-burn path the burn is stepped at 0.25 s: thrust
+  `a/(1 + k)` against the surface velocity, gravity less the centrifugal term of the horizontal
+  speed, until the speed is down to |DESC rate|. Bisection finds the latest ignition whose burn
+  ends MARGIN above the ground; 2 s of fall (latency) is taken off it, and its radar altitude is
+  IGN ALT. BRAKE hands over to DESC when the total surface speed reaches |DESC rate|. The closed
+  form it replaced, `h_ign = v²/(2(a − g)) · (1 + k) + |vs| · 2 s + MARGIN` (option C in review,
+  §10 q.4), takes the whole speed as vertical: right for a final descent, but from 20 km over the
+  Mun at 480 m/s across it fired at 16.5 km and finished braking about 16 km up. The integrated
+  point there is about 5.3 km. Information Display DE-ORBIT draws the same integration. The safety factor `k` follows the **source of the acceleration number**: 5 % for a
   pilot-entered TWR, 10 % when measured during a burn on this stage, 25 % for the stage-average
   estimate. The `|vs| · 2 s` term covers telemetry and throttle-spool latency and is the part that
   scales with descent speed, where a fixed margin fails. The console shows the source beside ACCEL

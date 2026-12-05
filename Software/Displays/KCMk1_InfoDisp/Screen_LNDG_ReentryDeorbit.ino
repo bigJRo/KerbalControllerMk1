@@ -27,18 +27,16 @@
    Where the numbers come from. The braking burn is integrated: full thrust against the
    surface velocity, gravity less the centrifugal term of the horizontal speed, until the
    speed is down to the final descent rate; the rest goes down at that rate.
-     - With the landing autopilot's BRAKE armed (landing frame 0xA9, sent to this panel)
-       the plan is the autopilot's: its acceleration, margin and descent rate, and its
-       ignition altitude (Mission_Autopilot.md 7.2),
-           h_ign = v^2 / (2 (a - g)) (1 + k) + |vs| 2 s + MARGIN,
-       met on the no-burn path. So the screen shows where the autopilot will fire.
+     - The ignition point is the LATEST one whose burn still ends MARGIN above the ground,
+       found by bisection, less a 2 s latency allowance; the acceleration is derated by
+       the safety factor of its source (25 % estimated, 10 % measured, 5 % pilot TWR).
+     - With the landing autopilot's BRAKE armed (landing frame 0xA9) the acceleration,
+       its source, the margin and the descent rate are the autopilot's. The autopilot
+       places its ignition point by the same integration (master 0.13.0), so the screen
+       shows where it will fire.
      - Otherwise the panel estimates the acceleration from the stage: dV.STG / STG.BRN,
        the stage's average at full throttle (KSP's stage burn time is at full thrust),
-       derated by the autopilot's 25 % factor for an estimate. The ignition point is the
-       LATEST one whose burn still ends MARGIN above the ground, found by bisection, less
-       the autopilot's 2 s latency allowance. The autopilot's formula is not used here:
-       it takes the whole speed as vertical, which is right for a final descent and fires
-       far too early for a burn that is mostly killing horizontal speed. Radar
+       as an estimate (25 %). Radar
    altitude is taken as the height above flat ground ahead, which is what every screen
    on this panel assumes.
 ****************************************************************************************/
@@ -83,12 +81,6 @@ static DeorbPlan _doPlan;
 
 static float _doNoBurnH(const DeorbPlan &p, float t) { return p.h + p.vv * t - 0.5f * p.an * t * t; }
 
-// Ignition altitude by the autopilot's formula at total speed v and vertical speed vs.
-static float _doIgnAlt(const DeorbPlan &p, float v, float vs) {
-  const float g = currentBody.gravity;
-  return v * v / (2.0f * (p.a - g)) * (1.0f + p.k) + fabsf(vs) * 2.0f + p.margin;
-}
-
 // Full thrust against the surface velocity from ignition at t0 (s from now on the no-burn
 // path) until the speed is down to the final descent rate. Returns the radar altitude
 // the burn ends at -- below zero when it cannot stop in time, so the search can bracket
@@ -96,7 +88,7 @@ static float _doIgnAlt(const DeorbPlan &p, float v, float vs) {
 static float _doBurnFrom(DeorbPlan &p, float t0, bool record) {
   const float R  = currentBody.radius > 1.0f ? currentBody.radius : 200000.0f;
   const float g0 = state.altitude - state.radarAlt;          // ground height under the vessel
-  const float a  = p.ap ? p.a : p.a / (1.0f + p.k);           // the estimate's safety factor
+  const float a  = p.a / (1.0f + p.k);                        // derated by the source's safety factor
   const float stopV = -p.desc, dt = 0.25f;
   float vh = p.vh, vs = p.vv - p.an * t0, h = _doNoBurnH(p, t0), t = 0.0f;
   uint8_t n = 0;
@@ -162,28 +154,11 @@ static void _doComputePlan(DeorbPlan &p) {
   p.lowTwr = (p.a <= 1.2f * currentBody.gravity);
   if (p.lowTwr || !p.falling || p.tImpact < 0.0f) return;
 
-  // Ignition. With the autopilot's BRAKE armed, where the autopilot will fire: the first
-  // time on the no-burn path that h falls to its h_ign. Without it, the latest ignition
-  // that still stops at the margin: the burn below is integrated from a trial ignition
-  // time, and bisection finds the time whose burn ends exactly MARGIN up, less the same
-  // 2 s latency allowance the autopilot carries. (The autopilot's formula takes the whole
-  // speed as vertical, which is right for a final descent and far too early for a burn
-  // that is mostly killing horizontal speed: from 20 km over the Mun it fires at 16 km.)
-  if (p.ap) {
-    const float dt = 0.25f;
-    float prevT = 0.0f, prevD = 0.0f;
-    for (float t = 0.0f; t <= p.tImpact; t += dt) {
-      const float vs = p.vv - p.an * t;
-      const float v  = sqrtf(p.vh * p.vh + vs * vs);
-      const float d  = _doNoBurnH(p, t) - _doIgnAlt(p, v, vs);
-      if (d <= 0.0f) {
-        if (t == 0.0f) { p.late = true; p.tIgn = 0.0f; }
-        else           p.tIgn = prevT + dt * prevD / (prevD - d);
-        break;
-      }
-      prevT = t; prevD = d;
-    }
-  } else {
+  // Ignition: the LATEST one whose burn still ends MARGIN above the ground, found by
+  // bisection on the no-burn path, less the 2 s latency allowance. The landing autopilot
+  // places BRAKE's ignition point by the same integration (master 0.13.0,
+  // lpBrakeIgnitionAlt), so with BRAKE armed this is where it will fire.
+  {
     float lo = 0.0f, hi = p.tImpact;
     if (_doBurnFrom(p, 0.0f, false) < p.margin) { p.late = true; p.tIgn = 0.0f; }
     else {
@@ -201,7 +176,7 @@ static void _doComputePlan(DeorbPlan &p) {
   p.tTouch = p.tIgn + p.tBurn + tail;
   // dV at the acceleration the burn was planned on (the derated one for an estimate,
   // which also carries its longer gravity loss), plus hovering down the last stretch.
-  p.stopDv = (p.ap ? p.a : p.a / (1.0f + p.k)) * p.tBurn + currentBody.gravity * tail;
+  p.stopDv = p.a / (1.0f + p.k) * p.tBurn + currentBody.gravity * tail;
 }
 
 // The plan is worked out once per frame, for both the chart and the panel. The ladder

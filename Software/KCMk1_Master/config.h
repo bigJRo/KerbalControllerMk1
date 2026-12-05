@@ -15,7 +15,7 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 12
+#define KCM_MASTER_VERSION_MINOR 13
 #define KCM_MASTER_VERSION_PATCH 0
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)

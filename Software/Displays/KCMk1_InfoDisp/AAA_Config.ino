@@ -288,8 +288,8 @@ const float    DEORB_HOLD_CLIMB_MS   = 10.0f;
 // margin added to the ignition altitude and the final descent rate.
 const float    DEORB_MARGIN_M        = 150.0f;
 const float    DEORB_DESC_RATE_MS    = -3.0f;
-// ... and the latency allowance taken off the latest ignition time (the autopilot adds
-// |vs| x 2 s to its ignition altitude for telemetry and throttle spool-up).
+// ... and the latency allowance taken off the latest ignition time, for telemetry and
+// throttle spool-up (the landing autopilot's brakeLatencyS, the same 2 s).
 const float    DEORB_LATENCY_S       = 2.0f;
 // T+IGN turns amber inside this (the landing console's T+GRND threshold).
 const float    DEORB_TIGN_WARN_S     = 30.0f;

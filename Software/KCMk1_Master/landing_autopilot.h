@@ -73,7 +73,18 @@ void lpIngestVelocity(float surface, float vertical);
 void lpIngestAirspeed(float mach);
 void lpIngestAttitude(float heading, float pitch, float roll, float orbVelHeading, float orbVelPitch);
 void lpIngestAtmo(float airDensity, bool inAtmosphere);
-void lpIngestBody(float gravity, float flyHigh, const char *name);
+void lpIngestBody(float gravity, float flyHigh, const char *name, float radius = 0.0f);
+
+// BRAKE's ignition point (0.13.0): the radar altitude at which a full-thrust retrograde burn,
+// started there on the no-burn path, brings the surface speed down to |descRate| just
+// `margin` above the ground, less `latencyS` of fall. The burn is integrated (gravity less
+// the centrifugal term of the horizontal speed), so a burn that is mostly killing
+// horizontal speed is placed correctly -- the old closed form took the whole speed as
+// vertical. `a` is the braking acceleration already derated by the safety factor.
+// Returns radarAlt (fire now) when already past the point, 0 when there is no impact.
+// Information Display 1.24.0's DE-ORBIT runs the same integration for its braking profile.
+float lpBrakeIgnitionAlt(float radarAlt, float altSea, float velVertical, float velSurface,
+                         float a, float gravity, float radius, float margin, float descRate, float latencyS);
 void lpIngestThrottle(float t01);
 void lpVesselChanged();
 
