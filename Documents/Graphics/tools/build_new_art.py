@@ -77,10 +77,10 @@ PORTS = [("DC_IN", "12 V DC IN", "8 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
 
 def nameplate(style):
     dark = style == "colour"
-    W, H = (98.0 if dark else 72.0), 34.0
+    W, H = 98.0, 34.0                       # the meatball on both styles (owner, 2026-12-05)
     bg, ink, sub = ("#1A1A1A", WHITE, LGREY) if dark else ("none", "#000000", "#333333")
-    m = (place("KASA_Meatball", 3.2, 5.0, w=26.0)[0] if dark else "")
-    tx = 31.5 if dark else 3.5
+    m = place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]
+    tx = 31.5
     body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if dark else []) + [m,
         T("KERBAL CONTROLLER MK1", 4.15, tx, 9.2, ink, 800),
         T("KC-01-1000  ·  FINAL ASSEMBLY", 2.5, tx, 13.4, sub, 500),
@@ -159,35 +159,49 @@ def _writein(x, y, w, ink, sub, size, rev=True):
     out.append(f'<rect x="{cx:.2f}" y="{y - size * 0.18:.2f}" width="{x + w - cx:.2f}" height="0.25" fill="{sub}"/>')
     return out
 
+MEDIUM = {"01", "02", "03", "04", "10", "11", "12", "13", "90", "91"}   # the large boards
+
 def board_label(key, title, where, board, style):
-    W, H = 60.0, 20.0
+    """Two sizes (owner, 2026-12-05: smaller, to suit the boards): 50 x 16 mm on the Control
+    Module, Extension, Panel Hubs, 7in drivers and the expansion; 40 x 13 mm on the 2in driver
+    and the modules (fits the 32 mm Dual Encoder across). The meatball on both styles."""
+    big = key[:2] in MEDIUM
+    W, H = (50.0, 16.0) if big else (40.0, 13.0)
+    k = H / 16.0                                            # type and spacing scale
     bg, ink, sub = _style(style)
-    dark = style == "colour"
-    tx = 18.0 if dark else 2.6
-    tw = W - tx - 2.4
-    body = ([f'<rect width="{W}" height="{H}" rx="1.5" fill="{bg}"/>', place("KASA_Meatball", 2.2, 4.2, h=11.6)[0]] if dark else [])
-    if fit(where, 1.9, tw, 600) < 1.8: where = where.replace("  ·  ", " · ")   # long line: tighter
-    if fit(board, 1.9, tw, 500) < 1.8: board = board.replace("  ·  ", " · ")
-    body += [T(title, fit(title, 3.4, tw, 800), tx, 6.0, ink, 800),
-             T(where, fit(where, 1.9, tw, 600), tx, 9.6, ink, 600),
-             T(board, fit(board, 1.9, tw, 500), tx, 12.8, sub, 500)]
-    body += _writein(tx, 17.3, tw, ink, sub, 2.2)
+    mh = H - 4.0 * k
+    mw = mh * 900 / 776
+    tx = 1.6 + mw + 1.6; tw = W - tx - 1.6
+    body = ([f'<rect width="{W}" height="{H}" rx="{1.3 * k:.2f}" fill="{bg}"/>'] if style == "colour" else [])
+    body.append(place("KASA_Meatball", 1.6, (H - mh) / 2, h=mh)[0])
+    s1, s2 = 1.55 * k, 1.45 * k
+    if fit(where, s1, tw, 600) < s1 * 0.95: where = where.replace("  ·  ", " · ")
+    if fit(board, s2, tw, 500) < s2 * 0.95: board = board.replace("  ·  ", " · ")
+    body += [T(title, fit(title, 2.9 * k, tw, 800), tx, 4.7 * k, ink, 800),
+             T(where, fit(where, s1, tw, 600), tx, 7.7 * k, ink, 600),
+             T(board, fit(board, s2, tw, 500), tx, 10.3 * k, sub, 500)]
+    body += _writein(tx, 14.0 * k, tw, ink, sub, 1.8 * k)
     save(os.path.join(INTERNAL, "vector", f"Board_{key}_{style}.svg"), svg(W, H, "".join(body), f"Internal label {title} ({style})", "mm"))
 
 def encoder_label(style):
-    W, H = 20.0, 7.0
+    """18 x 6 mm, lengthwise on the 16 x 22 mm Encoder board."""
+    W, H = 18.0, 6.0
     bg, ink, sub = _style(style)
-    body = ([f'<rect width="{W}" height="{H}" rx="0.8" fill="{bg}"/>'] if style == "colour" else []) + [
-        T("ENCODER", 2.4, W / 2, 3.4, ink, 800, "middle"), T("KC-01-1850", 1.7, W / 2, 5.8, sub, 600, "middle")]
+    mh = 4.6; mw = mh * 900 / 776
+    tx = 0.8 + mw + 0.8; cx = tx + (W - tx - 0.6) / 2
+    body = ([f'<rect width="{W}" height="{H}" rx="0.7" fill="{bg}"/>'] if style == "colour" else []) + [
+        place("KASA_Meatball", 0.8, (H - mh) / 2, h=mh)[0],
+        T("ENCODER", fit("ENCODER", 2.0, W - tx - 0.8, 800), cx, 2.9, ink, 800, "middle"),
+        T("KC-01-1850", fit("KC-01-1850", 1.4, W - tx - 0.8, 600), cx, 4.9, sub, 600, "middle")]
     save(os.path.join(INTERNAL, "vector", f"Board_92_Encoder_{style}.svg"), svg(W, H, "".join(body), f"Internal label Encoder ({style})", "mm"))
 
 def panel_label(key, title, pn, lines, style):
     W, H = 98.0, 34.0
     bg, ink, sub = _style(style)
-    dark = style == "colour"
-    tx = 31.5 if dark else 3.5
+    tx = 31.5
     tw = W - tx - 3.0
-    body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>', place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]] if dark else [])
+    body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if style == "colour" else []) + [
+        place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]]           # the meatball on both styles
     sl = f"{pn}  ·  {title} COMPLETE  ·  KERBAL CONTROLLER MK1"
     body += [T(title, 4.6, tx, 8.8, ink, 800), T(sl, fit(sl, 2.3, tw, 500), tx, 12.8, sub, 500)]
     for y, ln in zip((16.5, 19.5, 22.5), lines):

@@ -23,8 +23,8 @@ outlines (see [Vector files](#vector-files)).
 | Rotation joystick buttons | `B2/Rotation_Joystick_0x28` | 14.5 × 14.5 mm | Bold 12 pt, black |
 | Pre-Warp Time keycaps (MBK 1u) | `B2/PreWarp_Time_0x2B` | 17.5 × 16.5 mm | Regular 12 pt, white, upper legend position |
 | Pre-Warp Time 7-segment window | `B2/PreWarp_Time_0x2B` | 40.4 × 16 mm | LED green on black |
-| Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm (colour) or 72 × 34 mm (black) nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A, meatball on the nameplate) and `black` (black on clear). See [Rear panel](#rear-panel) |
-| Internal identification labels: every board as fitted, every completed panel | `Internal` | 60 × 20 mm boards (Encoder 20 × 7 mm); 98 × 34 mm panels | As the rear labels. See [Internal labels](#internal-labels) |
+| Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A) and `black` (black on clear), the meatball on the nameplate in both. See [Rear panel](#rear-panel) |
+| Internal identification labels: every board as fitted, every completed panel | `Internal` | Boards 50 × 16 mm (large boards) or 40 × 13 mm (2in driver and modules), Encoder 18 × 6 mm; panels 98 × 34 mm | As the rear labels, the meatball on every one. See [Internal labels](#internal-labels) |
 
 ## All panel labels on one Letter page
 
@@ -84,12 +84,13 @@ and formats as the rear labels (600 dpi PNG, `vector/NAME.svg` and `.pdf`), with
 `vector/Internal_Boards_{colour,black}_sheet` and `vector/Internal_Panels_{colour,black}_sheet`.
 Each has REV and S/N lines to write on.
 
-- **Boards** (`Board_NN_Name`, 60 × 20 mm, small enough for the back of the narrowest module,
-  the 32 mm Dual Encoder, turned lengthwise): one per board as fitted, named by its function, with
+- **Boards** (`Board_NN_Name`), in two sizes to suit the board (owner, 2026-12-05): **50 × 16 mm**
+  on the Control Module, Extension, Panel Hubs, 7in drivers and the expansion; **40 × 13 mm** on
+  the 2in driver and the input modules (across the 32 mm Dual Encoder). One per board as fitted, named by its function, with
   its I2C address, panel, slot and interrupt line, and its board name and part number. Numbered by
   address: `01`–`04` Control Module, Extension and the two Panel Hubs; `10`–`14` the display
   drivers; `20`–`2D` the input modules; `90`, `91` the expansion unit and keyboard; `92` the Encoder
-  board (20 × 7 mm, generic: it is used on the expansion). Addresses, slots and INT lines are
+  board (18 × 6 mm, lengthwise on the 16 × 22 mm board; generic: it is used on the expansion). Addresses, slots and INT lines are
   from `Documents/Developer/Hardware_Reference.md` §8.3.
 - **Panels** (`P1_Panel_A1` … `P5_Top_Panel`, 98 × 34 mm): one per completed panel, with its
   KC-01 number, the boards and controls on it with their addresses and slots, and the cable it
