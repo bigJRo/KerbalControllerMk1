@@ -74,3 +74,13 @@ the same views, so the 2026-11-25 file stays.
 - New Fusion export (owner, 2026-11-29): Fusion renumbered its parts list (driver 002 item 4, screws 5,
   DFPlayer 6); the relabels map them to drawing items 3, 4 and 5. The front balloon sheet now carries
   balloons 1, 2 and 4 only; the drivers (item 3) and the DFPlayer (item 5) are ballooned on the rear sheet.
+
+## Rev E (2026-12-05, released)
+
+The base plate stays at Rev B.
+
+- **7in display gaskets (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 9.4):** item 6,
+  KC-01-1016, two per panel: a 1.5 mm extra-soft foam frame stuck to the back of the panel round each
+  display window. It closes the 0.4–1.2 mm gap between the panel and the touch glass that the 6 mm
+  spacers leave. New note 5 (the scale note is now 6); parts list text 2.4 pt so the list clears the balloons. The views are unchanged (the gaskets are not in the Fusion model).
+

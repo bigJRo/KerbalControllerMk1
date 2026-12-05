@@ -70,7 +70,8 @@ KC-01-1911 to 1914 stay at Rev C (`doc_rev`, `doc_revisions`, `doc_date` give th
   ER-TFT070A2-6-5633's capacitive touch glass stands 5.2 ± 0.3 mm above the display board (datasheet p. 9),
   more than the 4 mm spacers allowed. Item 5 is now 6 mm, McMaster 93657A209 (was 93657A205, 4 mm); the
   panel screws (in the panel packages KC-01-1020 / 1040) are M3 × 16. Expected glass-to-panel gap about
-  0.8 ± 0.3 mm.
+  0.8 ± 0.3 mm. The panels close it with a foam gasket, KC-01-1016 (owner, 2026-12-05; KC-01-1020 Rev E,
+  KC-01-1040 Rev D).
 - **Model:** no touch-version model of the display exists, so the Fusion model uses the no-touch display
   with a 1.6 mm plate on the TFT face as the touch glass, sized from the datasheet outline (owner,
   2026-11-29). In the A1 and B1 STEPs the plate sits 1.0 mm under the panel (the model TFT body is 0.2 mm

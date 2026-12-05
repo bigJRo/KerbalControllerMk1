@@ -3,10 +3,10 @@
   "name": "Panel B1",
   "title": "Panel B1",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "C",
+  "rev": "D",
   "board_version": "B1",
   "version_label": "Panel",
-  "date": "2026-11-29",
+  "date": "2026-12-05",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -51,6 +51,12 @@
       "C",
       "7in displays on 6 mm spacers: screws M3 × 16 (92000A126)",
       "2026-11-29",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "7in display gaskets KC-01-1016 (item 5)",
+      "2026-12-05",
       "J. Kerman"
     ]
   ],
@@ -316,13 +322,20 @@
           "pn": "KC-01-1860",
           "name": "Dual Encoder Module",
           "desc": "Dual Encoder (0x2D): two push encoders on board (CTRL GRP, EXT CAM), knobs included; ATtiny816"
+        },
+        {
+          "qty": 2,
+          "pn": "KC-01-1016",
+          "name": "7in Display Gasket",
+          "desc": "Foam frame 160.3 × 92.0 × 1.5 mm, 2.4 mm wide; extra-soft urethane (PORON 4790-92 or equal), black, adhesive one side"
         }
       ],
       "notes": [
         "1. Item 1 is cut and engraved from the KC-01-1041 production file of the same revision.",
         "2. Items 2 and 4 are complete modules to their own drawing packages (KC-01-1910, KC-01-1860). The Resource Display is the panel hub: its CN1 goes to Ctrl Module Extension CN5; Info Display 2 plugs into its slot P2 and the Dual Encoder into slot P4 (Hardware Reference §4.4).",
         "3. The Dual Encoder's encoders pass through the two Ø7.6 holes under the CTRL GRP and EXT CAM legends.",
-        "4. All sheets at 2:5 on A3. Parts list on sheet 3."
+        "4. Item 5: one gasket on the back of the panel round each 7in window, adhesive to the panel, inner edge 0.6 mm outside the window all round (KC-01-1016). Fit before the displays; it closes the 0.4–1.2 mm gap to the touch glass.",
+        "5. All sheets at 2:5 on A3. Parts list on sheet 3."
       ]
     },
     "1": {

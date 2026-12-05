@@ -29,7 +29,7 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 | Bench (first build) | Turn-off hold time (then set the manual and Hardware Reference to it); Q1 gate at turn-off; turn-on inrush; SDA_BUS low level and edges at the far slots; Throttle 9 V with only the programmer; Annunciator audio rails; enclosure temperature rise | Bench | 7.1.3, 7.1.4, 7.3.4–7.3.6, 7.3.1; manual Table 25-1 |
 | Bench (first build) | Firmware of 2026-12-05 on hardware: RST restarts the 7in displays; current alarms 4.5 / 5.0 A under real load; LED brightness and DFPlayer volume caps acceptable; each display finds its standby screen and the Sys Info splash on the card; build with `KCM_I2C_100KHZ` only if the bus edges are poor | Bench | 5, 8.3 |
 | Bench (first build) | Internal labels: check one panel's addresses, slots and INT lines against the build | Bench | 8.4 |
-| Fit | 7in display glass about 0.9 mm from the panel; throttle handle 0.45 mm over the screw heads | Assembly | 7.5.2, 7.5.3 |
+| Fit | 7in display gaskets KC-01-1016: order a sheet of 1.5 mm PORON 4790-92 (or equal, black, adhesive one side), cut four, fit them before the displays, then check for no gap and no pale patches at the picture edges; throttle handle 0.45 mm over the screw heads | Assembly | 10.1, 7.5.3 |
 | Next revisions | EXT_INT_2 protection (until the expansion is designed); KC-01-1030 item 19 "DISPL"; KC-01-2702 review-1 power fixes; KC-01-2713 / 2714 title blocks | Owner / next revision | 7.4.11, 7.4.14, 8.2; Hardware Reference §15 #4 |
 | Fusion model | At the next export: A2 model panel hole sizes; brace and fan frames slightly proud; joystick M2 × 12; no 7in touch-glass stand-in; the rear 12 V jack is now the 10-06256 in the printed bezel | Owner | 7.5.4, 7.5.5, 9.3 |
 | Repository | Upload `Documents/Graphics/Social/Social_Preview_1280x640.png` as the GitHub social preview (Settings → General) | Owner | 8.5 |
@@ -241,7 +241,7 @@ at the same volume.
 | # | Finding | Where | Status |
 |---|---|---|---|
 | 7.5.1 | Resolved in the model: fader slot (7.2.2, 0.50 mm a side, 0.43 mm at the ends); 2in window (7.2.4, matches production); M3 × 12 2in screws engage 4.8 mm (7.2.6); 7-Segment M3 × 6 engage 3.0 mm (3.2.9); keycap gaps 0.60–0.78 mm (2.3); joystick 33.0 mm pattern, screws centred with 0.5 mm all round (2.4). | A2, B2 | Confirmed |
-| 7.5.2 | 7in displays (7.2.1): 6 mm spacers and M3 × 16 (5.4 mm engagement) are in the model, but the 1.6 mm touch-glass stand-in plate is not in the export; the model gives 2.6 mm display to panel; from the datasheet's 5.2 mm glass height the real gap is about 0.9 ± 0.3 mm. Drawing-only (no display model exists); check on the first fit. | A1, B1 | Check on fit |
+| 7.5.2 | 7in displays (7.2.1): 6 mm spacers and M3 × 16 (5.4 mm engagement) are in the model, but the 1.6 mm touch-glass stand-in plate is not in the export; the model gives 2.6 mm display to panel; from the datasheet's 5.2 mm glass height the real gap is about 0.9 ± 0.3 mm. Drawing-only (no display model exists); check on the first fit. **Owner (2026-12-05): close it with a foam gasket, spacers stay 6 mm (10.1).** | A1, B1 | Done (gasket, 10.1); check on fit |
 | 7.5.3 | **Throttle handle over the screw heads.** The handle's underside passes 0.45 mm over the two M3 × 6 ULP screw heads (Y 29 and 149) at the ends of travel; in the old model too. Check on assembly; if it rubs, raise the handle about 1 mm or recess the heads. | A2 Throttle | Check on fit |
 | 7.5.4 | Joystick screws and seal (7.2.3): the model still has M2 × 12 with 2 mm engagement and the seal / ring overlapping the panel (1,056–1,743 mm³, X-3). Decided: supplied screws, length checked on arrival. Model only. | A2, B2 model | Model only |
 | 7.5.5 | Model leftovers that repeat in every clash run: internal brace about 0.18 mm proud into A1 / B1, fan frames 0.2 mm into the back panel, A2 model panel still has Ø2.5 2in and Ø3.6 Throttle holes (production Ø3.2), LA38 body into A2 (X-7), toggles and guards (2.2, X-12), mode selector (2.1). Production files unchanged on 2.1 and 2.2 (decided: test fit). | Fusion model | Model only (fix at next export) |
@@ -280,3 +280,12 @@ expansion powered from the console, the peak is about 8.0 A (Power Budget v1.6).
 | 9.2 | Manual (Revision B): Table 17-1 input connector, Tables 20-1 / 21-1 parts, Table 23-1 power lead, the wiring figures | manual | Open (next manual update) |
 | 9.3 | Fusion model: replace the 5607 with the 10-06256 and the bezel at the next export (`KC-01-1015_Assembly.step`) | Fusion | Open (owner, next export) |
 
+## 10. 7in display gap (2026-12-05)
+
+The 6 mm spacers (7.2.1) leave the touch glass 0.8 ± 0.3 mm behind the panel (0.4 to 1.2 mm with
+the spacers' tolerance), and the gap shows round the window at an angle (7.5.2).
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 10.1 | **Foam gasket, spacers stay 6 mm (owner, 2026-12-05).** New part KC-01-1016 (`Documents/Drawings/source/KC-01-1016`): a 1.5 mm black extra-soft urethane frame (PORON 4790-92 or equal, at or under about 20 kPa at 25 %), 160.3 × 92.0 mm outside, 2.4 mm wide, adhesive on the panel side only. It sits round each window with its inner edge 0.6 mm outside it, stays at least 0.45 mm inside the glass, and is compressed 18–75 % across the tolerance range. Four per controller. Considered and not taken: 5 mm spacers, which put the glass 0.1 mm clear to 0.5 mm into the panel and can press it hard when a display is tall (safe only shimmed to each display); a flush-mount panel revision, which needs a window about 166 × 101 round the TFT body, leaves a 0.85 mm seam round the glass, puts the screw heads about 1.1 mm from the window on 2.1 mm acrylic webs, and may meet the display's flex tails at the top edge. | KC-01-1016 (new); KC-01-1020 Rev E (item 6, note 5); KC-01-1040 Rev D (item 5, note 4) | Done (drawings); cut and fit on the first build |
+| 10.2 | Manual (Revision B): Tables 19-1 / 21-1 parts (the gaskets), and the display fitting step | manual | Open (next manual update) |

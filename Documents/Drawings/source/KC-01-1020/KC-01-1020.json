@@ -3,10 +3,10 @@
   "name": "Panel A1",
   "title": "Panel A1",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "D",
+  "rev": "E",
   "board_version": "A1",
   "version_label": "Panel",
-  "date": "2026-11-29",
+  "date": "2026-12-05",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -57,6 +57,12 @@
       "D",
       "7in displays on 6 mm spacers: screws M3 × 16 (92000A126)",
       "2026-11-29",
+      "J. Kerman"
+    ],
+    [
+      "E",
+      "7in display gaskets KC-01-1016 (item 6)",
+      "2026-12-05",
       "J. Kerman"
     ]
   ],
@@ -244,7 +250,9 @@
         },
         {
           "scale": 0.4,
-          "parts_list": true,
+          "parts_list": {
+            "size": 2.4
+          },
           "views": [
             {
               "page": 3,
@@ -373,6 +381,12 @@
           "pn": "DFR0299",
           "name": "DFPlayer Mini",
           "desc": "DFRobot DFPlayer Mini MP3 player module (Annunciator audio)"
+        },
+        {
+          "qty": 2,
+          "pn": "KC-01-1016",
+          "name": "7in Display Gasket",
+          "desc": "Foam frame 160.3 × 92.0 × 1.5 mm, 2.4 mm wide; extra-soft urethane (PORON 4790-92 or equal), black, adhesive one side"
         }
       ],
       "notes": [
@@ -380,7 +394,8 @@
         "2. Item 3 is two complete 7in TFT Display Drivers to their own drawing package (KC-01-1910). Info Display 1 is the panel hub: its CN1 goes to Ctrl Module CN4 and the Annunciator plugs into its slot P2 (Hardware Reference §4.2).",
         "3. The power button (item 2) is wired to Ctrl Module H1 (soft latch); the master cannot see it.",
         "4. The DFPlayer (item 5) plugs into the DFPlayer socket of the Annunciator's display driver.",
-        "5. All sheets at 2:5 on A3. Parts list on sheet 3."
+        "5. Item 6: one gasket on the back of the panel round each 7in window, adhesive to the panel, inner edge 0.6 mm outside the window all round (KC-01-1016). Fit before the displays; it closes the 0.4–1.2 mm gap to the touch glass.",
+        "6. All sheets at 2:5 on A3. Parts list on sheet 3."
       ]
     },
     "1": {
