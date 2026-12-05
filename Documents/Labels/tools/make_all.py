@@ -51,4 +51,5 @@ for v in ("colour", "black"):
     shutil.copy2(T("sas", "Stability_Control_0x23_%s_layout.png" % v),
                  os.path.join(labels, "B2", "Stability_Control_0x23", "_layout_%s.png" % v))
 shutil.rmtree(tmp)
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "letter_sheet.py"), labels], check=True)
 print("written to", labels)

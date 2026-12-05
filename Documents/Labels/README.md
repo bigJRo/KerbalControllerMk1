@@ -26,6 +26,20 @@ outlines (see [Vector files](#vector-files)).
 | Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm (colour) or 72 × 34 mm (black) nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A, meatball on the nameplate) and `black` (black on clear). See [Rear panel](#rear-panel) |
 | Internal identification labels: every board as fitted, every completed panel | `Internal` | 60 × 20 mm boards (Encoder 20 × 7 mm); 98 × 34 mm panels | As the rear labels. See [Internal labels](#internal-labels) |
 
+## All panel labels on one Letter page
+
+`KCMk1_Panel_Labels_Letter.pdf` puts every A2 and B2 label (button labels, keycap legends,
+7-segment windows, both Stability Control sets) on **one US Letter page** (8.5 × 11 in), 1:1, each
+in the 0.1 mm magenta cut outline, grouped by module with a small grey caption over each group.
+Print it at **100 % / actual size** (not "fit to page"); the margin is 0.25 in. The PDF has three
+layers: `artwork`, `captions` and `cut`; `KCMk1_Panel_Labels_Letter_p1.svg` is the same page as SVG.
+Only one of the two Stability Control sets is fitted, so cut the one you use. The GPWS and
+Pre-Warp keycap legends are white on transparent: they look blank on white paper and need clear
+stock (or white ink).
+
+Made by `tools/letter_sheet.py` from the label SVGs (`make_all.py` runs it last); if the labels
+outgrow a page it starts another and the PDF gets more pages.
+
 ## Rear panel
 
 `Rear/` holds the rear-panel labels, each in two styles (`_colour` and `_black`), as 600 dpi PNGs
@@ -122,6 +136,7 @@ It runs the scripts below into a scratch folder and copies each set into its fol
 | `sas_labels.py` | Stability Control, both sets, with layout previews | `sas_labels.py FONT OUTDIR` |
 | `seg7.py` | 7-segment window graphic | `seg7.py VALUE OUT.png` |
 | `vec.py` | The vector copies, used by the scripts above; from the shell, a sheet from label SVGs | `vec.py sheet NAME FILE.svg…` |
+| `letter_sheet.py` | Every A2 and B2 label on US Letter pages, with cut outlines and captions | `letter_sheet.py [LABELS_DIR]` |
 | `make_all.py` | All of the above, into this folder | `make_all.py FONT [LABELS_DIR]` |
 
 `FONT` is the path to a `.ttf` / `.otf` file. With a variable font, the keycap scripts take `--weight` to select the weight.
