@@ -22,6 +22,7 @@ outlines (see [Vector files](#vector-files)).
 | Pre-Warp Time keycaps (MBK 1u) | `B2/PreWarp_Time_0x2B` | 17.5 × 16.5 mm | Regular 12 pt, white, upper legend position |
 | Pre-Warp Time 7-segment window | `B2/PreWarp_Time_0x2B` | 40.4 × 16 mm | LED green on black |
 | Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm (colour) or 72 × 34 mm (black) nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A, meatball on the nameplate) and `black` (black on clear). See [Rear panel](#rear-panel) |
+| Internal identification labels: every board as fitted, every completed panel | `Internal` | 60 × 20 mm boards (Encoder 20 × 7 mm); 98 × 34 mm panels | As the rear labels. See [Internal labels](#internal-labels) |
 
 ## Rear panel
 
@@ -32,8 +33,8 @@ outline round each label, rounded as the label is (2.5 mm nameplate, 1.2 mm port
 
 | Label | Text |
 |---|---|
-| `Nameplate` | KERBAL CONTROLLER MK1 / KC-01-1000 · FINAL ASSEMBLY / INPUT 12 V DC, 5 A MAX / S/N and a line to write it on / JEB'S CONTROLLER WORKS · MADE ON KERBIN |
-| `Port_DC_IN` | 12 V DC IN / 5 A MAX |
+| `Nameplate` | KERBAL CONTROLLER MK1 / KC-01-1000 · FINAL ASSEMBLY / INPUT 12 V DC, 10 A MAX / S/N and a line to write it on / JEB'S CONTROLLER WORKS |
+| `Port_DC_IN` | 12 V DC IN / 10 A MAX |
 | `Port_USB_HOST` | USB HOST / TO PC |
 | `Port_USB_EXP` | USB EXP / EXPANSION |
 | `Port_EXPANSION` | EXPANSION I/O / GX16-10 |
@@ -42,6 +43,26 @@ They are made by `Documents/Graphics/tools/build_new_art.py` (typeface Jost, OFL
 `Documents/Graphics/tools/fonts`), not by the scripts below. The rear sheets' cut outlines are a
 separate group named `cut` in the SVG; the PDFs are printed from the SVG by Chromium, so they
 have no layers: pick the cut lines out by their colour.
+
+## Internal labels
+
+`Internal/` holds identification labels for surfaces inside the enclosure, in the same two styles
+and formats as the rear labels (600 dpi PNG, `vector/NAME.svg` and `.pdf`), with print sheets
+`vector/Internal_Boards_{colour,black}_sheet` and `vector/Internal_Panels_{colour,black}_sheet`.
+Each has REV and S/N lines to write on.
+
+- **Boards** (`Board_NN_Name`, 60 × 20 mm, small enough for the back of the narrowest module,
+  the 32 mm Dual Encoder, turned lengthwise): one per board as fitted, named by its function, with
+  its I2C address, panel, slot and interrupt line, and its board name and part number. Numbered by
+  address: `01`–`04` Control Module, Extension and the two Panel Hubs; `10`–`14` the display
+  drivers; `20`–`2D` the input modules; `90`, `91` the expansion unit and keyboard; `92` the Encoder
+  board (20 × 7 mm, generic: it is used on the expansion). Addresses, slots and INT lines are
+  from `Documents/Developer/Hardware_Reference.md` §8.3.
+- **Panels** (`P1_Panel_A1` … `P5_Top_Panel`, 98 × 34 mm): one per completed panel, with its
+  KC-01 number, the boards and controls on it with their addresses and slots, and the cable it
+  takes to the Control Module or Extension.
+
+Re-run `Documents/Graphics/tools/build_new_art.py` after a change to the device map.
 
 ## File names
 

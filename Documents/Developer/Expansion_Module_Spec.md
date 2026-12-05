@@ -149,7 +149,7 @@ The master keeps every autopilot: its control laws, the arbiter, the interlocks 
 ### 4.4 Migration from Information Display 2
 
 1. **Until the expansion passes its bench checks,** the consoles on Information Display 2 stay as they are. The master serves both: it takes commands from either and sends state to both.
-2. **Afterwards,** the consoles (ASC, ACAP, RVAP, ORAP, LDAP), the A/P sidebar key and the autopilot rules of the mission screen are removed from Information Display 2. Key 6 becomes MAP, the new ROVER MAP screen (§8.4). The master keeps sending Information Display 2 the autopilot status frames, which now feed the graphics of §8.4 instead of the consoles. The Technical Information Manual and the display references are updated to match.
+2. **Afterwards,** the consoles (ASC, ACAP, RVAP, ORAP, LDAP), the A/P sidebar key and the autopilot rules of the mission screen are removed from Information Display 2. Key 6 becomes MAP, the new ROVER MAP screen (§8.4). The master keeps sending Information Display 2 the autopilot status frames, which now feed the graphics of §8.4 instead of the consoles. The Technical Information Manual (chapter 4) is updated to match.
 3. **Without the expansion,** the controller then has no autopilot console; HOLD still works, and the Information Displays still show what an engaged autopilot is doing.
 
 ### 4.5 Expansion Programs
@@ -393,12 +393,12 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 | E-13 | EXT bus speed over the ≈ 1 m GX16-10 cable: confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout | Bench check |
 | E-15 | The expansion program list | Design |
-| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, display references, TIM | Firmware / docs |
+| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
 | E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard): legend method and whether a legend can shine through for the per-key RGB; key spacing (MBK caps are sized for 18 × 17 mm Choc spacing; the keyboard PCB uses a 21 mm grid) | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Program numbers for the autopilots and the expansion programs | Design |
 | E-20 | The encoder's role now that the screen has touch: keep it to move the highlight and adjust the selected value, or drop it for a 26th key | Design |
-| E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; display references and TIM | Firmware / docs |
+| E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; TIM chapter 4 | Firmware / docs |
 | E-22 | The MARK path: a short command from the expansion to the master, forwarded to Information Display 2 for the ROVER MAP | Firmware |
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
 | E-24 | Expansion Main Board (KC-01-2702) and keyboard PCB (KC-01-2712) layout. Schematics complete and reviewed (2026-11-23). At layout: check that 5V and 5V_LED stay separate nets (both converter sub-sheets name their output port "+5V"); confirm the resistor values in the BOM | Hardware |

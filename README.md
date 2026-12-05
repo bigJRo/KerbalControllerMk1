@@ -1,5 +1,7 @@
 # KerbalControllerMk1
 
+![Kerbal Controller Mk1](Documents/Graphics/Social/README_Banner_1280x320.png)
+
 Code base for the **Kerbal Controller Mk1** — a modular hardware flight controller
 for *Kerbal Space Program*, built around Teensy microcontrollers that talk to KSP
 via the [KerbalSimpit](https://github.com/Simpit-team/KerbalSimpitRevamped) plugin.
@@ -15,7 +17,8 @@ central master controller.
 | `Software/Modules/` | Input-module firmware (buttons, switches, joysticks, encoders, 7-segment, etc.) |
 | `Software/Libraries/`, `Software/Common/` | Shared cross-project code |
 | `Documents/Developer/` | [Hardware inventory](Documents/Developer/Hardware_Inventory.md) (from the schematics; where it or the Hardware Reference differs from the released netlists and BOMs, the netlists and BOMs decide), [master firmware design](Documents/Developer/Master_Firmware_Design.md), hardware reference, I2C protocol spec, power budget, module/UI reference, ascent-autopilot interface, expansion-module spec, [display test plan](Documents/Developer/Display_Test_Plan.md), [pre-order design review and change queue](Documents/Developer/Preorder_Review.md) |
-| `Documents/User/` | The [Technical Information Manual](Documents/User/Technical_Information_Manual.docx) (KSC-MAN-0117, Word), the [quick-start guide](Documents/User/Quick_Start_Guide.md), the panel operating guide, and the display references: [Annunciator](Documents/User/Annunciator_Caution_Warning_Reference.md), [Information Displays](Documents/User/Info_Display_Screen_Reference.md), [Resource Display](Documents/User/Resource_Display_Reference.md) (each also as `.docx`) |
+| `Documents/Graphics/`, `Documents/Labels/` | Logos, splash and display art, social preview and banner ([graphics](Documents/Graphics/Social/README.md)); printed panel, rear-panel and internal labels ([labels](Documents/Labels/README.md)) |
+| `Documents/User/` | The [Technical Information Manual](Documents/User/Technical_Information_Manual.docx) (KSC-MAN-0117, Word; chapter 4 covers the Annunciator, Information and Resource Displays), the [quick-start guide](Documents/User/Quick_Start_Guide.md) and the panel operating guide. The earlier separate display references are in [`Documents/User/Archive/`](Documents/User/Archive/README.md) |
 
 ### Display panels (`Software/Displays/`)
 

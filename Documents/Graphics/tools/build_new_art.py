@@ -8,6 +8,8 @@ Writes
   Graphics/Splash/SysInfo_Splash_240x320.svg, .ai    (the card BMP: build_display_bitmaps.py)
   Labels/Rear/NAME.png (600 dpi), Labels/Rear/vector/NAME.svg, .pdf, and
       Labels/Rear/vector/Rear_{colour,black}_sheet.svg, .pdf (cut outlines in magenta)
+  Labels/Internal/ the same for the internal labels: one per board as fitted (Board_*), one
+      per completed panel (P*_*), sheets Internal_{Boards,Panels}_{colour,black}_sheet
   Graphics/Concepts/Standby/Standby_*.svg, .png and Standby_Concepts_sheet.png
   Graphics/Social/{Social_Preview_1280x640,README_Banner_1280x320}.svg, .ai, .png
 The .ai files are PDFs (Illustrator opens them as editable vectors).
@@ -58,16 +60,17 @@ def stars(seed, w, h, n, rmax=1.6, alpha=(0.35, 0.95)):
 
 # ---- 1. Sys Info Display splash, 240 x 320 (the firmware draws the version at y 280-320) ------
 def sysinfo_splash():
-    m, mw, mh = place("KASA_Meatball", 0, 0, w=172)
-    m = m.replace("translate(0.00 0.00)", f"translate({(240 - 172) / 2 + 4:.2f} 22)")
+    mw = 196
+    m, _, mh = place("KASA_Meatball", 0, 0, w=mw)
+    m = m.replace("translate(0.00 0.00)", f"translate({(240 - mw) / 2 + 4:.2f} 30)")
+    size = fit("SYSTEM INFO", 34, 212, 800)
     body = ('<rect width="240" height="320" fill="#000000"/>' + m +
-            T("KCMk1", 46, 120, 222, WHITE, 800, "middle", gid="wordmark") +
-            T("SYS INFO", 26, 120, 262, LGREY, 700, "middle", 0.04, gid="sys_info"))
+            T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
     save(os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
          svg(240, 320, body, "Systems Information Display splash (240 x 320); version drawn by the firmware below y 280"))
 
 # ---- 2. Rear-panel labels (mm) -------------------------------------------------------------
-PORTS = [("DC_IN", "12 V DC IN", "5 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
+PORTS = [("DC_IN", "12 V DC IN", "10 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
          ("USB_EXP", "USB EXP", "EXPANSION"), ("EXPANSION", "EXPANSION I/O", "GX16-10")]
 
 def nameplate(style):
@@ -79,10 +82,10 @@ def nameplate(style):
     body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if dark else []) + [m,
         T("KERBAL CONTROLLER MK1", 4.15, tx, 9.2, ink, 800),
         T("KC-01-1000  ·  FINAL ASSEMBLY", 2.5, tx, 13.4, sub, 500),
-        T("INPUT  12 V DC,  5 A MAX", 3.0, tx, 19.2, ink, 700),
+        T("INPUT  12 V DC,  10 A MAX", 3.0, tx, 19.2, ink, 700),
         T("S/N", 3.0, tx, 25.2, ink, 700),
         f'<rect x="{tx + 6.2:.2f}" y="24.6" width="{W - tx - 9.7:.2f}" height="0.3" fill="{sub}"/>',
-        T("JEB'S CONTROLLER WORKS  ·  MADE ON KERBIN", 2.05, tx, 30.6, sub, 500)]
+        T("JEB'S CONTROLLER WORKS", 2.05, tx, 30.6, sub, 500)]
     save(os.path.join(LABELS, "Rear", "vector", f"Nameplate_{style}.svg"), svg(W, H, "".join(body), f"Rear nameplate ({style})", "mm"))
 
 def port_label(key, line1, line2, style):
@@ -92,6 +95,104 @@ def port_label(key, line1, line2, style):
     body = ([f'<rect width="{W}" height="{H}" rx="1.2" fill="{bg}"/>'] if dark else []) + [
         T(line1, 3.3, W / 2, 4.6, ink, 800, "middle"), T(line2, 2.2, W / 2, 7.6, sub, 600, "middle", 0.04)]
     save(os.path.join(LABELS, "Rear", "vector", f"Port_{key}_{style}.svg"), svg(W, H, "".join(body), f"Rear port label {line1} ({style})", "mm"))
+
+# ---- 2b. Internal labels (mm): one per board as fitted, and one per completed panel ---------
+# Board: (file name, title, where / what, board and part number). Addresses, slots and INT
+# lines from Documents/Developer/Hardware_Reference.md 8.3; board sizes from the Gerbers.
+D7, D2 = "7IN TFT DISPLAY DRIVER  ·  KC-01-1910", "2IN TFT DISPLAY DRIVER  ·  KC-01-1900"
+BM, WB, JM, SM = ("BUTTON MODULE  ·  KC-01-1800", "WIDE BUTTON MODULE  ·  KC-01-1810",
+                  "JOYSTICK MODULE  ·  KC-01-1830", "7-SEGMENT DISPLAY MODULE  ·  KC-01-1840")
+BOARDS = [
+    ("01_Control_Module", "CONTROL MODULE", "MASTER TEENSY 4.1  ·  USB HUB  ·  INA228 0x40", "KC-01-1700  ·  KERBAL CONTROLLER MK1"),
+    ("02_Control_Module_Extension", "CONTROL MODULE EXTENSION", "B1 CN5  ·  B2 CN4  ·  EXPANSION CN2", "KC-01-1710  ·  KERBAL CONTROLLER MK1"),
+    ("03_Panel_Hub_A2", "PANEL HUB  A2", "PANEL A2  ·  CTRL MODULE CN3  ·  P1-P8", "PANEL HUB  ·  KC-01-1730"),
+    ("04_Panel_Hub_B2", "PANEL HUB  B2", "PANEL B2  ·  EXTENSION CN4  ·  P1-P8", "PANEL HUB  ·  KC-01-1730"),
+    ("10_Annunciator", "ANNUNCIATOR", "I2C 0x10  ·  A1  ·  INFO DISPLAY 1 P2  ·  INT_9", D7),
+    ("11_Resource_Display", "RESOURCE DISPLAY", "I2C 0x11  ·  B1 HUB  ·  EXTENSION CN5  ·  B_INT_12", D7),
+    ("12_Info_Display_1", "INFORMATION DISPLAY 1", "I2C 0x12  ·  A1 HUB  ·  CTRL MODULE CN4  ·  INT_12", D7),
+    ("13_Info_Display_2", "INFORMATION DISPLAY 2", "I2C 0x13  ·  B1  ·  RESOURCE DISP P2  ·  B_INT_9", D7),
+    ("14_System_Info_Display", "SYSTEM INFO DISPLAY", "I2C 0x14  ·  PANEL A2 P2  ·  INT_2", D2),
+    ("20_UI_Control", "UI CONTROL", "I2C 0x20  ·  PANEL A2 P4  ·  INT_4", BM),
+    ("21_Function_Control", "FUNCTION CONTROL", "I2C 0x21  ·  PANEL A2 P8  ·  INT_8  ·  SW GROUP 1", WB),
+    ("22_Action_Control", "ACTION CONTROL", "I2C 0x22  ·  PANEL A2 P1  ·  INT_1", BM),
+    ("23_Stability_Control", "STABILITY CONTROL", "I2C 0x23  ·  PANEL B2 P6  ·  B_INT_6", BM),
+    ("24_Vehicle_Control", "VEHICLE CONTROL", "I2C 0x24  ·  PANEL B2 P4  ·  B_INT_4  ·  SW GROUP 2", WB),
+    ("25_Time_Control", "TIME CONTROL", "I2C 0x25  ·  PANEL B2 P3  ·  B_INT_3", BM),
+    ("26_Auxiliary_Control", "AUXILIARY CONTROL", "I2C 0x26  ·  PANEL B2 P7  ·  B_INT_7", BM),
+    ("28_Rotation_Joystick", "ROTATION JOYSTICK", "I2C 0x28  ·  PANEL B2 P8  ·  B_INT_8", JM),
+    ("29_Translation_Joystick", "TRANSLATION JOYSTICK", "I2C 0x29  ·  PANEL A2 P7  ·  INT_7", JM),
+    ("2A_GPWS", "GPWS INPUT PANEL", "I2C 0x2A  ·  PANEL A2 P6  ·  INT_6", SM),
+    ("2B_Pre-Warp_Time", "PRE-WARP TIME", "I2C 0x2B  ·  PANEL B2 P2  ·  B_INT_2", SM),
+    ("2C_Throttle", "THROTTLE", "I2C 0x2C  ·  PANEL A2 P3  ·  INT_3", "THROTTLE MODULE  ·  KC-01-1870"),
+    ("2D_Dual_Encoder", "DUAL ENCODER", "I2C 0x2D  ·  B1  ·  RESOURCE DISP P4  ·  B_INT_11", "DUAL ENCODER MODULE  ·  KC-01-1860"),
+    ("90_Expansion_Unit", "7IN TFT EXPANSION UNIT", "EXPANSION  ·  I2C 0x15 (EXPANSION BUS)", "KC-01-2700  ·  KERBAL CONTROLLER MK1"),
+    ("91_Expansion_Keyboard", "EXPANSION KEYBOARD", "EXPANSION  ·  WITH KC-01-2700", "KC-01-2710  ·  KERBAL CONTROLLER MK1"),
+]
+PANELS = [
+    ("P1_Panel_A1", "PANEL A1", "KC-01-1020", ["INFO DISPLAY 1 0x12 (PANEL HUB), TO CONTROL MODULE CN4",
+                                              "ANNUNCIATOR 0x10 (INFO DISPLAY 1 SLOT P2)", "POWER BUTTON"]),
+    ("P2_Panel_A2", "PANEL A2", "KC-01-1030", ["PANEL HUB, TO CONTROL MODULE CN3  ·  ABORT",
+                                              "P1 ACTION 0x22  ·  P2 SYS INFO 0x14  ·  P3 THROTTLE 0x2C  ·  P4 UI 0x20",
+                                              "P6 GPWS 0x2A  ·  P7 TRANSLATION 0x29  ·  P8 FUNCTION 0x21"]),
+    ("P3_Panel_B1", "PANEL B1", "KC-01-1040", ["RESOURCE DISPLAY 0x11 (PANEL HUB), TO EXTENSION CN5",
+                                              "INFO DISPLAY 2 0x13 (SLOT P2)", "DUAL ENCODER 0x2D (SLOT P4)"]),
+    ("P4_Panel_B2", "PANEL B2", "KC-01-1050", ["PANEL HUB, TO EXTENSION CN4  ·  STAGE  ·  MODE SELECT",
+                                              "P2 PRE-WARP 0x2B  ·  P3 TIME 0x25  ·  P4 VEHICLE 0x24",
+                                              "P6 STABILITY 0x23  ·  P7 AUX 0x26  ·  P8 ROTATION 0x28"]),
+    ("P5_Top_Panel", "TOP PANEL", "KC-01-1060", ["ANNUNCIATOR SPEAKERS, TO THE ANNUNCIATOR (PANEL A1)"]),
+]
+INTERNAL = os.path.join(LABELS, "Internal")
+
+def _style(style):
+    return ("#1A1A1A", WHITE, LGREY) if style == "colour" else ("none", "#000000", "#333333")
+
+def _writein(x, y, w, ink, sub, size, rev=True):
+    """REV ___  S/N ______ write-in line, baseline y, from x, w wide."""
+    out = []; cx = x
+    if rev:
+        out.append(T("REV", size, cx, y, ink, 700)); cx += size * 2.1
+        out.append(f'<rect x="{cx:.2f}" y="{y - size * 0.18:.2f}" width="{size * 2.6:.2f}" height="0.25" fill="{sub}"/>')
+        cx += size * 3.4
+    out.append(T("S/N", size, cx, y, ink, 700)); cx += size * 2.0
+    out.append(f'<rect x="{cx:.2f}" y="{y - size * 0.18:.2f}" width="{x + w - cx:.2f}" height="0.25" fill="{sub}"/>')
+    return out
+
+def board_label(key, title, where, board, style):
+    W, H = 60.0, 20.0
+    bg, ink, sub = _style(style)
+    dark = style == "colour"
+    tx = 18.0 if dark else 2.6
+    tw = W - tx - 2.4
+    body = ([f'<rect width="{W}" height="{H}" rx="1.5" fill="{bg}"/>', place("KASA_Meatball", 2.2, 4.2, h=11.6)[0]] if dark else [])
+    if fit(where, 1.9, tw, 600) < 1.8: where = where.replace("  ·  ", " · ")   # long line: tighter
+    if fit(board, 1.9, tw, 500) < 1.8: board = board.replace("  ·  ", " · ")
+    body += [T(title, fit(title, 3.4, tw, 800), tx, 6.0, ink, 800),
+             T(where, fit(where, 1.9, tw, 600), tx, 9.6, ink, 600),
+             T(board, fit(board, 1.9, tw, 500), tx, 12.8, sub, 500)]
+    body += _writein(tx, 17.3, tw, ink, sub, 2.2)
+    save(os.path.join(INTERNAL, "vector", f"Board_{key}_{style}.svg"), svg(W, H, "".join(body), f"Internal label {title} ({style})", "mm"))
+
+def encoder_label(style):
+    W, H = 20.0, 7.0
+    bg, ink, sub = _style(style)
+    body = ([f'<rect width="{W}" height="{H}" rx="0.8" fill="{bg}"/>'] if style == "colour" else []) + [
+        T("ENCODER", 2.4, W / 2, 3.4, ink, 800, "middle"), T("KC-01-1850", 1.7, W / 2, 5.8, sub, 600, "middle")]
+    save(os.path.join(INTERNAL, "vector", f"Board_92_Encoder_{style}.svg"), svg(W, H, "".join(body), f"Internal label Encoder ({style})", "mm"))
+
+def panel_label(key, title, pn, lines, style):
+    W, H = 98.0, 34.0
+    bg, ink, sub = _style(style)
+    dark = style == "colour"
+    tx = 31.5 if dark else 3.5
+    tw = W - tx - 3.0
+    body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>', place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]] if dark else [])
+    sl = f"{pn}  ·  {title} COMPLETE  ·  KERBAL CONTROLLER MK1"
+    body += [T(title, 4.6, tx, 8.8, ink, 800), T(sl, fit(sl, 2.3, tw, 500), tx, 12.8, sub, 500)]
+    for y, ln in zip((16.5, 19.5, 22.5), lines):
+        body.append(T(ln, fit(ln, 2.1, tw, 600), tx, y, ink, 600))
+    body += _writein(tx, 27.0, tw, ink, sub, 2.8)
+    body.append(T("JEB'S CONTROLLER WORKS", 2.05, tx, 31.2, sub, 500))
+    save(os.path.join(INTERNAL, "vector", f"{key}_{style}.svg"), svg(W, H, "".join(body), f"Internal label {title} ({style})", "mm"))
 
 # ---- 3. Standby-screen concepts, 1024 x 600 ------------------------------------------------
 DISPLAYS = [("Annunciator", "ANNUNCIATOR"), ("InfoDisp1", "INFORMATION DISPLAY 1"),
@@ -168,38 +269,47 @@ def social(W, H, fname):
 # ---- sheets and renders ----------------------------------------------------------------------
 CUT, CUT_W, GAP, SHEET_W = "#FF00FF", 0.1, 2.0, 190.0     # as Labels/tools/vec.py
 
-def rear_sheet(style):
-    """Every rear label of one style at 1:1, GAP mm apart, each in a magenta cut outline
-    (on its own group, "cut"), as Labels/tools/vec.py does for the panel labels."""
-    names = [f"Nameplate_{style}"] + [f"Port_{k}_{style}" for k, _, _ in PORTS]
+def label_sheet(folder, names, sheet, title):
+    """The labels at 1:1, GAP mm apart, each in a magenta cut outline with the label's own
+    corner radius (on its own group, "cut"), as Labels/tools/vec.py does for the panel labels."""
     x = y = GAP; row = 0.0; W = 0.0; art = []; cuts = []
     for n in names:
-        t = open(os.path.join(LABELS, "Rear", "vector", n + ".svg"), encoding="utf-8").read()
+        t = open(os.path.join(folder, n + ".svg"), encoding="utf-8").read()
         w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', t).groups())
         if x > GAP and x + w + GAP > SHEET_W:
             x, y, row = GAP, y + row + GAP, 0.0
         inner = re.search(r"</title>(.*)</svg>", t, re.S).group(1)
         art.append(f'<g id="{n}" transform="translate({x:.2f} {y:.2f})">{inner}</g>')
-        rx = 2.5 if n.startswith("Nameplate") else 1.2
+        rx = 2.5 if h >= 30 else 1.5 if h >= 20 else 1.2 if h >= 9 else 0.8
         cuts.append(f'<rect x="{x:.2f}" y="{y:.2f}" width="{w}" height="{h}" rx="{rx}"/>')
         x += w + GAP; row = max(row, h); W = max(W, x)
     H = y + row + GAP
     body = (f'<g id="artwork">{"".join(art)}</g><g id="cut" fill="none" stroke="{CUT}" '
             f'stroke-width="{CUT_W}">{"".join(cuts)}</g>')
-    save(os.path.join(LABELS, "Rear", "vector", f"Rear_{style}_sheet.svg"),
-         svg(round(W, 2), round(H, 2), body, f"Rear labels ({style}): print sheet, cut outlines magenta", "mm"))
+    save(os.path.join(folder, sheet + ".svg"), svg(round(W, 2), round(H, 2), body, title, "mm"))
+
+def sheets():
+    rv, iv = os.path.join(LABELS, "Rear", "vector"), os.path.join(INTERNAL, "vector")
+    for st in ("colour", "black"):
+        label_sheet(rv, [f"Nameplate_{st}"] + [f"Port_{k}_{st}" for k, _, _ in PORTS], f"Rear_{st}_sheet",
+                    f"Rear labels ({st}): print sheet, cut outlines magenta")
+        label_sheet(iv, [f"Board_{b[0]}_{st}" for b in BOARDS] + [f"Board_92_Encoder_{st}"], f"Internal_Boards_{st}_sheet",
+                    f"Internal board labels ({st}): print sheet, cut outlines magenta")
+        label_sheet(iv, [f"{p[0]}_{st}" for p in PANELS], f"Internal_Panels_{st}_sheet",
+                    f"Internal panel labels ({st}): print sheet, cut outlines magenta")
 
 def render_all():
     j = []
     sp = os.path.join(G, "Splash", "SysInfo_Splash_240x320")
     j.append({"svg": sp + ".svg", "pdf": sp + ".ai"})
-    rv = os.path.join(LABELS, "Rear", "vector")
-    for f in sorted(os.listdir(rv)):
-        if f.endswith(".svg"):
-            n = f[:-4]
-            j.append({"svg": os.path.join(rv, f), "pdf": os.path.join(rv, n + ".pdf"),
-                      **({} if n.endswith("_sheet") else {"png": os.path.join(LABELS, "Rear", n + ".png"),
-                                                          "scale": 600 / 25.4})})
+    for top in (os.path.join(LABELS, "Rear"), INTERNAL):
+        rv = os.path.join(top, "vector")
+        for f in sorted(os.listdir(rv)):
+            if f.endswith(".svg"):
+                n = f[:-4]
+                j.append({"svg": os.path.join(rv, f), "pdf": os.path.join(rv, n + ".pdf"),
+                          **({} if n.endswith("_sheet") else {"png": os.path.join(top, n + ".png"),
+                                                              "scale": 600 / 25.4})})
     cd = os.path.join(G, "Concepts", "Standby")
     for f in sorted(os.listdir(cd)):
         if f.endswith(".svg"):
@@ -238,6 +348,9 @@ if __name__ == "__main__":
     social(1280, 640, "Social_Preview_1280x640.svg")
     social(1280, 320, "README_Banner_1280x320.svg")
     for st in ("colour", "black"):
-        rear_sheet(st)
+        for b in BOARDS: board_label(*b, st)
+        encoder_label(st)
+        for p in PANELS: panel_label(*p, st)
+    sheets()
     render_all()
     print("ok")
