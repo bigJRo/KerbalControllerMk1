@@ -167,8 +167,10 @@ carrying the autopilot's marks, and the console is one press away.**
 - Every non-console screen on Information Display 2 shows a mode annunciator in its title bar
   while an autopilot flies (`A/P  GRAVITY TURN`, `A/P  ALT  HDG  IAS`, `A/P  BRAKE`).
 - Screens add the autopilot's targets where they have a place for them: NAVIGATION a heading bug
-  and an AUTOPILOT box (aircraft), DE-ORBIT the landing autopilot's ignition point (BRAKE). The
-  ascent profile, planned orbit and rover map concepts carry the rest when they are built.
+  and an AUTOPILOT box (aircraft), DE-ORBIT the landing autopilot's ignition point (BRAKE),
+  ASCENT the target apoapsis and the pitch and heading bugs (1.25.0), ORBIT the armed plan:
+  the orbit after the burn, the burn point, *now → planned* values and a PLAN line with the
+  Δv and the time to ignition (1.26.0). The rover map concept carries the rest when it is built.
 - The master pushes the full status frame of the engaged autopilot when no console is on screen
   (master 0.12.0); before, only the console on screen got its frame and other screens had the
   summary's flags alone.

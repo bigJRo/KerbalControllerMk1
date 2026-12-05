@@ -15,6 +15,7 @@
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
 //            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            ORBPLAN ORBPLANHI ORBPLANPE ORBPLANINC ORBPLANNODE (unit 2: the orbital autopilot's plan)
 //            NAVAP DEORBAP LNCHAPF (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
 //            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
@@ -253,6 +254,20 @@ static void scDEORBAP() { kcmMunDeorbit(); state.ldMode = 3; state.ldFlags = 0x0
 // ASCENT with the ascent autopilot flying (1.25.0): its target, guidance bugs and launch.
 static void scLNCHAPF() { scLNCHAP(); kcmSetLnchPrelaunch(false); }
 
+// ORBIT with an orbital-autopilot plan armed (1.26.0, unit 2): the planned orbit.
+static void kcmObPlan(uint8_t mode, float dv, float tIgn) {
+  kcmLKO(); state.obMode = mode; state.obPhase = 1; state.obFlags = 0x01 | 0x04 | 0x08;
+  state.obTargetAp = 250000.0f; state.obTargetPe = 30000.0f; state.obTargetInc = 0.0f;
+  state.obDvTotal = dv; state.obDvRemaining = dv; state.obTIgnition = tIgn;
+  state.obBurnDuration = 24.0f; state.obAccelEst = 8.6f;
+}
+static void scORBPLAN()     { kcmObPlan(2, 112.0f, 894.0f); }     // raise Ap at Pe
+static void scORBPLANPE()   { kcmObPlan(3, 52.0f, 1915.0f); }     // lower Pe at Ap
+static void scORBPLANHI()  { kcmObPlan(2, 860.0f, 894.0f); state.obTargetAp = 11400000.0f; }   // Mun-altitude Ap: the view rescales
+static void scORBPLANINC()  { kcmObPlan(4, 230.0f, 410.0f); }     // plane change at a node
+static void scORBPLANNODE() { kcmObPlan(1, 842.0f, 161.0f); state.obFlags |= 0x20;
+                              state.mnvrDeltaV = 842.0f; state.mnvrTime = 185.0f; state.mnvrDuration = 48.0f; }
+
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
@@ -261,6 +276,8 @@ static const KcmScenario kcmScenarios[] = {
   { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
   { "NAVAP", screen_NAV, scNAVAP }, { "LNCHAPF", screen_LNCH, scLNCHAPF }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
   { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
+  { "ORBPLAN", screen_ORB, scORBPLAN }, { "ORBPLANHI", screen_ORB, scORBPLANHI }, { "ORBPLANPE", screen_ORB, scORBPLANPE },
+  { "ORBPLANINC", screen_ORB, scORBPLANINC }, { "ORBPLANNODE", screen_ORB, scORBPLANNODE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },
   { "ACFTAP", screen_ACFTAP, scACFTAP }, { "ROVRAP", screen_ROVRAP, scROVRAP },
 };

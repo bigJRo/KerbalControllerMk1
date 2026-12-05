@@ -29,9 +29,12 @@
        3-segment arc of the orbit curve locally to patch the erased line, then
        draw the new dot. Updates every frame independently of Layer 2.
 
-   ── Geometry (unchanged from v1) ───────────────────────────────────────────────────
+   ── Geometry ───────────────────────────────────────────────────────────────────────
    Left panel — Orbit shape (ORBIT):
-     Ellipse CENTRE at (ORB_PCX, ORB_CY). a_px = MAX_R always.
+     Ellipse CENTRE at (ORB_PCX, ORB_CY). a_px = MAX_R always -- unless a planned orbit
+     shares the view (below), when the scene carries its own a_px and centre (sc.a_px,
+     sc.cx, sc.cy); every ellipse path reads those, so without a plan they are exactly
+     MAX_R and (ORB_PCX, ORB_CY) and the picture is as it always was.
      b_px = MAX_R * sqrt(1-e²).  Body (focus) offset from centre by a*ecc toward Pe.
      Pe always MAX_R from centre (in argOfPe direction).
      Ap always MAX_R from centre (in argOfPe+180 direction).
@@ -53,6 +56,18 @@
      Vessel (TFT_NEON_GREEN) at sin(argPe+nu)*INC_L along the orbit line.
 
    Orbit colour:  Green=normal  Yellow=Pe/Ap in atmo or underground  Orange=escape
+
+   ── Planned orbit (1.26.0, Information Display 2) ──────────────────────────────────
+   While the orbital autopilot has a plan armed (0xA8: obFlags bit 0, obMode 1..4,
+   obDvTotal > 0), the scene adds it (_orbComputePlan), rebuilt from the frame's targets
+   as the master's planner builds it. Ap / Pe plans: the post-burn ellipse, sharing the
+   focus, dashed in sky (yellow when its Pe is below the orbit-safe height); both
+   orbits and the body are fitted to the panel together (_orbFitPlan), keeping the
+   header strip free for the PLAN line. INC: the planned plane, dashed edge-on on the
+   INCL panel. NODE: the node point only (Simpit has no node direction). A sky ring
+   marks the burn point; a hollow ring in the new apsis colour marks the moved apsis.
+   PeA, ApA and Inc read "now -> planned". The plan is part of the scene signature, and
+   the vessel-dot patch restores it (planned arc under the current one, then rings).
 ****************************************************************************************/
 #include "KCMk1_InfoDisp.h"
 
@@ -215,12 +230,21 @@ struct OrbSceneSig {
     int16_t  incl_q;      // incl    / SIG_INCL_DEG
     int16_t  rPe_q;       // (rPe / sma) / SIG_APS_FRAC, clamped
     int16_t  rAp_q;       // (rAp / sma) / SIG_APS_FRAC, clamped  (-1 for escape)
+    // Planned orbit: mode (0 = none), burn point, and the planned shape relative to the
+    // current one -- the view's scale follows the size ratio, so that is quantized too.
+    uint8_t  plan_m;
+    int16_t  burn_q;      // burn true anomaly, SIG_ARGPE_DEG bins (-1: unknown)
+    int16_t  pEcc_q, pArg_q, pRatio_q, pInc_q;
+    uint16_t pCol;
 
     bool operator==(const OrbSceneSig &o) const {
         return bodyIdx == o.bodyIdx && isEscape == o.isEscape
             && useSoiView == o.useSoiView && orbitCol == o.orbitCol
             && argPe_q == o.argPe_q && ecc_q == o.ecc_q
-            && incl_q == o.incl_q && rPe_q == o.rPe_q && rAp_q == o.rAp_q;
+            && incl_q == o.incl_q && rPe_q == o.rPe_q && rAp_q == o.rAp_q
+            && plan_m == o.plan_m && burn_q == o.burn_q && pEcc_q == o.pEcc_q
+            && pArg_q == o.pArg_q && pRatio_q == o.pRatio_q && pInc_q == o.pInc_q
+            && pCol == o.pCol;
     }
     bool operator!=(const OrbSceneSig &o) const { return !(*this == o); }
 };
@@ -251,6 +275,25 @@ struct OrbScene {
     float    incl_deg;
     int16_t  bodyCY;        // INCL body centre y (matched to planar focusY)
     float    dx, dy;        // INCL orbit line half-extents
+    // Ellipse scale and centre. ORB_MAX_R at (ORB_PCX, ORB_CY) unless a planned orbit
+    // shares the view, when both are fitted to the panel together (_orbFitPlan).
+    float    a_px;
+    int16_t  cx, cy;
+    // Planned orbit -- the orbital autopilot's armed plan (unit 2 only; see _orbComputePlan)
+    bool     hasPlan;       // a plan is armed and drawable on this orbit
+    uint8_t  planMode;      // obMode: 1 NODE, 2 Ap, 3 Pe, 4 INC
+    bool     burnValid;     // the burn point is known (always but a NODE with no time)
+    float    burnNu_rad;    // true anomaly of the burn on the current orbit
+    float    burnR_m;       // radius of the burn point
+    bool     burnAtAN;      // INC plan: burning at the ascending node (else descending)
+    bool     planShape;     // Ap / Pe plan: the post-burn ellipse is drawn
+    float    planEcc, planArgPe_rad, planSma_m, planRpe_m, planRap_m;
+    float    planA_px, planCx, planCy;
+    float    planOtherR_m;  // the apsis the burn moves (opposite the burn point)
+    uint16_t planCol;       // sky; yellow when the planned Pe is below the orbit-safe height
+    bool     planIncl;      // INC plan: the planned plane is drawn edge-on
+    float    planIncl_deg;
+    float    pdx, pdy;      // INCL planned line half-extents
 };
 
 // ── Forward declarations ──────────────────────────────────────────────────────────────
@@ -269,6 +312,14 @@ static bool        _orbVesselPxPlan(const OrbScene &sc, float nu_rad,
 static void        _orbPatchArcPlan(KCM_TFT &tft, const OrbScene &sc, float nu_rad);
 static void        _orbRepaintPlan(KCM_TFT &tft, const OrbScene &sc);
 static void        _orbRepaintIncl(KCM_TFT &tft, const OrbScene &sc);
+static void        _orbComputePlan(OrbScene &sc, float nu_rad);
+static void        _orbFitPlan(OrbScene &sc);
+static void        _orbDrawPlanMarks(KCM_TFT &tft, const OrbScene &sc);
+static void        _orbDrawPlanIncl(KCM_TFT &tft, const OrbScene &sc);
+static void        _orbPatchPlanArc(KCM_TFT &tft, const OrbScene &sc, int16_t x, int16_t y);
+static void        _orbDrawPlanLine(KCM_TFT &tft, const OrbScene &sc, bool force);
+static void        _orbDrawEllipse(KCM_TFT &tft, const OrbScene &sc, uint16_t col);
+static void        _orbPlanInclDashes(KCM_TFT &tft, const OrbScene &sc, float lo, float hi);
 
 // ── Geometry helpers ──────────────────────────────────────────────────────────────────
 static void _orbEllipseShape(float PeA_m, float ApA_m, float bodyR_m,
@@ -328,40 +379,6 @@ static void _orbComputeScene(OrbScene &sc) {
     sc.rPe_m       = fmaxf(PeA_m + sc.bodyR_m, 1.0f);
     sc.incl_deg    = state.inclination;
 
-    const float PRE_SCALE_PX = 190.0f;
-    sc.r_pe_px = isEsc
-                 ? (sc.rPe_m / (3.0f * sc.bodyR_m)) * PRE_SCALE_PX
-                 : (float)ORB_MAX_R;
-
-    float bodyCapPx = (sc.bodyR_m / sc.rPe_m) * sc.r_pe_px;
-    float body_px_f, atmo_px_f;
-    if (isEsc) {
-        body_px_f = fmaxf(4.0f, bodyCapPx);
-        atmo_px_f = (sc.atmoH_m > 0.0f)
-                    ? fmaxf(body_px_f + 4.0f,
-                            body_px_f * (sc.bodyR_m + sc.atmoH_m) / sc.bodyR_m)
-                    : 0.0f;
-    } else {
-        float bodyCapPxEll = (sc.bodyR_m / sc.rPe_m) * (float)ORB_MAX_R;
-        body_px_f = fmaxf(4.0f,
-                          fminf((sc.bodyR_m / sc.sma_m) * (float)ORB_MAX_R, bodyCapPxEll));
-        atmo_px_f = (sc.atmoH_m > 0.0f)
-                    ? fminf((sc.bodyR_m + sc.atmoH_m) / sc.sma_m * (float)ORB_MAX_R,
-                            bodyCapPxEll * (sc.bodyR_m + sc.atmoH_m) / sc.bodyR_m)
-                    : 0.0f;
-    }
-    sc.body_px = (uint16_t)body_px_f;
-    sc.atmo_px = (uint16_t)atmo_px_f;
-
-    if (isEsc) {
-        sc.focusX = ORB_PCX;
-        sc.focusY = ORB_CY;
-    } else {
-        float f_px = (float)ORB_MAX_R * ecc;
-        sc.focusX = ORB_PCX + (int16_t)(f_px * cosf(sc.argOfPe_rad));
-        sc.focusY = ORB_CY  - (int16_t)(f_px * sinf(sc.argOfPe_rad));
-    }
-
     // Altitude at current true anomaly — for useSoiView gate.
     float nu_rad = state.trueAnomaly * (PI / 180.0f);
     while (nu_rad >  PI) nu_rad -= 2.0f * PI;
@@ -380,6 +397,54 @@ static void _orbComputeScene(OrbScene &sc) {
 
     sc.useSoiView = isEsc && sc.soi_m > 0.0f
                           && altSL_m >= 0.0f && altSL_m > 2.0f * sc.bodyR_m;
+
+    // Planned orbit, then the scale that fits it alongside the current one. Without a
+    // plan the view is exactly what it always was: a_px = ORB_MAX_R at (ORB_PCX, ORB_CY).
+    sc.a_px = (float)ORB_MAX_R; sc.cx = ORB_PCX; sc.cy = ORB_CY;
+    _orbComputePlan(sc, nu_rad);
+    if (sc.planShape) _orbFitPlan(sc);
+
+    const float PRE_SCALE_PX = 190.0f;
+    sc.r_pe_px = isEsc
+                 ? (sc.rPe_m / (3.0f * sc.bodyR_m)) * PRE_SCALE_PX
+                 : sc.a_px;
+
+    float bodyCapPx = (sc.bodyR_m / sc.rPe_m) * sc.r_pe_px;
+    float body_px_f, atmo_px_f;
+    if (isEsc) {
+        body_px_f = fmaxf(4.0f, bodyCapPx);
+        atmo_px_f = (sc.atmoH_m > 0.0f)
+                    ? fmaxf(body_px_f + 4.0f,
+                            body_px_f * (sc.bodyR_m + sc.atmoH_m) / sc.bodyR_m)
+                    : 0.0f;
+    } else {
+        float bodyCapPxEll = (sc.bodyR_m / sc.rPe_m) * sc.a_px;
+        body_px_f = fmaxf(4.0f,
+                          fminf((sc.bodyR_m / sc.sma_m) * sc.a_px, bodyCapPxEll));
+        atmo_px_f = (sc.atmoH_m > 0.0f)
+                    ? fminf((sc.bodyR_m + sc.atmoH_m) / sc.sma_m * sc.a_px,
+                            bodyCapPxEll * (sc.bodyR_m + sc.atmoH_m) / sc.bodyR_m)
+                    : 0.0f;
+    }
+    sc.body_px = (uint16_t)body_px_f;
+    sc.atmo_px = (uint16_t)atmo_px_f;
+
+    if (isEsc) {
+        sc.focusX = ORB_PCX;
+        sc.focusY = ORB_CY;
+    } else {
+        float f_px = sc.a_px * ecc;
+        sc.focusX = sc.cx + (int16_t)(f_px * cosf(sc.argOfPe_rad));
+        sc.focusY = sc.cy - (int16_t)(f_px * sinf(sc.argOfPe_rad));
+    }
+    if (sc.planShape) {
+        // The planned ellipse shares the focus; its centre sits a*e back from it, away
+        // from its own periapsis.
+        sc.planA_px = sc.planSma_m * (sc.a_px / sc.sma_m);
+        float pf = sc.planA_px * sc.planEcc;
+        sc.planCx = (float)sc.focusX - pf * cosf(sc.planArgPe_rad);
+        sc.planCy = (float)sc.focusY + pf * sinf(sc.planArgPe_rad);
+    }
 
     // Orbit colour: yellow when either apsis is below the orbit-safe altitude -- the
     // atmosphere top where there is one, the highest terrain where there is not (the
@@ -401,6 +466,151 @@ static void _orbComputeScene(OrbScene &sc) {
     float i_rad = sc.incl_deg * (PI / 180.0f);
     sc.dx = INC_L * cosf(i_rad);
     sc.dy = INC_L * sinf(i_rad);
+    if (sc.planIncl) {
+        float p_rad = sc.planIncl_deg * (PI / 180.0f);
+        sc.pdx = INC_L * cosf(p_rad);
+        sc.pdy = INC_L * sinf(p_rad);
+    }
+}
+
+// ── Planned orbit ─────────────────────────────────────────────────────────────────────
+// The orbital autopilot's armed plan (Mission_Autopilot.md §5), drawn over the orbit it
+// will change: the post-burn orbit dashed in sky blue, a sky ring on the burn point, and a
+// hollow ring where the moved apsis will be. The display reconstructs the plan from the
+// 0xA8 frame's targets the same way the master's planner builds it (burn_autopilot.cpp):
+//   Ap   burn at Pe; Pe stays, Ap goes to the target.
+//   Pe   burn at Ap; Ap stays, Pe goes to the target.
+//   INC  burn at the nearer node (in time); the shape stays, the plane tilts to the
+//        target -- drawn edge-on on the INCL panel.
+//   NODE KSP's own manoeuvre node. Simpit carries its time and size but not its
+//        direction, so only the node point is marked.
+// Only unit 2 receives 0xA8; unit 1's orbital flags come from the summary frame and its
+// targets are never filled, so the plan is mission-unit only.
+static float _orbWrap2Pi(float a) {
+    while (a <  0.0f)        a += 2.0f * PI;
+    while (a >= 2.0f * PI)   a -= 2.0f * PI;
+    return a;
+}
+
+// Mean anomaly of true anomaly nu on an ellipse of eccentricity e.
+static float _orbMeanAnom(float nu, float e) {
+    float E = 2.0f * atan2f(sqrtf(1.0f - e) * sinf(nu * 0.5f), sqrtf(1.0f + e) * cosf(nu * 0.5f));
+    return E - e * sinf(E);
+}
+
+// Time to fly forward from nu0 to nu1 on an orbit of the given period.
+static float _orbTimeBetween(float nu0, float nu1, float e, float period) {
+    float dM = _orbWrap2Pi(_orbMeanAnom(nu1, e) - _orbMeanAnom(nu0, e));
+    return dM / (2.0f * PI) * period;
+}
+
+// True anomaly dt seconds after nu0 (Kepler's equation by Newton).
+static float _orbNuAfter(float nu0, float e, float period, float dt) {
+    float M = _orbWrap2Pi(_orbMeanAnom(nu0, e) + 2.0f * PI * dt / period);
+    float E = (e > 0.8f) ? PI : M;
+    for (uint8_t i = 0; i < 12; i++)
+        E -= (E - e * sinf(E) - M) / (1.0f - e * cosf(E));
+    return 2.0f * atan2f(sqrtf(1.0f + e) * sinf(E * 0.5f), sqrtf(1.0f - e) * cosf(E * 0.5f));
+}
+
+static void _orbComputePlan(OrbScene &sc, float nu_rad) {
+    sc.hasPlan = sc.burnValid = sc.planShape = sc.planIncl = false;
+    sc.planMode = 0;
+#if INFO_DISP_IS_MISSION_UNIT
+    if (sc.isEscape || sc.useSoiView) return;
+    if (!(state.obFlags & 0x01)) return;                 // armed (PLANNED .. BURN)
+    if (state.obMode < 1 || state.obMode > 4) return;
+    if (state.obDvTotal <= 0.0f) return;                 // the master sends no plan as 0
+    sc.hasPlan  = true;
+    sc.planMode = state.obMode;
+
+    const float e   = sc.ecc;
+    const float rPe = sc.rPe_m;
+    const float rAp = 2.0f * sc.sma_m - rPe;
+    const float l_m = sc.sma_m * (1.0f - e * e);
+
+    switch (sc.planMode) {
+        case 1:   // NODE: where the vessel will be at the node time
+            if (state.orbitalPeriod > 0.0f && state.mnvrTime > 0.0f) {
+                sc.burnNu_rad = _orbNuAfter(nu_rad, e, state.orbitalPeriod, state.mnvrTime);
+                sc.burnValid  = true;
+            }
+            break;
+        case 2: sc.burnNu_rad = 0.0f; sc.burnValid = true; break;   // at Pe
+        case 3: sc.burnNu_rad = PI;   sc.burnValid = true; break;   // at Ap
+        case 4: {
+            // The nearer node in time, as the master picks it. AN is where the orbit
+            // crosses the equator northbound: true anomaly -argPe (planar angle 0).
+            float nuAN = -sc.argOfPe_rad, nuDN = PI - sc.argOfPe_rad;
+            bool atAN = true;
+            if (state.orbitalPeriod > 0.0f)
+                atAN = _orbTimeBetween(nu_rad, nuAN, e, state.orbitalPeriod)
+                    <= _orbTimeBetween(nu_rad, nuDN, e, state.orbitalPeriod);
+            sc.burnNu_rad = atAN ? nuAN : nuDN;
+            sc.burnAtAN   = atAN;
+            sc.burnValid  = true;
+            sc.planIncl     = true;
+            sc.planIncl_deg = state.obTargetInc;
+            break;
+        }
+    }
+    if (sc.burnValid) sc.burnR_m = l_m / (1.0f + e * cosf(sc.burnNu_rad));
+
+    if (sc.planMode == 2 || sc.planMode == 3) {
+        bool  atPe = (sc.planMode == 2);
+        float rB = atPe ? rPe : rAp;
+        float rO = sc.bodyR_m + (atPe ? state.obTargetAp : state.obTargetPe);
+        if (rO > 1.0f) {
+            float phiB = sc.argOfPe_rad + (atPe ? 0.0f : PI);
+            sc.planShape     = true;
+            sc.planOtherR_m  = rO;
+            sc.planRpe_m     = fminf(rB, rO);
+            sc.planRap_m     = fmaxf(rB, rO);
+            sc.planSma_m     = 0.5f * (rB + rO);
+            sc.planEcc       = (sc.planRap_m - sc.planRpe_m) / (sc.planRap_m + sc.planRpe_m);
+            // The burn point stays an apsis; which one depends on the target's side of it.
+            sc.planArgPe_rad = (rB <= rO) ? phiB : phiB + PI;
+            // The current orbit's own rule (_orbComputeScene): an apsis under the
+            // atmosphere top, or the highest terrain where there is none, is a trajectory
+            // and reads yellow. It also keeps a plan into the air visible against the
+            // light atmosphere disc, which sky blue would vanish into.
+            const float safeH = (sc.atmoH_m > 0.0f) ? sc.atmoH_m : currentBody.minSafe;
+            sc.planCol = (sc.planRpe_m - sc.bodyR_m < safeH) ? TFT_YELLOW : TFT_SKY;
+        }
+    }
+#else
+    (void)nu_rad;
+#endif
+}
+
+// Fit the current and planned orbits (and the body) into the panel together. Works in
+// metres about the focus with y up; the bounding box of a rotated ellipse is analytic.
+static const float ORB_FIT_HW = 205.0f;   // half-extents the fitted pair may use (px)
+static const float ORB_FIT_HH = 170.0f;
+static void _orbFitPlan(OrbScene &sc) {
+    float rr = sc.bodyR_m + sc.atmoH_m;
+    float x0 = -rr, x1 = rr, y0 = -rr, y1 = rr;
+    auto grow = [&](float a, float e, float th) {
+        float b = a * sqrtf(fmaxf(0.0f, 1.0f - e * e));
+        float c = cosf(th), s = sinf(th);
+        float ccx = -a * e * c, ccy = -a * e * s;          // centre, from the focus
+        float hx = sqrtf(a * a * c * c + b * b * s * s);
+        float hy = sqrtf(a * a * s * s + b * b * c * c);
+        x0 = fminf(x0, ccx - hx); x1 = fmaxf(x1, ccx + hx);
+        y0 = fminf(y0, ccy - hy); y1 = fmaxf(y1, ccy + hy);
+    };
+    grow(sc.sma_m,     sc.ecc,     sc.argOfPe_rad);
+    grow(sc.planSma_m, sc.planEcc, sc.planArgPe_rad);
+    float k = fminf(ORB_FIT_HW / fmaxf(0.5f * (x1 - x0), 1.0f),
+                    ORB_FIT_HH / fmaxf(0.5f * (y1 - y0), 1.0f));
+    // Never larger than the unplanned view draws the bigger orbit.
+    k = fminf(k, (float)ORB_MAX_R / fmaxf(sc.sma_m, sc.planSma_m));
+    float fx = (float)ORB_PCX - 0.5f * (x0 + x1) * k;      // focus on screen
+    float fy = (float)ORB_CY  + 0.5f * (y0 + y1) * k;
+    sc.a_px = sc.sma_m * k;
+    float f_px = sc.a_px * sc.ecc;
+    sc.cx = (int16_t)lroundf(fx - f_px * cosf(sc.argOfPe_rad));
+    sc.cy = (int16_t)lroundf(fy + f_px * sinf(sc.argOfPe_rad));
 }
 
 // Build the quantized signature for change-detection.
@@ -432,6 +642,19 @@ static OrbSceneSig _orbSceneSig(const OrbScene &sc) {
         }
     } else {
         sig.rPe_q = 0; sig.rAp_q = 0;
+    }
+
+    sig.plan_m = sc.hasPlan ? sc.planMode : 0;
+    sig.burn_q = sig.pEcc_q = sig.pArg_q = sig.pRatio_q = sig.pInc_q = 0;
+    sig.pCol   = sc.planShape ? sc.planCol : 0;
+    if (sc.hasPlan) {
+        sig.burn_q = sc.burnValid ? (int16_t)(_orbWrap2Pi(sc.burnNu_rad) * (180.0f / PI) / SIG_ARGPE_DEG) : -1;
+        if (sc.planShape) {
+            sig.pEcc_q   = (int16_t)(sc.planEcc / SIG_ECC);
+            sig.pArg_q   = (int16_t)(_orbWrap2Pi(sc.planArgPe_rad) * (180.0f / PI) / SIG_ARGPE_DEG);
+            sig.pRatio_q = (int16_t)constrain(sc.planSma_m / fmaxf(sc.sma_m, 1.0f) / SIG_APS_FRAC, 0.0f, 30000.0f);
+        }
+        if (sc.planIncl) sig.pInc_q = (int16_t)(sc.planIncl_deg / SIG_INCL_DEG);
     }
     return sig;
 }
@@ -505,31 +728,42 @@ static void _orbDrawHyperbola(KCM_TFT &tft,
     }
 }
 
-// Draw ellipse at ORB_PCX, ORB_CY, rotated by argOfPe.
+// Draw ellipse segments i0..i1-1 of a STEPS-step trace centred at (cx, cy), semi-major
+// axis a_px, rotated by argOfPe. Indices wrap, so a patch can straddle t = 0. dashed
+// draws two segments in four -- the planned orbit; the patch path calls this with the
+// same grid so its dashes land on the same pixels as the repaint's.
 // 120 steps = ~8 px chords at 150 px radius. Visually smooth without being
 // wasteful. 90 steps showed visible waviness on the curvy side; 180 was
 // smooth but added ~15 ms per repaint.
-static void _orbDrawEllipse(KCM_TFT &tft, float ecc, float argOfPe_rad, uint16_t col) {
-    float a_px = (float)ORB_MAX_R;
+static const uint16_t ORB_ELL_STEPS = 120;
+static void _orbEllipseSegs(KCM_TFT &tft, float ecc, float argOfPe_rad, float a_px,
+                            float cx, float cy, int16_t i0, int16_t i1, uint16_t col,
+                            bool dashed) {
     float b_px = a_px * sqrtf(fmaxf(0.0f, 1.0f - ecc*ecc));
     float cosA = cosf(argOfPe_rad), sinA = sinf(argOfPe_rad);
-    const uint16_t STEPS = 120;
-    float prevSX = 0, prevSY = 0;
-    bool started = false;
-    for (uint16_t i = 0; i <= STEPS; i++) {
-        float t  = (float)i / STEPS * 2.0f * PI;
+    auto pt = [&](int16_t i, float &sx, float &sy) {
+        while (i < 0) i += ORB_ELL_STEPS;
+        while (i >= (int16_t)ORB_ELL_STEPS) i -= ORB_ELL_STEPS;
+        float t  = (float)i / ORB_ELL_STEPS * 2.0f * PI;
         float px = a_px * cosf(t);
         float py = b_px * sinf(t);
-        float rx = px * cosA - py * sinA;
-        float ry = px * sinA + py * cosA;
-        float sx = ORB_PCX + rx;
-        float sy = ORB_CY  - ry;
-        if (started)
-            tft.drawLine((int16_t)prevSX, (int16_t)prevSY,
-                         (int16_t)sx,     (int16_t)sy, col);
-        prevSX = sx; prevSY = sy;
-        started = true;
+        sx = cx + (px * cosA - py * sinA);
+        sy = cy - (px * sinA + py * cosA);
+    };
+    float ax, ay, bx, by;
+    pt(i0, ax, ay);
+    for (int16_t i = i0; i < i1; i++) {
+        pt(i + 1, bx, by);
+        int16_t w = i; while (w < 0) w += ORB_ELL_STEPS;
+        if (!dashed || (w % 4) < 2)
+            tft.drawLine((int16_t)ax, (int16_t)ay, (int16_t)bx, (int16_t)by, col);
+        ax = bx; ay = by;
     }
+}
+
+static void _orbDrawEllipse(KCM_TFT &tft, const OrbScene &sc, uint16_t col) {
+    _orbEllipseSegs(tft, sc.ecc, sc.argOfPe_rad, sc.a_px, (float)sc.cx, (float)sc.cy,
+                    0, ORB_ELL_STEPS, col, false);
 }
 
 // Draw SOI view — body at panel centre, SOI ring dashed, orbit arc, Pe marker.
@@ -597,22 +831,32 @@ static void _orbDrawMarkers(KCM_TFT &tft, const OrbScene &sc) {
     // header strip so a Pe/Ap dot near the panel top still gets its label placed
     // outboard (above the dot) rather than clamped down on top of it.
     const int16_t LX_MIN = PLAN_X0,  LX_MAX = PLAN_X1 - 8;
-    const int16_t LY_MIN = HDR_Y0 + 2,  LY_MAX = PLAN_CLIP_Y1 - 4;
+    // With a plan the strip carries the PLAN line, so labels stay below it.
+    // (The text is set 9 px above ly, hence the +11.)
+    const int16_t LY_MIN = sc.hasPlan ? HDR_Y1 + 11 : HDR_Y0 + 2,  LY_MAX = PLAN_CLIP_Y1 - 4;
     const float   OFFSET = 24.0f;
+    // A plan that moves an apsis outward rings the new position on the same ray as the
+    // apsis dot, where its label would sit; the label moves out past the ring.
+    float peOff = OFFSET, apOff = OFFSET;
+    if (sc.planShape) {
+        float k = sc.a_px / sc.sma_m;
+        if (sc.planMode == 2) apOff += fmaxf(0.0f, sc.planOtherR_m * k - sc.a_px * (1.0f + sc.ecc));
+        else                  peOff += fmaxf(0.0f, sc.planOtherR_m * k - sc.a_px * (1.0f - sc.ecc));
+    }
 
     float cosA = cosf(sc.argOfPe_rad), sinA = sinf(sc.argOfPe_rad);
 
     // ── AN / DN — only when inclined and not escape ──────────────────────────────────
     if (!sc.isEscape && sc.incl_deg > 0.5f) {
-        float f_px_eq = (float)ORB_MAX_R * sc.ecc;
-        int16_t fX_eq = ORB_PCX + (int16_t)(f_px_eq * cosA);
-        int16_t fY_eq = ORB_CY  - (int16_t)(f_px_eq * sinA);
-        float l = (float)ORB_MAX_R * (1.0f - sc.ecc*sc.ecc);
+        float f_px_eq = sc.a_px * sc.ecc;
+        int16_t fX_eq = sc.cx + (int16_t)(f_px_eq * cosA);
+        int16_t fY_eq = sc.cy  - (int16_t)(f_px_eq * sinA);
+        float l = sc.a_px * (1.0f - sc.ecc*sc.ecc);
 
-        int16_t pe_sx = ORB_PCX + (int16_t)((float)ORB_MAX_R * cosA);
-        int16_t pe_sy = ORB_CY  - (int16_t)((float)ORB_MAX_R * sinA);
-        int16_t ap_sx = ORB_PCX - (int16_t)((float)ORB_MAX_R * cosA);
-        int16_t ap_sy = ORB_CY  + (int16_t)((float)ORB_MAX_R * sinA);
+        int16_t pe_sx = sc.cx + (int16_t)(sc.a_px * cosA);
+        int16_t pe_sy = sc.cy  - (int16_t)(sc.a_px * sinA);
+        int16_t ap_sx = sc.cx - (int16_t)(sc.a_px * cosA);
+        int16_t ap_sy = sc.cy  + (int16_t)(sc.a_px * sinA);
 
         auto nearMarker = [](int16_t ax, int16_t ay, int16_t bx, int16_t by) -> bool {
             int dx = ax-bx, dy = ay-by;
@@ -656,9 +900,9 @@ static void _orbDrawMarkers(KCM_TFT &tft, const OrbScene &sc) {
     }
 
     // ── Pe ────────────────────────────────────────────────────────────────────────────
-    float pe_r   = sc.isEscape ? sc.r_pe_px : (float)ORB_MAX_R;
-    int16_t pe_x = ORB_PCX + (int16_t)(pe_r * cosA);
-    int16_t pe_y = ORB_CY  - (int16_t)(pe_r * sinA);
+    float pe_r   = sc.isEscape ? sc.r_pe_px : sc.a_px;
+    int16_t pe_x = sc.cx + (int16_t)(pe_r * cosA);
+    int16_t pe_y = sc.cy  - (int16_t)(pe_r * sinA);
 
     // Hide Pe only when it's inside the physical body (impact trajectory).
     // Compare in METRES, not pixels — the pixel form confused body and atmo
@@ -673,9 +917,9 @@ static void _orbDrawMarkers(KCM_TFT &tft, const OrbScene &sc) {
     if (showPe && pe_x >= PLAN_X0 && pe_x <= PLAN_X1 &&
                   pe_y >= DOT_Y_MIN && pe_y <= DOT_Y_MAX) {
         tft.fillCircle(pe_x, pe_y, DOT_R, TFT_MAGENTA);
-        int16_t lx = (int16_t)constrain((int)(pe_x + OFFSET * cosA),
+        int16_t lx = (int16_t)constrain((int)(pe_x + peOff * cosA),
                                         (int)LX_MIN, (int)LX_MAX);
-        int16_t ly = (int16_t)constrain((int)(pe_y - OFFSET * sinA),
+        int16_t ly = (int16_t)constrain((int)(pe_y - peOff * sinA),
                                         (int)LY_MIN, (int)LY_MAX);
         tft.setFont(Roboto_Black_16);
         tft.setTextColor(TFT_MAGENTA, TFT_BLACK);
@@ -684,14 +928,14 @@ static void _orbDrawMarkers(KCM_TFT &tft, const OrbScene &sc) {
 
     // ── Ap ────────────────────────────────────────────────────────────────────────────
     if (!sc.isEscape) {
-        int16_t ap_x = ORB_PCX - (int16_t)((float)ORB_MAX_R * cosA);
-        int16_t ap_y = ORB_CY  + (int16_t)((float)ORB_MAX_R * sinA);
+        int16_t ap_x = sc.cx - (int16_t)(sc.a_px * cosA);
+        int16_t ap_y = sc.cy  + (int16_t)(sc.a_px * sinA);
         if (ap_x >= PLAN_X0 && ap_x <= PLAN_X1 &&
             ap_y >= DOT_Y_MIN && ap_y <= DOT_Y_MAX) {
             tft.fillCircle(ap_x, ap_y, DOT_R, TFT_BLUE);
-            int16_t lx = (int16_t)constrain((int)(ap_x - OFFSET * cosA),
+            int16_t lx = (int16_t)constrain((int)(ap_x - apOff * cosA),
                                             (int)LX_MIN, (int)LX_MAX);
-            int16_t ly = (int16_t)constrain((int)(ap_y + OFFSET * sinA),
+            int16_t ly = (int16_t)constrain((int)(ap_y + apOff * sinA),
                                             (int)LY_MIN, (int)LY_MAX);
             tft.setFont(Roboto_Black_16);
             tft.setTextColor(TFT_BLUE, TFT_BLACK);
@@ -718,10 +962,10 @@ static void _orbDrawMarkerDotsOnly(KCM_TFT &tft, const OrbScene &sc) {
 
     // AN / DN dots (when inclined, not escape)
     if (!sc.isEscape && sc.incl_deg > 0.5f) {
-        float f_px_eq = (float)ORB_MAX_R * sc.ecc;
-        int16_t fX_eq = ORB_PCX + (int16_t)(f_px_eq * cosA);
-        int16_t fY_eq = ORB_CY  - (int16_t)(f_px_eq * sinA);
-        float l = (float)ORB_MAX_R * (1.0f - sc.ecc*sc.ecc);
+        float f_px_eq = sc.a_px * sc.ecc;
+        int16_t fX_eq = sc.cx + (int16_t)(f_px_eq * cosA);
+        int16_t fY_eq = sc.cy  - (int16_t)(f_px_eq * sinA);
+        float l = sc.a_px * (1.0f - sc.ecc*sc.ecc);
 
         float r_an = l / (1.0f + sc.ecc * cosf(sc.argOfPe_rad));
         int16_t an_x = fX_eq + (int16_t)(r_an);
@@ -743,9 +987,9 @@ static void _orbDrawMarkerDotsOnly(KCM_TFT &tft, const OrbScene &sc) {
 
     // Pe dot. Same visibility rule as _orbDrawMarkers — show iff Pe is above
     // the body surface (rPe_m > bodyR_m) or trajectory is escape.
-    float pe_r   = sc.isEscape ? sc.r_pe_px : (float)ORB_MAX_R;
-    int16_t pe_x = ORB_PCX + (int16_t)(pe_r * cosA);
-    int16_t pe_y = ORB_CY  - (int16_t)(pe_r * sinA);
+    float pe_r   = sc.isEscape ? sc.r_pe_px : sc.a_px;
+    int16_t pe_x = sc.cx + (int16_t)(pe_r * cosA);
+    int16_t pe_y = sc.cy  - (int16_t)(pe_r * sinA);
     bool  showPe = sc.isEscape || (sc.rPe_m > sc.bodyR_m);
     if (showPe && pe_x >= PLAN_X0 && pe_x <= PLAN_X1 &&
                   pe_y >= DOT_Y_MIN && pe_y <= DOT_Y_MAX)
@@ -753,8 +997,8 @@ static void _orbDrawMarkerDotsOnly(KCM_TFT &tft, const OrbScene &sc) {
 
     // Ap dot
     if (!sc.isEscape) {
-        int16_t ap_x = ORB_PCX - (int16_t)((float)ORB_MAX_R * cosA);
-        int16_t ap_y = ORB_CY  + (int16_t)((float)ORB_MAX_R * sinA);
+        int16_t ap_x = sc.cx - (int16_t)(sc.a_px * cosA);
+        int16_t ap_y = sc.cy  + (int16_t)(sc.a_px * sinA);
         if (ap_x >= PLAN_X0 && ap_x <= PLAN_X1 &&
             ap_y >= DOT_Y_MIN && ap_y <= DOT_Y_MAX)
             tft.fillCircle(ap_x, ap_y, DOT_R, TFT_BLUE);
@@ -770,6 +1014,9 @@ static void _orbDrawIncl(KCM_TFT &tft, const OrbScene &sc) {
     // Dashed equatorial line
     for (int16_t x = INCL_X0; x < INCL_X1; x += 10)
         tft.drawLine(x, sc.bodyCY, min((int16_t)(x + 6), INCL_X1), sc.bodyCY, TFT_GREY);
+
+    // Planned plane (INC plan), under the current orbit line.
+    _orbDrawPlanIncl(tft, sc);
 
     // Body disc, then the orbit line over it. Same draw order as the PLAN panel:
     // the orbit line is the readout and the body is context, so the line stays
@@ -847,7 +1094,7 @@ static bool _orbVesselPxPlan(const OrbScene &sc, float nu_rad,
         float l = sc.r_pe_px * (sc.ecc + 1.0f);
         r_px = l / (1.0f + sc.ecc * cosf(nu_rad));
     } else {
-        float a = (float)ORB_MAX_R;
+        float a = sc.a_px;
         r_px = a * (1.0f - sc.ecc*sc.ecc) / (1.0f + sc.ecc * cosf(nu_rad));
     }
     if (r_px <= (float)sc.body_px + 1.0f) return false;
@@ -859,6 +1106,26 @@ static bool _orbVesselPxPlan(const OrbScene &sc, float nu_rad,
 
     out_x = sx; out_y = sy;
     return true;
+}
+
+// Nearest trace-grid index to true anomaly nu: nu -> eccentric anomaly E (the trace's
+// parameter), tan(E/2) = sqrt((1-e)/(1+e)) tan(nu/2), then snapped to the step grid.
+static int16_t _orbEllipseIdx(float e, float nu_rad) {
+    float nu = nu_rad;
+    while (nu >  PI) nu -= 2.0f * PI;
+    while (nu < -PI) nu += 2.0f * PI;
+    float E = (e < 1e-6f) ? nu
+            : 2.0f * atan2f(sqrtf(1.0f - e) * sinf(nu * 0.5f), sqrtf(1.0f + e) * cosf(nu * 0.5f));
+    float step = 2.0f * PI / ORB_ELL_STEPS;
+    return (int16_t)(_orbWrap2Pi(E) / step + 0.5f);
+}
+
+// Steps either side of the old dot a patch must cover. Three at the unplanned scale
+// (a chord is ~9 px at a_px = 170); more when a planned orbit has shrunk this one, so the
+// patch still spans the 12 px erase.
+static int16_t _orbPatchHalfSteps(float a_px) {
+    float chord = fmaxf(a_px, 1.0f) * 2.0f * PI / ORB_ELL_STEPS;
+    return (int16_t)constrain((int)(14.0f / chord) + 1, 3, 40);
 }
 
 // Patch the orbit line locally around true anomaly nu_rad.
@@ -882,72 +1149,12 @@ static bool _orbVesselPxPlan(const OrbScene &sc, float nu_rad,
 static void _orbPatchArcPlan(KCM_TFT &tft, const OrbScene &sc, float nu_rad) {
     // ── Ellipse case: retrace ellipse's exact parametric vertices ────────────────────
     if (!sc.useSoiView && !sc.isEscape) {
-        const uint16_t STEPS = 120;  // MUST match _orbDrawEllipse
-        float a_px = (float)ORB_MAX_R;
-        float e = sc.ecc;
-        float b_px = a_px * sqrtf(fmaxf(0.0f, 1.0f - e*e));
-        float cosA = cosf(sc.argOfPe_rad), sinA = sinf(sc.argOfPe_rad);
-
-        // Convert true anomaly nu → eccentric anomaly E via the standard
-        // Keplerian relation: tan(E/2) = sqrt((1-e)/(1+e)) * tan(nu/2).
-        // The atan-based inversion gives the correct branch as long as nu is
-        // already normalized to (-π, π] — which oldNu is, because atan2f
-        // returns values in that range and subtracting argOfPe (in similar
-        // range) gives a value within (-2π, 2π). For safety we normalize first.
-        float nu_norm = nu_rad;
-        while (nu_norm >  PI) nu_norm -= 2.0f * PI;
-        while (nu_norm < -PI) nu_norm += 2.0f * PI;
-
-        float E_center;
-        if (e < 1e-6f) {
-            E_center = nu_norm;  // circle — E == nu
-        } else {
-            float half = sqrtf((1.0f - e) / (1.0f + e)) * tanf(nu_norm * 0.5f);
-            E_center = 2.0f * atanf(half);
-            // Within nu_norm ∈ (-π, π], E_center from this formula is in the
-            // same branch. No correction needed — both quantities wrap at ±π
-            // together.
-        }
-
-        // Snap to the ellipse's step grid. The ellipse is drawn at:
-        //   t_i = i * 2π / STEPS, i = 0..STEPS
-        // Pick indices covering E_center ± 3 steps (6 segments of ~5-8 px each
-        // at r=150, total ~30-48 px — well over the 10 px erase diameter plus
-        // margin for integer-rounding jitter on the oldNu estimate).
-        float step_rad = 2.0f * PI / STEPS;
-        // Normalize E_center to [0, 2π)
-        float E_norm = E_center;
-        while (E_norm < 0.0f) E_norm += 2.0f * PI;
-        while (E_norm >= 2.0f * PI) E_norm -= 2.0f * PI;
-        int16_t center_idx = (int16_t)(E_norm / step_rad + 0.5f);
-        const int16_t HALF_SEGS = 3;  // 6 segments total ≈ 30-48 px patch
-
-        float prev_sx = 0, prev_sy = 0;
-        bool  started = false;
-        for (int16_t i = center_idx - HALF_SEGS; i <= center_idx + HALF_SEGS; i++) {
-            // Wrap i to [0, STEPS] range. Using modulo to keep the trace valid
-            // even if the vessel is near nu=π (i.e., near the Pe/Ap line at
-            // the wrap boundary).
-            int16_t idx = i;
-            while (idx < 0) idx += STEPS;
-            while (idx > (int16_t)STEPS) idx -= STEPS;
-            float t = (float)idx * step_rad;
-
-            // Exact same parametric form as _orbDrawEllipse
-            float px = a_px * cosf(t);
-            float py = b_px * sinf(t);
-            float rx = px * cosA - py * sinA;
-            float ry = px * sinA + py * cosA;
-            float sx = (float)ORB_PCX + rx;
-            float sy = (float)ORB_CY  - ry;
-
-            if (started)
-                tft.drawLine((int16_t)prev_sx, (int16_t)prev_sy,
-                             (int16_t)sx,     (int16_t)sy,
-                             sc.orbitCol);
-            prev_sx = sx; prev_sy = sy;
-            started = true;
-        }
+        // Patch ±3 steps of the repaint's own trace grid around the old dot -- the same
+        // vertices _orbDrawEllipse drew, so no orbit-colour stragglers are left behind.
+        int16_t c = _orbEllipseIdx(sc.ecc, nu_rad);
+        int16_t h = _orbPatchHalfSteps(sc.a_px);
+        _orbEllipseSegs(tft, sc.ecc, sc.argOfPe_rad, sc.a_px, (float)sc.cx, (float)sc.cy,
+                        c - h, c + h, sc.orbitCol, false);
         return;
     }
 
@@ -1019,6 +1226,130 @@ static void _orbPatchArcPlan(KCM_TFT &tft, const OrbScene &sc, float nu_rad) {
     }
 }
 
+
+// ── Planned orbit drawing ─────────────────────────────────────────────────────────────
+// Rings: sky on the burn point; a hollow ring, in the colour of the apsis it becomes,
+// where the moved apsis will be. A KSP node is labelled, since nothing else names it.
+static void _orbDrawPlanMarks(KCM_TFT &tft, const OrbScene &sc) {
+    if (!sc.hasPlan || sc.useSoiView || sc.isEscape) return;
+    const float k = sc.a_px / fmaxf(sc.sma_m, 1.0f);
+    auto at = [&](float phi, float r_m, int16_t &x, int16_t &y) -> bool {
+        x = sc.focusX + (int16_t)(r_m * k * cosf(phi));
+        y = sc.focusY - (int16_t)(r_m * k * sinf(phi));
+        // Ring centres stay where a 9 px ring is inside the repaint's fill (to ORB_RDY0)
+        // and clear of the PLAN line.
+        return x >= PLAN_X0 && x <= PLAN_X1 && y >= HDR_Y1 + 10 && y <= (int16_t)ORB_RDY0 - 10;
+    };
+    int16_t x, y;
+    if (sc.planShape) {
+        bool  atPe = (sc.planMode == 2);
+        float rB   = atPe ? sc.rPe_m : 2.0f * sc.sma_m - sc.rPe_m;
+        float phiO = sc.argOfPe_rad + (atPe ? PI : 0.0f);
+        uint16_t col = (sc.planOtherR_m >= rB) ? TFT_BLUE : TFT_MAGENTA;
+        if (at(phiO, sc.planOtherR_m, x, y)) {
+            tft.drawCircle(x, y, 5, col);
+            tft.drawCircle(x, y, 6, col);
+        }
+    }
+    if (sc.burnValid) {
+        float phiB = sc.burnNu_rad + sc.argOfPe_rad;
+        if (at(phiB, sc.burnR_m, x, y)) {
+            tft.drawCircle(x, y, 8, TFT_SKY);
+            tft.drawCircle(x, y, 9, TFT_SKY);
+            if (sc.planMode == 1) {
+                // Outboard of the ring, beside it on the side the ray leaves.
+                const int16_t LW = 44;
+                float c = cosf(phiB), sn = sinf(phiB);
+                int16_t lx = (c >= 0.0f) ? x + 14 : x - 14 - LW;
+                int16_t ly = y - 9 - (int16_t)(18.0f * sn);
+                lx = (int16_t)constrain((int)lx, (int)PLAN_X0 + 2, (int)PLAN_X1 - LW - 2);
+                // Kept a full text cell above PLAN_Y1: the repaint's fill stops there.
+                ly = (int16_t)constrain((int)ly, (int)HDR_Y1 + 2, (int)PLAN_Y1 - 24);
+                tft.setFont(Roboto_Black_16);
+                tft.setTextColor(TFT_SKY, TFT_BLACK);
+                tft.setCursor(lx, ly); tft.print("NODE");
+            }
+        }
+    }
+}
+
+// Re-lay the planned orbit's dashes under an erased vessel dot at (x, y), when the dot
+// was close enough to the planned ellipse to have cut it.
+static void _orbPatchPlanArc(KCM_TFT &tft, const OrbScene &sc, int16_t x, int16_t y) {
+    if (!sc.planShape || sc.useSoiView || sc.isEscape) return;
+    float dx = (float)(x - sc.focusX), dy = (float)(sc.focusY - y);
+    float nu = atan2f(dy, dx) - sc.planArgPe_rad;
+    float e  = sc.planEcc;
+    float r  = sc.planA_px * (1.0f - e * e) / (1.0f + e * cosf(nu));
+    if (fabsf(sqrtf(dx * dx + dy * dy) - r) > 14.0f) return;
+    int16_t c = _orbEllipseIdx(e, nu);
+    int16_t h = _orbPatchHalfSteps(sc.planA_px);
+    _orbEllipseSegs(tft, e, sc.planArgPe_rad, sc.planA_px, sc.planCx, sc.planCy,
+                    c - h, c + h, sc.planCol, true);
+}
+
+// The planned plane on the INCL panel: a dashed 2-px line at the target inclination,
+// kept off the body disc so draw order against the disc never matters. lo..hi limits
+// it to a stretch along the line (signed px from the body centre) for a dot patch.
+static void _orbPlanInclDashes(KCM_TFT &tft, const OrbScene &sc, float lo, float hi) {
+    if (!sc.planIncl) return;
+    const float ux = sc.pdx / INC_L, uy = sc.pdy / INC_L;
+    for (int8_t side = -1; side <= 1; side += 2) {
+        for (float d = INC_BR + 4.0f; d < (float)INC_L; d += 14.0f) {
+            float a = side * d, b = side * fminf(d + 8.0f, (float)INC_L);
+            float s0 = fmaxf(fminf(a, b), lo), s1 = fminf(fmaxf(a, b), hi);
+            if (s1 <= s0) continue;
+            int16_t x0 = INC_CX + (int16_t)(s0 * ux), y0 = sc.bodyCY - (int16_t)(s0 * uy);
+            int16_t x1 = INC_CX + (int16_t)(s1 * ux), y1 = sc.bodyCY - (int16_t)(s1 * uy);
+            tft.drawLine(x0, y0,     x1, y1,     TFT_SKY);
+            tft.drawLine(x0, y0 + 1, x1, y1 + 1, TFT_SKY);
+        }
+    }
+}
+static void _orbDrawPlanIncl(KCM_TFT &tft, const OrbScene &sc) {
+    _orbPlanInclDashes(tft, sc, -(float)INC_L, (float)INC_L);
+}
+
+// PLAN line, in the header strip over the orbit: what the burn does and where, its size,
+// and the time to ignition (Δv remaining once it is burning). A plan's view keeps its
+// graphics below the strip (_orbFitPlan), so the line has it to itself. Cached on its
+// text; force after a repaint, which clears the strip.
+static char _orbPlanLineLast[72] = "";
+static void _orbDrawPlanLine(KCM_TFT &tft, const OrbScene &sc, bool force) {
+    if (!sc.hasPlan) { _orbPlanLineLast[0] = '\0'; return; }   // the repaint that drops a plan clears the strip
+    char left[28], right[44];
+    const float rAp = 2.0f * sc.sma_m - sc.rPe_m;
+    switch (sc.planMode) {
+        case 1:  snprintf(left, sizeof(left), "KSP NODE"); break;
+        case 2:  snprintf(left, sizeof(left), "%s Ap AT Pe",
+                          (sc.bodyR_m + state.obTargetAp >= rAp) ? "RAISE" : "LOWER"); break;
+        case 3:  snprintf(left, sizeof(left), "%s Pe AT Ap",
+                          (sc.bodyR_m + state.obTargetPe >= sc.rPe_m) ? "RAISE" : "LOWER"); break;
+        default: snprintf(left, sizeof(left), "PLANE AT %s", sc.burnAtAN ? "AN" : "DN"); break;
+    }
+    bool exec = (state.obFlags & 0x02) != 0;
+    long dv = lroundf(exec ? state.obDvRemaining : state.obDvTotal);
+    if (exec) {
+        snprintf(right, sizeof(right), "\x94V REM %ld m/s", dv);
+    } else {
+        char t[20];
+        if (state.obTIgnition > 0.0f) formatTimeCompactBuf(state.obTIgnition, t, sizeof(t));
+        else snprintf(t, sizeof(t), "NOW");
+        snprintf(right, sizeof(right), "\x94V %ld m/s   IGN %s", dv, t);
+    }
+    char key[sizeof(_orbPlanLineLast)];
+    snprintf(key, sizeof(key), "%s|%s", left, right);
+    if (!force && strcmp(key, _orbPlanLineLast) == 0) return;
+    strcpy(_orbPlanLineLast, key);
+    tft.fillRect(PLAN_X0, HDR_Y0 + 1, PLAN_X1 - PLAN_X0, HDR_Y1 - HDR_Y0 - 2, TFT_BLACK);
+    tft.setFont(Roboto_Black_20);
+    tft.setTextColor(TFT_SKY, TFT_BLACK);
+    tft.setCursor(PLAN_X0 + 4, HDR_Y0 + 4);
+    tft.print(left);
+    tft.setCursor(PLAN_X1 - 6 - getFontStringWidth(&Roboto_Black_20, right), HDR_Y0 + 4);
+    tft.print(right);
+}
+
 // ── Per-frame state ───────────────────────────────────────────────────────────────────
 // Readout strip caching uses the shared rowCache[screen_ORB]/printState[screen_ORB]
 // (slots 0..7; 6 = Inc on INCL, 7 = Ecc) — see the orbPut helper in drawScreen_ORB.
@@ -1046,6 +1377,9 @@ static int8_t      _lastTLabel = -1;
 
 // Diagnostics
 static uint32_t    _vesselUpdateCount = 0;
+
+// Readout slots currently showing "now -> planned" (bit per slot; see orbPutPlan).
+static uint8_t     _orbPlanRows = 0;
 
 // Draw (or refresh) the SOI body name in the header strip.
 // Called from chromeScreen_ORB (initial draw) and from drawScreen_ORB when
@@ -1075,9 +1409,11 @@ static void _orbRepaintPlan(KCM_TFT &tft, const OrbScene &sc) {
     // pixels that naturally draw above y=92 (e.g. argOfPe near 90°) get
     // cleared. No chrome text lives here anymore (ORBIT/INCL labels removed)
     // so we can wipe freely.
+    // ... and down to the readout strip's top (ORB_RDY0), so a plan's burn ring at the
+    // panel's bottom edge, which reaches a few px past PLAN_Y1, is cleared too.
     tft.fillRect(PLAN_X0, PLAN_FILL_Y0,
                  (uint16_t)(PLAN_X1 - PLAN_X0),
-                 (uint16_t)(PLAN_Y1 - PLAN_FILL_Y0), TFT_BLACK);
+                 (uint16_t)(ORB_RDY0 - PLAN_FILL_Y0), TFT_BLACK);
     uint32_t t1 = micros();
 
     if (sc.useSoiView) {
@@ -1095,9 +1431,15 @@ static void _orbRepaintPlan(KCM_TFT &tft, const OrbScene &sc) {
             _orbDrawHyperbola(tft, sc.focusX, sc.focusY,
                               sc.ecc, sc.argOfPe_rad, sc.r_pe_px, sc.orbitCol);
         } else {
-            _orbDrawEllipse(tft, sc.ecc, sc.argOfPe_rad, sc.orbitCol);
+            // The planned orbit goes under the current one: where they touch at the burn
+            // point the solid line (what the vessel is on now) stays on top.
+            if (sc.planShape)
+                _orbEllipseSegs(tft, sc.planEcc, sc.planArgPe_rad, sc.planA_px,
+                                sc.planCx, sc.planCy, 0, ORB_ELL_STEPS, sc.planCol, true);
+            _orbDrawEllipse(tft, sc, sc.orbitCol);
         }
         _orbDrawMarkers(tft, sc);
+        _orbDrawPlanMarks(tft, sc);
     }
     uint32_t t2 = micros();
 
@@ -1155,6 +1497,8 @@ static void chromeScreen_ORB(KCM_TFT &tft) {
     _vesselUpdateCount = 0;
     _lastBodyIdxDrawn  = -1;
     _lastTLabel        = -1;
+    _orbPlanRows       = 0;
+    _orbPlanLineLast[0] = '\0';
     for (uint8_t i = 0; i < 8; i++) { printState[screen_ORB][i] = PrintState{}; rowCache[screen_ORB][i].value = String("\x01"); }
 
     // Panel divider — centred at x=470 (half of the 940px content area)
@@ -1219,6 +1563,7 @@ static void drawScreen_ORB(KCM_TFT &tft) {
         _lastSig          = sig;
         _sceneValid       = true;
     }
+    _orbDrawPlanLine(tft, sc, sceneNeedsRepaint);
 
     // Body name — drawn once in chrome, then refreshed only when the SOI body
     // changes. Lives in the protected header strip (y=62..92), so scene
@@ -1289,9 +1634,23 @@ static void drawScreen_ORB(KCM_TFT &tft) {
             float oldNu = atan2f((float)(drawSc.focusY - _planDotY),
                                   (float)(_planDotX - drawSc.focusX))
                         - drawSc.argOfPe_rad;
+            // A plan can shrink the current orbit to near the body's own size (a transfer
+            // to the Mun draws LKO a few px outside Kerbin), so the erase may bite the
+            // atmosphere and body discs: put them back first, as the repaint drew them.
+            if (!drawSc.useSoiView && !drawSc.isEscape) {
+                int dxf = _planDotX - drawSc.focusX, dyf = _planDotY - drawSc.focusY;
+                int rr  = (int)max(drawSc.body_px, drawSc.atmo_px) + 7;
+                if (dxf * dxf + dyf * dyf < rr * rr) {
+                    if (drawSc.atmo_px > drawSc.body_px && drawSc.atmoCol != 0)
+                        tft.fillCircle(drawSc.focusX, drawSc.focusY, drawSc.atmo_px, drawSc.atmoCol);
+                    tft.fillCircle(drawSc.focusX, drawSc.focusY, drawSc.body_px, drawSc.bodyCol);
+                }
+            }
             if (!drawSc.useSoiView) _orbDrawMarkers(tft, drawSc);
-            _orbPatchArcPlan(tft, drawSc, oldNu);
+            _orbPatchPlanArc(tft, drawSc, _planDotX, _planDotY);   // planned orbit under ...
+            _orbPatchArcPlan(tft, drawSc, oldNu);                   // ... the current one
             if (!drawSc.useSoiView) _orbDrawMarkerDotsOnly(tft, drawSc);
+            _orbDrawPlanMarks(tft, drawSc);
             if (debugMode) vt2 = micros();
         } else {
             if (debugMode) { vt1 = vt0; vt2 = vt0; }
@@ -1341,6 +1700,13 @@ static void drawScreen_ORB(KCM_TFT &tft) {
             // Project the old dot onto the line parameter to find the local span.
             // Simpler approach: redraw a small segment from (dot-6px) to (dot+6px)
             // along the line direction. This always restores the 2-px line.
+            // The planned plane's dashes near the old dot, under the current line.
+            if (drawSc.planIncl) {
+                float along = ((float)(_inclDotX - INC_CX) * drawSc.pdx
+                             - (float)(_inclDotY - drawSc.bodyCY) * drawSc.pdy) / INC_L;
+                _orbPlanInclDashes(tft, drawSc, along - 10.0f, along + 10.0f);
+            }
+
             float lineLen = sqrtf(drawSc.dx*drawSc.dx + drawSc.dy*drawSc.dy);
             if (lineLen > 1e-3f) {
                 float ux =  drawSc.dx / lineLen;
@@ -1403,6 +1769,50 @@ static void drawScreen_ORB(KCM_TFT &tft) {
     };
     char vb[48];
 
+    // A value the plan changes reads "now  -> planned", the arrow and planned value in the
+    // plan's sky blue. Drawn whole whenever its text changes (it is not a printValue
+    // field, whose geometry is fixed); leaving the plan wipes it and hands the slot back
+    // to orbPut with a fresh PrintState.
+    auto orbPutPlan = [&](uint8_t slot, int16_t x, int16_t y, int16_t w,
+                          const char *now, const char *plan, uint16_t pcol) {
+        RowCache &rc  = rowCache[screen_ORB][slot];
+        uint8_t   bit = (uint8_t)(1u << slot);
+        if (!plan) {
+            if (_orbPlanRows & bit) {
+                tft.fillRect(x + 1, y + 1, w - 2, RH - 2, TFT_BLACK);
+                printState[screen_ORB][slot] = PrintState{};
+                rc.value = String("\x01");
+                _orbPlanRows &= (uint8_t)~bit;
+            }
+            orbPut(slot, x, y, w, now);
+            return;
+        }
+        char key[64], tail[32];
+        snprintf(tail, sizeof(tail), "\x86 %s", plan);
+        snprintf(key, sizeof(key), "%s|%s|%u", now, tail, (unsigned)pcol);
+        if ((_orbPlanRows & bit) && rc.value == key) return;
+        tft.fillRect(x + 1, y + 1, w - 2, RH - 2, TFT_BLACK);
+        int16_t xr = x + w - TEXT_BORDER;
+        int16_t wt = getFontStringWidth(F, tail);
+        int16_t wn = getFontStringWidth(F, now);
+        tft.setFont(*F);
+        tft.setTextColor(TFT_DARK_GREEN, TFT_BLACK);
+        tft.setCursor(xr - wt - 12 - wn, y); tft.print(now);
+        tft.setTextColor(pcol, TFT_BLACK);
+        tft.setCursor(xr - wt, y);           tft.print(tail);
+        rc.value = String(key);
+        printState[screen_ORB][slot] = PrintState{};
+        _orbPlanRows |= bit;
+    };
+    // Planned apsis altitude when the plan moves it by more than the readout would hide.
+    auto planAlt = [&](float nowAlt, float planR, char *out, size_t n) -> const char * {
+        float a = planR - drawSc.bodyR_m;
+        if (fabsf(a - nowAlt) < fmaxf(100.0f, 0.002f * fabsf(nowAlt))) return nullptr;
+        formatAltBuf(a, out, n);
+        return out;
+    };
+    char pb[32];
+
     float PeA_m  = fmaxf(0.0f, state.periapsis);
     float ApA_m  = fmaxf(0.0f, state.apoapsis);
     // timeToPe / timeToAp are used raw (not fmaxf-clamped) in the row-5 block
@@ -1426,12 +1836,17 @@ static void drawScreen_ORB(KCM_TFT &tft) {
     // > 0 (the value here PeA_m is already state.periapsis clamped to ≥ 0).
     {
         bool  peHid  = !drawSc.isEscape && (drawSc.rPe_m <= drawSc.bodyR_m);
-        if (peHid) orbPut(1, 110, ORB_RDY2, 360, "---");
-        else { formatAltBuf(PeA_m, vb, sizeof(vb)); orbPut(1, 110, ORB_RDY2, 360, vb); }
+        const char *pp = drawSc.planShape ? planAlt(state.periapsis, drawSc.planRpe_m, pb, sizeof(pb)) : nullptr;
+        if (peHid) snprintf(vb, sizeof(vb), "---"); else formatAltBuf(PeA_m, vb, sizeof(vb));
+        orbPutPlan(1, 110, ORB_RDY2, 360, vb, pp, drawSc.planCol);
     }
     // Row 2 — Ap
-    if (drawSc.isEscape) orbPut(2, 110, ORB_RDY3, 360, "\x80");
-    else { formatAltBuf(ApA_m, vb, sizeof(vb)); orbPut(2, 110, ORB_RDY3, 360, vb); }
+    if (drawSc.isEscape) orbPutPlan(2, 110, ORB_RDY3, 360, "\x80", nullptr, 0);
+    else {
+        const char *pp = drawSc.planShape ? planAlt(state.apoapsis, drawSc.planRap_m, pb, sizeof(pb)) : nullptr;
+        formatAltBuf(ApA_m, vb, sizeof(vb));
+        orbPutPlan(2, 110, ORB_RDY3, 360, vb, pp, drawSc.planCol);
+    }
     // Row 3 — PRD (orbital period)
     if (drawSc.isEscape)                 orbPut(3, INC_VALUE_X, INC_RDY1, 348, "\x80");
     else if (state.orbitalPeriod > 0.0f) { formatTimeCompactBuf(state.orbitalPeriod, vb, sizeof(vb)); orbPut(3, INC_VALUE_X, INC_RDY1, 348, vb); }
@@ -1489,7 +1904,13 @@ static void drawScreen_ORB(KCM_TFT &tft) {
     {
         char buf[10]; dtostrf(drawSc.incl_deg, 1, 1, buf);
         snprintf(vb, sizeof(vb), "%s\xb0", buf);
-        orbPut(6, INC_VALUE_X, INC_RDY0, 348, vb);
+        const char *pp = nullptr;
+        if (drawSc.planIncl) {
+            dtostrf(drawSc.planIncl_deg, 1, 1, buf);
+            snprintf(pb, sizeof(pb), "%s\xb0", buf);
+            pp = pb;
+        }
+        orbPutPlan(6, INC_VALUE_X, INC_RDY0, 348, vb, pp, TFT_SKY);
     }
 
     // Optional: total frame timing (very lightweight — only prints on scene repaint)

@@ -20,6 +20,7 @@ int main(int, char **) {
   backlightChecks(blStandby_, blFlight_);
   rstChecks();
 
+#if INFO_DISP_UNIT == 1   // the input test screen is unit 1's alone (InputTest.ino)
   SECTION("input test screen");
   ctl(ST_PROCEED); scene(0); frames(4);
   uint8_t pk[10];
@@ -75,6 +76,7 @@ int main(int, char **) {
   CHECK(!(_itHaveIn && stubMillis() - _itInMs < 1500), "no frames for 1.5 s: NO DATA");
   pull(900, 60, 980, 110, 200);
   CHECK(!inputTestIsOpen(), "closed again on standby");
+#endif
 
   SECTION("mission ladder: routing gaps (1.22.0)");
   {
@@ -214,6 +216,69 @@ int main(int, char **) {
     // The ideal turn from the pad at 15 m/s^2.
     n = _lpSimulate(0, 0, 0, 0, 175, 15.0f, 1.0e9f, true, 1.0f, 80000, X, H, meco, out, apex);
     CHECK(apex && H[n - 1] > 76000.0f && H[n - 1] < 95000.0f && X[n - 1] > 50000.0f, "the ideal turn from the pad reaches the target downrange");
+  }
+
+  SECTION("ORBIT planned orbit (1.26.0)");
+  {
+    currentBody = getBodyParams("Kerbin"); state.gameSOI = "Kerbin";
+    state.situation = sit_Orbit; state.apoapsis = 125000; state.periapsis = 115000;
+    state.semiMajorAxis = 720000; state.eccentricity = 0.0069f; state.inclination = 6;
+    state.argOfPe = 118; state.trueAnomaly = 200; state.orbitalPeriod = 2043;
+    state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
+    OrbScene sc; _orbComputeScene(sc);
+    CHECK(!sc.hasPlan && sc.a_px == (float)ORB_MAX_R && sc.cx == ORB_PCX && sc.cy == ORB_CY,
+          "no plan: the view is the unplanned one, unchanged");
+    const OrbSceneSig s0 = _orbSceneSig(sc);
+    const float R = 600000.0f, rad = PI / 180.0f;
+    state.obFlags = 0x01; state.obMode = 2; state.obTargetAp = 250000; state.obTargetPe = 30000;
+    state.obTargetInc = 0; state.obDvTotal = 112;
+    _orbComputeScene(sc);
+#if INFO_DISP_IS_MISSION_UNIT
+    CHECK(sc.hasPlan && sc.planShape && sc.burnValid && sc.burnNu_rad == 0.0f, "Ap plan: a planned orbit, burning at Pe");
+    CHECK(fabsf(sc.planRap_m - R - 250000) < 1 && fabsf(sc.planRpe_m - R - 115000) < 1
+          && fabsf(sc.planArgPe_rad - 118 * rad) < 1e-3f, "Ap plan: Pe stays, Ap goes to the target");
+    CHECK(_orbSceneSig(sc) != s0, "arming a plan repaints the scene");
+    {
+      bool inside = true;
+      for (int i = 0; i < 120; i++) {
+        float t = i * 2 * PI / 120;
+        for (int k = 0; k < 2; k++) {
+          float a = k ? sc.planA_px : sc.a_px, e = k ? sc.planEcc : sc.ecc, w = k ? sc.planArgPe_rad : sc.argOfPe_rad;
+          float cx = k ? sc.planCx : sc.cx, cy = k ? sc.planCy : sc.cy, b = a * sqrtf(1 - e * e);
+          float x = cx + a * cosf(t) * cosf(w) - b * sinf(t) * sinf(w);
+          float y = cy - (a * cosf(t) * sinf(w) + b * sinf(t) * cosf(w));
+          if (x < PLAN_X0 || x > PLAN_X1 || y < HDR_Y1 || y > PLAN_Y1) inside = false;
+        }
+      }
+      CHECK(inside && sc.planA_px <= ORB_MAX_R + 0.5f, "both orbits fit the panel, below the PLAN line");
+    }
+    state.obTargetAp = 11400000; _orbComputeScene(sc);
+    CHECK(sc.planA_px <= ORB_MAX_R + 0.5f && sc.a_px < 40.0f, "a Mun-altitude Ap: the view scales to the planned orbit");
+    state.obTargetAp = 90000; _orbComputeScene(sc);
+    CHECK(fabsf(sc.planRap_m - R - 115000) < 1 && fabsf(sc.planRpe_m - R - 90000) < 1
+          && fabsf(sc.planArgPe_rad - (118 + 180) * rad) < 1e-3f, "Ap below Pe: the burn point becomes Ap");
+    CHECK(sc.planCol == TFT_SKY, "a plan clear of the atmosphere is sky blue");
+    state.obMode = 3; _orbComputeScene(sc);
+    CHECK(fabsf(sc.burnNu_rad - (float)PI) < 1e-5f && fabsf(sc.planRpe_m - R - 30000) < 1 && fabsf(sc.planRap_m - R - 125000) < 1,
+          "Pe plan: burn at Ap, Pe to the target");
+    CHECK(sc.planCol == TFT_YELLOW, "a planned Pe in the atmosphere is yellow, like the orbit");
+    state.obMode = 4; _orbComputeScene(sc);
+    CHECK(sc.planIncl && !sc.planShape && sc.burnAtAN && fabsf(sc.planIncl_deg) < 1e-3f,
+          "INC plan: the plane edge-on, at the nearer node (AN 42 deg ahead, DN 222)");
+    state.obMode = 1; state.mnvrTime = 185; _orbComputeScene(sc);
+    CHECK(sc.burnValid && fabsf(_orbWrap2Pi(sc.burnNu_rad) - 232.6f * rad) < 1.0f * rad,
+          "NODE: the node point 185 s on (32.6 deg of a 2,043 s orbit)");
+    state.mnvrTime = 0; _orbComputeScene(sc);
+    CHECK(sc.hasPlan && !sc.burnValid, "NODE without a time: the PLAN line only");
+    state.obMode = 2; state.obDvTotal = 0; _orbComputeScene(sc);
+    CHECK(!sc.hasPlan, "no plan sent (dV 0): nothing drawn");
+    state.obDvTotal = 112; state.eccentricity = 1.2f; state.apoapsis = -1; _orbComputeScene(sc);
+    CHECK(!sc.hasPlan, "an escape trajectory takes no plan");
+    state.eccentricity = 0.0069f; state.apoapsis = 125000;
+#else
+    CHECK(!sc.hasPlan, "unit 1 never draws a plan: it receives no 0xA8 targets");
+#endif
+    state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
   }
 
   SECTION("DE-ORBIT braking plan");
