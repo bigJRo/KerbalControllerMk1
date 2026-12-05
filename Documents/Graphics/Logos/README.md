@@ -11,6 +11,7 @@ splash screens, traced from the existing rasters (2026-12-05). Each logo comes a
 |---|---|---|
 | `KASA_Meatball` | `Documents/Drawings/tools/assets/kasa_meatball.png` (900 × 776) | blue #2E3192, white, red #DF2226 |
 | `JCW_Logo` | `Documents/Drawings/tools/assets/jcw_logo.png` (640 × 555) | grey #606060, white, black |
+| `JCW_Logo_White` | `Software/Displays/assets/CompanyLogo_1024x600.bmp` (logo cropped, 672 × 529): the variant with white lettering for dark backgrounds | grey #58595B, white |
 | `KSP_Logo` | manual cover (`Technical_Information_Manual.docx`, header image), about 470 × 670 px | red #EE0000 |
 | `KASA_Retro_Shield` | `Software/Displays/assets/KASA_Retro_1024x600.bmp`, shield cropped (395 × 546) | white, black, red #ED2024 / #D22026 / #B82025, light blue #3B99D4, navy #14234A, pale #D1E8F7 |
 
@@ -19,6 +20,13 @@ source resolution is approximate: the meatball's hairline orbit tail is partly l
 retro shield comes from the smallest source; redraw or clean up in Illustrator where a large
 print needs it. The KSP logo is the game publisher's trademark; it is here for the manual cover of
 this fan-built controller only.
+
+## Standby splash
+
+`../Splash/StandbySplash_1024x600.ai` / `.svg` rebuild the 7in displays' standby screen
+(`Software/Displays/assets/StandbySplash_1024x600.bmp`) at its 1024 × 600 size: black background,
+"STAND BY / FOR LINK" in green #008000 (traced from the splash), and the meatball and white-lettered
+JCW logo above, placed to match the bitmap. Each element is its own group.
 
 ## Regenerating
 
