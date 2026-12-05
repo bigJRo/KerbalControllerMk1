@@ -23,8 +23,39 @@ outlines (see [Vector files](#vector-files)).
 | Rotation joystick buttons | `B2/Rotation_Joystick_0x28` | 14.5 × 14.5 mm | Bold 12 pt, black |
 | Pre-Warp Time keycaps (MBK 1u) | `B2/PreWarp_Time_0x2B` | 17.5 × 16.5 mm | Regular 12 pt, white, upper legend position |
 | Pre-Warp Time 7-segment window | `B2/PreWarp_Time_0x2B` | 40.4 × 16 mm | LED green on black |
-| Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm (colour) or 72 × 34 mm (black) nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A, meatball on the nameplate) and `black` (black on clear). See [Rear panel](#rear-panel) |
-| Internal identification labels: every board as fitted, every completed panel | `Internal` | 60 × 20 mm boards (Encoder 20 × 7 mm); 98 × 34 mm panels | As the rear labels. See [Internal labels](#internal-labels) |
+| Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A) and `black` (black on clear), the meatball on the nameplate in both. See [Rear panel](#rear-panel) |
+| Internal identification labels: every board as fitted, every completed panel | `Internal` | Boards 50 × 16 mm (large boards) or 40 × 13 mm (2in driver and modules), Encoder 18 × 6 mm; panels 98 × 34 mm | As the rear labels, the meatball on every one. See [Internal labels](#internal-labels) |
+
+## All panel labels on one Letter page
+
+`KCMk1_Panel_Labels_Letter.pdf` puts every A2 and B2 label (button labels, keycap legends,
+7-segment windows, both Stability Control sets) on **one US Letter page** (8.5 × 11 in), 1:1, each
+in the 0.1 mm magenta cut outline, grouped by module with a small grey caption over each group.
+Print it at **100 % / actual size** (not "fit to page"); the margin is 0.25 in. The PDF has three
+layers: `artwork`, `captions` and `cut`; `KCMk1_Panel_Labels_Letter_p1.svg` is the same page as SVG.
+Only one of the two Stability Control sets is fitted, so cut the one you use. The GPWS and
+Pre-Warp keycap legends are white on transparent: they look blank on white paper and need clear
+stock (or white ink).
+
+Made by `tools/letter_sheet.py` from the label SVGs (`make_all.py` runs it last); if the labels
+outgrow a page it starts another and the PDF gets more pages.
+
+## Rear and internal labels on Letter pages
+
+`KCMk1_Internal_Rear_Labels_Letter.pdf` puts every rear-panel and internal label, in both styles,
+on **three US Letter pages** (8.5 × 11 in), 1:1, each in the 0.1 mm magenta cut outline with the
+label's own corner radius, under a grey caption per set:
+
+| Page | Sets |
+|---|---|
+| 1 | Internal boards (colour), rear panel (colour) |
+| 2 | Internal panels (colour), internal panels (black) |
+| 3 | Internal boards (black), rear panel (black) |
+
+Print only the pages of the style you use (colour: pages 1 and 2; black: pages 2 and 3), at
+**100 % / actual size**. `KCMk1_Internal_Rear_Labels_Letter_pN.svg` are the same pages as SVG
+(groups `artwork`, `captions`, `cut`). Made by `Documents/Graphics/tools/build_new_art.py` with
+the labels.
 
 ## Rear panel
 
@@ -53,12 +84,13 @@ and formats as the rear labels (600 dpi PNG, `vector/NAME.svg` and `.pdf`), with
 `vector/Internal_Boards_{colour,black}_sheet` and `vector/Internal_Panels_{colour,black}_sheet`.
 Each has REV and S/N lines to write on.
 
-- **Boards** (`Board_NN_Name`, 60 × 20 mm, small enough for the back of the narrowest module,
-  the 32 mm Dual Encoder, turned lengthwise): one per board as fitted, named by its function, with
+- **Boards** (`Board_NN_Name`), in two sizes to suit the board (owner, 2026-12-05): **50 × 16 mm**
+  on the Control Module, Extension, Panel Hubs, 7in drivers and the expansion; **40 × 13 mm** on
+  the 2in driver and the input modules (across the 32 mm Dual Encoder). One per board as fitted, named by its function, with
   its I2C address, panel, slot and interrupt line, and its board name and part number. Numbered by
   address: `01`–`04` Control Module, Extension and the two Panel Hubs; `10`–`14` the display
   drivers; `20`–`2D` the input modules; `90`, `91` the expansion unit and keyboard; `92` the Encoder
-  board (20 × 7 mm, generic: it is used on the expansion). Addresses, slots and INT lines are
+  board (18 × 6 mm, lengthwise on the 16 × 22 mm board; generic: it is used on the expansion). Addresses, slots and INT lines are
   from `Documents/Developer/Hardware_Reference.md` §8.3.
 - **Panels** (`P1_Panel_A1` … `P5_Top_Panel`, 98 × 34 mm): one per completed panel, with its
   KC-01 number, the boards and controls on it with their addresses and slots, and the cable it
@@ -122,6 +154,7 @@ It runs the scripts below into a scratch folder and copies each set into its fol
 | `sas_labels.py` | Stability Control, both sets, with layout previews | `sas_labels.py FONT OUTDIR` |
 | `seg7.py` | 7-segment window graphic | `seg7.py VALUE OUT.png` |
 | `vec.py` | The vector copies, used by the scripts above; from the shell, a sheet from label SVGs | `vec.py sheet NAME FILE.svg…` |
+| `letter_sheet.py` | Every A2 and B2 label on US Letter pages, with cut outlines and captions | `letter_sheet.py [LABELS_DIR]` |
 | `make_all.py` | All of the above, into this folder | `make_all.py FONT [LABELS_DIR]` |
 
 `FONT` is the path to a `.ttf` / `.otf` file. With a variable font, the keycap scripts take `--weight` to select the weight.

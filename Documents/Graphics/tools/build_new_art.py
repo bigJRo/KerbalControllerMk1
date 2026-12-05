@@ -10,11 +10,13 @@ Writes
       Labels/Rear/vector/Rear_{colour,black}_sheet.svg, .pdf (cut outlines in magenta)
   Labels/Internal/ the same for the internal labels: one per board as fitted (Board_*), one
       per completed panel (P*_*), sheets Internal_{Boards,Panels}_{colour,black}_sheet
+  Labels/KCMk1_Internal_Rear_Labels_Letter.pdf (+ _pN.svg): all rear and internal labels, both
+      styles, on US Letter pages with cut outlines
   Graphics/Splash/Standby_<display>_1024x600.svg, .ai   (the card BMPs: build_display_bitmaps.py)
   Graphics/Social/{Social_Preview_1280x640,README_Banner_1280x320}.svg, .ai, .png
 The .ai files are PDFs (Illustrator opens them as editable vectors).
 """
-import json, math, os, random, re, shutil, subprocess, sys, tempfile
+import glob, json, math, os, random, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from textpath import text_d
 
@@ -75,10 +77,10 @@ PORTS = [("DC_IN", "12 V DC IN", "8 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
 
 def nameplate(style):
     dark = style == "colour"
-    W, H = (98.0 if dark else 72.0), 34.0
+    W, H = 98.0, 34.0                       # the meatball on both styles (owner, 2026-12-05)
     bg, ink, sub = ("#1A1A1A", WHITE, LGREY) if dark else ("none", "#000000", "#333333")
-    m = (place("KASA_Meatball", 3.2, 5.0, w=26.0)[0] if dark else "")
-    tx = 31.5 if dark else 3.5
+    m = place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]
+    tx = 31.5
     body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if dark else []) + [m,
         T("KERBAL CONTROLLER MK1", 4.15, tx, 9.2, ink, 800),
         T("KC-01-1000  ·  FINAL ASSEMBLY", 2.5, tx, 13.4, sub, 500),
@@ -157,35 +159,49 @@ def _writein(x, y, w, ink, sub, size, rev=True):
     out.append(f'<rect x="{cx:.2f}" y="{y - size * 0.18:.2f}" width="{x + w - cx:.2f}" height="0.25" fill="{sub}"/>')
     return out
 
+MEDIUM = {"01", "02", "03", "04", "10", "11", "12", "13", "90", "91"}   # the large boards
+
 def board_label(key, title, where, board, style):
-    W, H = 60.0, 20.0
+    """Two sizes (owner, 2026-12-05: smaller, to suit the boards): 50 x 16 mm on the Control
+    Module, Extension, Panel Hubs, 7in drivers and the expansion; 40 x 13 mm on the 2in driver
+    and the modules (fits the 32 mm Dual Encoder across). The meatball on both styles."""
+    big = key[:2] in MEDIUM
+    W, H = (50.0, 16.0) if big else (40.0, 13.0)
+    k = H / 16.0                                            # type and spacing scale
     bg, ink, sub = _style(style)
-    dark = style == "colour"
-    tx = 18.0 if dark else 2.6
-    tw = W - tx - 2.4
-    body = ([f'<rect width="{W}" height="{H}" rx="1.5" fill="{bg}"/>', place("KASA_Meatball", 2.2, 4.2, h=11.6)[0]] if dark else [])
-    if fit(where, 1.9, tw, 600) < 1.8: where = where.replace("  ·  ", " · ")   # long line: tighter
-    if fit(board, 1.9, tw, 500) < 1.8: board = board.replace("  ·  ", " · ")
-    body += [T(title, fit(title, 3.4, tw, 800), tx, 6.0, ink, 800),
-             T(where, fit(where, 1.9, tw, 600), tx, 9.6, ink, 600),
-             T(board, fit(board, 1.9, tw, 500), tx, 12.8, sub, 500)]
-    body += _writein(tx, 17.3, tw, ink, sub, 2.2)
+    mh = H - 4.0 * k
+    mw = mh * 900 / 776
+    tx = 1.6 + mw + 1.6; tw = W - tx - 1.6
+    body = ([f'<rect width="{W}" height="{H}" rx="{1.3 * k:.2f}" fill="{bg}"/>'] if style == "colour" else [])
+    body.append(place("KASA_Meatball", 1.6, (H - mh) / 2, h=mh)[0])
+    s1, s2 = 1.55 * k, 1.45 * k
+    if fit(where, s1, tw, 600) < s1 * 0.95: where = where.replace("  ·  ", " · ")
+    if fit(board, s2, tw, 500) < s2 * 0.95: board = board.replace("  ·  ", " · ")
+    body += [T(title, fit(title, 2.9 * k, tw, 800), tx, 4.7 * k, ink, 800),
+             T(where, fit(where, s1, tw, 600), tx, 7.7 * k, ink, 600),
+             T(board, fit(board, s2, tw, 500), tx, 10.3 * k, sub, 500)]
+    body += _writein(tx, 14.0 * k, tw, ink, sub, 1.8 * k)
     save(os.path.join(INTERNAL, "vector", f"Board_{key}_{style}.svg"), svg(W, H, "".join(body), f"Internal label {title} ({style})", "mm"))
 
 def encoder_label(style):
-    W, H = 20.0, 7.0
+    """18 x 6 mm, lengthwise on the 16 x 22 mm Encoder board."""
+    W, H = 18.0, 6.0
     bg, ink, sub = _style(style)
-    body = ([f'<rect width="{W}" height="{H}" rx="0.8" fill="{bg}"/>'] if style == "colour" else []) + [
-        T("ENCODER", 2.4, W / 2, 3.4, ink, 800, "middle"), T("KC-01-1850", 1.7, W / 2, 5.8, sub, 600, "middle")]
+    mh = 4.6; mw = mh * 900 / 776
+    tx = 0.8 + mw + 0.8; cx = tx + (W - tx - 0.6) / 2
+    body = ([f'<rect width="{W}" height="{H}" rx="0.7" fill="{bg}"/>'] if style == "colour" else []) + [
+        place("KASA_Meatball", 0.8, (H - mh) / 2, h=mh)[0],
+        T("ENCODER", fit("ENCODER", 2.0, W - tx - 0.8, 800), cx, 2.9, ink, 800, "middle"),
+        T("KC-01-1850", fit("KC-01-1850", 1.4, W - tx - 0.8, 600), cx, 4.9, sub, 600, "middle")]
     save(os.path.join(INTERNAL, "vector", f"Board_92_Encoder_{style}.svg"), svg(W, H, "".join(body), f"Internal label Encoder ({style})", "mm"))
 
 def panel_label(key, title, pn, lines, style):
     W, H = 98.0, 34.0
     bg, ink, sub = _style(style)
-    dark = style == "colour"
-    tx = 31.5 if dark else 3.5
+    tx = 31.5
     tw = W - tx - 3.0
-    body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>', place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]] if dark else [])
+    body = ([f'<rect width="{W}" height="{H}" rx="2.5" fill="{bg}"/>'] if style == "colour" else []) + [
+        place("KASA_Meatball", 3.2, 5.0, w=26.0)[0]]           # the meatball on both styles
     sl = f"{pn}  ·  {title} COMPLETE  ·  KERBAL CONTROLLER MK1"
     body += [T(title, 4.6, tx, 8.8, ink, 800), T(sl, fit(sl, 2.3, tw, 500), tx, 12.8, sub, 500)]
     for y, ln in zip((16.5, 19.5, 22.5), lines):
@@ -264,6 +280,64 @@ def sheets():
         label_sheet(iv, [f"{p[0]}_{st}" for p in PANELS], f"Internal_Panels_{st}_sheet",
                     f"Internal panel labels ({st}): print sheet, cut outlines magenta")
 
+# ---- US Letter print pages: rear and internal labels, both styles -------------------------
+LETTER_W, LETTER_H, LETTER_M = 215.9, 279.4, 6.35            # mm; 0.25 in margin
+LETTER = os.path.join(LABELS, "KCMk1_Internal_Rear_Labels_Letter")
+
+def _label(folder, n):
+    t = open(os.path.join(folder, n + ".svg"), encoding="utf-8").read()
+    w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', t).groups())
+    return w, h, re.search(r"</title>(.*)</svg>", t, re.S).group(1)
+
+def letter_pages():
+    """Every rear and internal label, both styles, on US Letter pages at 1:1: one block per set
+    (caption over its labels, in rows), blocks shelf-packed in order, a set never split.
+    Writes LETTER_pN.svg; render_all makes the PDF."""
+    rv, iv = os.path.join(LABELS, "Rear", "vector"), os.path.join(INTERNAL, "vector")
+    sets = []
+    for st in ("colour", "black"):
+        sets.append((f"INTERNAL BOARDS ({st.upper()})", iv, [f"Board_{b[0]}_{st}" for b in BOARDS] + [f"Board_92_Encoder_{st}"]))
+        sets.append((f"REAR PANEL ({st.upper()})", rv, [f"Nameplate_{st}"] + [f"Port_{k}_{st}" for k, _, _ in PORTS]))
+        sets.append((f"INTERNAL PANELS ({st.upper()})", iv, [f"{q[0]}_{st}" for q in PANELS]))
+    sets = [sets[0], sets[1], sets[2], sets[5], sets[3], sets[4]]   # pairs the panel sets on one page
+    full, bottom, cap = LETTER_W - 2 * LETTER_M, LETTER_H - LETTER_M, 3.8
+    blocks = []
+    for title, folder, names in sets:
+        x = y = row = w = 0.0; items = []
+        y = cap
+        for n in names:
+            lw, lh, inner = _label(folder, n)
+            if x > 0 and x + lw > full:
+                x, y, row = 0.0, y + row + GAP, 0.0
+            items.append((n, x, y, lw, lh, inner)); w = max(w, x + lw)
+            x += lw + GAP; row = max(row, lh)
+        blocks.append((title, w, y + row, items))
+    pages, cur = [], []
+    x, y, shelf = 0.0, LETTER_M, 0.0
+    for title, w, h, items in blocks:
+        if x > 0 and x + w > full:
+            x, y, shelf = 0.0, y + shelf + GAP + 1.5, 0.0
+        if y + h > bottom and cur:
+            pages.append(cur); cur = []; x, y, shelf = 0.0, LETTER_M, 0.0
+        cur.append((title, LETTER_M + x, y, items))
+        x += w + 3 * GAP; shelf = max(shelf, h)
+    pages.append(cur)
+    for old in glob.glob(LETTER + "_p*.svg"):
+        os.remove(old)
+    for k, pg in enumerate(pages, 1):
+        art, caps, cuts = [], [], []
+        for title, bx, by, items in pg:
+            caps.append(T(title, 2.2, bx, by + 2.6, "#5A5A5A", 600, tracking=0.04))
+            for n, x, y, lw, lh, inner in items:
+                art.append(f'<g id="{n}" transform="translate({bx + x:.2f} {by + y:.2f})">{inner}</g>')
+                rx = 2.5 if lh >= 30 else 1.5 if lh >= 20 else 1.2 if lh >= 9 else 0.8
+                cuts.append(f'<rect x="{bx + x:.2f}" y="{by + y:.2f}" width="{lw}" height="{lh}" rx="{rx}"/>')
+        body = (f'<g id="artwork">{"".join(art)}</g><g id="captions">{"".join(caps)}</g>'
+                f'<g id="cut" fill="none" stroke="{CUT}" stroke-width="{CUT_W}">{"".join(cuts)}</g>')
+        save(f"{LETTER}_p{k}.svg", svg(LETTER_W, LETTER_H, body,
+             f"KCMk1 rear and internal labels, US Letter, page {k} of {len(pages)}", "mm"))
+    return len(pages)
+
 def render_all():
     j = []
     sp = os.path.join(G, "Splash", "SysInfo_Splash_240x320")
@@ -282,8 +356,14 @@ def render_all():
     for n in ("Social_Preview_1280x640", "README_Banner_1280x320"):
         b = os.path.join(G, "Social", n)
         j.append({"svg": b + ".svg", "pdf": b + ".ai", "png": b + ".png", "bg": NAVY})
-    tmp = tempfile.mkdtemp(); jf = os.path.join(tmp, "jobs.json"); json.dump(j, open(jf, "w"))
+    tmp = tempfile.mkdtemp()
+    lp = sorted(glob.glob(LETTER + "_p*.svg"), key=lambda f: int(f[len(LETTER) + 2:-4]))
+    lpdf = [os.path.join(tmp, f"p{k}.pdf") for k in range(1, len(lp) + 1)]
+    j += [{"svg": f, "pdf": o} for f, o in zip(lp, lpdf)]
+    jf = os.path.join(tmp, "jobs.json"); json.dump(j, open(jf, "w"))
     subprocess.run(["node", os.path.join(HERE, "render_vector.js"), jf], check=True)
+    if lpdf:
+        subprocess.run(["pdfunite"] + lpdf + [LETTER + ".pdf"], check=True) if len(lpdf) > 1 else shutil.copyfile(lpdf[0], LETTER + ".pdf")
     shutil.rmtree(tmp)
 
 if __name__ == "__main__":
@@ -300,5 +380,6 @@ if __name__ == "__main__":
         encoder_label(st)
         for p in PANELS: panel_label(*p, st)
     sheets()
+    letter_pages()
     render_all()
     print("ok")

@@ -11,9 +11,13 @@ const { chromium } = require('playwright'); const fs = require('fs');
     const m = svg.match(/<svg[^>]*? width="([\d.]+)(mm)?" height="([\d.]+)(mm)?"/);
     const unit = m[2] || 'px', w = +m[1], h = +m[3];
     if (j.pdf) {
-      await p.setContent(`<html><head><style>@page{size:${w}${unit} ${h}${unit};margin:0}html,body{margin:0;padding:0}` +
+      // mm sizes go to the PDF in inches: Chromium rounds mm to whole CSS px (a Letter page
+      // came out 612.96 x 792.96 pt); 8.5 x 11 in is exact.
+      const pw = unit === 'mm' ? `${(w / 25.4).toFixed(5)}in` : `${w}${unit}`;
+      const ph = unit === 'mm' ? `${(h / 25.4).toFixed(5)}in` : `${h}${unit}`;
+      await p.setContent(`<html><head><style>@page{size:${pw} ${ph};margin:0}html,body{margin:0;padding:0}` +
         `svg{display:block}</style></head><body>${svg}</body></html>`);
-      await p.pdf({ path: j.pdf, width: `${w}${unit}`, height: `${h}${unit}`, printBackground: true, pageRanges: '1' });
+      await p.pdf({ path: j.pdf, width: pw, height: ph, printBackground: true, pageRanges: '1' });
     }
     if (j.png) {
       const s = j.scale || 1, pw = Math.round(w * s), ph = Math.round(h * s);
