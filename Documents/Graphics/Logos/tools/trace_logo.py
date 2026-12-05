@@ -4,10 +4,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 import potrace
 
-def trace_mask(mask, s, turd=6):
+def trace_mask(mask, s, turd=6, alphamax=1.0, opttol=0.2):
     bm = potrace.Bitmap(~mask)   # potracer traces the False pixels
-    path = bm.trace(turdsize=turd, turnpolicy=potrace.POTRACE_TURNPOLICY_MINORITY, alphamax=1.0,
-                    opticurve=True, opttolerance=0.2)
+    path = bm.trace(turdsize=turd, turnpolicy=potrace.POTRACE_TURNPOLICY_MINORITY, alphamax=alphamax,
+                    opticurve=True, opttolerance=opttol)
     d = []
     f = lambda p: f"{p.x / s:.2f},{p.y / s:.2f}"
     for c in path.curves:
@@ -20,18 +20,34 @@ def trace_mask(mask, s, turd=6):
         d.append("Z")
     return "".join(d)
 
-def run(src, out, palette, order, scale=4, bg=None, crop=None, title="", median=5, turd=6):
+def run(src, out, palette, order, scale=4, bg=None, crop=None, title="", median=5, turd=6,
+        soft=0.0, alphamax=1.0, opttol=0.2, weights=None):
     im = Image.open(src).convert("RGBA")
     if crop: im = im.crop(crop)
     W, H = im.size
-    big = im.resize((W * scale, H * scale), Image.LANCZOS)
-    a = np.asarray(big).astype(np.int32)
-    rgb, alpha = a[:, :, :3], a[:, :, 3]
     names = list(palette)
     cols = np.array([palette[n] for n in names])
-    dist = ((rgb[:, :, None, :] - cols[None, None, :, :]) ** 2).sum(-1)
-    cls = dist.argmin(-1)
-    cls[alpha < 128] = -1
+    if soft:
+        # soft mode: per-colour coverage at the source resolution (nearest colour, alpha as its
+        # own class), upsampled bicubic and blurred by `soft` source pixels, then the largest
+        # coverage wins: sub-pixel, smooth boundaries instead of the pixel staircase.
+        a0 = np.asarray(im).astype(np.int32)
+        d0 = ((a0[:, :, None, :3] - cols[None, None, :, :]) ** 2).sum(-1)
+        c0 = d0.argmin(-1); c0[a0[:, :, 3] < 128] = len(names)
+        covs = []
+        for i in range(len(names) + 1):
+            m = Image.fromarray(((c0 == i) * 255).astype(np.uint8)).resize((W * scale, H * scale), Image.BICUBIC)
+            m = m.filter(ImageFilter.GaussianBlur(soft * scale))
+            covs.append(np.asarray(m).astype(np.float32) * ((weights or {}).get(names[i], 1.0) if i < len(names) else 1.0))
+        cls = np.stack(covs, -1).argmax(-1)
+        cls[cls == len(names)] = -1
+    else:
+        big = im.resize((W * scale, H * scale), Image.LANCZOS)
+        a = np.asarray(big).astype(np.int32)
+        rgb, alpha = a[:, :, :3], a[:, :, 3]
+        dist = ((rgb[:, :, None, :] - cols[None, None, :, :]) ** 2).sum(-1)
+        cls = dist.argmin(-1)
+        cls[alpha < 128] = -1
     layers = []
     for n in order:
         i = names.index(n)
@@ -40,7 +56,7 @@ def run(src, out, palette, order, scale=4, bg=None, crop=None, title="", median=
         mask = np.asarray(m) > 127
         if mask.sum() == 0: continue
         hexc = "#%02X%02X%02X" % tuple(palette[n])
-        layers.append((n, hexc, trace_mask(mask, scale, turd)))
+        layers.append((n, hexc, trace_mask(mask, scale, turd, alphamax, opttol)))
         print(n, hexc, len(layers[-1][2]))
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
            f"<title>{title}</title>"]
