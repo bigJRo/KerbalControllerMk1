@@ -272,6 +272,12 @@ const float REENTRY_CTX_FALL_MS = -5.0f;
 // ordinary rules apply.
 const float ROVR_CTX_HOP_M = 50.0f;
 
+// ROVER MAP (1.27.0): DRIFT, the ground track against the heading, is shown from this
+// speed (slower, the track is noise) and yellow from this angle -- a rover sliding
+// sideways down a slope or skating in low gravity.
+const float   ROVR_MAP_DRIFT_MIN_MS   = 1.0f;
+const int16_t ROVR_MAP_DRIFT_WARN_DEG = 10;
+
 // DE-ORBIT (1.23.0, gap G2): RE-ENTRY's mode on a body with no atmosphere. Entered when
 // the vessel is falling this fast with its periapsis below the body's highest terrain
 // (minSafe), not on the engines, and higher than the handover altitude.

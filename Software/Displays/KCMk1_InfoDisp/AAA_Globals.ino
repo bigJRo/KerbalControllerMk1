@@ -173,7 +173,7 @@ ScreenType vehicleContextScreen() {
 // Answers "what phase am I in?" and nothing else, highest priority first. An engaged
 // autopilot does not change the answer (1.24.0): its console is one press of A/P away.
 //   1. Pre-launch                        -> LAUNCH (pre-launch board)
-//  1a. Rover on or just off the ground   -> TARGET if one is set, else VEHICLE INFO
+//  1a. Rover on or just off the ground   -> ROVER MAP (1.27.0; was TARGET or VEHICLE INFO)
 //   2. Descending into an atmosphere     -> RE-ENTRY (fast, or unpowered at any speed)
 //  2c. Falling onto an airless body      -> DE-ORBIT (RE-ENTRY's airless mode), then
 //                                           POWERED DESCENT from the braking burn
@@ -249,10 +249,12 @@ ScreenType missionContextScreen() {
   //     DESCENT as it dropped or to ORBIT (gap G4); within 200 m of its target the
   //     docking rule gave it port alignment for a waypoint flag (gap G3). Rule 5 also
   //     excludes rovers, for a rover-typed vessel flying above ROVR_CTX_HOP_M.
+  //     From 1.27.0 both are the ROVER MAP, with or without a target: the rendezvous
+  //     scope and the recovery summary stay one press away on their keys.
   if (state.vesselType == type_Rover &&
       ((state.situation & (sit_Landed | sit_Splashed)) ||
        (state.radarAlt > 0.0f && state.radarAlt < ROVR_CTX_HOP_M)))
-    return state.targetAvailable ? screen_TGT : screen_VEH;
+    return screen_MAP;
 
   // 2. Coming down under an atmosphere -> RE-ENTRY. The test is the RE-ENTRY screen's
   //    own corridor classifier, so the rule and the screen cannot disagree about what

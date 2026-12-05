@@ -15,7 +15,7 @@
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
 //            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
-//            ORBNODE (a KSP node by hand)  ORBPLAN ORBPLANHI ORBPLANPE ORBPLANINC ORBPLANNODE (unit 2: the orbital autopilot's plan)
+//            MAP MAPNOTGT MAPAP (unit 2: the rover map)  ORBNODE (a KSP node by hand)  ORBPLAN ORBPLANHI ORBPLANPE ORBPLANINC ORBPLANNODE (unit 2: the orbital autopilot's plan)
 //            NAVAP DEORBAP LNCHAPF (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
 //            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
@@ -270,6 +270,22 @@ static void scORBPLANINC()  { kcmObPlan(4, 230.0f, 410.0f); }     // plane chang
 static void scORBPLANNODE() { kcmObPlan(1, 842.0f, 161.0f); state.obFlags |= 0x20;
                               state.mnvrDeltaV = 842.0f; state.mnvrTime = 185.0f; state.mnvrDuration = 48.0f; }
 
+// ROVER MAP (1.27.0, unit 2): the rover above, with a drive behind it -- 100 s south-east,
+// a 40 s turn, then 60 s on its present 045 -- fed through the dead-reckoning service.
+static void kcmRoverTrail() {
+  rovrMapClear(); stubMillis() += 500; rovrMapService();
+  for (int i = 1; i <= 400; i++) {
+    const float t = i * 0.5f;
+    const float h = (t < 100.0f) ? 150.0f : (t < 140.0f) ? 150.0f - (t - 100.0f) * 105.0f / 40.0f : 45.0f;
+    state.heading = state.srfVelHeading = h;
+    stubMillis() += 500; rovrMapService();
+  }
+  state.heading = state.srfVelHeading = 45.0f;
+}
+static void scMAP()      { kcmRover(); kcmRoverTrail(); }
+static void scMAPNOTGT() { kcmRover(); state.targetAvailable = false; state.tgtDistance = 0.0f; kcmRoverTrail(); }
+static void scMAPAP()    { scROVRAP(); kcmRoverTrail(); }
+
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
@@ -278,6 +294,7 @@ static const KcmScenario kcmScenarios[] = {
   { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
   { "NAVAP", screen_NAV, scNAVAP }, { "LNCHAPF", screen_LNCH, scLNCHAPF }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
   { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
+  { "MAP", screen_MAP, scMAP }, { "MAPNOTGT", screen_MAP, scMAPNOTGT }, { "MAPAP", screen_MAP, scMAPAP },
   { "ORBNODE", screen_ORB, scORBNODE }, { "ORBPLAN", screen_ORB, scORBPLAN }, { "ORBPLANHI", screen_ORB, scORBPLANHI }, { "ORBPLANPE", screen_ORB, scORBPLANPE },
   { "ORBPLANINC", screen_ORB, scORBPLANINC }, { "ORBPLANNODE", screen_ORB, scORBPLANNODE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },

@@ -138,7 +138,7 @@ uint8_t screenToButton(ScreenType s) {
 #endif
     case screen_SCFT: case screen_ACFT: case screen_ROVR:                  return SB_PFD_BTN;
     case screen_ORB:  case screen_ORBADV: case screen_MNVR:                return SB_ORB_BTN;
-    case screen_TGT:  case screen_DOCK: case screen_NAV:                    return SB_TGTDOCK_BTN;
+    case screen_TGT:  case screen_DOCK: case screen_NAV: case screen_MAP:   return SB_TGTDOCK_BTN;
     case screen_LNDG: case screen_LNDGRE:                                  return SB_LNDG_BTN;
 #if INFO_DISP_IS_MISSION_UNIT
     case screen_LNCHAP: case screen_ACFTAP: case screen_ROVRAP:
@@ -170,7 +170,8 @@ const char *sbButtonLabel(uint8_t i) {
            : (activeScreen == screen_MNVR)   ? "MNVR" : "ORB";
     case SB_TGTDOCK_BTN:
       return (activeScreen == screen_DOCK) ? "DOCK"
-           : (activeScreen == screen_NAV)  ? "NAV" : "TGT";
+           : (activeScreen == screen_NAV)  ? "NAV"
+           : (activeScreen == screen_MAP)  ? "MAP" : "TGT";
     case SB_LNDG_BTN:
       return (activeScreen == screen_LNDGRE) ? (lndgDeorbitMode() ? "DEORB" : "ENTR") : "DESC";
 #if INFO_DISP_IS_MISSION_UNIT
@@ -263,7 +264,8 @@ const char *const SCREEN_TITLES[SCREEN_COUNT] = {
   "AIRCRAFT AUTOPILOT",
   "ROVER AUTOPILOT",
   "ORBITAL AUTOPILOT",
-  "LANDING AUTOPILOT"
+  "LANDING AUTOPILOT",
+  "ROVER MAP"
 };
 
 /***************************************************************************************
@@ -973,6 +975,7 @@ void drawStaticScreen(KCM_TFT &tft, ScreenType s) {
     case screen_ACFT:   chromeScreen_ACFT(tft); break;
     case screen_LNCHAP: chromeScreen_LNCHAP(tft); break;
     case screen_NAV:    chromeScreen_NAV(tft); break;
+    case screen_MAP:    chromeScreen_MAP(tft); break;
     case screen_ACFTAP: chromeScreen_ACFTAP(tft); break;
     case screen_ROVRAP: chromeScreen_ROVRAP(tft); break;
     case screen_ORBTAP: chromeScreen_ORBTAP(tft); break;
@@ -1002,6 +1005,7 @@ void updateScreen(KCM_TFT &tft, ScreenType s) {
     case screen_ACFT:   drawScreen_ACFT(tft); break;
     case screen_LNCHAP: drawScreen_LNCHAP(tft); break;
     case screen_NAV:    drawScreen_NAV(tft); break;
+    case screen_MAP:    drawScreen_MAP(tft); break;
     case screen_ACFTAP: drawScreen_ACFTAP(tft); break;
     case screen_ROVRAP: drawScreen_ROVRAP(tft); break;
     case screen_ORBTAP: drawScreen_ORBTAP(tft); break;

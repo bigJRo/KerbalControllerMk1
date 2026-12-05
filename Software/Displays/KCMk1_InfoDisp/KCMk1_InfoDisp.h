@@ -72,7 +72,10 @@ enum ScreenType : uint8_t {
   screen_ROVRAP = 15,  // Rover Autopilot console
   screen_ORBTAP = 16,  // Orbital Autopilot console (node / apsis / plane-change burns, approach hold)
   screen_LNDGAP = 17,  // Landing Autopilot console (descent-rate, hover, suicide burn, re-entry)
-  screen_COUNT  = 18   // sentinel — not a real screen
+  screen_MAP    = 18,  // Rover map (unit 2 only). Unit 1 reports 18 in status byte 2 for its
+                       //   input test screen instead (IT_SCREEN_ID); the master reads that
+                       //   byte from unit 1 alone, and unit 1 never shows the map.
+  screen_COUNT  = 19   // sentinel — not a real screen
 };
 
 // RE-ENTRY used to pin itself against automatic switches, because it was manual-only
@@ -193,7 +196,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 26;  // 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 27;  // 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

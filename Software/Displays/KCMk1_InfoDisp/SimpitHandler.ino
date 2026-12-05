@@ -70,6 +70,7 @@ static void resetForVesselSwitch() {
     _lnchCoastLatched   = false;
     rovrEnduranceReset();          // the charge window is the old vessel's
     lnchProfileClear();            // so is the ascent path
+    rovrMapClear();                // and the rover's trail
     _lndgReentryRow0TPe = false;
     _lndgReentryRow1SL  = false;
     _drogueDeployed  = false;
@@ -189,6 +190,7 @@ void onSimpitMessage(byte messageType, byte msg[], byte msgSize) {
         if (newSOI != state.gameSOI) {
           state.gameSOI = newSOI;
           currentBody = getBodyParams(state.gameSOI);
+          rovrMapClear();          // a trail on another body means nothing here
           // The ORB chrome draws the body itself, so repaint it when the body changes.
           if (activeScreen == screen_ORB) switchToScreen(screen_ORB);
         }

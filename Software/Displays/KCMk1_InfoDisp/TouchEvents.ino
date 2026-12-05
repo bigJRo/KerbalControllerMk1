@@ -274,8 +274,14 @@ void processTouchEvents() {
         case SB_TGTDOCK_BTN:
           // TGT -> DOCK -> NAV. The boresight view of the target, the close-in
           // approach view, and the plan view — the same question at three ranges.
+          // On unit 2 the ROVER MAP follows NAV (1.27.0), the rover's plan view, until
+          // the expansion frees key 6 for it.
           target = (activeScreen == screen_TGT)  ? screen_DOCK
-                 : (activeScreen == screen_DOCK) ? screen_NAV : screen_TGT;
+                 : (activeScreen == screen_DOCK) ? screen_NAV
+#if INFO_DISP_IS_MISSION_UNIT
+                 : (activeScreen == screen_NAV)  ? screen_MAP
+#endif
+                 : screen_TGT;
           doSwitch = true;
           break;
         case SB_LNDG_BTN:

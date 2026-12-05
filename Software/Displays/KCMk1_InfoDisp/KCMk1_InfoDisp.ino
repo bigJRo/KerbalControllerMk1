@@ -113,6 +113,7 @@ void loop() {
   // screen is up, so it has an answer the moment ROVER is shown.
   rovrEnduranceService();
   lnchProfileService();      // ASCENT's downrange and path flown, kept on every screen
+  rovrMapService();          // ROVER MAP's dead-reckoned trail, likewise
 
   // --- Context routing: both ladders run every frame, so the panels follow the
   //     mission rather than only re-pairing at vessel and scene boundaries. Guarded

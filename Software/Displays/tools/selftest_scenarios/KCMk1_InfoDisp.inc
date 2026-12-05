@@ -106,11 +106,11 @@ int main(int, char **) {
     set("Kerbin", type_Ship, sit_Flying, true, 5000, 250, -590000, 1, 1, 30, 0);
     CHECK(missionContextScreen() == screen_LNCH, "G1: a rocket climbing out keeps LAUNCH");
     set("Kerbin", type_Rover, sit_Landed, true, 0.5f, 0, -600000, 0, 0, 0, 120);
-    CHECK(missionContextScreen() == screen_TGT, "G3: a rover 120 m from its target gets TARGET (was DOCKING)");
+    CHECK(missionContextScreen() == screen_MAP, "G3: a rover 120 m from its target gets the ROVER MAP (1.27.0; was DOCKING, then TARGET)");
     set("Mun", type_Rover, sit_Flying, false, 8, 3, -200000, 0, 0, 0, 0);
-    CHECK(missionContextScreen() == screen_VEH, "G4: a rover airborne off a crest keeps VEHICLE INFO (was ORBIT)");
+    CHECK(missionContextScreen() == screen_MAP, "G4: a rover airborne off a crest keeps its map (was ORBIT, then VEHICLE INFO)");
     set("Mun", type_Rover, sit_Flying, false, 8, -9, -200000, 0, 0, 0, 900);
-    CHECK(missionContextScreen() == screen_TGT, "G4: dropping back with a target set, TARGET (was POWERED DESCENT)");
+    CHECK(missionContextScreen() == screen_MAP, "G4: dropping back with a target set, the map (was POWERED DESCENT, then TARGET)");
     set("Mun", type_Rover, sit_SubOrb, false, 2000, -40, -200000, 0, 0, 0, 0);
     CHECK(missionContextScreen() == screen_LNDG, "G4: a rover-typed vessel 2 km up follows the ordinary rules");
   }
@@ -285,6 +285,60 @@ int main(int, char **) {
     CHECK(!sc.hasPlan, "unit 1 draws no autopilot plan: it receives no 0xA8 targets");
 #endif
     state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
+  }
+
+  SECTION("ROVER MAP (1.27.0)");
+  {
+    const bool fs = flightScene; flightScene = true;
+    currentBody = getBodyParams("Mun"); state.vesselType = type_Rover; state.situation = sit_Landed;
+    state.radarAlt = 1.5f; state.targetAvailable = false; state.rvFlags = 0;
+    state.surfaceVel = 10.0f; state.verticalVel = 0.0f; state.srfVelHeading = 0.0f; state.heading = 0.0f;
+    rovrMapClear(); rovrMapService();
+    CHECK(_rmCount == 1 && _rmX[0] == 0.0f && _rmY[0] == 0.0f, "the trail starts where the rover is");
+    for (int i = 0; i < 200; i++) { stubMillis() += 500; rovrMapService(); }
+    CHECK(fabsf(_rmPy - 1000.0f) < 2.0f && fabsf(_rmPx) < 0.5f && fabsf(_rmTrail - 1000.0f) < 2.0f,
+          "100 s north at 10 m/s: 1 km north, 1 km driven");
+    CHECK(_rmCount <= RM_N && _rmCount > RM_N / 2 && _rmX[0] == 0.0f && _rmY[0] == 0.0f,
+          "past 256 points the trail halves and keeps its start");
+    state.verticalVel = 6.0f; float y0 = _rmPy;
+    for (int i = 0; i < 20; i++) { stubMillis() += 500; rovrMapService(); }
+    CHECK(fabsf(_rmPy - y0 - 80.0f) < 1.0f, "only the horizontal speed counts (10 m/s with 6 down: 8 m/s)");
+    state.verticalVel = 0.0f; y0 = _rmPy;
+    stubMillis() += 5000; rovrMapService();
+    CHECK(_rmPy == y0, "no integration across a 5 s gap");
+    state.situation = sit_Flying; state.radarAlt = 120.0f; y0 = _rmPy; const uint16_t n0 = _rmCount;
+    for (int i = 0; i < 10; i++) { stubMillis() += 500; rovrMapService(); }
+    CHECK(_rmPy == y0 && _rmCount == n0, "120 m up off a crest: paused, not cleared");
+    state.situation = sit_Landed; state.radarAlt = 1.5f;
+    state.srfVelHeading = 90.0f; state.heading = 90.0f;
+    for (int i = 0; i < 20; i++) { stubMillis() += 500; rovrMapService(); }
+    CHECK(fabsf(_rmPx - 95.0f) < 1.0f, "back down and east: 95 m in 10 s (the first step after a pause restarts the clock)");
+    {
+      const float brg = _rmWrap360(atan2f(-_rmPx, -_rmPy) * (180.0f / PI));
+      CHECK(fabsf(brg - 185.0f) < 1.0f, "HOME: back to the start bears 185 deg");
+      printf("    rover at %.1f E %.1f N, trail %.0f m, %u points\n", _rmPx, _rmPy, _rmTrail, (unsigned)_rmCount);
+    }
+    _rmRing = 4; _rmPickRing();
+    CHECK(RM_RINGS[_rmRing] == 500.0f, "no target: rings of 500 m hold the 1.1 km trail");
+    state.targetAvailable = true; state.tgtDistance = 110.0f; state.tgtHeading = 60.0f; _rmPickRing();
+    CHECK(RM_RINGS[_rmRing] == 50.0f, "a target 110 m off: rings of 50 m");
+    state.tgtDistance = 850.0f; _rmPickRing();
+    CHECK(RM_RINGS[_rmRing] == 500.0f, "and 850 m off: rings of 500 m");
+    state.tgtDistance = 700.0f; _rmPickRing();
+    CHECK(RM_RINGS[_rmRing] == 500.0f, "coming closer, the scale holds until well inside the next one down");
+    { uint8_t vs = 1; feed(VESSEL_CHANGE_MESSAGE, &vs, 1); }
+    CHECK(_rmCount == 0 && _rmTrail == 0.0f, "a vessel change clears the trail");
+    state.vesselType = type_Ship; rovrMapService();
+    CHECK(_rmCount == 0, "a ship on the ground starts no trail");
+    state.vesselType = type_Rover; state.targetAvailable = false;
+#if INFO_DISP_IS_MISSION_UNIT
+    switchToScreen(screen_NAV); setManualScreenLatch(); frames(2);
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 3 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_MAP, "the TGT key's ring: NAV, then the map");
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 3 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_TGT, "and back round to TARGET");
+#endif
+    flightScene = fs;
   }
 
   SECTION("DE-ORBIT braking plan");
