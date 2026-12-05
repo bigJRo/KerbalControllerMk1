@@ -188,6 +188,12 @@ int main(int, char **) {
     CHECK(!_scftStageCue(), "not on the pad");
     state.situation = sit_Flying; state.stageDeltaV = 900;
     CHECK(!_scftStageCue(), "a stage with dV: no cue");
+    state.stageDeltaV = 0.2f; currentBody = getBodyParams("Kerbin"); state.apoapsis = 40000;
+    _missionShadowWant = screen_LNCH; _lastContextWant = screen_LNCH;
+    CHECK(!_scftStageCue(), "not while ASCENT shows its own STAGE indicator");
+    state.apoapsis = 80000;
+    CHECK(_scftStageCue(), "but on CIRCULARIZATION, which has none");
+    _missionShadowWant = screen_COUNT; _lastContextWant = screen_COUNT;
   }
   return stDone();
 }

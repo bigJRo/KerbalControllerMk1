@@ -294,10 +294,11 @@ const float    DEORB_LATENCY_S       = 2.0f;
 // T+IGN turns amber inside this (the landing console's T+GRND threshold).
 const float    DEORB_TIGN_WARN_S     = 30.0f;
 
-// SPACECRAFT on Info Display 1 swaps its orbit rows for descent rows (ALT.RDR, V.VRT,
-// T+GRND, V.HRZ) while the mission ladder has a descent up (1.23.0). And it shows a
-// STAGE cue across the attitude ball when the current stage is spent under power and a
-// later stage still has dV (LNCH_AS_STAGE_EMPTY_MS is what counts as spent).
+// SPACECRAFT on Info Display 1 swaps PeA, V.VRT / T+IGN and dV.STG for V.HRZ, G and
+// dV.TOT while the mission ladder has a descent up (1.23.0): the numbers the descent
+// screens do not show. And it shows a STAGE cue across the attitude ball when the
+// current stage is spent under power and a later stage still has dV
+// (LNCH_AS_STAGE_EMPTY_MS is what counts as spent), unless ASCENT is showing its own.
 const float    SCFT_STAGE_CUE_THROTTLE = 0.02f;
 
 // NO-PROPELLANT NEUTRAL. A craft carrying neither liquid fuel nor oxidizer -- a re-entry
