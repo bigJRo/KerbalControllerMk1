@@ -28,7 +28,7 @@ Annunciator 3.12.0, Information Display 1.21.0 and Resource Display 3.17.0 (Kerb
 ## Sys Info Display splash (240 × 320)
 
 `SysInfo_Splash_240x320` (`.svg`, `.ai`): the power-on splash of the 2" Sys Info Display: the
-meatball and `SYSTEM INFO` (Jost, outlined) on black. The band below y 280 is left black:
+red KASA worm and `SYSTEM INFO` (Jost, outlined) on black (owner's choice, 2026-12-05). The band below y 280 is left black:
 the firmware (`KCMk1_SysInfo` 1.2.1 and later) draws its own version there, so the card file never
 goes out of date. `Documents/Graphics/tools/build_display_bitmaps.py` makes the card file,
 `Software/Displays/assets/KCMK1/SPLASH.BMP` (24-bit), and `tools/make_sd_cards.py` copies it to the

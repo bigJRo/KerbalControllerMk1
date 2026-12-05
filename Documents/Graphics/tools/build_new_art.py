@@ -60,14 +60,25 @@ def stars(seed, w, h, n, rmax=1.6, alpha=(0.35, 0.95)):
 
 # ---- 1. Sys Info Display splash, 240 x 320 (the firmware draws the version at y 280-320) ------
 def sysinfo_splash():
+    """The card splash (owner, 2026-12-05: the worm variant): the red KASA worm over SYSTEM INFO."""
+    lw = 212; g, _, lh = place("KASA_Worm", 0, 0, w=lw)
+    g = g.replace("translate(0.00 0.00)", f"translate({(240 - lw) / 2:.2f} {150 - lh:.2f})")
+    size = fit("SYSTEM INFO", 34, 212, 800)
+    body = ('<rect width="240" height="320" fill="#000000"/>' + g +
+            T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
+    save(os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
+         svg(240, 320, body, "Systems Information Display splash (240 x 320); version drawn by the firmware below y 280"))
+
+def sysinfo_meatball():
+    """The earlier candidate: the meatball over SYSTEM INFO (kept with the concepts)."""
     mw = 196
     m, _, mh = place("KASA_Meatball", 0, 0, w=mw)
     m = m.replace("translate(0.00 0.00)", f"translate({(240 - mw) / 2 + 4:.2f} 30)")
     size = fit("SYSTEM INFO", 34, 212, 800)
     body = ('<rect width="240" height="320" fill="#000000"/>' + m +
             T("SYSTEM INFO", size, 120, 256, WHITE, 800, "middle", gid="system_info"))
-    save(os.path.join(G, "Splash", "SysInfo_Splash_240x320.svg"),
-         svg(240, 320, body, "Systems Information Display splash (240 x 320); version drawn by the firmware below y 280"))
+    save(os.path.join(G, "Concepts", "SysInfo", "SysInfo_Splash_Meatball_240x320.svg"),
+         svg(240, 320, body, "Systems Information Display splash, meatball variant"))
 
 # ---- 2. Rear-panel labels (mm) -------------------------------------------------------------
 PORTS = [("DC_IN", "12 V DC IN", "10 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
@@ -381,6 +392,7 @@ if __name__ == "__main__":
         save(os.path.join(G, "Splash", f"Standby_{key}_1024x600.svg"), svg(1024, 600, standby(key, name), f"Standby screen: {name}"))
     for tag in ("JCW", "Worm"):
         sysinfo_variant(tag)
+    sysinfo_meatball()
     social(1280, 640, "Social_Preview_1280x640.svg")
     social(1280, 320, "README_Banner_1280x320.svg")
     for st in ("colour", "black"):
