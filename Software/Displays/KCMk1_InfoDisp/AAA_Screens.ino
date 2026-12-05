@@ -185,9 +185,10 @@ const char *sbButtonLabel(uint8_t i) {
   }
 }
 
-// The console whose module is flying the vehicle right now (Mission_Autopilot.md §10
-// q.7): the mission ladder routes to it, and only to it — a console with nothing engaged
-// is never surfaced unbidden. screen_COUNT when nothing is engaged.
+// The console whose module is flying the vehicle right now: where the A/P key's first
+// press goes (1.24.0; until then the mission ladder routed to it). screen_COUNT when
+// nothing is engaged. The same order picks the frame the master pushes for a phase
+// screen, and the mode annunciator below.
 ScreenType apConsoleEngaged() {
   if (state.obFlags & 0x43) return screen_ORBTAP;      // armed / executing / approach hold
   if (state.ldFlags & 0x01) return screen_LNDGAP;
@@ -646,6 +647,104 @@ void updateModeChip(KCM_TFT &tft) {
 
 
 /***************************************************************************************
+   AUTOPILOT MODE ANNUNCIATOR  (Info Display 2, 1.24.0)
+   While an autopilot flies, the mission panel stays on the flight-phase screen, and the
+   title bar's left corner says what is flying it and in which modes -- the airliner FMA
+   at the top of the PFD, in the corner the ascent concept drew it: "A/P  GRAVITY TURN",
+   "A/P  ALT  HDG  IAS", "A/P  BRAKE". Bright green, the engaged-mode colour; red for an
+   abort. Not on a console, which states its own modes at full size. Redrawn only when
+   the text changes, and fitted to the space left of the centred title (a smaller font,
+   then just "A/P", when the title is long).
+
+   The modes come from the full status frame, which the master pushes for the engaged
+   autopilot whatever screen is up (master 0.12.0); the summary alone carries only flags.
+****************************************************************************************/
+static char _fmaShown[48] = "\x01";
+static int16_t _titleLeftX = CONTENT_W / 2;   // left edge of the centred title (drawTitleBar)
+const char *apPhaseName(uint8_t p);           // Screen_LNCH_AscentAP.ino (unit 2)
+const char *obPhaseName(uint8_t p);           // Screen_ORBT_AP.ino (unit 2)
+
+void invalidateApFma() { _fmaShown[0] = '\x01'; _fmaShown[1] = 0; }
+
+// The annunciation for the autopilot that is flying, or false when none is.
+bool apAnnunciation(char *buf, size_t n, bool &abort) {
+  abort = false;
+#if !INFO_DISP_IS_MISSION_UNIT
+  (void)buf; (void)n;
+  return false;     // the consoles (and their mode names) are compiled out on unit 1
+#else
+  const ScreenType c = apConsoleEngaged();
+  if (c == screen_COUNT) return false;
+  String t = "A/P";
+  auto add = [&](const char *m) { if (m && *m) { t += "  "; t += m; } };
+  switch (c) {
+    case screen_ORBTAP: {
+      if (state.obFlags & 0x40) { add("APPR"); break; }
+      static const char *const M[4] = { "NODE", "AP", "PE", "INC" };
+      add(state.obMode >= 1 && state.obMode <= 4 ? M[state.obMode - 1] : "");
+      add(obPhaseName(state.obPhase));
+      abort = (state.obPhase == 7);
+    } break;
+    case screen_LNDGAP: {
+      static const char *const M[3] = { "DESC", "HOVR", "BRAKE" };
+      add(state.ldMode >= 1 && state.ldMode <= 3 ? M[state.ldMode - 1] : "");
+      if (state.ldEntry) add("ENTRY");
+      if (state.ldFlags & 0x04) add("FIRING");
+    } break;
+    case screen_ACFTAP: {
+      static const char *const P[6] = { "", "ATT", "AOA", "V/S", "ALT", "GS" };
+      static const char *const L[4] = { "", "ROLL", "HDG", "NAV" };
+      static const char *const T[3] = { "", "IAS", "MACH" };
+      add(P[state.hpPitchMode < 6 ? state.hpPitchMode : 0]);
+      add(L[state.hpLatMode < 4 ? state.hpLatMode : 0]);
+      add(T[state.hpThrMode < 3 ? state.hpThrMode : 0]);
+    } break;
+    case screen_ROVRAP: {
+      if (state.rvFlags & 0x01) add("CRUISE");
+      if (state.rvFlags & 0x02) add("HDG");
+      if (state.rvFlags & 0x04) add("TGT");
+      if (state.rvFlags & 0x40) add("FOLLOW");
+    } break;
+    default: {   // ascent
+      add(state.apPhase == 0 ? "ARMED" : apPhaseName(state.apPhase));
+      abort = (state.apPhase == 6);
+    } break;
+  }
+  strlcpy(buf, t.c_str(), n);
+  return true;
+#endif
+}
+
+static bool _isConsoleScreen(ScreenType s) {
+  return s == screen_LNCHAP || s == screen_ACFTAP || s == screen_ROVRAP ||
+         s == screen_ORBTAP || s == screen_LNDGAP;
+}
+
+void updateApFma(KCM_TFT &tft) {
+#if INFO_DISP_IS_MISSION_UNIT
+  char want[48] = "";
+  bool abort = false;
+  if (!_isConsoleScreen(activeScreen)) apAnnunciation(want, sizeof(want), abort);
+  if (abort) strlcat(want, " ", sizeof(want));     // a colour change is a text change
+  if (strcmp(want, _fmaShown) == 0) return;
+  strlcpy(_fmaShown, want, sizeof(_fmaShown));
+  const int16_t x = 12, w = _titleLeftX - 24;   // ends 12 px short of the title text
+  if (w <= 0) return;
+  tft.fillRect(x, 4, w, TITLE_H - 8, TFT_BLACK);
+  if (!want[0]) return;
+  const tFont *f = &Roboto_Black_20;
+  if (getFontStringWidth(f, want) > w) f = &Roboto_Black_16;
+  if (getFontStringWidth(f, want) > w) f = &Roboto_Black_12;
+  String txt = want;
+  if (getFontStringWidth(f, want) > w) txt = "A/P";
+  textLeft(tft, f, x, 4, w, TITLE_H - 8, txt, abort ? TFT_RED : TFT_NEON_GREEN, TFT_BLACK);
+#else
+  (void)tft;
+#endif
+}
+
+
+/***************************************************************************************
    SIDEBAR STATE REFRESH
    drawSidebar() is chrome: it runs from drawStaticScreen(), which runs only on a screen
    change. That is fine for a key whose colour depends only on which screen is active,
@@ -679,6 +778,7 @@ void updateSidebar(KCM_TFT &tft) {
 ****************************************************************************************/
 void drawTitleBar(KCM_TFT &tft, ScreenType s) {
   tft.fillRect(0, 0, CONTENT_W, TITLE_TOP, TFT_BLACK);
+  _titleLeftX = (int16_t)((CONTENT_W - getFontStringWidth(TITLE_FONT, SCREEN_TITLES[(uint8_t)s])) / 2);
   textCenter(tft, TITLE_FONT, 0, 0, CONTENT_W, TITLE_H,
              SCREEN_TITLES[(uint8_t)s], TFT_WHITE, TFT_BLACK);
   tft.fillRect(0, TITLE_H, CONTENT_W, TITLE_RULE_H, TFT_GREY);
@@ -686,6 +786,7 @@ void drawTitleBar(KCM_TFT &tft, ScreenType s) {
 
 void drawTitleBar(KCM_TFT &tft, const String &title) {
   tft.fillRect(0, 0, CONTENT_W, TITLE_TOP, TFT_BLACK);
+  _titleLeftX = (int16_t)((CONTENT_W - getFontStringWidth(TITLE_FONT, title.c_str())) / 2);
   textCenter(tft, TITLE_FONT, 0, 0, CONTENT_W, TITLE_H,
              title, TFT_WHITE, TFT_BLACK);
   tft.fillRect(0, TITLE_H, CONTENT_W, TITLE_RULE_H, TFT_GREY);
@@ -828,6 +929,7 @@ void drawStaticScreen(KCM_TFT &tft, ScreenType s) {
   tft.fillScreen(TFT_BLACK);
   drawSidebar(tft);
   invalidateModeChip();   // the title bar is about to be repainted over the chip
+  invalidateApFma();
 
   // LNDG/LNDGRE share one chrome/draw path (chromeScreen_LNDG), selected by a mode
   // flag derived from the active screen here and re-asserted in updateScreen().

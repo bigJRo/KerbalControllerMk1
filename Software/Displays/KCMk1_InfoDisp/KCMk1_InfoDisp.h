@@ -193,7 +193,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 23;  // 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 24;  // 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

@@ -153,18 +153,25 @@ it collapses to one console per type until the orbital and landing consoles exis
 
 Two new screen types, `screen_ORBTAP = 16` and `screen_LNDGAP = 17`; `screen_COUNT` becomes 18.
 
-### 3.2 The mission ladder routes to an engaged console
+### 3.2 An engaged autopilot keeps the flight-phase screen
 
-The mission ladder never puts up a console that has nothing engaged; consoles are opened by the
-pilot (decided as option B in review, §10 q.7). But once a console is flying the vehicle the
-ladder treats it as the screen for that phase: a burn executing routes to ORBITAL, a landing mode
-engaged routes to LANDING, an aircraft or rover mode engaged routes to that console. The rule
-sits at the top of `missionContextScreen()`, above the re-entry and descent rules, and is subject
-to the manual latch like every other rule, so the pilot can still park another screen. The ladder
-learns what is engaged from the status frames the master already pushes, and a console it routes
-to shows nothing it would not show anyway. Routing on readiness — a node coming due, a descent
-beginning — was rejected: a console appearing unbidden is a command surface the pilot did not
-open.
+The mission ladder never puts up a console; consoles are opened by the pilot (decided as option B
+in review, §10 q.7). Until Information Display 1.24.0 there was one exception: once a console was
+flying the vehicle, the ladder routed to it. That replaced the phase screen for as long as the
+autopilot flew, so nothing the autopilot knew could be drawn where the pilot was looking. The
+owner reversed it in the Info Display pairing review (2026-12-05): **the phase screen stays up,
+carrying the autopilot's marks, and the console is one press away.**
+
+- The ladder answers the flight phase whatever is engaged. The A/P key's first press opens the
+  console of the autopilot that is flying, else the console for the situation (§3.1).
+- Every non-console screen on Information Display 2 shows a mode annunciator in its title bar
+  while an autopilot flies (`A/P  GRAVITY TURN`, `A/P  ALT  HDG  IAS`, `A/P  BRAKE`).
+- Screens add the autopilot's targets where they have a place for them: NAVIGATION a heading bug
+  and an AUTOPILOT box (aircraft), DE-ORBIT the landing autopilot's ignition point (BRAKE). The
+  ascent profile, planned orbit and rover map concepts carry the rest when they are built.
+- The master pushes the full status frame of the engaged autopilot when no console is on screen
+  (master 0.12.0); before, only the console on screen got its frame and other screens had the
+  summary's flags alone.
 
 ---
 

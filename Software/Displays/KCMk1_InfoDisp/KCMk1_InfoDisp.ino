@@ -161,6 +161,7 @@ void loop() {
     drawStaticScreen(infoDisp, activeScreen);
     updateScreen(infoDisp, activeScreen);
     updateModeChip(infoDisp);
+    updateApFma(infoDisp);     // what the autopilot is doing, on a phase screen (unit 2)
     infoDB.flip(infoDisp);
   } else {
     infoDB.beginFrameCopy(infoDisp);        // BTE copy front -> back, canvas -> back
@@ -168,6 +169,7 @@ void loop() {
     if (fpsDiag) { _copyUs = infoDB.lastCopyUs; _t = micros(); }
     updateScreen(infoDisp, activeScreen);
     updateModeChip(infoDisp);  // AUTO / MAN — is this screen the ladder's choice or the pilot's?
+    updateApFma(infoDisp);     // what the autopilot is doing, on a phase screen (unit 2)
     updateSidebar(infoDisp);   // repaint the strip if a key's state colour changed
     if (fpsDiag) { _updateUs = micros() - _t; _t = micros(); }
     infoDB.flip(infoDisp);

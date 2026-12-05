@@ -221,7 +221,10 @@ void processTouchEvents() {
           break;
 #if INFO_DISP_IS_MISSION_UNIT
         case SB_AP_BTN:
-          target = apConsoleContextScreen();   // console for the vessel type
+          // The console of the autopilot that is flying, if one is (1.24.0: the ladder
+          // no longer goes there itself); otherwise the console for the situation.
+          target = apConsoleEngaged();
+          if (target == screen_COUNT) target = apConsoleContextScreen();
           break;
 #endif
         default:

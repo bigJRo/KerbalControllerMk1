@@ -153,6 +153,31 @@ int main(int, char **) {
     CHECK(missionContextScreen() != screen_LNDG, "airless rules only: a Kerbin return is RE-ENTRY's business");
   }
 
+  SECTION("autopilot flying: the phase screen stays (1.24.0)");
+  {
+    currentBody = getBodyParams("Kerbin");
+    state.vesselType = type_Plane; state.situation = sit_Flying; state.inAtmo = true;
+    state.radarAlt = 4300; state.altitude = 4500; state.verticalVel = 0; state.periapsis = -598000; state.apoapsis = 5200;
+    state.machNumber = 0.6f; state.throttle = 0.7f; state.stageBurnTime = 0; state.targetAvailable = false; _lastTargetInfoMs = 0;
+    state.apArmed = false; state.obFlags = state.ldFlags = state.rvFlags = 0;
+    state.hpFlags = 0x01; state.hpPitchMode = 4; state.hpLatMode = 2; state.hpThrMode = 1; _lastContextWant = screen_NAV;
+    CHECK(missionContextScreen() == screen_NAV, "aircraft autopilot engaged: NAVIGATION stays (was the console)");
+    CHECK(apConsoleEngaged() == screen_ACFTAP, "the A/P key's first press finds the aircraft console");
+#if INFO_DISP_IS_MISSION_UNIT
+    { char b[48]; bool ab; CHECK(apAnnunciation(b, sizeof b, ab) && strcmp(b, "A/P  ALT  HDG  IAS") == 0, "annunciator: A/P  ALT  HDG  IAS"); }
+#endif
+    state.hpFlags = 0;
+    currentBody = getBodyParams("Mun"); state.vesselType = type_Lander; state.situation = sit_SubOrb; state.inAtmo = false;
+    state.radarAlt = 18400; state.altitude = 20000; state.verticalVel = -110; state.periapsis = -66700; state.throttle = 0;
+    state.ldFlags = 0x03; state.ldMode = 3; _lastContextWant = screen_ORB;
+    CHECK(missionContextScreen() == screen_LNDGRE, "BRAKE armed while falling onto the Mun: DE-ORBIT (was the console)");
+#if INFO_DISP_IS_MISSION_UNIT
+    { char b[48]; bool ab; CHECK(apAnnunciation(b, sizeof b, ab) && strcmp(b, "A/P  BRAKE") == 0, "annunciator: A/P  BRAKE"); }
+#endif
+    state.ldFlags = 0; state.ldMode = 0;
+    { char b[48]; bool ab; CHECK(!apAnnunciation(b, sizeof b, ab), "nothing engaged: no annunciator"); }
+  }
+
   SECTION("DE-ORBIT braking plan");
   {
     currentBody = getBodyParams("Mun");
@@ -178,6 +203,7 @@ int main(int, char **) {
 
   SECTION("SPACECRAFT STAGE cue (1.23.0)");
   {
+    _missionShadowWant = screen_COUNT; _lastContextWant = screen_COUNT;   // no mission screen held
     state.situation = sit_Flying; state.throttle = 1.0f; state.stageDeltaV = 0.2f; state.totalDeltaV = 2400;
     CHECK(_scftStageCue(), "a spent stage under power with dV above it: STAGE");
     state.totalDeltaV = 0.2f;

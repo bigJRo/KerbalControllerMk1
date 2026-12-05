@@ -70,6 +70,11 @@ static void testConsole(Bench &b) {
   const auto *f = b.rig.id2.lastFrame(0xA6);
   CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "aircraft frame (48 bytes) pushed for the console on screen");
   CHECK(b.rig.id1.lastFrame(0xAA) && b.rig.id2.lastFrame(0xAA), "summary to both Info Displays");
+  b.rig.id2.screen = 13; b.rig.id2.cmds.clear(); fly(300);       // NAVIGATION, autopilot still flying
+  f = b.rig.id2.lastFrame(0xA6);
+  CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "on a phase screen, the frame of the autopilot that is flying (0.12.0)");
+  CHECK(!b.rig.id1.lastFrame(0xA6), "full frames still go to Info Display 2 only");
+  b.rig.id2.screen = SCREEN_ACFTAP; fly(150);
   g_panel.ctrlGrp = 3; fly(150);
   f = b.rig.id1.lastFrame(0xAA);
   CHECK(f && f->size() == 9 && (*f)[8] == 3, "the summary carries the control group (for the CAG indicators)");

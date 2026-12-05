@@ -15,6 +15,7 @@
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
 //            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            NAVAP DEORBAP (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
 //            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
 //                   inputs down, the throttle touched, the Pre-Warp module missing, TIME
@@ -230,12 +231,20 @@ static void scROVRAP() { kcmRover(); state.rvFlags = 0x01 | 0x02; state.rvCruise
                          state.rvMaxSpeed = 20.0f; state.rvMaxSlope = 20.0f; state.rvMaxRoll = 25.0f;
                          state.rvFollowRange = 30.0f; state.rvStopDist = 15.0f; state.rvCmdWheel = 0.6f; }
 
+// NAVIGATION with the aircraft autopilot flying (1.24.0): ALT 4,500 m, HDG 280, IAS 190.
+static void scNAVAP()  { scACFTAP(); state.hpHdg = 280.0f; state.targetAvailable = true; state.tgtDistance = 18500.0f;
+                         state.tgtVelocity = -205.0f; state.tgtHeading = 284.0f; state.tgtPitch = -1.0f; }
+// DE-ORBIT with the landing autopilot's BRAKE armed: the autopilot's own ignition point.
+static void scDEORBAP() { kcmMunDeorbit(); state.ldMode = 3; state.ldFlags = 0x01 | 0x02; state.ldAccelSource = 0;
+                          state.ldAccelEst = 11.1f; state.ldMargin = 150.0f; state.ldDescRate = -3.0f; state.ldIgnAlt = 16200.0f; }
+
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
   { "ORB", screen_ORB, scORB }, { "ORBADV", screen_ORBADV, scORBADV }, { "MNVR", screen_MNVR, scMNVR },
   { "TGT", screen_TGT, scTGT }, { "DOCK", screen_DOCK, scDOCK }, { "NAV", screen_NAV, scNAV },
   { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
+  { "NAVAP", screen_NAV, scNAVAP }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
   { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },
   { "ACFTAP", screen_ACFTAP, scACFTAP }, { "ROVRAP", screen_ROVRAP, scROVRAP },

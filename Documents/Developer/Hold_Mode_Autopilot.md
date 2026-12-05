@@ -475,7 +475,8 @@ Payload is a little-endian float32 as before. For `ENGAGE_*` opcodes the payload
 ### 8.2 Status frames
 
 The master learns the console on screen from `activeScreen` (outbound byte 2) and pushes **only
-the frame that console needs**, at 5–10 Hz or on change. Frames were originally dispatched by
+the frame that console needs**, at 5–10 Hz or on change. With no console on screen it pushes the
+frame of the autopilot that is flying, for the phase screen's marks (master 0.12.0). Frames were originally dispatched by
 write length; since `Mission_Autopilot.md` they are dispatched by **sync byte** (any write of 3
 bytes or more), and both frames below have grown — the aircraft frame to **48 bytes** (float [8]
 = glideslope angle, [9] = cmdThrottle; `pitchMode` 5 = GS, `latMode` 3 = NAV) and the rover frame

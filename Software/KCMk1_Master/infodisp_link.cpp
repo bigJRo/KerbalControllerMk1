@@ -16,7 +16,9 @@
      ACK   (2-byte control write): controlByte carries the master's mode bits; byte 1 is
                                   the sequence just executed (0 = nothing to ack).
      Push  (every IDL_PUSH_MS)  : the status frame the console on screen needs, chosen by
-                                  the activeScreen byte, AND the 9-byte summary (0xAA) to
+                                  the activeScreen byte -- or, on any other screen, the
+                                  frame of the autopilot that is flying (0.12.0), for the
+                                  phase screen's overlays -- AND the 9-byte summary (0xAA) to
                                   BOTH displays. Skipped while the display is in demo mode
                                   (it generates its own status then).
 
@@ -375,6 +377,22 @@ static void idlPushLanding() {
   idlWrite(ADDR_INFODISP_2, st, IDL_LEN_LANDING);
 }
 
+// No console on screen: push the frame of the autopilot that is flying, if any (0.12.0).
+// Info Display 2 stays on the flight-phase screen while an autopilot flies and draws that
+// autopilot's marks over it (the heading bug and AUTOPILOT box on NAVIGATION, the
+// ignition point on DE-ORBIT, the mode annunciator in every title bar), which needs the
+// targets and modes as well as the summary's flags. One frame per cycle, in the order
+// Info Display 2 picks the console for the A/P key: orbital, landing, aircraft, rover,
+// ascent.
+static void idlPushEngaged() {
+  if (idlOrbitalFlags(bpGetStatus()) & 0x43)               { idlPushOrbital();  return; }
+  if (idlLandingFlags(lpGetStatus()) & 0x01)               { idlPushLanding();  return; }
+  const HoldStatus h = hpGetStatus();
+  if (idlAircraftFlags(h) & 0x01)                          { idlPushAircraft(); return; }
+  if (idlRoverFlags(h) & 0x47)                             { idlPushRover();    return; }
+  if (idlAscentFlags(apGetStatus(), apGetConfig()) & 0x01) { idlPushAscent();   return; }
+}
+
 void idlService() {
   uint32_t now = millis();
   if (now - g_idlLastPollMs >= IDL_POLL_MS) { g_idlLastPollMs = now; idlPoll(); }
@@ -388,7 +406,7 @@ void idlService() {
       case IDL_SCREEN_ROVRAP: idlPushRover();    break;
       case IDL_SCREEN_ORBTAP: idlPushOrbital();  break;
       case IDL_SCREEN_LNDGAP: idlPushLanding();  break;
-      default: break;
+      default:                idlPushEngaged();  break;   // a phase screen: its overlays
     }
   }
 }

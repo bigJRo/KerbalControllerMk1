@@ -170,7 +170,8 @@ ScreenType vehicleContextScreen() {
 }
 
 // ── Info Display 2: mission-phase ladder ────────────────────────────────────────────
-// Answers "what phase am I in?" and nothing else, highest priority first:
+// Answers "what phase am I in?" and nothing else, highest priority first. An engaged
+// autopilot does not change the answer (1.24.0): its console is one press of A/P away.
 //   1. Pre-launch                        -> LAUNCH (pre-launch board)
 //  1a. Rover on or just off the ground   -> TARGET if one is set, else VEHICLE INFO
 //   2. Descending into an atmosphere     -> RE-ENTRY (fast, or unpowered at any speed)
@@ -229,13 +230,12 @@ bool deorbBrakingBurn() {
 }
 
 ScreenType missionContextScreen() {
-  // 0. A console whose autopilot is flying the vehicle (Mission_Autopilot.md §10 q.7):
-  //    the panel comes back to the console doing the work after the pilot has looked
-  //    elsewhere. Never a console with nothing engaged — those are reached by the key.
-  {
-    const ScreenType c = apConsoleEngaged();
-    if (c != screen_COUNT) return c;
-  }
+  // (No rule 0 since 1.24.0. It routed to the console of an engaged autopilot, so the
+  //  phase screen -- and every mark an autopilot adds to it -- vanished while the
+  //  autopilot flew. The panel now stays on the phase screen, which carries the
+  //  autopilot's mode annunciator in its title bar and its marks where it has them; the
+  //  A/P key's first press goes straight to the engaged console. Pairing review,
+  //  2026-12-05.)
 
   // 1. Pre-launch -> launch screen (shows the pre-launch board). Unlike the old
   //    combined ladder this is reached by planes and rovers too: their vessel-type
