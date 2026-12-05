@@ -40,6 +40,23 @@ stock (or white ink).
 Made by `tools/letter_sheet.py` from the label SVGs (`make_all.py` runs it last); if the labels
 outgrow a page it starts another and the PDF gets more pages.
 
+## Rear and internal labels on Letter pages
+
+`KCMk1_Internal_Rear_Labels_Letter.pdf` puts every rear-panel and internal label, in both styles,
+on **three US Letter pages** (8.5 × 11 in), 1:1, each in the 0.1 mm magenta cut outline with the
+label's own corner radius, under a grey caption per set:
+
+| Page | Sets |
+|---|---|
+| 1 | Internal boards (colour), rear panel (colour) |
+| 2 | Internal panels (colour), internal panels (black) |
+| 3 | Internal boards (black), rear panel (black) |
+
+Print only the pages of the style you use (colour: pages 1 and 2; black: pages 2 and 3), at
+**100 % / actual size**. `KCMk1_Internal_Rear_Labels_Letter_pN.svg` are the same pages as SVG
+(groups `artwork`, `captions`, `cut`). Made by `Documents/Graphics/tools/build_new_art.py` with
+the labels.
+
 ## Rear panel
 
 `Rear/` holds the rear-panel labels, each in two styles (`_colour` and `_black`), as 600 dpi PNGs

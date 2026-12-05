@@ -10,11 +10,13 @@ Writes
       Labels/Rear/vector/Rear_{colour,black}_sheet.svg, .pdf (cut outlines in magenta)
   Labels/Internal/ the same for the internal labels: one per board as fitted (Board_*), one
       per completed panel (P*_*), sheets Internal_{Boards,Panels}_{colour,black}_sheet
+  Labels/KCMk1_Internal_Rear_Labels_Letter.pdf (+ _pN.svg): all rear and internal labels, both
+      styles, on US Letter pages with cut outlines
   Graphics/Splash/Standby_<display>_1024x600.svg, .ai   (the card BMPs: build_display_bitmaps.py)
   Graphics/Social/{Social_Preview_1280x640,README_Banner_1280x320}.svg, .ai, .png
 The .ai files are PDFs (Illustrator opens them as editable vectors).
 """
-import json, math, os, random, re, shutil, subprocess, sys, tempfile
+import glob, json, math, os, random, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from textpath import text_d
 
@@ -264,6 +266,64 @@ def sheets():
         label_sheet(iv, [f"{p[0]}_{st}" for p in PANELS], f"Internal_Panels_{st}_sheet",
                     f"Internal panel labels ({st}): print sheet, cut outlines magenta")
 
+# ---- US Letter print pages: rear and internal labels, both styles -------------------------
+LETTER_W, LETTER_H, LETTER_M = 215.9, 279.4, 6.35            # mm; 0.25 in margin
+LETTER = os.path.join(LABELS, "KCMk1_Internal_Rear_Labels_Letter")
+
+def _label(folder, n):
+    t = open(os.path.join(folder, n + ".svg"), encoding="utf-8").read()
+    w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', t).groups())
+    return w, h, re.search(r"</title>(.*)</svg>", t, re.S).group(1)
+
+def letter_pages():
+    """Every rear and internal label, both styles, on US Letter pages at 1:1: one block per set
+    (caption over its labels, in rows), blocks shelf-packed in order, a set never split.
+    Writes LETTER_pN.svg; render_all makes the PDF."""
+    rv, iv = os.path.join(LABELS, "Rear", "vector"), os.path.join(INTERNAL, "vector")
+    sets = []
+    for st in ("colour", "black"):
+        sets.append((f"INTERNAL BOARDS ({st.upper()})", iv, [f"Board_{b[0]}_{st}" for b in BOARDS] + [f"Board_92_Encoder_{st}"]))
+        sets.append((f"REAR PANEL ({st.upper()})", rv, [f"Nameplate_{st}"] + [f"Port_{k}_{st}" for k, _, _ in PORTS]))
+        sets.append((f"INTERNAL PANELS ({st.upper()})", iv, [f"{q[0]}_{st}" for q in PANELS]))
+    sets = [sets[0], sets[1], sets[2], sets[5], sets[3], sets[4]]   # pairs the panel sets on one page
+    full, bottom, cap = LETTER_W - 2 * LETTER_M, LETTER_H - LETTER_M, 3.8
+    blocks = []
+    for title, folder, names in sets:
+        x = y = row = w = 0.0; items = []
+        y = cap
+        for n in names:
+            lw, lh, inner = _label(folder, n)
+            if x > 0 and x + lw > full:
+                x, y, row = 0.0, y + row + GAP, 0.0
+            items.append((n, x, y, lw, lh, inner)); w = max(w, x + lw)
+            x += lw + GAP; row = max(row, lh)
+        blocks.append((title, w, y + row, items))
+    pages, cur = [], []
+    x, y, shelf = 0.0, LETTER_M, 0.0
+    for title, w, h, items in blocks:
+        if x > 0 and x + w > full:
+            x, y, shelf = 0.0, y + shelf + GAP + 1.5, 0.0
+        if y + h > bottom and cur:
+            pages.append(cur); cur = []; x, y, shelf = 0.0, LETTER_M, 0.0
+        cur.append((title, LETTER_M + x, y, items))
+        x += w + 3 * GAP; shelf = max(shelf, h)
+    pages.append(cur)
+    for old in glob.glob(LETTER + "_p*.svg"):
+        os.remove(old)
+    for k, pg in enumerate(pages, 1):
+        art, caps, cuts = [], [], []
+        for title, bx, by, items in pg:
+            caps.append(T(title, 2.2, bx, by + 2.6, "#5A5A5A", 600, tracking=0.04))
+            for n, x, y, lw, lh, inner in items:
+                art.append(f'<g id="{n}" transform="translate({bx + x:.2f} {by + y:.2f})">{inner}</g>')
+                rx = 2.5 if lh >= 30 else 1.5 if lh >= 20 else 1.2 if lh >= 9 else 0.8
+                cuts.append(f'<rect x="{bx + x:.2f}" y="{by + y:.2f}" width="{lw}" height="{lh}" rx="{rx}"/>')
+        body = (f'<g id="artwork">{"".join(art)}</g><g id="captions">{"".join(caps)}</g>'
+                f'<g id="cut" fill="none" stroke="{CUT}" stroke-width="{CUT_W}">{"".join(cuts)}</g>')
+        save(f"{LETTER}_p{k}.svg", svg(LETTER_W, LETTER_H, body,
+             f"KCMk1 rear and internal labels, US Letter, page {k} of {len(pages)}", "mm"))
+    return len(pages)
+
 def render_all():
     j = []
     sp = os.path.join(G, "Splash", "SysInfo_Splash_240x320")
@@ -282,8 +342,14 @@ def render_all():
     for n in ("Social_Preview_1280x640", "README_Banner_1280x320"):
         b = os.path.join(G, "Social", n)
         j.append({"svg": b + ".svg", "pdf": b + ".ai", "png": b + ".png", "bg": NAVY})
-    tmp = tempfile.mkdtemp(); jf = os.path.join(tmp, "jobs.json"); json.dump(j, open(jf, "w"))
+    tmp = tempfile.mkdtemp()
+    lp = sorted(glob.glob(LETTER + "_p*.svg"), key=lambda f: int(f[len(LETTER) + 2:-4]))
+    lpdf = [os.path.join(tmp, f"p{k}.pdf") for k in range(1, len(lp) + 1)]
+    j += [{"svg": f, "pdf": o} for f, o in zip(lp, lpdf)]
+    jf = os.path.join(tmp, "jobs.json"); json.dump(j, open(jf, "w"))
     subprocess.run(["node", os.path.join(HERE, "render_vector.js"), jf], check=True)
+    if lpdf:
+        subprocess.run(["pdfunite"] + lpdf + [LETTER + ".pdf"], check=True) if len(lpdf) > 1 else shutil.copyfile(lpdf[0], LETTER + ".pdf")
     shutil.rmtree(tmp)
 
 if __name__ == "__main__":
@@ -300,5 +366,6 @@ if __name__ == "__main__":
         encoder_label(st)
         for p in PANELS: panel_label(*p, st)
     sheets()
+    letter_pages()
     render_all()
     print("ok")
