@@ -1,11 +1,11 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.23  
+**Version:** 2.24  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Date:** 2026-11-27
+**Date:** 2026-12-05
 
 ---
 
@@ -71,15 +71,15 @@ RST and `CMD_RESET` are distinct and serve different purposes:
 | Mechanism | Scope | Effect |
 |-----------|-------|--------|
 | `CMD_RESET` (0x07, I2C) | Application state | Module clears local state to defaults, stays ACTIVE. MCU keeps running. |
-| RST (hardware line, active-low) | Whole module | Master asserts the line; the module executes a full microcontroller reboot. |
+| RST (hardware line, active-low) | Whole module | Master pulses the line low; the module restarts as its class defines (7" carriers: I2C target and display state, no reboot). |
 
 RST is **optional** and module-class-specific:
 
-- **Teensy display carriers (KC-01-1912):** RST is connected. The master asserts RST low to command a full carrier reboot. The carrier firmware treats the RST input as a reset-command signal and performs a full software-initiated system reset on assertion. Receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) is applied per Hardware Reference §8.4 for carriers fed RST over the external interface.
+- **Teensy display carriers (KC-01-1912):** RST is connected, to carrier pin 1, read with `INPUT_PULLUP`. The master drives it open drain: low for 10 ms at its start-up and on MSTR RESET, then released (never driven high), so the carriers' pull-ups hold the line high (master v0.11.0). On a low pulse of 2 ms or more the carrier restarts its I2C target as at power-on and resets its display state as for DISPLAY_RESET (§15.3); it does not reboot, so its Simpit link stays up (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). A full reboot remains `MCU_RESET` (§15.3). Receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) is applied per Hardware Reference §8.4 for carriers fed RST over the external interface.
 - **System Info Display (XIAO RP2350, §15.4):** RST is not used. The master does not reset it; its own watchdog restarts it.
 - **ATtiny816 modules:** RST is no-connect (not used). Reset for these modules is via `CMD_RESET` over I2C only.
 
-A module is conformant whether or not it implements RST; the line is available on the IDC for modules that need a master-commanded hardware reboot.
+A module is conformant whether or not it implements RST; the line is available on the IDC for modules that need a master-commanded hardware reset.
 
 ---
 
@@ -127,7 +127,7 @@ All commands are initiated by the controller as I2C write transactions. The comm
 | `CMD_GET_IDENTITY` | 0x01 | — | Query module identity. Module replies with the 8-byte identity packet (see §6; 4 bytes before v2.22) |
 | `CMD_SET_LED_STATE` | 0x02 | 8 bytes | Nibble-packed LED state for 16 positions. Module-specific variants noted in §9 |
 | `CMD_SET_BRIGHTNESS` | 0x03 | 1 byte | ENABLED state backlight brightness (0–255) |
-| `CMD_BULB_TEST` | 0x04 | 1 byte | 0x01 = start, 0x00 = stop. All LEDs full white. Fires regardless of lifecycle state |
+| `CMD_BULB_TEST` | 0x04 | 1 byte | 0x01 = start, 0x00 = stop. All LEDs white (RGB pixels at the firmware cap, `KMC_RGB_MAX_BRIGHTNESS` 96 of 255, from KerbalModuleCommon 1.10.0). Fires regardless of lifecycle state |
 | `CMD_SLEEP` | 0x05 | — | Freeze state exactly as-is. No visual change. INT suppressed |
 | `CMD_WAKE` | 0x06 | — | Resume from SLEEPING. Module sends current state packet |
 | `CMD_RESET` | 0x07 | — | Reset to defaults, stay ACTIVE. Clears LEDs and pending state |
@@ -219,7 +219,7 @@ Total packet size = 3-byte header + payload size. The controller must read the f
 | 0x0D | `KMC_TYPE_THROTTLE` | Throttle Module | 0x2C | 4 bytes | 7 bytes | 0x20 | ✓ Throttle fw v2.0 |
 | 0x0E | `KMC_TYPE_DUAL_ENCODER` | Dual Encoder | 0x2D | 4 bytes | 7 bytes | 0x04 | ✓ Dual Encoder fw v2.0 |
 
-> **Note:** The last column gives the first conformant version. Current versions, as reported in the identity packet (§6), library then sketch: KerbalButtonCore 2.5.1 with UI Control 2.1.0, Function Control 2.2.0, Action Control 2.1.0, Stability Control 2.2.0, Vehicle Control 2.3.0, Time Control 2.1.0, Auxiliary Control 2.2.0; KerbalJoystickCore 2.4.0 with Joystick Rotation 2.1.0 and Joystick Translation 2.1.0; Kerbal7SegmentCore 2.1.0 with GPWS Input 2.2.0 and Pre-Warp Time 2.2.0. Standalone, the sketch version in both places: Throttle 2.5.0, Dual Encoder 2.4.0.
+> **Note:** The last column gives the first conformant version. Current versions, as reported in the identity packet (§6), library then sketch: KerbalButtonCore 2.6.0 with UI Control 2.1.0, Function Control 2.2.0, Action Control 2.1.0, Stability Control 2.2.0, Vehicle Control 2.3.0, Time Control 2.1.0, Auxiliary Control 2.2.0; KerbalJoystickCore 2.5.0 with Joystick Rotation 2.1.0 and Joystick Translation 2.1.0; Kerbal7SegmentCore 2.2.0 with GPWS Input 2.2.0 and Pre-Warp Time 2.2.0. Standalone, the sketch version in both places: Throttle 2.6.0, Dual Encoder 2.4.0.
 >
 > **Note:** Type ID 0x0F / address 0x2E (formerly the Switch Panel) is retired — the single-module design was superseded by Switch Groups 1/2 on Function and Vehicle Control. Both the type ID and the address are now unused.
 >
@@ -554,7 +554,7 @@ The display carriers (the Teensy 4.1 Annunciator, Resource Display and Info Disp
 |-----------|-------|
 | Bus (carrier side) | 7" Teensy carriers (0x10–0x13): `KCM_I2C_BUS` = Wire2 (Teensy 4.1 SCL2=24 / SDA2=25). System Info Display (0x14): Wire1 on the XIAO's D4 (SDA) / D5 (SCL) |
 | INT line | 7" carriers: `KCM_I2C_INT_PIN` = pin 0, active-low push-pull, one per carrier. System Info Display: D6, held high (not used; the master polls it) |
-| Hardware RST | 7" carriers: `KCM_I2C_RST_PIN` = pin 1 (shared reset from master; see §3.1). System Info Display: not used (its D3 is the panel's own reset) |
+| Hardware RST | 7" carriers: `KCM_I2C_RST_PIN` = pin 1, `INPUT_PULLUP` (shared open-drain reset from master; a low pulse restarts the I2C target, see §3.1). System Info Display: not used (its D3 is the panel's own reset) |
 
 | I2C Address | Constant | Carrier | Outbound sync byte | Status |
 |-------------|----------|---------|--------------------|--------|
@@ -747,6 +747,7 @@ The System Info Display is the 2" carrier on Panel A2 (KC-01-1901: XIAO RP2350, 
 | 2.7 | 2026-06-28 | Switch Panel module (type 0x0F / address 0x2E) removed from the codebase — design superseded by Switch Groups 1/2 on Function and Vehicle Control. §8 registry row and the §9.1 standard-module references dropped; 0x0F/0x2E retired. |
 | 2.8 | 2026-06-28 | EVA module (type 0x07 / address 0x26) replaced by the **Auxiliary Control** module: the standalone 6-button EVA firmware was retired in favour of a standard 12-button KerbalButtonCore module (KC-01-1802). Type ID 0x07 renamed `KMC_TYPE_EVA_MODULE` → `KMC_TYPE_AUX_CTRL` (value unchanged); §8 registry row updated (now KerbalButtonCore v2.1, standard 4-byte payload / 7-byte packet); Auxiliary Control added to the §9.1 standard-module list and removed from the device-specific list; the obsolete EVA-only packet note (bits 0–5, encoder bytes) dropped. |
 | 2.9 | 2026-06-28 | §9 LED state table updated: added `KMC_LED_CUT` (0x7, static red state-machine terminal — previously defined in firmware but missing from this table) and the new `KMC_LED_ACTIVE_ALT` (0x8, second per-button active colour). Clarified gating: 0x3–0x7 are extended states (require `KMC_CAP_EXTENDED_STATES`); 0x8 `ACTIVE_ALT` is a core rendering state available regardless of capability — used by AUX CTRL's CP Toggle (ROSE Primary / CORAL Alternate). Backed by KerbalModuleCommon v1.6 / KerbalButtonCore v2.2. |
+| 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |
 | 2.22 | 2026-11-26 | **Firmware versions three-place on the bus, library and sketch.** §6: the identity packet grows 4 → 8 bytes; byte 4 is the library patch and bytes 5–7 the module sketch's own version, appended so the capability flags stay at byte 3. Which versions a module reports (the library's at 1/2/4 and the sketch's at 5–7 on a library-based module, each sketch passing its `SKETCH_VERSION_*` to its library; the sketch's in both places on Throttle and Dual Encoder), and the rule for shorter replies: a reader asks for 8 bytes, accepts 8, 5 or 4, treats a missing or 0xFF patch as unknown (shown X.Y) and a missing or 0xFF sketch version as unknown (shown -). §5.1, §12.1 and the §1 conformance note updated; §8 current versions are KerbalButtonCore 2.5.0, KerbalJoystickCore 2.4.0, Kerbal7SegmentCore 2.1.0 (reported 1.0 until now), Throttle 2.5.0, Dual Encoder 2.4.0, and each library module's sketch version (KerbalModuleCommon 1.9.0: `KMC_IDENTITY_SIZE` 8). §15.4: STATUS grows 27 → 28 bytes, byte 27 the master version's patch (master v0.10.5; the 27-byte form still accepted, shown as X.Y), and the Sys Info Display's status read grows 4 → 5 bytes with its patch (`KCMk1_SysInfo` v1.1.0; the master accepts 4). No other packet formats changed. |
 | 2.21 | 2026-11-01 | §15.4: the **Sys Info Display** firmware is built (`KCMk1_SysInfo` v1.0.0, master v0.10.0). CONTROL gains bit 2 (flight scene); BOOT_LINE gains attr bit 6 REPLAY and carries each line's short form; STATUS grows 13 → 27 bytes (fan duty, module count, present and FAULT masks, I2C errors, uptime, master version; the 13-byte form still accepted); the BACKLIGHT frame (0xB8) now goes to 0x14 too; the 5 s silence rule covers the status screen; read flag bit 1 = card mounted. Full STATUS byte table added. No module-side packet formats changed. |

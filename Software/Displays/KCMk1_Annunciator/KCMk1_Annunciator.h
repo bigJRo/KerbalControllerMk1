@@ -284,13 +284,14 @@ enum ChuteEnvState : uint8_t {
      MAJOR -- incompatible structural changes
      MINOR -- new features or screens added
      PATCH -- bug fixes, threshold tuning, comment/style changes
-   This sketch requires KerbalDisplayCommon >= 3.11.1 (the ² in SURF. GRAVITY)
+   This sketch requires KerbalDisplayCommon >= 3.12.0 (the ² in SURF. GRAVITY; the RST and
+   AUDIO_BUSY inputs) and KerbalDisplayAudio >= 1.4.0 (the DFPlayer volume cap)
    and KCMk1_SystemConfig >= 1.3.0 (KCM_HIGH_Q_PA; the backlight levels and BACKLIGHT frame),
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 3;
-static const uint8_t SKETCH_VERSION_MINOR = 10;  // 3.10.0: demo follows the master's flag only; DOCK tile touch; backlight dimming
-static const uint8_t SKETCH_VERSION_PATCH = 1;  // 3.10.1: mode tile A/P ENAB (was A/P ARM)
+static const uint8_t SKETCH_VERSION_MINOR = 11;  // 3.11.0: RST from the master restarts the I2C target; GPWS volume at the DFPlayer cap
+static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
 /***************************************************************************************

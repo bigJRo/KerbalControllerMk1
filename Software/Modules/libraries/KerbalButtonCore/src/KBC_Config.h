@@ -1,6 +1,6 @@
 /**
  * @file        KBC_Config.h
- * @version     2.5.1
+ * @version     2.6.0
  * @date        2026-11-27
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -337,13 +337,14 @@
 /** @brief Library firmware version — major. Bumped to 2 for protocol v2.4. */
 #define KBC_FIRMWARE_MAJOR          2
 
-/** @brief Library firmware version — minor (2.5: the identity reports X.Y.Z). */
-#define KBC_FIRMWARE_MINOR          5
+/** @brief Library firmware version — minor (2.5: the identity reports X.Y.Z;
+ *         2.6: every pixel limited to KMC_RGB_MAX_BRIGHTNESS). */
+#define KBC_FIRMWARE_MINOR          6
 
 /** @brief Library firmware version — patch, identity byte 4 (I2C spec v2.22).
  *         The module sketch's own version (bytes 5..7) is set by the sketch
  *         with KerbalButtonCore::setSketchVersion(). */
-#define KBC_FIRMWARE_PATCH          1
+#define KBC_FIRMWARE_PATCH          0
 
 // ============================================================
 //  Compile-time validation

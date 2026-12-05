@@ -1,6 +1,6 @@
 /**
  * @file        KJC_Buttons.ipp
- * @version     2.4.0
+ * @version     2.5.0
  * @date        2026-04-08
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
@@ -226,9 +226,16 @@ void buttonsClearLEDs() {
 //  buttonsRender()
 // ============================================================
 
+// Every pixel is limited by kmcCapColor() to KMC_RGB_MAX_BRIGHTNESS (96 of 255) on its
+// brightest channel (2.5.0; arithmetic in KerbalModuleCommon.h). The bulb test's
+// white shows at (96, 96, 96); the ENABLED level (32) is under the cap.
 void buttonsRender() {
     for (uint8_t i = 0; i < KJC_NEO_COUNT; i++) {
-        if (_bulb) { _pixels.setPixelColor(i, 255, 255, 255); continue; }   // bulb test: full white
+        if (_bulb) {                                                          // bulb test: white, capped
+            RGBColor w = kmcCapColor(KMC_WHITE);
+            _pixels.setPixelColor(i, w.r, w.g, w.b);
+            continue;
+        }
         RGBColor color = KJC_OFF;
 
         switch (_ledState[i]) {
@@ -262,6 +269,7 @@ void buttonsRender() {
                 break;
         }
 
+        color = kmcCapColor(color);
         _pixels.setPixelColor(i, color.r, color.g, color.b);
     }
     _pixels.show();

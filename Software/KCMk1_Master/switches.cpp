@@ -11,6 +11,7 @@
 #include "interlocks.h"
 #include "carriers.h"
 #include "sysinfo.h"
+#include "board.h"
 #include <KerbalModuleCommon.h>
 
 struct SwitchDef {
@@ -79,6 +80,7 @@ static bool canAct() { return !g_master.demo && g_master.kspConnected && g_vesse
 static void masterReset() {
   dbg(DBG_STATE, "MSTR RESET: modules, displays, autopilots");
   moduleResetAll();
+  boardDisplayReset();                           // RST pulse: the displays restart their I2C targets
   carrierDisplayReset();
   interlockDrop(DROP_MSTR_RESET);
 }

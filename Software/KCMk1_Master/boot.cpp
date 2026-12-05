@@ -2,7 +2,7 @@
    boot.cpp — the boot sequence.
 
    Steps (design §5):
-     1  Serial, Wire at 400 kHz, pins
+     1  Serial, pins (and the RST pulse to the 7" displays), Wire at I2C_CLOCK_HZ
      2  wait for the Sys Info Display (SYSINFO_PROBE_MS)
      3  banner: firmware version, reset cause (and where a watchdog reset happened)
      4  board devices: INA228, EMC2101
@@ -70,16 +70,19 @@ const char *bootFmt(const char *fmt, ...) {
 }
 
 static void stepConfig() {
-  pinMode(PIN_RST, OUTPUT);
-  digitalWrite(PIN_RST, HIGH);                   // displays run
+  // RST: one pulse, so the 7" displays restart their I2C targets with the master. Open
+  // drain: low, then released to an input; the displays' pull-ups hold it high.
+  boardDisplayReset();
   // INT lines: active-low, driven push-pull by each module (10k / 20k divider, 20k to GND).
   // The 100k pull-down holds an empty slot's line steady low, like a slot whose module is
   // unpowered, so a floating line cannot spoil INT learning; a driven high still reads ~3.1 V.
   for (uint8_t i = 0; i < INT_LINE_COUNT; i++) pinMode(PIN_INT_LINE[i], INPUT_PULLDOWN);
-  pinMode(PIN_SAFE_ABORT, INPUT);                // active-high safe lines: plain inputs
-  pinMode(PIN_SAFE_A1, INPUT);
-  pinMode(PIN_SAFE_STAGE, INPUT);
-  pinMode(PIN_SAFE_B1, INPUT);
+  // Safe lines: active-high, the divider on the hub. The 100k pull-down holds an unplugged
+  // panel's line low, so ABORT / STAGE cannot float (closed still reads ~3.1 V).
+  pinMode(PIN_SAFE_ABORT, INPUT_PULLDOWN);
+  pinMode(PIN_SAFE_A1, INPUT_PULLDOWN);
+  pinMode(PIN_SAFE_STAGE, INPUT_PULLDOWN);
+  pinMode(PIN_SAFE_B1, INPUT_PULLDOWN);
   pinMode(PIN_EXT_INT_1, INPUT);                 // expansion: reserved (4.7k pull-up on the Ctrl Module)
   pinMode(PIN_EXT_INT_2, INPUT_PULLUP);          // expansion: reserved; idles high (pull-up at the expansion end)
   busInit();

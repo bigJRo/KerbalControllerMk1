@@ -1,7 +1,7 @@
 /**
  * @file        Config.h
- * @version     2.5.0
- * @date        2026-11-26
+ * @version     2.6.0
+ * @date        2026-12-05
  * @project     Kerbal Controller Mk1 — Throttle Module
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -32,7 +32,7 @@
 #define THR_I2C_ADDRESS         0x2C
 #define THR_MODULE_TYPE_ID      KMC_TYPE_THROTTLE
 #define THR_FIRMWARE_MAJOR      2
-#define THR_FIRMWARE_MINOR      5
+#define THR_FIRMWARE_MINOR      6
 #define THR_FIRMWARE_PATCH      0
 
 /** @brief Capability flag — motorized position control. */
@@ -222,4 +222,22 @@
  *        the lever hold (CMD_SET_LEVER_HOLD) and to DISABLED's resist at 0.
  */
 #define THR_PUSH_MAX_MS         500
+
+/**
+ * @brief Stall limit (2.6.0; Preorder_Review §5): the longest the motor
+ *        drives without the lever getting THR_STALL_PROGRESS counts closer
+ *        to its target. Then motorUpdate() stops it and drops the target,
+ *        and the same target is not driven again until the lever is
+ *        touched or moved, or a different target arrives, so a repeated
+ *        command cannot pulse the motor against a stall. Covers what the
+ *        touch limit above cannot see: a jammed or end-stopped fader, a
+ *        reversed motor, no 9 V motor supply, or a hand the touch sensor
+ *        missed. 500 ms matches THR_PUSH_MAX_MS: a free fader crosses its
+ *        whole travel well inside it, and even at THR_MOTOR_SPEED_SLOW it
+ *        moves many counts in that time.
+ */
+#define THR_STALL_MS            500
+
+/** @brief Progress (ADC counts) that restarts the stall timer. */
+#define THR_STALL_PROGRESS      8
 

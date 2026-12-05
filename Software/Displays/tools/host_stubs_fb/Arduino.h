@@ -28,5 +28,11 @@ inline volatile uint32_t &kcmStubReg() { static volatile uint32_t r = 0; return 
 // looks like a slave clock-stretching forever, and micros() never advances to time
 // it out), and its INT line is active-low, so an idle bus with no touch is what the
 // driver sees.
-#define digitalReadFast(p) 1
+// digitalReadFast() can be set per pin (stubFastPin), for the RST line's interrupt.
+inline int &stubFastPin(int p) {
+  static int v[64]; static bool init = false;
+  if (!init) { for (int i = 0; i < 64; i++) v[i] = 1; init = true; }
+  return v[p & 63];
+}
+#define digitalReadFast(p) stubFastPin(p)
 #define digitalRead(p) 1

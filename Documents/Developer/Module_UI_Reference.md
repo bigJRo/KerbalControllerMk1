@@ -1,13 +1,13 @@
 # Kerbal Controller Mk1 — Module UI Reference
 
-**Jeb's Controller Works** | v6.8 | 2026-11-29
+**Jeb's Controller Works** | v6.9 | 2026-12-05
 
 | | |
 |---|---|
 | **Document type** | Developer reference |
 | **Location** | `Documents/Developer/Module_UI_Reference.md` |
 | **Covers** | Every control on every panel: what each button, switch, stick, encoder and display does, its LED, and where it sits |
-| **Master firmware** | `Software/KCMk1_Master` (v0.10.5) |
+| **Master firmware** | `Software/KCMk1_Master` (v0.11.0) |
 | **Module firmware** | `Software/Modules/` |
 
 ---
@@ -354,18 +354,18 @@ Each module's identity (I2C spec §6) reports two versions, each X.Y.Z: its libr
 
 | Module | Sketch | Library |
 |---|---|---|
-| UI Control | 2.1.0 | KerbalButtonCore 2.5.1 |
-| Function Control | 2.2.0 | KerbalButtonCore 2.5.1 |
-| Action Control | 2.1.0 | KerbalButtonCore 2.5.1 |
-| Stability Control | 2.2.0 | KerbalButtonCore 2.5.1 |
-| Vehicle Control | 2.3.0 | KerbalButtonCore 2.5.1 |
-| Time Control | 2.1.0 | KerbalButtonCore 2.5.1 |
-| AUX CTRL | 2.2.0 | KerbalButtonCore 2.5.1 |
-| Rotation joystick | 2.1.0 | KerbalJoystickCore 2.4.0 |
-| Translation joystick | 2.1.0 | KerbalJoystickCore 2.4.0 |
-| GPWS Input Panel | 2.2.0 | Kerbal7SegmentCore 2.1.0 |
-| Pre-Warp Time | 2.2.0 | Kerbal7SegmentCore 2.1.0 |
-| Throttle | 2.5.0 | Standalone (2.5.0 in both places) |
+| UI Control | 2.1.0 | KerbalButtonCore 2.6.0 |
+| Function Control | 2.2.0 | KerbalButtonCore 2.6.0 |
+| Action Control | 2.1.0 | KerbalButtonCore 2.6.0 |
+| Stability Control | 2.2.0 | KerbalButtonCore 2.6.0 |
+| Vehicle Control | 2.3.0 | KerbalButtonCore 2.6.0 |
+| Time Control | 2.1.0 | KerbalButtonCore 2.6.0 |
+| AUX CTRL | 2.2.0 | KerbalButtonCore 2.6.0 |
+| Rotation joystick | 2.1.0 | KerbalJoystickCore 2.5.0 |
+| Translation joystick | 2.1.0 | KerbalJoystickCore 2.5.0 |
+| GPWS Input Panel | 2.2.0 | Kerbal7SegmentCore 2.2.0 |
+| Pre-Warp Time | 2.2.0 | Kerbal7SegmentCore 2.2.0 |
+| Throttle | 2.6.0 | Standalone (2.6.0 in both places) |
 | Dual Encoder | 2.4.0 | Standalone (2.4.0 in both places) |
 
 The master's `modules` console command lists them as sketch then library, `2.1.0 / lib 2.5.0`, or one version for a standalone sketch.
@@ -1091,4 +1091,5 @@ Superseded by the confirmed panel review (Inventory §10) and the master design.
 | 6.5 | 2026-11-25 | **A/P switch renamed INHIB / ENAB (§6.2, §6.4)**, was INHIB / ARM, so it does not repeat ENGINE SAFE / ARM next to it on panel A2. Annunciator tile A/P ENAB (v3.10.1); master v0.10.4; Sys Info v1.0.1. |
 | 6.6 | 2026-11-26 | **Firmware versions three-place (§5.5):** each module's identity reports X.Y.Z (I2C spec v2.22), both its library's and its own sketch's: KerbalButtonCore 2.5.0, KerbalJoystickCore 2.4.0, Kerbal7SegmentCore 2.1.0 (reported 1.0 before); the sketch versions in a new table (each library module sketch bumped a minor); Throttle 2.5.0 and Dual Encoder 2.4.0, standalone, report their own version in both places. Master v0.10.5; Sys Info v1.1.0. **§10:** the sticks are the SaiDian JH-D400X-R4 (was given as JH-DX400B-R4). |
 | 6.7 | 2026-11-27 | **§5.5:** the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no change on the modules). |
-| **6.8** | **2026-11-29** | **§5.3, §13: Dual Encoder as built (V2.1, KC-01-1860).** Both encoders are on the module: no Encoder boards (KC-01-1850 / 1851), no 5-pin encoder headers (H1 is the UPDI header) and no safe-switch terminal. The wiring diagram and its print figures (`assets/KCMk1_Wiring_Diagram`, `KCMk1_Wiring_SideB`, `KCMk1_Wiring_Overview`) are redrawn to match (pre-order review 3.2.5, 7.4.13). |
+| 6.8 | 2026-11-29 | **§5.3, §13: Dual Encoder as built (V2.1, KC-01-1860).** Both encoders are on the module: no Encoder boards (KC-01-1850 / 1851), no 5-pin encoder headers (H1 is the UPDI header) and no safe-switch terminal. The wiring diagram and its print figures (`assets/KCMk1_Wiring_Diagram`, `KCMk1_Wiring_SideB`, `KCMk1_Wiring_Overview`) are redrawn to match (pre-order review 3.2.5, 7.4.13). |
+| **6.9** | **2026-12-05** | **§5.5:** current versions after the pre-order firmware follow-ups (`Preorder_Review.md` 7.3.1, §5): KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0 and Kerbal7SegmentCore 2.2.0 cap every RGB channel at 96 of 255 (KerbalModuleCommon 1.10.0; the bulb test's white too), and the Throttle 2.6.0 stops its motor after 0.5 s against a stall. Master firmware v0.11.0. |

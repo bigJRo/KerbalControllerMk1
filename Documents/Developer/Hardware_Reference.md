@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 2.20  
-**Date:** 2026-11-29  
+**Version:** 2.21  
+**Date:** 2026-12-05  
 **Document type:** Developer — Hardware
 
 ---
@@ -44,6 +44,7 @@
 | 2.18 | 2026-11-28 | Pre-order review changes released on the ATtiny modules: Button and Wide Button Modules Rev C, Joystick Module Rev E, 7-Segment Display Module Rev C, Dual Encoder Module Rev C (no mounting holes needed: the 7 mm PEC11R bushings carry the board, each with its own nut), Throttle Module Rev D (both converters, 5 V U3 and 9 V motor U1; the fader VR1 is fitted after delivery and is not in the JLCPCB BOM). MPM3610 EN pulled up through 100 kΩ, 10 µF in, 22 µF out (Button, Wide Button, Joystick: the converter is now a reusable sub-sheet, `$CBB15`, and the level shifter `$CBB14`). **§8:** the modules' I²C pull-ups on the 5 V side of the PCA9306 are 47 kΩ (were 4.7 kΩ): the PCA9306 is a pass switch, so every module's pull-up loads SDA_BUS when it is pulled low; with 22 module positions filled the total sink is about 3.0 mA (4.7 kΩ: about 24 mA). **§5.4:** the Joystick and Throttle Modules have no BAT54C (D2): the ATtiny runs from +5V, the same supply as the stick pots and the fader, so they read their full range; a programmer's 5 V powers the board's 5 V rail (a few mA). The 7-Segment Display Module's MAX7219 bulk capacitor C10 is 10 µF 0805 25 V. |
 | 2.19 | 2026-11-29 | Throttle Module drawings Rev E (design review 2, `Preorder_Review.md` 7.1.1, 7.1.5). **§5.4:** the motor-direction LEDs are KENTO KT-0805R (LED1, red) and KT-0805G (LED2, green), anti-parallel across the motor through R21 / R20 (10 kΩ): green when MTR_A is driven high (forward), red in reverse. Up to Rev D the red LED's symbol numbered its anode pin 1, so both LEDs were fitted facing the same way. New R22, 10 kΩ from the L293DD enable (SPEED) to GND, holds the bridge off while the ATtiny is in reset or being programmed. |
 | 2.20 | 2026-11-29 | Documentation corrections from design review 2 (`Preorder_Review.md` 7.4.1, 7.4.2, 7.4.7, 7.4.12; 3.2.6), checked against the released netlists and BOMs. **§1, §14:** the Hardware Inventory no longer overrides this document; the released netlists and BOMs decide. **§4.2, §4.4, §5.2:** the Annunciator's and Info Display 2's own slots P2–P4 have no working INT (their CN1 is not connected) and are not usable. **§5.4:** Button Module CN1 is 1 B14, 2 B15, 3–4 +5 V (was given swapped); the D2 (BAT54C) supply of the ATtiny, the 47 kΩ I²C pull-ups, and the 2.18 / 2.19 Throttle and 7-Segment changes (LEDs, R22, C10) entered in the board table. **§5.5:** Encoder board header pin 1 is VCC, 3.3 V on the expansion (was +5 V). **§6.2:** hold to turn off expected about 2.2–2.6 s (C9 at its working voltage), to be measured. **§6.3:** EN pull-up and 10 / 22 µF on every MPM3610. **§7.3:** CH334F V5 is pin 19 (was 15); VBUS isolation holds through the USB-C port only: do not cut a Teensy's VIN–VUSB pad, and a Teensy connected straight to a PC feeds its board's 5 V rail. **§7.4:** upstream D+ (A6, B6) is DPU on hub 1 pin 15 and D− (A7, B7) DMU on pin 14 (were swapped, pins off by one); VBUS pads A4B9 / B4A9; CC resistors R27 / R26; the host socket is an Adafruit 4218. **§8.1, §8.4:** the master is I²C master on the EXT bus and the expansion a target at 0x15 (were reversed); the retired Expansion Routing Board replaced by the Expansion Main Board (KC-01-2702). **§8.2, §13.1, §13.4:** INT pin and divider per module (PA1; PC0 on the 7-Segment, PA5 on the Throttle; R29 / R30, R9 / R10, R5 / R10, R6 / R7, R10 / R11, not R5 / R6); idle INT_BUS about 3.1 V where D2 remains, 3.3 V on the Joystick and Throttle. **§13.1:** the 7" driver's 37 % MPM3610 headroom holds only on the drivers without speakers; the Annunciator's audio must be capped (Power Budget v1.4 §4). **§13.1, §13.4:** no pull-ups on the 3.3 V bus side; module-side pull-ups behind a level shifter 47 kΩ or more (was "no pull-ups"); module addresses 0x20–0x2D (was 0x20–0x2E). **§10.1, §10.3, §10.4:** the main enclosure's USB-C is the Adafruit 4218 (socket on the panel, plug on its own lead into USBC2), not a feedthrough and separate cable. **§4.1, §6.1, §6.3, §8.4, §14, §15:** I2C Protocol Specification v2.23, Module UI Reference v6.8, Expansion Module Specification v0.11, Power Budget v1.4 (§6.1 interim load 3.99 A typical / 7.08 A peak, was 3.30 / 5.82 A); open item 4 restated against the current spec. **§15:** bench checks added as items 11–18: hold time, Q1 gate at turn-off, SDA_BUS low level, 4218 plug orientation, input polarity, Throttle programmer back-feed, Annunciator audio rails, turn-on inrush. |
+| 2.21 | 2026-12-05 | Firmware follow-ups from the pre-order reviews (`Preorder_Review.md` §5, 7.3.1–7.3.3; owner decisions of 2026-12-04). **§3.2, §8.4, §8.5, §9.3, §12.3, §13.1:** RST is used: the master (v0.11.0) drives pin 2 open drain, low for 10 ms at start-up and on MSTR RESET, then released, never high; the 7" drivers read pin 1 with `INPUT_PULLUP` and on the pulse restart their I2C target and redraw, without rebooting (was described as a full reboot, which no firmware did). Pin 35 on the master is B_INT_SAFE, not RST (7.3.2 named it; RST is pin 2; pin 35 on the 7" driver is the LT7683 /RESET). **§8.2:** the safe lines take the Teensy's 100 kΩ pull-down (were plain inputs). **§8.1, §15:** a 100 kHz BUS fallback in firmware (`KCM_I2C_100KHZ`). **§6.1, §6.4:** current caution 4.5 A and warning 5 A on the Sys Info Display (were 7 / 8 A); capped sustained peak about 4.99 A (Power Budget v1.5). **§6.6:** EMC2101 FAN pin kept in open-drain PWM mode. **§13.2:** the bulb test's white is at the RGB cap. **§15:** item 17 notes the DFPlayer volume cap (8 of 30). **§6.1, §14, §15:** Power Budget v1.5; §14: I2C Protocol Specification v2.24, Module UI Reference v6.9. |
 
 ---
 
@@ -113,7 +114,7 @@ The master controller is a Teensy 4.1 mounted on the Ctrl Module PCB. Its firmwa
 - Providing I2C bus acceleration via two independent LTC4311 ICs — one for SDA_BUS (internal module bus) and one for SDA_EXT (external expansion bus)
 - Reading the two used safe-switch lines (ABORT on A2, STAGE on B2; §8.2)
 - Feeding the displays, including boot progress and controller status (12 V, current, power, board temperature, fan) to the Sys Info Display (0x14)
-- Pulsing the global RST line (Teensy pin 2) to reboot the four 7" display drivers
+- Pulsing the global RST line (Teensy pin 2), open drain, so the four 7" display drivers restart their I2C targets (at start-up and on MSTR RESET)
 
 The master cannot see the power button and cannot switch the controller off: the soft latch is analog and has no Teensy pin (§6.2).
 
@@ -392,10 +393,10 @@ The 7" driver's Teensy uses Wire2 (SCL2 = 24, SDA2 = 25) for the module bus, pin
 | Rated current | 10A |
 | Input connector | Rear panel: 5.5 × 2.1 mm jack, Adafruit 5607 (barrel contacts about 5 A class). Its leads, cut from the inner plug and fitted with 0.5 mm² ferrules, go to the Ctrl Module's screw terminal DC1: pin 1 +12 V (red, centre), pin 2 GND (black). No reverse-polarity protection: check the polarity with a meter before connecting |
 | Typical system load | see Power Budget (interim ~3.99A / 47.9W @ 12V) |
-| Peak system load | see Power Budget (interim ~7.08A / 84.9W @ 12V) |
+| Peak system load | see Power Budget (interim ~7.08A / 84.9W @ 12V uncapped; ~4.99A / 59.9W sustained with the firmware RGB and DFPlayer caps, Power Budget v1.5 §3) |
 | Input protection | None on the Ctrl Module: no fuse between DC1 and the power latch, by decision. The supply's own overcurrent protection limits a short. Each ATtiny module and display driver has an SS34 reverse diode and a 1.5 A polyfuse on its input; the Panel Hubs, Ctrl Module and Extension do not. Use a supply with short-circuit protection |
 
-> System-load figures are maintained authoritatively in `Documents/Developer/Power_Budget.md` (v1.4). As of that revision the A2 / System Info Display (XIAO RP2350) draw is **not yet measured**, so the system totals and headroom are flagged TBD with interim placeholders; the values above are the A+B interim figures from Power Budget §3, which use the previous Sys Info Display draw as a placeholder, and will be reconciled once the RP2350 row is measured. The 12V / 10A supply rating is fixed hardware.
+> System-load figures are maintained authoritatively in `Documents/Developer/Power_Budget.md` (v1.5). As of that revision the A2 / System Info Display (XIAO RP2350) draw is **not yet measured**, so the system totals and headroom are flagged TBD with interim placeholders; the values above are the A+B interim figures from Power Budget §3, which use the previous Sys Info Display draw as a placeholder, and will be reconciled once the RP2350 row is measured. The 12V / 10A supply rating is fixed hardware.
 
 ### 6.2 Power On/Off
 
@@ -415,7 +416,7 @@ Every MPM3610 on the boards of this build (each board's 5 V converter and the Th
 
 ### 6.4 Power Monitoring
 
-An INA228 high-side current/power monitor on the Ctrl Module measures the 12V rail. It sits in series with a 15mΩ 2512 shunt resistor between the soft latch output and the 12V distribution bus. Results are reported to the master Teensy 4.1 via I2C (address 0x40), read at 4 Hz, and shown on the Sys Info Display's controller status screen (voltage, current, power). The master warns below 11 V (`Master_Firmware_Design.md` §12.1).
+An INA228 high-side current/power monitor on the Ctrl Module measures the 12V rail. It sits in series with a 15mΩ 2512 shunt resistor between the soft latch output and the 12V distribution bus. Results are reported to the master Teensy 4.1 via I2C (address 0x40), read at 4 Hz, and shown on the Sys Info Display's controller status screen (voltage, current, power). The master warns below 11 V (`Master_Firmware_Design.md` §12.1). The Sys Info Display shows the current yellow above 4.5 A and red above 5 A (`KCMk1_SysInfo` v1.2.0; owner, 2026-12-04), at or below the about 5 A class of the 5.5 × 2.1 mm barrel input (§6.1).
 
 ### 6.5 Status LEDs and Test Port
 
@@ -434,7 +435,7 @@ All four are 0805 and run at about 0.5 mA, as dim indicators (V2.0 ran three of 
 
 | Item | Detail |
 |------|--------|
-| Controller | EMC2101 on the Ctrl Module, I2C 0x4C. Drives FAN_PWM to both fan headers |
+| Controller | EMC2101 on the Ctrl Module, I2C 0x4C. Drives FAN_PWM to both fan headers. The FAN pin is open drain in PWM mode (5 V tolerant, 8 mA sink), pulled up by R25 (10 kΩ to 3.3 V) and the fans; the firmware clears CONFIG bit 4 (DAC output) at setup so it stays in that mode (master v0.11.0) |
 | Temperature | The EMC2101's **internal** sensor, read as the board temperature. Nothing is fitted on H4 (external sensor header), so the remote channel is not used and its open-diode fault is ignored |
 | Ctrl Module fan, CN1 | 4-pin: 1 FAN_PWM, 2 tach, 3 V_12, 4 GND. The only fan that reports RPM |
 | Extension fan, CN3 | 4-pin: 1 FAN_PWM (via 50-pin pin 1), 2 not connected, 3 V_12, 4 GND. No tach |
@@ -539,7 +540,7 @@ Differential pair routing: 6.5mil traces, 8mil separation, 90Ω differential imp
 
 | Parameter | Value |
 |-----------|-------|
-| Bus speed | 400kHz (Fast Mode) |
+| Bus speed | 400kHz (Fast Mode). Firmware fallback: `KCM_I2C_100KHZ` = 1 in the master's `config.h` drops the BUS to 100 kHz if the bench rise times are poor (§15 item 13; master v0.11.0) |
 | Bus accelerator | LTC4311 on Ctrl Module |
 | Pull-up voltage | 3.3V (master side) |
 | Module voltage | 5V (ATtiny816 modules); 3.3V (Teensy 4.1 and XIAO RP2350 display drivers) |
@@ -578,7 +579,7 @@ Each module drives its interrupt line as an active-low push-pull digital output 
 
 The master detects INT_BUS going low on the dedicated interrupt line for each module and initiates an I2C read transaction. The module deasserts (returns the output HIGH) when the master completes the read. At power-on every module holds INT low until first read, which the master uses to learn which line belongs to which module; the default map is in §8.5.
 
-**Safe-switch lines** (INT_SAFE, INT_SAFE2, B_INT_SAFE, B_INT_SAFE2) work the other way: they are **active-high**. The switch on a hub's safe-switch terminal closes +5V into a 10kΩ / 20kΩ divider, which gives about 3.3V at the master when closed and 0V when open. The master reads them as plain inputs with no pull-up. Only two are used: INT_SAFE (A2, ABORT) and B_INT_SAFE (B2, STAGE). Each has an arming switch in series on the panel, so a press only reaches the master while armed, and the master cannot see the arming switch itself.
+**Safe-switch lines** (INT_SAFE, INT_SAFE2, B_INT_SAFE, B_INT_SAFE2) work the other way: they are **active-high**. The switch on a hub's safe-switch terminal closes +5V into a 10kΩ / 20kΩ divider, which gives about 3.3V at the master when closed and 0V when open. The master reads them with the Teensy's internal 100 kΩ pull-down (master v0.11.0), so an unplugged panel cable reads open rather than floating; closed, 20 kΩ ∥ 100 kΩ gives about 3.1 V. Only two are used: INT_SAFE (A2, ABORT) and B_INT_SAFE (B2, STAGE). Each has an arming switch in series on the panel, so a press only reaches the master while armed, and the master cannot see the arming switch itself.
 
 ### 8.3 I2C Device Map
 
@@ -680,7 +681,7 @@ The v1.x design called for a 47Ω source resistor on EXT_INT_2 at the Ctrl Modul
 
 Signal path: Ctrl Module RST source → 47Ω → 50-pin IDC → GX16 cable → terminal block → 10kΩ pull-up → 100Ω → Teensy 4.1 RST pin (100nF to GND at RST pin).
 
-The RC filter (τ = 10µs) rejects transients shorter than ~50µs while passing legitimate reset pulses. A 10kΩ pull-up (rather than 4.7kΩ) is used on RST to keep the RST pin firmly high during normal operation while still allowing the source to drive it low cleanly through the 47Ω source resistor. RST is the same global line that reboots the 7" display drivers (§9.3), so the master's 10 ms reset pulse also reaches the expansion unit.
+The RC filter (τ = 10µs) rejects transients shorter than ~50µs while passing legitimate reset pulses. A 10kΩ pull-up (rather than 4.7kΩ) is used on RST to keep the RST pin firmly high during normal operation while still allowing the source to drive it low cleanly through the 47Ω source resistor. RST is the same global line that restarts the 7" display drivers (§9.3), so the master's 10 ms reset pulse also reaches the expansion unit. The master drives it open drain (low, then released, never high), so the line idles high on the receivers' pull-ups.
 
 **Signal Protection Summary**
 
@@ -732,7 +733,7 @@ The master's Teensy 4.1 pins, from `Software/KCMk1_Master/config.h` and `Master_
 
 | Teensy pin | Signal |
 |-----------|--------|
-| 2 | RST out to the 7" display drivers (idle high; 10 ms low pulse to reboot) |
+| 2 | RST out to the 7" display drivers: open drain: the master pulls it low for 10 ms at start-up and on MSTR RESET and releases it (pin to input), never driving it high; the 7" drivers hold it high with `INPUT_PULLUP` and, on the pulse, restart their I2C target and redraw without rebooting (master v0.11.0) |
 | 18 / 19 | `Wire` SDA / SCL (BUS) |
 | 17 / 16 | `Wire1` SDA / SCL (EXT) — reserved |
 | 33 / 32 | EXT_INT_1 in / EXT_INT_2 out — reserved (the firmware leaves both as inputs) |
@@ -786,7 +787,7 @@ Pinout from the V2.0 schematics (KC-01-1701 CN2 and KC-01-1711 CN1, which agree)
 | GND | Power | Ground return — 16 pins total distributed throughout connector |
 | SDA_BUS / SCL_BUS | I2C | Main internal I2C bus — connects to LTC4311 accelerated bus on Ctrl Module |
 | SDA_EXT / SCL_EXT | I2C | Separate external I2C bus — routed by the Extension to the expansion terminal (§10) |
-| RST | Signal | Global reset — active low. Reboots the 7" display drivers on B1 (through Extension CN5) and goes to the expansion terminal. Not used by ATtiny816 modules or the 2" display driver |
+| RST | Signal | Global reset — active low, open drain from the master. Restarts the I2C targets of the 7" display drivers on B1 (through Extension CN5) and goes to the expansion terminal. Not used by ATtiny816 modules or the 2" display driver |
 | B_INT_1 to B_INT_12 | Interrupt | Individual active-low interrupt lines: B_INT_1–8 to the B2 Panel Hub (Extension CN4), B_INT_9–12 to the B1 hub display (Extension CN5) |
 | B_INT_SAFE / B_INT_SAFE2 | Interrupt | Active-high safe-switch lines (§8.2) — B_INT_SAFE to B2 (STAGE), B_INT_SAFE2 to B1 (unused) |
 | EXT_INT_1 / EXT_INT_2 | Interrupt | External interrupt lines — used by the expansion unit interface (§10). Signal protection architecture defined in §8.4 |
@@ -993,7 +994,7 @@ Each IO or Display module connects to a slot on its panel's hub via a 16-pin 2×
 | GND | Power | Ground return |
 | V_3P3 | Power | 3.3V input from hub board — supports level shifting on modules that require it. Not connected on the 2" display driver |
 | SDA_BUS / SCL_BUS | I2C | Main internal I2C bus — connects to Ctrl Module |
-| RST | Signal | Global reset — active low. Used by the 7" display drivers (driver firmware performs a full reboot on assertion); no-connect on ATtiny816 modules (reset via CMD_RESET over I2C) and on the 2" display driver. Optional per module class — see §13.1 |
+| RST | Signal | Global reset — active low, open drain from the master. Used by the 7" display drivers (pin 1, `INPUT_PULLUP`; on a low pulse the driver firmware restarts its I2C target and redraws, without rebooting); no-connect on ATtiny816 modules (reset via CMD_RESET over I2C) and on the 2" display driver. Optional per module class — see §13.1 |
 | INT | Interrupt | Individual active-low interrupt line for this module |
 | NC (pin 16) | — | Not connected on any hub (Panel Hub or hub display driver). The v1.x design put INT_SAFE here; safe switches now wire to the hub's own safe-switch terminal (§5.2, §8.2). The V2.0 Dual Encoder drove this pin from a safe-switch terminal; V2.1 has no terminal |
 
@@ -1036,7 +1037,7 @@ In both cases INT_BUS connects to the IDC INT pin (§12, pin 13). The signaling 
 **Hardware Reset (RST)**
 RST (§12, pin 14; §11, pin 19; §9, pin 25) is an active-low global reset line, optional and module-class-specific:
 
-- **7" display drivers (KC-01-1912):** RST is connected. The master asserts RST low (a 10 ms pulse on Teensy pin 2) to command a full driver reboot; the driver firmware treats the RST input as a reset-command signal and performs a full software-initiated system reset on assertion. This is distinct from the software CMD_RESET (0x07) command, which resets application state only. For boards fed RST over the external interface, receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) applies per §8.4.
+- **7" display drivers (KC-01-1912):** RST is connected, to Teensy pin 1, read with `INPUT_PULLUP`. The master pulls RST low for 10 ms on its pin 2 at start-up and on MSTR RESET, then releases it by making the pin an input: the line is open drain and the master never drives it high, so the drivers' pull-ups hold it high. A driver that sees a low pulse of 2 ms or more restarts its I2C target as at power-on and resets its display state as for DISPLAY_RESET; it does not reboot, so its Simpit link stays up (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0, KerbalDisplayCommon 3.12.0; master v0.11.0). The drivers' AUDIO_BUSY input (pin 11) also has `INPUT_PULLUP`. For boards fed RST over the external interface, receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) applies per §8.4.
 - **2" display driver (KC-01-1902):** RST is not connected; the master cannot hard-reset the Sys Info Display.
 - **ATtiny816 modules:** RST is no-connect. Reset for these modules is via CMD_RESET over I2C only.
 
@@ -1094,7 +1095,7 @@ The module must handle all base commands:
 | `CMD_GET_IDENTITY` | 0x01 | Return 8-byte identity packet |
 | `CMD_SET_LED_STATE` | 0x02 | Apply nibble-packed LED state to outputs |
 | `CMD_SET_BRIGHTNESS` | 0x03 | Set ENABLED state backlight brightness |
-| `CMD_BULB_TEST` | 0x04 | 0x01: all outputs full white/on. 0x00: stop. Fires in any lifecycle state |
+| `CMD_BULB_TEST` | 0x04 | 0x01: all outputs white/on (RGB pixels at the firmware cap, `KMC_RGB_MAX_BRIGHTNESS` 96/255, from KerbalModuleCommon 1.10.0). 0x00: stop. Fires in any lifecycle state |
 | `CMD_SLEEP` | 0x05 | Transition to SLEEPING — freeze state, suppress INT |
 | `CMD_WAKE` | 0x06 | Transition to ACTIVE — resume, send current state packet |
 | `CMD_RESET` | 0x07 | Reset outputs and state to defaults, remain ACTIVE |
@@ -1150,9 +1151,9 @@ Capability flags not listed above are reserved and must be set to 0.
 | Hardware Inventory | `Documents/Developer/Hardware_Inventory.md` | Working source for this document — every board, connector, slot, switch and button label, from the V2.0 schematics, confirmed panel by panel, and kept to the released drawings. Where either document disagrees with the released netlists and BOMs, those files are correct (§1) |
 | Master Firmware Design | `Documents/Developer/Master_Firmware_Design.md` | Design of the master firmware `Software/KCMk1_Master`: module bus, INT learning, board services (INA228, EMC2101, display reset), Sys Info Display, pin map (Appendix A) |
 | Master firmware configuration | `Software/KCMk1_Master/config.h` | The pins, I2C addresses, sync bytes and timings the master firmware uses |
-| I2C Protocol Specification | `Documents/Developer/I2C_Protocol_Specification.md` | v2.23 — packet formats for all module types, addresses, command/response structure, lifecycle state machine, interrupt signalling, hardware reset, display-carrier protocol (including the Sys Info Display, §15.4) |
-| Module UI Reference | `Documents/Developer/Module_UI_Reference.md` | v6.8 (v6.0 was rewritten from the inventory alongside revision 2.0) — per-module button assignments, switch groups, CAG table, axis mappings, firmware implementation detail |
-| Power Budget | `Documents/Developer/Power_Budget.md` | v1.4 — per-module and per-panel power consumption, supply headroom analysis |
+| I2C Protocol Specification | `Documents/Developer/I2C_Protocol_Specification.md` | v2.24 — packet formats for all module types, addresses, command/response structure, lifecycle state machine, interrupt signalling, hardware reset, display-carrier protocol (including the Sys Info Display, §15.4) |
+| Module UI Reference | `Documents/Developer/Module_UI_Reference.md` | v6.9 (v6.0 was rewritten from the inventory alongside revision 2.0) — per-module button assignments, switch groups, CAG table, axis mappings, firmware implementation detail |
+| Power Budget | `Documents/Developer/Power_Budget.md` | v1.5 — per-module and per-panel power consumption, supply headroom analysis |
 | Ascent Autopilot Interface | `Documents/Developer/Ascent_Autopilot_Interface.md` | Info Display ↔ master byte-level contract for the Simpit ascent autopilot command/status frames |
 | Expansion Module Specification | `Documents/Developer/Expansion_Module_Spec.md` | v0.11 (draft) — expansion unit architecture, board topology, GX16 interface, keyboard subsystem, display subsystem, Information Display changes |
 | Drawings | `Documents/Drawings/` | Assembly, schematic, PCB, BOM and placement drawings for each board (KC-01-xxx0 to xxx4) |
@@ -1173,15 +1174,15 @@ Items the sources do not settle. Each needs the owner's decision or a bench chec
 | 4 | **EXT_INT protection.** On the Ctrl Module, EXT_INT_1 has 47 Ω + 4.7 kΩ and EXT_INT_2 has nothing. The v1.x design (and `Expansion_Module_Spec.md` up to v0.3) put a 47 Ω source resistor on EXT_INT_2 at the Ctrl Module; the current spec (v0.11, §3.1 pin 8) accepts none: EXT_INT_2 is a spare, with a 4.7 kΩ pull-up at the expansion end (§8.4). Left open until the expansion is designed in detail: if EXT_INT_2 gets a use, decide then whether a later Ctrl Module revision adds the source resistor | Inventory §6 #2; Expansion Module Spec v0.11 |
 | 5 | **Expansion harness.** The Extension CN2 terminal order differs from the planned GX16-10 pin assignment from pin 5 on; the harness cross-maps them (§10.4). The GX16-10 assignment itself is still the planned v1.x design, with no drawing | Inventory §4 |
 | 6 | ~~**Dual Encoder safe-switch terminal.** It drives slot pin 16, which no hub connects~~. **Closed:** the V2.1 Dual Encoder has no safe-switch terminal | Inventory §5.8, §6 #12; KC-01-1861 V2.1 |
-| 7 | **Sys Info Display power draw** not yet measured, so the system load in §6.1 is still interim | Power Budget v1.4 |
+| 7 | **Sys Info Display power draw** not yet measured, so the system load in §6.1 is still interim | Power Budget v1.5 |
 | 8 | **Module Tester (KC-01-9002)** is not in the inventory and has no drawings in the repository; §5.6 is carried over from v1.10 unverified | — |
 | 9 | ~~**7" TFT Display Driver revision.**~~ **Closed.** Schematic and PCB are both V2.1 (Rev B drawings, 2026-11-25); V2.1 wires the DFPlayer BUSY line to the Teensy (pin 11) | KC-01-1911 / 1912 V2.1 |
 | 10 | ~~**PCA9306 VREF2/EN pull-up.**~~ **Closed.** The V2.0 ATtiny modules tie the level shifter's VREF2 and EN straight to +5V; TI requires a 200 kΩ pull-up, otherwise the reference FET can drive the slot's V_3P3 and the 3.3 V bus side toward 4.4 V (SCPS113O §8.1.2, §8.1.7, §10). Fixed in V2.1 of every ATtiny816 module: Button, Wide Button, Throttle, Joystick, 7-Segment Display and Dual Encoder (200 kΩ on VREF2/EN, 100 pF on VREF2) | TI PCA9306 datasheet; KC-01-1801 … 1871 V2.1 |
 | 11 | **Bench: turn-off hold time.** Measure the hold needed to switch off on the first Ctrl Module. The nominal values give about 3.6 s, but C9 (10 µF X5R 0805) times at 6–10 V, where it keeps only part of its value, so about 2.2–2.6 s is expected. No board change (owner): set §6.2 and the manual to the measured value | `Preorder_Review.md` 1.5, 7.1.3 |
 | 12 | **Bench: Q1 gate at turn-off.** Pressing the button with the controller on kicks Q1's gate through C10 to about −11 V, so VGS reaches about −21 to −23 V against the ±20 V rating. Scope Q1 gate-source at turn-off on the first board; if it goes past −20 V, add 1 kΩ in series with C10 at the next Ctrl Module revision | `Preorder_Review.md` 7.1.4 |
-| 13 | **Bench: SDA_BUS low level and rise times.** With the modules fitted, check that SDA_BUS stays under 0.4 V low while the master polls. Whatever pulls SDA_BUS low also sinks the bus pull-ups, every module's 47 kΩ pull-up (through its PCA9306) and the internal pull-ups of the Teensys and the XIAO: about 2.9 mA as planned, 3.5 mA with every slot filled (estimate). Scope the far slots: about 5 m of ribbon on SDA_BUS, and the rising edges rely on the LTC4311. If the edges are poor, drop the bus to 100 kHz | `Preorder_Review.md` 1.3, 7.3.4 |
+| 13 | **Bench: SDA_BUS low level and rise times.** With the modules fitted, check that SDA_BUS stays under 0.4 V low while the master polls. Whatever pulls SDA_BUS low also sinks the bus pull-ups, every module's 47 kΩ pull-up (through its PCA9306) and the internal pull-ups of the Teensys and the XIAO: about 2.9 mA as planned, 3.5 mA with every slot filled (estimate). Scope the far slots: about 5 m of ribbon on SDA_BUS, and the rising edges rely on the LTC4311. If the edges are poor, drop the bus to 100 kHz: build the master with `KCM_I2C_100KHZ` = 1 (`config.h`, master v0.11.0) | `Preorder_Review.md` 1.3, 7.3.4 |
 | 14 | **Bench: rear USB-C (Adafruit 4218).** Check USB data with the plug both ways round, on the host socket (USBC1) and the expansion socket (USBC2): the 4218's wire list does not show the second USB 2 pair (§7.4, §10.3) | `Preorder_Review.md` 3.2.1, §4 |
 | 15 | **Bench: input polarity.** There is no reverse-polarity protection on the 12 V input. Before the 5607's leads go into DC1, check with a meter that red is +12 V (§6.1) | `Preorder_Review.md` 1.6 |
 | 16 | **Bench: Throttle Module programmed unpowered.** With no D2, the programmer's 5 V back-feeds about 4.3 V onto the 12 V node through the 5 V converter, so the 9 V motor converter U1 may start. Check +12V and +9V with only the programmer connected; if +9V comes up, program the Throttle in its slot with UPDI and GND only | `Preorder_Review.md` 1.10, 7.3.6 |
-| 17 | **Bench: Annunciator audio rails.** The Annunciator's 7" driver, the only one with speakers, runs the PAM8302A from 5V and the DFPlayer from 3V3 (the AP2112K, close to the DFPlayer's minimum supply). At full volume the estimate is about 1.76 A on the driver's 1.2 A MPM3610 and about 570 mA through the 600 mA AP2112K; Power Budget v1.4 §4 carries audio as estimates, with a capped-volume line (about 1.0 A on 5V) in the totals. Keep the amplifier trim R10 and the DFPlayer volume capped. Measure 5V and 3V3 at full display brightness, with a tone and a DFPlayer clip together at the capped volume | `Preorder_Review.md` 7.3.1; Power Budget v1.4 |
+| 17 | **Bench: Annunciator audio rails.** The Annunciator's 7" driver, the only one with speakers, runs the PAM8302A from 5V and the DFPlayer from 3V3 (the AP2112K, close to the DFPlayer's minimum supply). At full volume the estimate is about 1.76 A on the driver's 1.2 A MPM3610 and about 570 mA through the 600 mA AP2112K; Power Budget v1.4 §4 carries audio as estimates, with a capped-volume line (about 1.0 A on 5V) in the totals. Keep the amplifier trim R10 and the DFPlayer volume capped (the firmware caps the DFPlayer at 8 of 30, `KCM_DFP_VOLUME_MAX`, KerbalDisplayAudio 1.4.0). Measure 5V and 3V3 at full display brightness, with a tone and a DFPlayer clip together at the capped volume | `Preorder_Review.md` 7.3.1; Power Budget v1.4 |
 | 18 | **Bench: turn-on inrush.** At turn-on, about 220 µF of converter input capacitance charges through Q1 and VIN dips to about 5–6 V. Check that the latch holds on the first press | `Preorder_Review.md` 7.3.5 |

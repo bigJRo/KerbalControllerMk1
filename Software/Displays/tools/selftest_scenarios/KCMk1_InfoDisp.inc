@@ -18,6 +18,7 @@ int main(int, char **) {
   ctl(0x20 | 0x02); frames(2); scene(1); frames(2); ctl(0x20); frames(2);
   CHECK(!demoMode && !flightScene && activeScreen == SCREEN_HOME, "demo off out of flight: standby on the home screen");
   backlightChecks(blStandby_, blFlight_);
+  rstChecks();
 
   SECTION("input test screen");
   ctl(ST_PROCEED); scene(0); frames(4);

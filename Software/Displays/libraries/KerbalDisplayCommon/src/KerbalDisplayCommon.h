@@ -2,8 +2,8 @@
 #define KERBAL_DISPLAY_COMMON_H
 
 #define KDC_VERSION_MAJOR 3
-#define KDC_VERSION_MINOR 11
-#define KDC_VERSION_PATCH 1
+#define KDC_VERSION_MINOR 12
+#define KDC_VERSION_PATCH 0
 
 /***************************************************************************************
    KerbalDisplayCommon Library
@@ -11,6 +11,10 @@
    in Kerbal Controller Mk1. Provides button drawing, text rendering, value
    formatting, and threshold coloring.
 
+   v3.12.0 — kdcBoardInputsBegin() / kdcRstPulseTaken(): the 7" driver's RST input from
+            the master (pin 1) and the DFPlayer's AUDIO_BUSY (pin 11) both get
+            INPUT_PULLUP, and a low pulse on RST of at least KDC_RST_MIN_US is latched
+            by an interrupt for the sketch's loop to act on (Preorder_Review 7.3.2, §5).
    v3.11.0 — Buffer forms of the telemetry formatters (formatSepBuf, formatTimeBuf,
             formatTimeCompactBuf, formatAltBuf). The String forms now wrap them, so a
             screen can format into a stack buffer and compare against its row cache
@@ -970,5 +974,26 @@ void executeReboot();
 // executeReboot() to ensure a clean USB re-enumeration on the host after reboot.
 // Note: USB reconnection without a full reboot is not supported on this hardware.
 void disconnectUSB();
+
+
+// =============================================================================
+// BOARD INPUTS — RST from the master, AUDIO_BUSY from the DFPlayer (KC-01-1911)
+// =============================================================================
+// RST (KCM_I2C_RST_PIN, pin 1) is the shared reset line from the master. It is open
+// drain: the master pulls it low for 10 ms at its start-up and on MSTR RESET, then
+// releases it, and the displays' own pull-ups hold it high (the master never drives
+// it high). AUDIO_BUSY (KCM_AUDIO_BUSY_PIN, pin 11) is the DFPlayer's BUSY output,
+// which is high-Z while the DFPlayer boots and on a board without one fitted.
+//
+// kdcBoardInputsBegin() gives both pins INPUT_PULLUP and watches RST with a CHANGE
+// interrupt. kdcRstPulseTaken() returns true once for each low pulse at least
+// KDC_RST_MIN_US long (shorter glitches on the ribbon are ignored); the sketch polls
+// it from loop() and restarts its I2C target and redraws (no reboot). Call
+// kdcBoardInputsBegin() from setup() before the I2C target starts.
+#ifndef KDC_RST_MIN_US
+#define KDC_RST_MIN_US 2000   // the master's pulse is 10 ms (KCMk1_Master RST_PULSE_MS)
+#endif
+void kdcBoardInputsBegin();
+bool kdcRstPulseTaken();
 
 #endif // KERBAL_DISPLAY_COMMON_H

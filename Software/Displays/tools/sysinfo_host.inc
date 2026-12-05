@@ -99,7 +99,7 @@ static const std::vector<std::pair<const char *, const char *>> BOOT_LINES = {
 };
 
 static St faults() {
-  St s; s.cV = 1084; s.mA = 8310; s.dW = 901; s.t = 52; s.rpm = 0; s.duty = 100;
+  St s; s.cV = 1084; s.mA = 5310; s.dW = 576; s.t = 52; s.rpm = 0; s.duty = 100;
   s.links = 0x07; s.known = 0x0F; s.present = 0x1FFF & ~(1u << 9);
   return s;
 }
@@ -126,7 +126,7 @@ static std::vector<std::pair<std::string, std::function<void()>>> renders() {
     { "STATUS_SERVICE", [] { booted(); talk(2500, St()); } },
     { "STATUS_FAULTS", [] { booted(faults()); talk(500, faults()); } },
     { "STATUS_FAULTS_2", [] {
-        St s = faults(); s.cV = 1132; s.mA = 7240; s.dW = 820; s.links = 0x0F; s.known = 0x0F; s.present = 0x1FFF;
+        St s = faults(); s.cV = 1132; s.mA = 4720; s.dW = 534; s.links = 0x0F; s.known = 0x0F; s.present = 0x1FFF;
         booted(s); talk(500, s); } },
     { "STATUS_DEMO", [] { St s; s.links = 0x1E; booted(s, CTRL_DEMO); talk(500, s, CTRL_DEMO); } },
     { "STATUS_DEMO_2", [] { St s; s.links = 0x1E; booted(s, CTRL_DEMO); talk(3000, s, CTRL_DEMO); } },
@@ -261,7 +261,7 @@ static std::vector<std::pair<std::string, std::function<void()>>> tests() {
           if (!strcmp(list[i].l1, "THROTTLE")) thr = !strcmp(list[i].l2, "FAULT") && list[i].rank == MR_ORANGE;
           if (!strcmp(list[i].l1, "RESOURCE")) res = !strcmp(list[i].l2, "NO ANSWER");
           if (!strcmp(list[i].l1, "INFO DISP 2")) info2 = !strcmp(list[i].l2, "NO KSP LINK");
-          if (!strcmp(list[i].l1, "CURRENT")) cur = !strcmp(list[i].l2, "HIGH 8.31 A") && list[i].rank == MR_RED;
+          if (!strcmp(list[i].l1, "CURRENT")) cur = !strcmp(list[i].l2, "HIGH 5.31 A") && list[i].rank == MR_RED;
           CHECK(strcmp(list[i].l1, "ALL SYSTEMS") != 0);
         }
         CHECK(gpws && thr && res && info2 && cur);
@@ -281,9 +281,10 @@ static std::vector<std::pair<std::string, std::function<void()>>> tests() {
         CHECK(strcmp(list[0].l1, "DEMO MODE") == 0 && list[0].bg == C_BLUE);
         for (uint8_t i = 0; i < n; i++) CHECK(strcmp(list[i].l1, "MASTER") != 0);
         // the current caution / warning edges (D7)
-        St c; c.mA = 7000; booted(c); n = msgBuild(list, now()); CHECK(strcmp(list[0].l1, "ALL SYSTEMS") == 0);
-        c.mA = 7001; status(c); run(10); n = msgBuild(list, now()); CHECK(strcmp(list[0].l1, "CURRENT") == 0 && list[0].rank == MR_YELLOW);
-        c.mA = 8001; status(c); run(10); n = msgBuild(list, now()); CHECK(list[0].rank == MR_RED);
+        St c; c.mA = 4500; booted(c); n = msgBuild(list, now()); CHECK(strcmp(list[0].l1, "ALL SYSTEMS") == 0);
+        c.mA = 4501; status(c); run(10); n = msgBuild(list, now()); CHECK(strcmp(list[0].l1, "CURRENT") == 0 && list[0].rank == MR_YELLOW);
+        c.mA = 5000; status(c); run(10); n = msgBuild(list, now()); CHECK(list[0].rank == MR_YELLOW);
+        c.mA = 5001; status(c); run(10); n = msgBuild(list, now()); CHECK(list[0].rank == MR_RED);
         // I2C errors rising: shown for a minute
         St e; booted(e); e.i2c = 4; status(e); run(10);
         n = msgBuild(list, now()); CHECK(strcmp(list[0].l1, "I2C BUS") == 0 && strcmp(list[0].l2, "4 ERRORS") == 0);

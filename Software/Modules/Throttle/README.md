@@ -1,8 +1,8 @@
 # KCMk1_Throttle_Module
 
 **Module:** Throttle Module  
-**Version:** 2.5  
-**Date:** 2026-11-26  
+**Version:** 2.6  
+**Date:** 2026-12-05  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
 **Hardware:** KC-01-1871/1872 Throttle Module, board V2.1  
@@ -24,7 +24,7 @@ This is a standalone sketch with tab-based organisation. It is not a KerbalButto
 | I2C Address | `0x2C` |
 | Module Type ID | `0x0D` |
 | Capability Flags | `0x20` (THR_CAP_MOTORIZED, bit 5) |
-| Identity | 8 bytes (I2C spec §6): type `0x0D`, version major, minor, caps `0x20`, patch, then the sketch version major, minor, patch. A standalone sketch has no library, so both carry the sketch version, 2.5.0 (`THR_FIRMWARE_*` in `Config.h`) |
+| Identity | 8 bytes (I2C spec §6): type `0x0D`, version major, minor, caps `0x20`, patch, then the sketch version major, minor, patch. A standalone sketch has no library, so both carry the sketch version, 2.6.0 (`THR_FIRMWARE_*` in `Config.h`) |
 | Data Packet Size | 7 bytes (3-byte header + 4-byte payload) |
 | Buttons | 4 discrete (active high, hardware pull-downs) |
 | Lamps | 5 panel-switch lamps on one enable, LED_ENA (2N3904 low-side switches Q1–Q5, on/off only) |
@@ -79,6 +79,10 @@ Within slowdown zone  (≤50 ADC counts from target): slow speed  (PWM 80/255)
 Within arrival deadzone: stop
 ```
 
+### Stall Limit
+
+From 2.6.0 (`Preorder_Review.md` §5) the motor never drives against a stall for more than **500 ms** (`THR_STALL_MS`). If the lever does not get `THR_STALL_PROGRESS` (8) ADC counts closer to its target within 500 ms, `motorUpdate()` stops the motor and drops the target. That target is not driven again until the lever is moved by hand (more than 20 counts from where it stopped), the touch sensor changes, or a different target arrives, so a master that repeats the same command cannot pulse the motor against the stall. It covers what the touch limit below cannot see: a jammed fader, a lever short of its end-stop deadzone, a reversed motor, no 9 V motor supply, or a hand the touch sensor missed. A free fader crosses its whole travel well inside 500 ms, and at the slow speed (PWM 80) it still gains many counts in that time. With the stall limited to 0.5 s, the 1.1 A stall figure in the Power Budget is a short transient, not a sustained load.
+
 ### Arrival Deadzones
 
 | Target | Deadzone | Reason |
@@ -102,7 +106,7 @@ The AT42QT1010 capacitive sensor detects pilot contact with the slider:
 | Disabled | Yes | Motor resists — drives to 0% — for at most 500 ms per touch, then lets go |
 | Disabled | No | Motor holds at 0% (drives back on release) |
 
-The 500 ms limit is stall protection: a fader motor driven against a hand stalls, and the L293D and motor heat up.
+The 500 ms limit is stall protection: a fader motor driven against a hand stalls, and the L293D and motor heat up. The stall limit (Motor Control above) applies as well, touched or not; a change of touch frees a target it dropped, so the lever still drives back on release.
 
 ---
 
@@ -163,7 +167,7 @@ INT asserts on any button press or throttle value change exceeding THR_WIPER_CHA
 
 | Command | Byte | Payload | Notes |
 |---|---|---|---|
-| CMD_GET_IDENTITY | `0x01` | None | Standard 8-byte identity response: type `0x0D`, version 2.5.0 (major, minor, caps `0x20`, patch), then the sketch version 2.5.0 again (major, minor, patch); `THR_FIRMWARE_*` in `Config.h` |
+| CMD_GET_IDENTITY | `0x01` | None | Standard 8-byte identity response: type `0x0D`, version 2.6.0 (major, minor, caps `0x20`, patch), then the sketch version 2.6.0 again (major, minor, patch); `THR_FIRMWARE_*` in `Config.h` |
 | CMD_SET_LED_STATE | `0x02` | 8 bytes | Accepted, ignored |
 | CMD_SET_BRIGHTNESS | `0x03` | 1 byte | Accepted, ignored |
 | CMD_BULB_TEST | `0x04` | 1 byte (1=start, 0=stop) | All five lamps on until the stop; no timeout, not blocking |
@@ -284,4 +288,5 @@ After flashing all lamps should be OFF (module starts disabled). Send `CMD_ENABL
 | 2.2 | 2026-10-31 | **Lever hold** (`CMD_SET_LEVER_HOLD`, 0x0E): while an autopilot owns the throttle the module keeps the master's target against a hand for at most 500 ms per touch (`THR_PUSH_MAX_MS`), lets go, and drives back on release. The same limit now applies to DISABLED's resist at 0, which pushed without one. A touch now really stops the motor: before, `motorUpdate()` drove again straight after `motorStop()` while a seek was pending (`motorCancel()` added). **Bulb test** start / stop as the spec says: lamps on until the stop, no 2 s `delay()` in the I2C handler. |
 | 2.3 | 2026-11-08 | A button press raises INT again: `i2cSyncINT` tested the buttons' INT-pending flag right after `buttonsGetEvents()` had cleared it, so a press with the lever still was never signalled (the master reads the throttle only on INT). INT now follows the collected, unread events, which also ends a repeated INT while the lever was held. Identity firmware 2.3 (was 2.0). |
 | 2.4 | 2026-11-26 | The identity response is 5 bytes: the firmware patch is appended at byte 4 (I2C spec v2.22 §6), so the module reports its full sketch version, 2.4.0 (`THR_FIRMWARE_PATCH` added). Needs KerbalModuleCommon 1.9.0. |
+| 2.6 | 2026-12-05 | **Stall limit** (`Preorder_Review.md` §5): the motor stops after 500 ms without 8 ADC counts of progress toward its target (`THR_STALL_MS`, `THR_STALL_PROGRESS`), and the stalled target waits for a hand, a touch change or a new target (`motorIsStalled()`, `motorClearStall()`). Covers a jammed or end-stopped fader, a reversed motor, a missing 9 V supply and a hand the touch sensor misses; the touch limit (`THR_PUSH_MAX_MS`) is unchanged. Identity 2.6.0. |
 | 2.5 | 2026-11-26 | The identity response is 8 bytes (I2C spec v2.22 §6): the sketch version is appended at bytes 5–7. With no library the module reports its sketch version, 2.5.0, at both bytes 1/2/4 and 5–7 (`_sendIdentityPacket` in `I2C.cpp`). 2.4 was not released. Needs KerbalModuleCommon 1.9.0. |

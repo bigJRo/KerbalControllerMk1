@@ -1,6 +1,6 @@
 # KerbalButtonCore
 
-**Version:** 2.5.1  
+**Version:** 2.6.0  
 **Author:** J. Rostoker — Jeb's Controller Works  
 **License:** GNU General Public License v3.0 (GPL-3.0)  
 **Hardware:** KC-01-1801/1802 (Button) and KC-01-1811/1812 (Wide Button), board V2.1  
@@ -179,7 +179,7 @@ Two buttons per byte, high nibble first. Nibble values:
 |-------|----------------|------------------------------|
 | `0x0` | OFF            | Unlit                        |
 | `0x1` | ENABLED        | Dim white backlight          |
-| `0x2` | ACTIVE         | Full brightness, module color |
+| `0x2` | ACTIVE         | Module color, at the RGB cap  |
 | `0x3` | WARNING        | Flashing amber, 500ms        |
 | `0x4` | ALERT          | Flashing red, 150ms          |
 | `0x5` | ARMED          | Static cyan                  |
@@ -200,7 +200,7 @@ Byte 6: Sketch version minor
 Byte 7: Sketch version patch
 ```
 
-Bytes 1, 2 and 4 are the library's own version (`KBC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `KBC_Config.h`), the same on every button module: 2.5.1 for this release. Bytes 5–7 are the module sketch's own version, which the sketch passes with `kbc.setSketchVersion(major, minor, patch)` in `setup()`, from its `SKETCH_VERSION_*` constants. A sketch that does not call it reports 0xFF 0xFF 0xFF there (`KMC_SKETCH_VERSION_UNKNOWN`), which a reader shows as unknown.
+Bytes 1, 2 and 4 are the library's own version (`KBC_FIRMWARE_MAJOR` / `_MINOR` / `_PATCH` in `KBC_Config.h`), the same on every button module: 2.6.0 for this release. Bytes 5–7 are the module sketch's own version, which the sketch passes with `kbc.setSketchVersion(major, minor, patch)` in `setup()`, from its `SKETCH_VERSION_*` constants. A sketch that does not call it reports 0xFF 0xFF 0xFF there (`KMC_SKETCH_VERSION_UNKNOWN`), which a reader shows as unknown.
 
 ---
 
@@ -212,7 +212,9 @@ Bytes 1, 2 and 4 are the library's own version (`KBC_FIRMWARE_MAJOR` / `_MINOR` 
 |---------|---------------------------------|
 | OFF     | Off                             |
 | ENABLED | Dim white (scaled by brightness)|
-| ACTIVE  | Per-button color, full bright   |
+| ACTIVE  | Per-button color, at the RGB cap|
+
+**RGB cap (2.6.0).** Every pixel, the bulb test's white included, goes through `kmcCapColor()` (KerbalModuleCommon 1.10.0): no channel above `KMC_RGB_MAX_BRIGHTNESS`, 96 of 255, with the hue kept; the ENABLED backlight (32) is under the cap and unchanged. A module's bulb test draws about 253 mA for its 12 buttons (672 mA at full white), which keeps the whole controller's sustained peak under about 5 A (`Preorder_Review.md` 7.3.1, §5; arithmetic in KerbalModuleCommon).
 
 ### Extended States (capability-flagged modules)
 
@@ -409,6 +411,7 @@ sketch's configuration `#define`s. Include `KerbalButtonCore.h` from the main
 
 | Version | Date | Notes |
 |---|---|---|
+| 2.6.0 | 2026-12-05 | RGB brightness cap: every pixel is written through `kmcCapColor()`, so no channel exceeds `KMC_RGB_MAX_BRIGHTNESS` (96 of 255; hue kept, ENABLED unchanged); the bulb test shows white at the cap (`Preorder_Review.md` 7.3.1, §5). Needs KerbalModuleCommon 1.10.0. |
 | 2.5.1 | 2026-11-27 | The board pins (`KBC_PIN_INT`, the four `KBC_PIN_SR_*`, `KBC_PIN_NEO`) and `KBC_NEO_COLOR_ORDER` gain `#ifndef` guards, so a sketch overrides them by defining them before the include, as the header always said. Before, `KBC_Config.h` replaced a sketch's value with the module-board value; the dev-board target had to include `KBC_Config.h` first and `#undef` them. No change for the module sketches, which define none of them. Modules report library 2.5.1. |
 | 2.5.0 | 2026-11-26 | The identity response is 8 bytes (I2C spec v2.22 §6): the library patch is appended at byte 4, so a module reports the full library version, 2.5.0 (`KBC_FIRMWARE_PATCH` added), and the module sketch's own version follows at bytes 5–7. `KerbalButtonCore::setSketchVersion()` sets it (0xFF, unknown, until the sketch calls it). The examples (2.1.0) call it with their own `SKETCH_VERSION_*`. Needs KerbalModuleCommon 1.9.0. |
 | 2.4.0 | 2026-11-08 | Sources renamed `.cpp` → `.ipp` and included from `KerbalButtonCore.h`, so the sketch's `KBC_INPUT_COUNT` / `KBC_SHIFTREG_COUNT` reach the library. Before, Function and Vehicle Control (24 inputs) ran a 16-input library with a class layout that did not match the sketch. Identity firmware 2.4 (was 2.2). |

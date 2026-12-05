@@ -1,6 +1,6 @@
 /**
  * @file        KTC_Kjc.cpp
- * @version     1.1.1
+ * @version     1.1.2
  * @project     Kerbal Controller Mk1 — Module Tester per-module sketches
  * @author      J. Rostoker
  * @organization Jeb's Controller Works

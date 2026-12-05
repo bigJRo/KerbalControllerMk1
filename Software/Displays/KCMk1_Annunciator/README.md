@@ -1,6 +1,6 @@
 # KCMk1_Annunciator
 
-**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.10.1
+**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.11.0
 Teensy 4.1 firmware for the KSP annunciator display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -49,11 +49,11 @@ The display controller is the **LT7683** (the physical part on the BuyDisplay ER
 | 30 | PAM8302A amp enable (`/SD`, net TONE_EN) — mutes idle hiss between cues | OUT | KCMk1_SystemConfig (`KCM_AUDIO_EN_PIN`) |
 | 7 | DFPlayer Mini RX2 (Serial2) | IN | Teensy hardware Serial2 (fixed) |
 | 8 | DFPlayer Mini TX2 (Serial2) | OUT | Teensy hardware Serial2 (fixed) |
-| 11 | DFPlayer BUSY (net AUDIO_BUSY) — LOW = clip playing | IN | KCMk1_SystemConfig (`KCM_AUDIO_BUSY_PIN`) |
+| 11 | DFPlayer BUSY (net AUDIO_BUSY) — LOW = clip playing; `INPUT_PULLUP` | IN | KCMk1_SystemConfig (`KCM_AUDIO_BUSY_PIN`) |
 | 24 | I2C SCL2 (Wire2 — master bus) | — | KCMk1_SystemConfig (`KCM_I2C_BUS`) |
 | 25 | I2C SDA2 (Wire2 — master bus) | — | KCMk1_SystemConfig (`KCM_I2C_BUS`) |
 | 0 | I2C interrupt output to master (active-LOW) | OUT | KCMk1_SystemConfig (`KCM_I2C_INT_PIN`) |
-| 1 | Shared reset line from master | IN | KCMk1_SystemConfig (`KCM_I2C_RST_PIN`) |
+| 1 | Shared reset line from master; `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and resets the display state, no reboot (3.11.0) | IN | KCMk1_SystemConfig (`KCM_I2C_RST_PIN`) |
 
 **Serial ports:**
 - `Serial` (USB COM port 4) — debug output only
@@ -485,6 +485,7 @@ The Annunciator follows a deterministic startup handshake with the master before
 
 | Version | Notes |
 |---------|-------|
+| **3.11.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and the DFPlayer's AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and resets the display state as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: Simpit, GPWS and the alarm audio carry on. **GPWS volume** at the DFPlayer cap, 8 of 30 (`KCM_DFP_VOLUME_MAX`, KerbalDisplayAudio 1.4.0; was 24), so a clip cannot sag the AP2112K's 3.3 V below the DFPlayer's minimum (7.3.1). Requires KerbalDisplayCommon ≥ 3.12.0 and KerbalDisplayAudio ≥ 1.4.0. |
 | **3.10.1** | **Mode tile 3 reads A/P ENAB** (was A/P ARM): the panel A2 switch is now engraved INHIB / ENAB, so it does not repeat ENGINE SAFE / ARM beside it. Same bit (`MF_AP_ARM`, 3); the test-mode entry is renamed to match. |
 | **3.10.0** | **Demo follows the master's flag only; DOCK tile touch; backlight dimming.** *Demo:* Simpit is serviced in demo too (`simpit.update()` whenever `simpitConnected`) and `demoLifecycle()` takes only the scene, flight status and dock / undock from it, so the link stays up and the scene is known when demo ends. Leaving demo (`leaveDemoMode()`) is a fresh start: alarm audio silenced, GPWS and the display state reset, a dock / undock seen during demo applied, then Main with a refresh in a flight scene or Standby (Hardware Inventory §8.8, §11 #12). *DOCK touch:* a tap on the DOCK tile toggles DOCK, the pilot's correction for a missed dock / undock event; the next real event overrides it (§11 #2). *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame `[0xB8, flight %, standby %, 0]` from the master; the standby level on the Standby screen, the flight level otherwise, clamped to 5 % and ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |
 | **3.9.0** | **Mode tile 3 reads A/P ARM.** The bit the master sets there is the A/P INHIB / ARM switch (bit 3, unchanged); the tile said THRTL ENA. `MF_THRTL_ENA` is renamed `MF_AP_ARM`. Label only. |

@@ -186,7 +186,7 @@ Software/KCMk1_Master/
 
 | # | Step | Line on the boot screen | Timeout |
 |---|---|---|---|
-| 1 | Serial, Wire (BUS) at 400 kHz, pins | `CONFIG  …` | — |
+| 1 | Serial, pins, the RST pulse to the 7" displays, Wire (BUS) at 400 kHz (100 kHz with `KCM_I2C_100KHZ`) | `CONFIG  …` | — |
 | 2 | Wait for the Sys Info Display to answer | (first line it shows) | 3 s, then carry on without it |
 | 3 | Boot banner: firmware version X.Y.Z (`KCM_MASTER_VERSION`), reset cause (§12.3) | `KCMk1 MASTER vX.Y.Z  RESET: …` | — |
 | 4 | Board devices: INA228, EMC2101 | `POWER MON OK` / `FAN CTRL OK` or MISSING | 100 ms each |
@@ -461,7 +461,7 @@ The state comes from KSP's report of the two action groups, not from memory in t
 | **B_INT_SAFE (B2): STAGE** | Rising edge → STAGE, flight scene only, 1 s lockout. Arming switch in series |
 | **Mode selector (Time Control B12 / B13)** | B12 = SPC, neither = PLN (centre), B13 = RVR. Both on is reported as a debug message (not SWITCH ERR), and the last good mode is kept |
 
-Safe lines read active-high, as plain inputs (no pull-up), debounced 10 ms. A line already high at start-up is not a press. ABORT goes out whatever the scene; like everything else, nothing is sent in demo or with the link down. *(stage 3)*
+Safe lines read active-high, with the Teensy's 100 kΩ pull-down (from master v0.11.0, `Preorder_Review.md` 7.3.3; plain inputs before), debounced 10 ms. The divider is on the hub, so without the pull-down an unplugged panel cable left the line floating; closed, 20 kΩ ∥ 100 kΩ still gives about 3.1 V. A line already high at start-up is not a press. ABORT goes out whatever the scene; like everything else, nothing is sent in demo or with the link down. *(stage 3)*
 
 ### 8.7 Sticks
 
@@ -719,12 +719,13 @@ The STICK / LEVER disconnect reasons go unused. The autopilot design docs are up
   - The warning below 11 V goes to Serial (always printed), once per dip.
 - **EMC2101:**
   - TACH input on (CONFIG bit 2), direct fan setting (FAN_CONFIG bit 5, LUT off), PWM_F = 0x1F.
+  - FAN pin in open-drain PWM mode: CONFIG bit 4 (DAC output) cleared at setup, whatever its power-on value (master v0.11.0, `Preorder_Review.md` §5). The EMC2101 has no push-pull PWM; FAN_PWM is pulled up by R25 (10 kΩ to 3.3 V) and the fans.
   - Duty is written as setting = duty × 63 / 100.
   - rpm = 5 400 000 / tach count; a count of 0xFFFF means stopped or no tach.
   - The curve goes up at 25 / 30 / 40 / 50 °C and down only 2 °C below each threshold.
 - **Sys Info STATUS frame:** every 500 ms after BOOT_DONE, from these readings. A device that is missing, or a reading that fails, clears its valid bit.
 - **Console:** the `board` command.
-| **Display reset** (pin 2) | Normally high; a 10 ms low pulse reboots the four 7" displays (not the Sys Info Display, whose RST is not connected) |
+| **Display reset** (pin 2) | *(master v0.11.0, `Preorder_Review.md` 7.3.2)* Open drain: the master pulls RST low for 10 ms (`RST_PULSE_MS`) at start-up (boot step 1) and on MSTR RESET, then releases it by making the pin an input; it never drives it high. The four 7" displays read it with `INPUT_PULLUP`, which holds the line high, and on a pulse restart their I2C target and redraw as for DISPLAY_RESET, without rebooting (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). DISP CLR sends the I2C DISPLAY_RESET only. The Sys Info Display and the ATtiny modules do not have RST connected |
 
 ### 12.2 Status outputs
 
@@ -751,6 +752,7 @@ The old sketch declares a watchdog but never starts it. This is the design (sett
 
 **Restart in flight:**
 - Modules are **not** reset; their state is read back.
+- The 7" displays get the start-up RST pulse (§12.1): they restart their I2C targets and redraw, but do not reboot, so their own Simpit links stay up *(master v0.11.0)*.
 - The stored INT map is used.
 - After the Simpit link reconnects, the first messages sent are neutral rotation, translation and wheel. The throttle follows the lever, under the ENGINE switch.
 - Autopilots and HOLD come back disengaged, and this is logged.
@@ -785,7 +787,7 @@ Firmware `Software/Displays/KCMk1_SysInfo` (v1.0.0); design `Sys_Info_Display_De
 | Screen | When | Content |
 |---|---|---|
 | **Boot** | Power-on until KSP connects or demo is on | The newest boot line of §5 (its short form), the counts of OK / warning / error lines, and the newest problem; `KSP WAIT n S` while waiting, and the 60 s hint. `MASTER / SILENT n S` if nothing arrives for 5 s |
-| **Controller status** | Normal running, demo included | 12 V voltage, current (yellow above 7 A, red above 8 A) and power; board temperature and fan; KSP links up of 5 (on the DEMO blue in demo); modules present of 13; a rotating message area naming each problem, or `ALL SYSTEMS NOMINAL` and service items (uptime, versions, fan duty, I2C errors) |
+| **Controller status** | Normal running, demo included | 12 V voltage, current (yellow above 4.5 A, red above 5 A, from Sys Info v1.2.0; were 7 A and 8 A) and power; board temperature and fan; KSP links up of 5 (on the DEMO blue in demo); modules present of 13; a rotating message area naming each problem, or `ALL SYSTEMS NOMINAL` and service items (uptime, versions, fan duty, I2C errors) |
 | **SWITCH ERR** | While SWITCH ERR is lit | Takes the whole screen: each switch in error and the vessel's state, five a page, until all clear |
 
 - **Readability:** every string is Roboto Black 32 or 48, at least 2.8 mm tall on the ER-TFTM020-2 (16 arcmin at 600 mm), in portrait.
@@ -878,6 +880,7 @@ From Inventory §11:
 | 17 | Bench: the displays' backlight shows no flicker at low duty, and the 5 % floor (`KCM_BL_MIN_PCT`) is still readable on the real panel; the standby level dims each display on its standby screen (§13) | Display bench test |
 | 18 | Bench: the input test screen opens and closes with the gesture on Info Display 1 and follows every input (§13.1) | Display bench test |
 | 19 | Bench: the Sys Info Display: pin map, ST7789 at 62.5 MHz, upright in portrait, readable at the eye distance, backlight floor, splash card, power-on order, watchdog, image sticking, power draw (`Sys_Info_Display_Design.md` §9.3) | Display bench test |
+| 20 | Bench: RST: one 10 ms low pulse at power-on and on MSTR RESET, the line held high by the displays' pull-ups, each display restarting its I2C target (§12.1); the SDA_BUS / SCL_BUS rise times at the far slots, with `KCM_I2C_100KHZ` = 1 (100 kHz) if they are poor (Hardware Reference §15 item 13) | Bench test |
 
 ---
 
@@ -888,14 +891,14 @@ The full pin map and wiring are in Inventory §1–§4. Summary for `config.h`:
 | Teensy pins | Signal |
 |---|---|
 | 9, 10, 25–30 | INT_1–INT_8 (A2 Panel Hub slots P1–P8) |
-| 31 | INT_SAFE (A2) — ABORT |
+| 31 | INT_SAFE (A2) — ABORT (100 kΩ pull-down) |
 | 4, 5, 6, 7 | INT_9–INT_12 (A1: Info Display 1 slots P2–P4; Info Display 1 itself) |
-| 8 | INT_SAFE2 (A1) — unused |
+| 8 | INT_SAFE2 (A1) — unused (100 kΩ pull-down) |
 | 23, 22, 21, 20, 15, 14, 41, 40 | B_INT_1–B_INT_8 (B2 Panel Hub slots P1–P8) |
 | 39, 38, 37, 36 | B_INT_9–B_INT_12 (B1: Resource Display slots P2–P4; Resource Display itself) |
-| 35 | B_INT_SAFE (B2) — STAGE |
-| 34 | B_INT_SAFE2 (B1) — unused |
-| 2 | RST out (7" displays) |
+| 35 | B_INT_SAFE (B2) — STAGE (100 kΩ pull-down) |
+| 34 | B_INT_SAFE2 (B1) — unused (100 kΩ pull-down) |
+| 2 | RST out (7" displays): open drain, low pulse, released to an input |
 | 18 / 19 | `Wire` SDA / SCL (BUS) |
 | 17 / 16 | `Wire1` SDA / SCL (EXT) — reserved |
 | 33 / 32 | EXT_INT_1 in / EXT_INT_2 out — reserved |

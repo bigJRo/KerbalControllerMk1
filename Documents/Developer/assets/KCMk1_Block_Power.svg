@@ -42,8 +42,8 @@
 <rect x="458.0" y="144.0" width="182.0" height="62.0" rx="5" fill="#fffde7" stroke="#f9a825" stroke-width="1.4"/>
 <text x="549.0" y="160.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#263238">SUPPLY LIMITS (INA228)</text>
 <text x="549.0" y="173.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#455a64">on the Systems Information Display</text>
-<text x="549.0" y="186.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#455a64">CAUTION: below 11.5 V or above 7 A</text>
-<text x="549.0" y="198.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#455a64">WARNING: below 11.0 V or above 8 A</text>
+<text x="549.0" y="186.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#455a64">CAUTION: below 11.5 V or above 4.5 A</text>
+<text x="549.0" y="198.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#455a64">WARNING: below 11.0 V or above 5 A</text>
 <text x="549.0" y="220.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#607d8b">The master also warns below 11.0 V</text>
 <rect x="10.0" y="144.0" width="216.0" height="62.0" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.4"/>
 <text x="118.0" y="160.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#263238">USB: DATA ONLY, NO POWER</text>

@@ -35,5 +35,6 @@ int main(int, char **) {
   ctl(0x20 | 0x02); frames(3); scene(1); frames(2); ctl(0x20); frames(2);
   CHECK(!demoMode && !flightScene && activeScreen == screen_Standby, "demo off out of flight: Standby");
   backlightChecks(blStandby_, blFlight_);
+  rstChecks();
   return stDone();
 }

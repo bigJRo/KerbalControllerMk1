@@ -22,7 +22,7 @@
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Final code written by J. Rostoker for Jeb's Controller Works.
-   Version: 1.3.0
+   Version: 1.4.0
 ****************************************************************************************/
 
 /***************************************************************************************
@@ -30,8 +30,12 @@
    Follows the same MAJOR.MINOR.PATCH scheme used by all KCMk1 sketches.
 ****************************************************************************************/
 #define KERBAL_DISPLAY_AUDIO_VERSION_MAJOR 1
-#define KERBAL_DISPLAY_AUDIO_VERSION_MINOR 3
+#define KERBAL_DISPLAY_AUDIO_VERSION_MINOR 4
 #define KERBAL_DISPLAY_AUDIO_VERSION_PATCH 0
+// 1.4.0 — the DFPlayer volume is capped at KCM_DFP_VOLUME_MAX (8 of 30) in
+//         KCM_DFPlayer::setVolume() and begin(), so a clip cannot sag the AP2112K's
+//         3.3 V below the DFPlayer's minimum (Preorder_Review 7.3.1; arithmetic in
+//         KCM_DFPlayer.h).
 // 1.3.0 — KC-01-1911 V2.1: the DFPlayer BUSY line is now wired to the Teensy
 //         (AUDIO_BUSY, pin 11). KCM_DFPlayer gains attachBusyPin()/isPlaying() to
 //         poll playback state (BUSY low = clip playing); optional, open-loop if unused.

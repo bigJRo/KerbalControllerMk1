@@ -210,7 +210,7 @@ static const KtcStep STEPS[] = {
 static const KtcModuleDef MODULE = {
     "GPWS", "KC-01-1841/1842 7-segment board",
     KMC_TYPE_GPWS_INPUT, 0x2A, KMC_DISPLAY_PACKET_SIZE,
-    2, 1, 0, KMC_CAP_DISPLAY,          // Kerbal7SegmentCore 2.1.0 (K7SC_FIRMWARE_* in K7SC_Config.h)
+    2, 2, 0, KMC_CAP_DISPLAY,          // Kerbal7SegmentCore 2.2.0 (K7SC_FIRMWARE_* in K7SC_Config.h)
     2, 2, 0,                           // GPWS Input sketch 2.2.0 (SKETCH_VERSION_* in the module sketch)
     STEPS, sizeof(STEPS) / sizeof(STEPS[0]),
     cleanup, live,

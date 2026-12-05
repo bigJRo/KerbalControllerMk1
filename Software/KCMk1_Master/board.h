@@ -42,7 +42,7 @@ void        wdtCrumb(LoopStage s, uint8_t addr = 0);   // record where the loop 
 bool        boardProbeDevices();             // boot step 4: INA228, EMC2101 present?
 bool        boardHasPowerMon();
 bool        boardHasFanCtrl();
-void        boardDisplayReset();             // 10 ms low pulse on RST (7" displays)
+void        boardDisplayReset();             // RST low for RST_PULSE_MS, then released (7" displays)
 void        boardService();                  // power (4 Hz), fan (1 Hz), the watchdog streak
 
 // Power monitor and fan (design §12.1), as also sent to the Sys Info Display.

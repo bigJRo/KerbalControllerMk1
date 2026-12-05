@@ -38,7 +38,9 @@ void KCM_DFPlayer::sendCmd(uint8_t cmd, uint16_t param) {
   _port.write(frame, sizeof(frame));
 }
 
+// Clamped to the cap (KCM_DFPlayer.h): the DFPlayer's own maximum is 30.
 void KCM_DFPlayer::setVolume(uint8_t volume) {
+  if (volume > KCM_DFP_VOLUME_MAX) volume = KCM_DFP_VOLUME_MAX;
   if (volume > 30) volume = 30;
   sendCmd(DFP_CMD_SET_VOLUME, volume);
 }

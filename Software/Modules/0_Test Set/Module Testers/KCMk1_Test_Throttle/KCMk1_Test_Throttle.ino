@@ -427,8 +427,8 @@ static const KtcStep STEPS[] = {
 static const KtcModuleDef MODULE = {
     "Throttle", "KC-01-1871/1872 throttle board",
     KMC_TYPE_THROTTLE, 0x2C, KMC_THROTTLE_PACKET_SIZE,
-    2, 5, 0, KMC_CAP_MOTORIZED,        // Throttle sketch 2.5.0 (THR_FIRMWARE_* in Config.h): no library,
-    2, 5, 0,                           //   so the sketch version is reported twice
+    2, 6, 0, KMC_CAP_MOTORIZED,        // Throttle sketch 2.6.0 (THR_FIRMWARE_* in Config.h): no library,
+    2, 6, 0,                           //   so the sketch version is reported twice
     STEPS, sizeof(STEPS) / sizeof(STEPS[0]),
     cleanup, live,
 };

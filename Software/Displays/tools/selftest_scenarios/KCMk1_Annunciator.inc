@@ -32,5 +32,6 @@ int main(int, char **) {
   tap(DOCK_X + DOCK_W / 2, DOCK_Y + DOCK_H / 2);
   CHECK(!bitRead(state.vesselSituationState, VSIT_DOCKED), "no effect out of flight");
   backlightChecks(blStandby_, blFlight_);
+  rstChecks();
   return stDone();
 }

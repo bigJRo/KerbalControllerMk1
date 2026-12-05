@@ -11,6 +11,7 @@
 #include <tinyNeoPixel_Static.h>
 #include <ShiftIn.h>
 #include "sim.h"
+#include <KerbalModuleCommon.h>
 #include "sim_font.h"
 #include <dlfcn.h>
 #include <map>
@@ -641,7 +642,10 @@ static bool genericLedCheck(const std::string& instr, int& verdict) {
         {"LIME", {132, 204, 22}}, {"MAGENTA", {255, 0, 255}}, {"MINT", {100, 255, 160}}, {"ROSE", {255, 80, 120}},
         {"WHITE WARM", {255, 140, 100}}, {"VIOLET", {160, 0, 255}}};
     auto it = pal.find(trim(m[2].str()));
-    verdict = (it != pal.end() && rgb[0] == it->second[0] && rgb[1] == it->second[1] && rgb[2] == it->second[2]) ? 1 : 0;
+    // As the module shows it: after the RGB cap (kmcCapColor, KerbalModuleCommon 1.10.0).
+    RGBColor want = {0, 0, 0};
+    if (it != pal.end()) want = kmcCapColor({ (uint8_t)it->second[0], (uint8_t)it->second[1], (uint8_t)it->second[2] });
+    verdict = (it != pal.end() && rgb[0] == want.r && rgb[1] == want.g && rgb[2] == want.b) ? 1 : 0;
     if (!verdict) sim::log("LED check: %s shows %d,%d,%d, expected %s", m[1].str().c_str(), rgb[0], rgb[1], rgb[2], m[2].str().c_str());
     return true;
 }

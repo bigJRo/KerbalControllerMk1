@@ -76,7 +76,7 @@ Then it changes to the status screen, which it keeps showing from then on, demo 
 | Row | Shows |
 |---|---|
 | Voltage | The 12 V supply: green, yellow below 11.5 V, red below 11.0 V |
-| Current, power | White; yellow above 7 A, red above 8 A |
+| Current, power | White; yellow above 4.5 A, red above 5 A |
 | Temperature, fan | Board temperature (yellow from 50 °C, red from 60 °C) and fan rpm (`STOP` if it has stalled) |
 | KSP | Links up of 5: the master and the four 7" displays. In demo the row is on blue, like the Annunciator's DEMO tile |
 | MOD | Modules answering, of 13 |

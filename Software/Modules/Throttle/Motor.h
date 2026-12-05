@@ -1,7 +1,7 @@
 /**
  * @file        Motor.h
- * @version     2.0.0
- * @date        2026-04-08
+ * @version     2.6.0
+ * @date        2026-12-05
  * @project     Kerbal Controller Mk1 — Throttle Module
  * @author      J. Rostoker
  * @organization Jeb's Controller Works
@@ -22,6 +22,13 @@
  *              Deadzones:
  *                THR_DEADZONE_HARD — for target=0 and target=1023
  *                THR_DEADZONE_SOFT — for intermediate targets
+ *
+ *              Stall limit (2.6.0): if the lever gets no THR_STALL_PROGRESS
+ *              counts closer to the target within THR_STALL_MS (500 ms),
+ *              the motor stops and the target is dropped. The same target
+ *              is then ignored until the lever moves (a hand) or the
+ *              touch changes (motorClearStall()), or a different target
+ *              arrives.
  *
  * @license     Licensed under the GNU General Public License v3.0 (GPL-3.0)
  *              https://www.gnu.org/licenses/gpl-3.0.html
@@ -69,6 +76,18 @@ void motorCancel();
  * @brief Returns true if motor is actively seeking a target.
  */
 bool motorIsMoving();
+
+/**
+ * @brief Returns true if the last seek was stopped by the stall limit
+ *        and its target has not been released yet.
+ */
+bool motorIsStalled();
+
+/**
+ * @brief Release the stall lock, so the stalled target may be driven
+ *        again (called when the touch changes: a hand was, or is, there).
+ */
+void motorClearStall();
 
 /**
  * @brief Returns the current target ADC position.

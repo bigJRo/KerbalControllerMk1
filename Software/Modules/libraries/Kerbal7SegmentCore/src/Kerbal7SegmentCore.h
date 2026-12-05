@@ -1,6 +1,6 @@
 /**
  * @file        Kerbal7SegmentCore.h
- * @version     2.1.0
+ * @version     2.2.0
  * @date        2026-11-26
  * @project     Kerbal Controller Mk1
  * @author      J. Rostoker
