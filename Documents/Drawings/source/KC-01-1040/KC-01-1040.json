@@ -3,10 +3,10 @@
   "name": "Panel B1",
   "title": "Panel B1",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "D",
+  "rev": "E",
   "board_version": "B1",
   "version_label": "Panel",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -58,11 +58,17 @@
       "7in display gaskets KC-01-1016 (item 5)",
       "2026-12-05",
       "J. Kerman"
+    ],
+    [
+      "E",
+      "Views from the Fusion export of 2026-12-06; gaskets (item 5) ballooned",
+      "2026-12-06",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1040_Panel_B1_Complete_2026-11-29.pdf",
+      "pdf": "Fusion_KC-01-1040_Panel_B1_Complete_2026-12-06.pdf",
       "line_scale": 0.35,
       "sheets": [
         {
@@ -81,7 +87,7 @@
               "auto_masks": true,
               "at": [
                 226,
-                50
+                56
               ],
               "masks": []
             },
@@ -98,7 +104,7 @@
               "auto_masks": true,
               "at": [
                 187.6,
-                50.0
+                56.0
               ],
               "masks": []
             },
@@ -115,7 +121,7 @@
               "auto_masks": true,
               "at": [
                 226.0,
-                113.5
+                119.5
               ],
               "masks": []
             },
@@ -155,7 +161,7 @@
               "auto_masks": true,
               "at": [
                 226,
-                50
+                56
               ],
               "masks": []
             },
@@ -172,7 +178,7 @@
               "auto_masks": true,
               "at": [
                 187.8,
-                50.0
+                56.0
               ],
               "masks": []
             },
@@ -189,7 +195,7 @@
               "auto_masks": true,
               "at": [
                 226.0,
-                113.5
+                119.5
               ],
               "masks": []
             },
@@ -219,77 +225,93 @@
             {
               "page": 3,
               "src": [
-                81.0,
-                87.3,
-                365.6,
-                205.0
+                75.0,
+                92.0,
+                372.0,
+                247.0
               ],
-              "k": 0.6666666666666666,
+              "k": 0.62,
               "at": [
                 18,
-                96
+                112
               ],
-              "label": "FRONT",
-              "auto_masks": true,
+              "label": "FRONT AND BOTTOM",
+              "auto_masks": false,
               "body": [
-                82.1,
-                113.4,
-                338.3,
-                183.8
+                75.0,
+                113.75,
+                365.0,
+                231.0
               ],
               "gap": 0.2,
               "relabel": [
                 {
                   "at": [
-                    359.56,
-                    133.19
+                    94.4,
+                    99.7
                   ],
                   "r": 3.9,
-                  "text": "4",
-                  "size": 5.0
-                }
-              ],
-              "masks": []
-            },
-            {
-              "page": 4,
-              "src": [
-                43.2,
-                87.3,
-                339.4,
-                212.8
-              ],
-              "k": 0.6666666666666666,
-              "at": [
-                18,
-                186
-              ],
-              "label": "REAR",
-              "auto_masks": true,
-              "body": [
-                82.1,
-                113.4,
-                338.3,
-                183.8
-              ],
-              "gap": 0.2,
-              "relabel": [
-                {
-                  "at": [
-                    145.95,
-                    203.45
-                  ],
-                  "r": 3.9,
-                  "text": "2",
+                  "text": "3",
                   "size": 5.0
                 },
                 {
                   "at": [
-                    49.01,
-                    152.45
+                    93.4,
+                    242.2
                   ],
                   "r": 3.9,
-                  "text": "4",
+                  "text": "5",
+                  "size": 5.0
+                },
+                {
+                  "at": [
+                    293.1,
+                    230.6
+                  ],
+                  "r": 3.9,
+                  "text": "5",
+                  "size": 5.0
+                }
+              ],
+              "masks": [
+                [
+                  229.0,
+                  239.3,
+                  372.1,
+                  247.1
+                ]
+              ]
+            },
+            {
+              "page": 4,
+              "src": [
+                40.0,
+                100.0,
+                345.0,
+                228.0
+              ],
+              "k": 0.55,
+              "at": [
+                218,
+                112
+              ],
+              "label": "REAR",
+              "auto_masks": true,
+              "body": [
+                83.1,
+                128.75,
+                338.4,
+                197.5
+              ],
+              "gap": 0.2,
+              "relabel": [
+                {
+                  "at": [
+                    146.25,
+                    218.1
+                  ],
+                  "r": 3.9,
+                  "text": "2",
                   "size": 5.0
                 }
               ],

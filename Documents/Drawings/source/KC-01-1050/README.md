@@ -13,6 +13,14 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Fusion_KC-01-1051_Panel_B2_Base_2026-11-29.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1051 PART sheet 1 |
 | `Panel_B2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
 
+## Rev E of KC-01-1050 and Rev D of KC-01-1051 (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06 (keycap cut-outs 19 × 18 with R1.75 corners in the model, as in the
+production file). Sheet 3: Fusion renumbered its parts list; every balloon whose Fusion number differs from the drawing's
+item is relabelled (screws 4 → 5, button modules 3/5/6 → 4, wide button 9 → 8, joystick 7/8 → 6/7, selector 10 → 9,
+STAGE button 11 → 10, cover 12 → 11, toggles 13 → 12, guards 14 → 13); the added balloon 3 (7-Segment screws) is kept.
+The front and side views on sheets 1 and 2 moved down 6 mm.
+
 ## Review notes (2026-11-26)
 
 - **Module set:** matches Hardware Inventory §7.4. Pre-Warp Time (7-Segment Module); Time

@@ -22,6 +22,11 @@ The EasyEDA design rule check passes (reported by the owner; no report file in t
 The assembly parts list is written in the config (`assy_parts`): the Fusion list has the board
 as "KC_01_1912" and no descriptions, so the descriptions come from the Rev A drawing.
 
+## Rev E of KC-01-1910 only (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06: the 1.6 mm touch-glass stand-in plate is in the model (the glass
+5.2 mm above the display board). Sheet 1's views moved down 6 mm for the fifth revision row.
+
 ## Rev C (2026-11-28)
 
 The pre-order review converter changes (`Documents/Developer/Preorder_Review.md` 1.1, 1.2, 1.2a), from the owner's 2026-11-28 export:

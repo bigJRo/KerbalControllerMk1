@@ -13,6 +13,14 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Fusion_KC-01-1021_Panel_A1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1021 PART sheet 1 |
 | `Panel_A1_Production_2026-11-26.ai` | Ponoko production (cut) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview; no engraving) | 1021 PART sheet 2 (preview, hole table); fabrication |
 
+## Rev F (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06. Sheet 3: the front view now has a bottom edge view under it,
+where the gaskets (item 6) are ballooned; Fusion's numbers relabelled to the drawing's items (6 → 4, 7 → 6 on the
+front; 5 → 3, 4 → 5 on the rear). The edge view is kept by turning off the automatic stray masks for that view (only
+the Fusion title-block line is masked). The right-hand views on sheets 1 and 2 moved down 6 mm for the sixth
+revision row.
+
 ## Review notes (2026-11-26)
 
 - **Module set:** two 7" TFT Display Drivers (Annunciator 0x10 and Info Display 1 0x12, the

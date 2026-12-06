@@ -40,7 +40,7 @@
   "gerber_zip": "Gerber_KC-01-1912_7in_TFT_Display_Driver_PCB_2026-11-28.zip",
   "bom_csv": "BOM_KC-01-1912_7in_TFT_Display_Driver_PCB_2026-11-28.csv",
   "pnp_csv": "PickAndPlace_KC-01-1912_7in_TFT_Display_Driver_PCB_2026-11-28.csv",
-  "assy_pdf": "Fusion_KC-01-1910_7in_TFT_Display_Driver_2026-11-29.pdf",
+  "assy_pdf": "Fusion_KC-01-1910_7in_TFT_Display_Driver_2026-12-06.pdf",
   "doc_title": {
     "0": "7in TFT Display Driver Complete"
   },
@@ -501,7 +501,7 @@
           ],
           "at": [
             25.0,
-            42.0
+            48.0
           ],
           "k": 1.5,
           "label": "LEFT VIEW",
@@ -517,7 +517,7 @@
           ],
           "at": [
             72.0,
-            42.0
+            48.0
           ],
           "k": 1.5,
           "label": "TOP VIEW",
@@ -533,7 +533,7 @@
           ],
           "at": [
             72.0,
-            168.0
+            174.0
           ],
           "k": 1.5,
           "label": "FRONT VIEW",
@@ -549,7 +549,7 @@
           ],
           "at": [
             272.0,
-            42.0
+            48.0
           ],
           "k": 1.0,
           "label": "ISOMETRIC VIEW",
@@ -607,7 +607,7 @@
     }
   ],
   "doc_rev": {
-    "0": "D",
+    "0": "E",
     "2": "D"
   },
   "doc_revisions": {
@@ -634,6 +634,12 @@
         "D",
         "Display spacers 6 mm (93657A209) for the touch glass",
         "2026-11-29",
+        "J. Kerman"
+      ],
+      [
+        "E",
+        "Views from the Fusion export of 2026-12-06 (touch glass shown)",
+        "2026-12-06",
         "J. Kerman"
       ]
     ],
@@ -665,7 +671,7 @@
     ]
   },
   "doc_date": {
-    "0": "2026-11-29",
+    "0": "2026-12-06",
     "2": "2026-12-05"
   }
 }

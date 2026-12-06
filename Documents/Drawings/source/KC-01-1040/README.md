@@ -13,6 +13,12 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Fusion_KC-01-1041_Panel_B1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1041 PART sheet 1 |
 | `Panel_B1_Production_2026-11-26.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1041 PART sheet 2 (preview, hole table); fabrication |
 
+## Rev E (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06. Sheet 3: front and bottom edge views side by side with the rear,
+the gaskets (item 5) ballooned on the edge view; Fusion's numbers relabelled (5 → 3, 6 → 5 on the front; 3 → 2 on the
+rear). The right-hand views on sheets 1 and 2 moved down 6 mm.
+
 ## Review notes (2026-11-26)
 
 - **Module set:** two 7" TFT Display Drivers (Resource Display 0x11, the panel hub, and Info

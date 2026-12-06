@@ -49,6 +49,18 @@ in the cable and harness tables on sheet 4.
   feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
   Panel A1; Panel A2; panel brace and Panel B1; Panel B2; top panel.
 
+## Rev F (2026-12-06, in work: sheets 1 and 2 wait for Pt1)
+
+Views from the owner's Fusion export of 2026-12-06 (`Preorder_Review.md` 14):
+
+- **Pt4, Pt6, Pt8, Pt10** replaced (sheets 7, 9, 11, 13). Fusion dropped the balloons on Pt6 and Pt8 and those of the
+  replaced parts on Pt4 when the components were swapped; they are drawn back by the generator (`balloons` in the view
+  config) at the positions and leader targets of the previous export: Pt6 items 18, 19 (8) and 20, Pt8 items 4, 5 and
+  22, Pt4 items 25 (RJ45 coupler), 12 (DC jack) and 42 (bezel, new). Pt10 kept its balloons.
+- Layout for the sixth revision row: the right-hand views on sheets 1 and 2 at y 56; the parts lists on sheets 3 and 4
+  at y 56 (sheet 4 text 1.95, harness table 1.8); sheets 5, 11 and 13 moved down 5–6 mm; sheet 7 at k 0.775.
+- Sheets 1 and 2 still use Pt1 of 2026-11-26 until its new export is in.
+
 ## Rev B (2026-11-28)
 
 - **Steps 5 and 6 (sheets 8 and 9):** parts 6 and 7 re-exported by the owner with the Control

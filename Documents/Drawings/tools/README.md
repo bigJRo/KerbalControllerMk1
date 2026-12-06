@@ -9,6 +9,10 @@ drawings.
 
 ## Re-issues
 
+- **2026-12-06:** fix in `kc_package.py`: a view's added `balloons` reused the variable `d` (the document id), so any
+  sheet after one with added balloons failed to build its title block. Drawings built before the fix are unaffected
+  (none had added balloons before their last sheet).
+
 - **2026-12-05:** released drawings regenerated at their current revisions and dates with
   vector title-block logos (KASA meatball and JCW drawn from `assets/*.svg` instead of PNGs);
   no content change, no revision rows added. Each re-issued PDF was checked page by page
