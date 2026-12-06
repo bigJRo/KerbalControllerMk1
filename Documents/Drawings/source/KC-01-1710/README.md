@@ -55,6 +55,8 @@ panel's old GX16 hole and a short shielded patch cord to this board.
   6 RST, 7 GND, 8 V_12_EXP (12 V at the end, next to ground only).
 - PWB fab notes as issued on 2026-12-05 (vias tented or plugged), folded into this release.
 
+Re-exported the same day as a 2-layer board: the first Rev B export had the project set to 4 copper layers (inner-layer Gerbers G1, G2 with pads and fills), which JLCPCB would have built as a 4-layer board. The 2-layer export has the same netlist, BOM and placement; routing moved off the inner layers adds vias (13, were 6: 4 × Ø0.305, 9 × Ø0.559).
+
 Checked against the change list: the netlist differs from Rev A only at CN2, F1, D1, D2 and H1 (every other net
 unchanged); the BOM adds C386757, C138714 ×2 and C78695 (all Extended), H1 is placed but not in the BOM. New holes:
 12 × Ø0.91 (jack contacts and LED pins), 2 × Ø1.9 (shield), 2 × Ø3.3 NPTH (locating pegs). The owner checked the
