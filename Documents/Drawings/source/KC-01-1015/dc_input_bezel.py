@@ -7,7 +7,7 @@ jack on its own.
 
 Two printed parts:
   -1  Bezel     A Ø30 flange outside, a threaded sleeve through the panel, a Ø16.5 bore for
-                the plug, and a 3 mm web at the inner end with the jack's D-hole. The jack
+                the plug, and a 3 mm web at the inner end with the jack's double-D hole. The jack
                 goes in from outside, down the bore, and its own nut tightens on the web from
                 inside the enclosure, where a 13 mm spanner reaches it.
   -2  Ring nut  Clamps the bezel to the panel from inside; finger-tight.
@@ -27,9 +27,9 @@ PANEL_T      = 6.00    # back panel, acrylic
 PANEL_HOLE   = 22.70   # existing hole: Ø22.70 ...
 PANEL_FLATS  = 21.20   # ... with two flats 21.2 apart (design review 2, Review2/mechanical.md)
 JACK_D_HOLE  = 10.9    # recommended cut-out: Ø10.9 ...
-JACK_D_FLAT  = 9.8     # ... with a flat, 9.8 across from the round side
+JACK_D_FLAT  = 9.8     # ... with two flats 9.8 apart (a double-D; the jack's M11 thread has two flats)
 JACK_PANEL   = (1.5, 4.5)   # panel thickness the jack accepts
-HOLE_CLR     = 0.20    # added to the D-hole's diameter and across-flat, for printing
+HOLE_CLR     = 0.20    # added to the hole's diameter and across-flats, for printing
 
 # ── Bezel ────────────────────────────────────────────────────────────────────────────
 FLANGE_D     = 30.0
@@ -73,12 +73,13 @@ def bezel():
     part -= Cylinder(BORE_D / 2, WEB_Z0, align=(Align.CENTER, Align.CENTER, Align.MIN))
     part -= Cone(BORE_D / 2 + MOUTH_CHAMF, BORE_D / 2, MOUTH_CHAMF,
                  align=(Align.CENTER, Align.CENTER, Align.MIN))
-    # Jack D-hole through the web: a circle with one flat (+y side).
+    # Jack hole through the web: a double-D, a circle with two flats (on +y and -y, parallel
+    # to the sleeve's flats), so the jack cannot turn when a plug is twisted in it.
     d, af = JACK_D_HOLE + HOLE_CLR, JACK_D_FLAT + HOLE_CLR
-    flat_y = af - d / 2
     hole = Pos(0, 0, WEB_Z0 - 1) * Cylinder(d / 2, WEB_T + 2, align=(Align.CENTER, Align.CENTER, Align.MIN))
-    hole -= Pos(0, flat_y + d / 2, WEB_Z0 - 1) * Box(d + 2, d, WEB_T + 2,
-                                                    align=(Align.CENTER, Align.CENTER, Align.MIN))
+    for sy in (-1, 1):
+        hole -= Pos(0, sy * (af / 2 + d / 2), WEB_Z0 - 1) * Box(d + 2, d, WEB_T + 2,
+                                                              align=(Align.CENTER, Align.CENTER, Align.MIN))
     return part - hole
 
 
@@ -105,6 +106,19 @@ def fit_check(b, nut):
         hole -= Pos(0, sy * (PANEL_FLATS / 2 + 5), 0) * Box(40, 10, 40)
     panel -= hole
     assert (b & panel).volume < 1e-6, "bezel interferes with the panel"
+    # The jack hole: double-D, Ø(10.9 + clearance) across the round sides, (9.8 + clearance)
+    # across the flats, measured by probing the web.
+    z = WEB_Z0 + WEB_T / 2
+    def edge(dx, dy):
+        r = 0.0
+        while r < 10 and not b.is_inside(Vector(dx * r, dy * r, z)):
+            r += 0.005
+        return r
+    across_round = edge(1, 0) + edge(-1, 0)
+    across_flats = edge(0, 1) + edge(0, -1)
+    print("jack hole: %.2f across the round sides, %.2f across the flats" % (across_round, across_flats))
+    assert abs(across_round - (JACK_D_HOLE + HOLE_CLR)) < 0.02, "jack hole diameter"
+    assert abs(across_flats - (JACK_D_FLAT + HOLE_CLR)) < 0.02, "jack hole flats"
     # A threaded pair at a fixed height mates only over part of a turn: expect zero overlap
     # at some rotations and a real overlap at others (which also proves both threads exist).
     seen = []
