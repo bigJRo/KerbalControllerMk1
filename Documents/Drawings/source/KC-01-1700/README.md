@@ -3,19 +3,19 @@
 # KC-01-1700 Control Module: drawing sources
 
 Source files for the Control Module drawings (assembly KC-01-1700, schematic KC-01-1701,
-PCB KC-01-1702), board V2.1. Rev D (released 2026-11-28, owner) supersedes Rev C (pre-order review
+PCB KC-01-1702), board V2.1. Rev E (released 2026-12-06, owner) supersedes Rev D, and Rev D superseded Rev C (pre-order review
 changes, same board version: no V2.1 board had been fabricated); earlier revisions and their sources are in git history. The released PDFs are in `Documents/Drawings`.
 
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1700.json` | Drawing package config: titles, revisions, release status, notes, schematic blocks and per-sheet scales, layer colours, placement split | all drawings |
 | `Fusion_KC-01-1700_Control_Module_2026-11-28.pdf` | Fusion 360 assembly drawing (owner, 2026-11-28; views at 3:5 with the Teensy fitted, parts list and balloons on page 2; its title block still shows Rev A and item 1 as KC-01-1700, the drawing uses KC-01-1702). Re-exported with F1, balloons 1 and 2 from Fusion. Lines drawn at 0.35 of Fusion's weight (`line_scale`), as on the mechanical drawings | 1700 ASSY |
-| `SCH_KC-01-1701_Control_Module_2026-11-28.pdf` | EasyEDA Pro schematic export (4 pages) | 1701 SCH |
-| `Gerber_KC-01-1702_Control_Module_PCB_2026-11-28.zip` | Fabrication zip as sent to JLCPCB: 6-layer Gerbers, drill files (with routed slots), probe-test data | 1702 PWB, 1704 PLACE |
-| `IPC-D-356A_KC-01-1702_Control_Module_PCB_2026-11-28.356a` | IPC-D-356A netlist (units: 0.0001 in) | reference |
-| `BOM_KC-01-1702_Control_Module_PCB_2026-11-28.csv` | EasyEDA BOM export (UTF-16, tab separated) | 1703 BOM, 1704 PLACE |
-| `PickAndPlace_KC-01-1702_Control_Module_PCB_2026-11-28.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 1704 PLACE |
-| `ProPrj_KC-01-1700_Control_Module_2026-11-28.epro2` | EasyEDA Pro project | reference |
+| `SCH_KC-01-1701_Control_Module_2026-12-05.pdf` | EasyEDA Pro schematic export (4 pages) | 1701 SCH |
+| `Gerber_KC-01-1702_Control_Module_PCB_2026-12-05.zip` | Fabrication zip as sent to JLCPCB: 6-layer Gerbers, drill files (with routed slots), probe-test data | 1702 PWB, 1704 PLACE |
+| `IPC-D-356A_KC-01-1702_Control_Module_PCB_2026-12-05.356a` | IPC-D-356A netlist (units: 0.0001 in) | reference |
+| `BOM_KC-01-1702_Control_Module_PCB_2026-12-05.csv` | EasyEDA BOM export (UTF-16, tab separated) | 1703 BOM, 1704 PLACE |
+| `PickAndPlace_KC-01-1702_Control_Module_PCB_2026-12-05.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 1704 PLACE |
+| `ProPrj_KC-01-1700_Control_Module_2026-12-05.epro2` | EasyEDA Pro project | reference |
 
 ## Rev D (review 2026-11-28)
 
@@ -54,9 +54,30 @@ python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1700/KC-01-1700.json --out <output folder>
 ```
 
-## PWB KC-01-1702 Rev E (2026-12-05, released)
+## PWB fab notes (2026-12-05, folded into Rev E)
 
-Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
-(`doc_rev`, `doc_revisions`, `doc_date`). ENIG (JLCPCB offers no HASL on 6-layer boards); vias epoxy filled and capped, JLCPCB's 6-layer default, which fills the vias in the U8 and U9 exposed pads and the Q1 tab (closes `Preorder_Review.md` 7.1.6); note 8 now says the USB pairs get their 90 Ω from the JLC06161H-3313 stackup, so order that stackup (no impedance control ordered). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+Issued first as a PWB-only Rev E on 2026-12-05 (`Documents/Developer/Preorder_Review.md` 12.1), then folded into the
+whole-package Rev E below, since nothing had been ordered. ENIG (JLCPCB offers no HASL on 6-layer boards); vias epoxy filled and capped, JLCPCB's 6-layer default, which fills the vias in the U8 and U9 exposed pads and the Q1 tab (closes `Preorder_Review.md` 7.1.6); note 8 now says the USB pairs get their 90 Ω from the JLC06161H-3313 stackup, so order that stackup (no impedance control ordered). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
 inner copper.
+
+## Rev E (2026-12-06, released)
+
+All five drawings go to Rev E; new export from the owner (EasyEDA Pro 4.1.126, 2026-12-05). Changes
+(`Documents/Developer/Preorder_Review.md` 13.1, 13.2, 13.5):
+
+- **R28, 1 kΩ 0603 (C21190), in series with C10** on the way to Q1's gate (Q1.1, C8, Q2 drain, R6). Pressing the
+  button with the controller on no longer kicks Q1's gate to about −21 to −23 V against its ±20 V rating, and Q2's
+  discharge pulse is limited (was 7.1.4; Hardware Reference §15 #12 closed). Placed beside C10.
+- **C24, 2.2 nF 0402 X7R (C1531, an Extended part), across U5 DP / DN**, the EMC2101's remote-diode inputs, as
+  Microchip recommends (design review 2 C-11). Placed between U5 and H4.
+- **R29, 47 Ω 0603 (C23182, as R15 and R17), in series with EXT_INT_2** between H2 pin 24 (Teensy pin 32) and the
+  50-pin CN2 pin 6 (Hardware Reference §15 #4 closed). Placed 2.8 mm from H2 pin 24.
+- PWB fab notes as issued on 2026-12-05 (ENIG, filled and capped vias, 3313 stackup for the USB pairs).
+
+Checked against Rev D: the IPC netlist differs only by these three parts (C10.2 now reaches the gate net through
+R28; H2.24 reaches EXT_INT_2 through R29; C24 on DP and DN), 91 nets; the BOM and pick-and-place differ only by
+R28, R29 and C24 (all top side), with no part moved. Drill counts unchanged apart from two vias at Ø0.406 (were
+Ø0.305). Schematic sheets 2 and 4 drawn at 0.45 and 0.375 (were 0.465 and 0.38) to make room for the fifth
+revision row. The Fusion assembly drawing (2026-11-28) is unchanged: the new parts are small SMD parts on the
+same side.
 

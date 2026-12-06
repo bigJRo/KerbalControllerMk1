@@ -88,6 +88,7 @@
   "C125094": {"desc": "LED, green, 0603", "pkg": "0603"},
   "C18536": {"desc": "Transistor, NPN, 40 V, 200 mA", "pkg": "SOT-23"},
   "C21190": {"desc": "Resistor, 1 kΩ ±1 %, 1/10 W", "pkg": "0603"},
+  "C1531": {"desc": "Capacitor, ceramic, 2.2 nF ±10 %, 50 V, X7R", "pkg": "0402", "class": "Extended"},
   "C74512": {"desc": "Touch sensor controller, 1 key, capacitive", "pkg": "SOT-23-6"},
   "C21610": {"desc": "Motor driver, quad half-H bridge, 600 mA per channel", "pkg": "SOP-20"},
   "C470594": {"desc": "Slide potentiometer, motorized, 100 mm travel, 10 kΩ, touch sense track", "pkg": "THT"},
