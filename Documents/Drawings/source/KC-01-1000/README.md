@@ -15,6 +15,26 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
 | `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf` | Fusion export part 1 (3 sheets): overall views (sheets 1 and 2) and the full parts list (sheet 3) | sheets 1 to 3 |
 | `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
 
+## Assembly model errata (Fusion export of 2026-12-05)
+
+The clash check of the full assembly (`1000 STP.zip`, 1,666 part pairs) finds these overlaps. They are left in the
+model on purpose (owner, 2026-12-06: modelling glitches, not faults in the parts or the drawings). The parts are made
+to their drawings and checked on assembly. History: `Documents/Developer/Preorder_Review.md` 7.5.4, 7.5.5, 14.8, 14.9.
+
+| # | Overlap in the model | Size | Notes | Check on assembly |
+|---|---|---|---|---|
+| E-1 | Internal brace (KC-01-1071) into panels A1 and B1 | 255 mm³ each, about 0.18 mm deep | In every export since the brace was modelled | The brace sits flat under A1 and B1 without rocking |
+| E-2 | Fan bodies (Arctic F12) into the back panel | 217 mm³ each, about 0.2 mm deep | The fan model's frame reaches about 0.2 mm past the panel's inner face | Each fan seats flat on the inside of the back panel |
+| E-3 | Joystick seal and mount ring (D400B-M4) into panels A2 and B2 | 1,021–1,743 mm³ | Vendor model; the model's M2 × 12 screws show 2 mm of thread. Decided: the supplied screws, length checked on arrival | The seal seats on the panel; the screws give at least 3 mm of thread |
+| E-4 | ABORT button (LA38-11DS-R) body into panel A2 | 452 mm³ | Vendor model (design review 2, X-7) | The button fits the Ø22 hole and its nut tightens |
+| E-5 | Toggle switches (FLP12-FJ): washers, bodies, guards and the red cover into panels A2 and B2 | 0.9–21 mm³ each | Vendor models; production holes unchanged (design review 2, 2.2, X-12; decided: test fit) | Each switch fits its keyed hole; the guards and covers seat |
+| E-6 | Mode selector (LA38-20X3) lever into panel B2 | 18.5 mm³ | Vendor model; production hole unchanged (design review 2, 2.1; decided: test fit) | The selector turns through all three positions |
+
+Fastener contacts in the same run (screws in standoffs, nuts on screws, screws in brackets) are threads meeting, not
+clashes. The gaskets overlap the 7in glass by about 0.5 mm: that is their compression (KC-01-1016). Cables and
+harnesses are not modelled (owner, 2026-12-06), the Cat6A patch cord (item 44) included; their runs and lengths are
+in the cable and harness tables on sheet 4.
+
 ## Layout of the combined drawing
 
 - **Sheets 1 and 2:** the four overall views of part 1, each placed separately at 1.04: the side
