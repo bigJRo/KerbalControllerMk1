@@ -70,7 +70,7 @@ outline round each label, rounded as the label is (2.5 mm nameplate, 1.2 mm port
 | `Port_DC_IN` | 12 V DC IN / 8 A MAX |
 | `Port_USB_HOST` | USB HOST / TO PC |
 | `Port_USB_EXP` | USB EXP / EXPANSION |
-| `Port_EXPANSION` | EXPANSION I/O / GX16-10 |
+| `Port_EXPANSION` | EXPANSION I/O / NOT ETHERNET (the RJ45 carries 12 V; was GX16-10 until 2026-12-06) |
 
 They are made by `Documents/Graphics/tools/build_new_art.py` (typeface Jost, OFL, in
 `Documents/Graphics/tools/fonts`), not by the scripts below. The rear sheets' cut outlines are a
