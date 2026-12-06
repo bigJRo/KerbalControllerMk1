@@ -34,7 +34,7 @@ HOLE_CLR     = 0.20    # added to the hole's diameter and across-flats, for prin
 # ── Bezel ────────────────────────────────────────────────────────────────────────────
 FLANGE_D     = 30.0
 FLANGE_T     = 2.0
-PROUD        = 5.0     # sleeve beyond the panel's inner face
+PROUD        = 7.0     # sleeve beyond the panel's inner face (owner, 2026-12-06: 2 mm more thread; was 5.0)
 WEB_T        = 3.0     # what the jack clamps (inside JACK_PANEL)
 BORE_D       = 16.5    # clears the jack's front moulding (about 13.5) and a plug body
 MOUTH_CHAMF  = 1.0
@@ -52,8 +52,8 @@ NUT_T        = 4.5
 NUT_FLUTES   = 12
 
 SLEEVE_Z0    = FLANGE_T                              # 2.0
-SLEEVE_END   = FLANGE_T + PANEL_T + PROUD            # 13.0
-WEB_Z0       = SLEEVE_END - WEB_T                    # 10.0
+SLEEVE_END   = FLANGE_T + PANEL_T + PROUD            # 15.0
+WEB_Z0       = SLEEVE_END - WEB_T                    # 12.0
 PANEL_IN     = FLANGE_T + PANEL_T                    # 8.0, the panel's inner face
 
 

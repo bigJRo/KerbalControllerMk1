@@ -23,7 +23,8 @@ go in directly. The bezel fills one of those holes and gives the jack a 3 mm web
 | Source | `dc_input_bezel.py` | The parametric model (build123d with bd_warehouse threads). It checks the design rules, exports the files, and runs the fit check below |
 
 Stack-up along the axis (z = 0 at the outer face): flange 0–2, panel 2–8, ring nut 8–12.5,
-sleeve end 13, web 10–13. The jack's face sits 10 mm in from the outer face, inside the bore.
+sleeve end 15, web 12–15. The jack's 2.5 mm front moulding sits on the web, so its face is 9.5 mm
+in from the outer face, inside the bore.
 The jack's washer and M11 nut sit behind the bezel, inside the case, where a 13 mm spanner
 reaches them.
 
@@ -35,6 +36,14 @@ The jack hole in the web was a single-flat D; the 10-06256's cut-out is a double
 apart (owner, 2026-12-06, from the spec sheet). The hole is now Ø11.1 with flats 10.0 apart, and the script checks
 both sizes by probing the web. The ring nut, thread, sleeve and bore are unchanged; STEP, STL and the views
 picture re-exported.
+
+## Change (2026-12-06): longer thread
+
+The sleeve is 2 mm longer (owner, 2026-12-06): 7 mm beyond the panel's inner face (was 5), so the thread runs
+12.5 mm (was 10.5) and stands 2.5 mm proud of the ring nut. The web stays at the sleeve's end, now 12–15 mm, so the
+jack sits 2 mm deeper: its face is 9.5 mm in from the outer face (was 7.5). A plug with the standard 9.5 mm barrel
+still seats fully with its body at the bezel's face, and a plug body under Ø16.5 goes into the bore. Ring nut
+unchanged.
 
 ## Printing
 
