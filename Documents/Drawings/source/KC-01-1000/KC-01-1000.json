@@ -3,10 +3,10 @@
   "name": "Final Assembly",
   "title": "Final Assembly",
   "subtitle": "Kerbal Controller Mk1 · Top-level assembly",
-  "rev": "D",
+  "rev": "E",
   "board_version": "Mk1",
   "version_label": "Unit",
-  "date": "2026-12-05",
+  "date": "2026-12-06",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -49,6 +49,12 @@
       "D",
       "12 V input: Tensility 10-06256 (10 A) in printed bezel KC-01-1015, items 12, 42, 43",
       "2026-12-05",
+      "J. Kerman"
+    ],
+    [
+      "E",
+      "Expansion link: RJ45 coupler (item 25), patch cord (item 44)",
+      "2026-12-06",
       "J. Kerman"
     ]
   ],
@@ -136,10 +142,10 @@
           "desc": "USB Type-C round panel mount extension cable, socket to plug; Adafruit"
         },
         {
-          "qty": 2,
+          "qty": 1,
           "pn": "B07DYWNZHY",
           "name": "Hole Plug - 22mm",
-          "desc": "22 mm black plastic push button switch hole panel plug; Uxcell (Amazon). One blank; one drilled Ø16 mm for item 25"
+          "desc": "22 mm black plastic push button switch hole panel plug; Uxcell (Amazon). Closes the back panel's spare hole"
         },
         {
           "qty": 16,
@@ -203,9 +209,9 @@
         },
         {
           "qty": 1,
-          "pn": "GX16-10",
-          "name": "Connector - GX16-10",
-          "desc": "GX16-10 circular connector, 10-pin, panel mount, 220 V; AliExpress item 3256807930461226. Fitted in the drilled hole plug (item 14); expansion port"
+          "pn": "B09WM84YRF",
+          "name": "Panel Mount - RJ45 Coupler",
+          "desc": "PENGLIN PL173 round Cat6A RJ45 jack-to-jack panel coupler, Ø28 mm flange (Amazon B09WM84YRF). In the former GX16 hole; expansion link (Hardware Reference §10.2): 12 V and signals, not Ethernet"
         },
         {
           "qty": 1,
@@ -314,6 +320,12 @@
           "pn": "—",
           "name": "Ferrule - 0.75mm² - Insulated",
           "desc": "Insulated bootlace ferrule, 0.75 mm² (AWG 18), 8 mm pin (DIN 46228-4, E7508): item 12 leads into DC1"
+        },
+        {
+          "qty": 1,
+          "pn": "B0CBHM34ZL",
+          "name": "Patch Cord - Cat6A Shielded - 1ft",
+          "desc": "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP, bare copper), 5-pack; one used: item 25 → Extension CN2, straight through; the rest are spares"
         }
       ],
       "notes": [
@@ -354,7 +366,7 @@
               "k": 1.042,
               "at": [
                 220.3,
-                42.0
+                48.0
               ],
               "masks": []
             },
@@ -456,7 +468,7 @@
               "k": 1.042,
               "at": [
                 220.3,
-                42.0
+                48.0
               ],
               "masks": []
             },
@@ -540,7 +552,7 @@
               1,
               28
             ],
-            "title": "PARTS LIST (ITEMS 29 TO 43 ON SHEET 4)"
+            "title": "PARTS LIST (ITEMS 29 TO 44 ON SHEET 4)"
           },
           "views": [],
           "notes": true
@@ -661,9 +673,15 @@
                   "2",
                   "Fan own leads",
                   "Fan 1 → Control Module CN1; Fan 2 → Extension CN3"
+                ],
+                [
+                  "44",
+                  "1",
+                  "Cat6A shielded, 1 ft",
+                  "Item 25 (rear RJ45 coupler) → Extension CN2: expansion link, run low under the Extension-side fan"
                 ]
               ],
-              "size": 2.3
+              "size": 2.1
             },
             {
               "at": [
@@ -757,7 +775,7 @@
             "size": 2.1,
             "items": [
               29,
-              43
+              44
             ],
             "title": "PARTS LIST (CONTINUED)"
           }
@@ -887,10 +905,10 @@
                 400,
                 219
               ],
-              "k": 0.94,
+              "k": 0.92,
               "at": [
                 40,
-                40
+                50
               ],
               "masks": [
                 [
@@ -990,10 +1008,10 @@
                 405,
                 236
               ],
-              "k": 0.84,
+              "k": 0.8,
               "at": [
                 56,
-                38
+                48
               ],
               "masks": [
                 [
@@ -1032,7 +1050,7 @@
                 16,
                 27
               ],
-              "text": "Note: drill one hole plug (item 14) Ø16 mm and fit the GX16-10 connector (item 25) in it; the other plug stays blank.",
+              "text": "Note: fit the RJ45 coupler (item 25) in the former GX16 hole (if its thread does not pass, file the flats to 22.3 mm apart) and a hole plug (item 14) in the spare hole.",
               "size": 2.6,
               "anchor": "start",
               "weight": "normal"
@@ -1138,15 +1156,15 @@
                 ],
                 [
                   "14",
-                  "2",
+                  "1",
                   "B07DYWNZHY",
                   "Hole Plug - 22mm"
                 ],
                 [
                   "25",
                   "1",
-                  "GX16-10",
-                  "Connector - GX16-10"
+                  "B09WM84YRF",
+                  "Panel Mount - RJ45 Coupler"
                 ],
                 [
                   "42",
@@ -1301,7 +1319,17 @@
                 16,
                 27
               ],
-              "text": "Note: land the leads of item 12 in Control Module terminal DC1 with 0.5 mm² ferrules: red (+12 V) to pin 1, black (GND) to pin 2. Check the polarity before power-up.",
+              "text": "Note: land the leads of item 12 in Control Module terminal DC1 with 0.75 mm² ferrules (item 43): red (+12 V) to pin 1, black (GND) to pin 2. Check the polarity before power-up.",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                31
+              ],
+              "text": "Note: plug one patch cord (item 44) from the RJ45 coupler (item 25) into Extension CN2, routed low under the fan.",
               "size": 2.6,
               "anchor": "start",
               "weight": "normal"
@@ -1354,6 +1382,18 @@
                   "1",
                   "KC-01-1712",
                   "Control Module Extension"
+                ],
+                [
+                  "43",
+                  "2",
+                  "—",
+                  "Ferrule - 0.75mm² - Insulated"
+                ],
+                [
+                  "44",
+                  "1",
+                  "B0CBHM34ZL",
+                  "Patch Cord - Cat6A Shielded - 1ft"
                 ]
               ],
               "size": 2.3
@@ -1478,10 +1518,10 @@
                 360,
                 233
               ],
-              "k": 1.0,
+              "k": 0.98,
               "at": [
                 44,
-                40
+                50
               ],
               "masks": [
                 [

@@ -74,7 +74,7 @@ the 4259. The config gives 1014 its own revision, history and issue date (`doc_r
     | USB-C to the PC | Adafruit 4218 (was 4259; pre-order review 3.2.1) |
     | USB-C to the expansion | Adafruit 4218 |
     | Close-out plug (blank) | Amazon B07DYWNZHY |
-    | GX16-10 expansion connector | Close-out plug B07DYWNZHY, modified with a Ø16 mm hole |
+    | Expansion RJ45 (was the GX16-10) | PENGLIN PL173 RJ45 coupler, Ø28 mm flange (KC-01-1000 Rev E item 25); file the hole's flats if its thread does not pass |
 - **Top cover (1060):** it is screwed down, not glued, despite the drawing note. The part has
   been modified since the 2022 drawing; the owner will supply the new file and diagrams.
 - **Top-level assembly:** the owner has started a Fusion assembly of the whole controller. It

@@ -113,3 +113,19 @@ Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion chang
 - **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
 - **Note 1:** the new sheet numbers. The ferrules are the owner's HKS packs (B0DHRX91G2 0.5 mm²,
   B0DHRVVP8R 0.25 mm²); the Dupont parts and heat-shrink carry no part number (owner, 2026-11-29).
+
+## Rev E (2026-12-06, released)
+
+Expansion link over Cat6 (owner, 2026-12-06; `Documents/Developer/Preorder_Review.md` 13.4, 13.7; Hardware Reference 2.24 §10.2):
+
+- **Item 25** is now the rear RJ45 coupler, PENGLIN PL173 (Amazon B09WM84YRF), in the former GX16 hole; was the
+  GX16-10 in a drilled hole plug. If its thread does not pass the hole, file the flats to about 22.3 mm apart; its
+  Ø28 mm flange hides the filing. Step 3 note updated.
+- **Item 14** (hole plug) is now 1: it closes the spare hole only.
+- **Item 44 (new):** Cable Matters 160012 shielded Cat6A patch cord, 1 ft, 5-pack (B0CBHM34ZL); one runs from item 25
+  to Extension CN2, low under the Extension-side fan (about 200–220 mm of route, measured in the assembly model). Cable
+  table and step 5 (note and items table) updated; step 5 also lists the ferrules (item 43) and its DC1 note now says
+  0.75 mm² (was 0.5 mm², out of step with item 43 since Rev D).
+- Layout: the fifth revision row needed room. The top-right views on sheets 1 and 2 moved down 6 mm; sheets 6, 7 and 11
+  moved down 10 mm and are drawn slightly smaller (k 0.92, 0.80, 0.98); the cable table on sheet 4 is at 2.1 pt.
+
