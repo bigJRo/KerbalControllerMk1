@@ -23,7 +23,7 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 
 | Area | Item | Owner / when | Refs |
 |---|---|---|---|
-| Order | Boards: the per-build quantities and fab choices in 12.1 (the owner confirms each board as it goes on the order). Order from the manual's parts tables and KC-01-1000 Rev E; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
+| Order | **Boards ordered at JLCPCB (owner, 2026-12-06):** all 11 designs, with the per-build quantities and fab choices in 12.1 (Control Module Rev E, Extension Rev B 2-layer re-export, the rest as released). Order from the manual's parts tables and KC-01-1000 Rev E; the 16-pin 20 cm ribbon comes in 2-packs (order 4 for 7). Print the labels (`Documents/Labels`, Letter pages) and load the cards: the display card image ×5 and the DFPlayer voice card (`Software/Displays/SD_Cards`) | Owner | 3.1 |
 | Parts on arrival | Diode-test one PB26 (common anode); print the DC input bezel KC-01-1015 and fit it (the supply plug must be 5.5 × 2.5 mm); 4218 USB data with the plug both ways round; joystick M2 screw length with the seal | Owner | 4, 3.2.1, 7.2.3, 9.1 |
 | Bench (first build) | **12 V input heat check:** the Tensility 10-06256 jack and the supply's plug after 30 minutes at normal load; then decide whether to raise the firmware current caution and warning (4.5 / 5 A) | Bench | 9.1 |
 | Bench (first build) | Turn-off hold time (then set the manual and Hardware Reference to it); Q1 gate at turn-off; turn-on inrush; SDA_BUS low level and edges at the far slots; Throttle 9 V with only the programmer; Annunciator audio rails; enclosure temperature rise | Bench | 7.1.3, 7.1.4, 7.3.4–7.3.6, 7.3.1; manual Table 25-1 |
@@ -306,7 +306,7 @@ plugs vias with mask ink by default on 2- and 4-layer boards, free; no via on th
 
 | # | Item | Where | Status |
 |---|---|---|---|
-| 12.1 | **Per-board fab choices (owner, 2026-12-05), in the PWB fab notes.** Assembly side from the pick-and-place files: a board with JLCPCB-fitted parts on both sides must use Standard assembly. | PWB drawings below | Done (drawings); the owner confirms each board as it goes on the order |
+| 12.1 | **Per-board fab choices (owner, 2026-12-05), in the PWB fab notes.** Assembly side from the pick-and-place files: a board with JLCPCB-fitted parts on both sides must use Standard assembly. | PWB drawings below | Done; ordered 2026-12-06 |
 | 12.2 | Leaded or lead-free HASL: lead-free, as drawn (a few dollars dearer; leaded hand solder works on it). OSP not used: it does not survive the wait between JLCPCB's reflow and the hand-fitted switches and sockets. | all HASL boards | Decided |
 
 | Board | Per build | PWB | Layers / stackup | Finish | Mask | Vias | JLCPCB assembly |
