@@ -12,7 +12,7 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1000.json` | Package config: title, revision, status, view crops, placement and masks, parts list, step tables and notes | the drawing |
-| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf` | Fusion export part 1 (3 sheets): overall views (sheets 1 and 2) and the full parts list (sheet 3) | sheets 1 to 3 |
+| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf` | Fusion export part 1 (2 sheets): overall views, front and rear; rebuilt in Fusion on 2026-12-06 (the parts list sheet of the old export is dropped: the drawing's parts list comes from the config) | sheets 1 and 2 |
 | `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
 
 ## Assembly model errata (Fusion export of 2026-12-05)
@@ -49,17 +49,18 @@ in the cable and harness tables on sheet 4.
   feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
   Panel A1; Panel A2; panel brace and Panel B1; Panel B2; top panel.
 
-## Rev F (2026-12-06, in work: sheets 1 and 2 wait for Pt1)
+## Rev F (2026-12-06)
 
 Views from the owner's Fusion export of 2026-12-06 (`Preorder_Review.md` 14):
 
+- **Pt1** rebuilt in Fusion (two sheets, same views and scale as before, views moved a few mm): sheets 1 and 2
+  re-cropped. The notch clip on the sheet 1 isometric is gone; the plan view now sits clear of it.
 - **Pt4, Pt6, Pt8, Pt10** replaced (sheets 7, 9, 11, 13). Fusion dropped the balloons on Pt6 and Pt8 and those of the
   replaced parts on Pt4 when the components were swapped; they are drawn back by the generator (`balloons` in the view
   config) at the positions and leader targets of the previous export: Pt6 items 18, 19 (8) and 20, Pt8 items 4, 5 and
   22, Pt4 items 25 (RJ45 coupler), 12 (DC jack) and 42 (bezel, new). Pt10 kept its balloons.
 - Layout for the sixth revision row: the right-hand views on sheets 1 and 2 at y 56; the parts lists on sheets 3 and 4
   at y 56 (sheet 4 text 1.95, harness table 1.8); sheets 5, 11 and 13 moved down 5–6 mm; sheet 7 at k 0.775.
-- Sheets 1 and 2 still use Pt1 of 2026-11-26 until its new export is in.
 
 ## Rev B (2026-11-28)
 
