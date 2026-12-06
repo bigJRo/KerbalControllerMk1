@@ -140,7 +140,7 @@ OWN = "own lead"
 DC_TAG = ["10-06256 · 12 V", "own leads"]   # Tensility 10-06256 DC jack (in bezel KC-01-1015), its own leads in ferrules
 USBC_TAG = ["4218 USB-C", "own lead"]   # Adafruit 4218 panel mount, its own lead and plug
 SAFE = ["6-pin", "made", "200/300 mm"]   # ABORT / STAGE harness to Panel Hub U4
-EXP10 = ["10-pin", "cross-mapped", "made item"]   # GX16-10 harness: no part number yet
+EXP10 = ["Cat6A 1 ft", "item 44"]   # Cable Matters 160012 patch cord, straight through (Hardware Reference §10.2)
 
 
 def made(mm):
@@ -223,7 +223,7 @@ def build():
         ctag(232, y, tag, kind)
 
     rp(1650, 1770, 520, ["FAN 2", ("120 mm PWM", {"fill": "#6d4c41"})])
-    rp(1650, 1770, 596, ["GX16-10", ("expansion, reserved", {"fill": "#6d4c41"})])
+    rp(1650, 1770, 596, ["RJ45 · EXP I/O", ("PL173, reserved", {"fill": "#6d4c41"})])
     wire([(EX1, 520), (1650, 520)], "fan")
     tab(EX1, 520, "CN3", "right")
     ctag(1585, 520, ["4-pin fan", OWN], "fan")

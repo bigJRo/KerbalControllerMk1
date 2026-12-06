@@ -83,8 +83,8 @@
 <text x="545.0" y="526.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">BLANK PLUG</text>
 <text x="545.0" y="539.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">unused</text>
 <rect x="598.0" y="508.0" width="84.0" height="44.0" rx="4" fill="#ffffff" stroke="#8d6e63" stroke-width="1.2"/>
-<text x="640.0" y="526.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">GX16-10</text>
-<text x="640.0" y="539.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">expansion</text>
+<text x="640.0" y="526.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">RJ45 EXP I/O</text>
+<text x="640.0" y="539.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">reserved</text>
 <polyline points="640.0,508.0 640.0,450.0" fill="none" stroke="#6a1b9a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4"/>
 <text x="644.0" y="470.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#6a1b9a">CN2</text>
 <rect x="693.0" y="508.0" width="84.0" height="44.0" rx="4" fill="#ffffff" stroke="#8d6e63" stroke-width="1.2"/>

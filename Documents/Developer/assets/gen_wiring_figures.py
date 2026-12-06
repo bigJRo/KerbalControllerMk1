@@ -242,7 +242,7 @@ def side_b():
     rect(714, 420, 850, 572, fill="#fbe9e7", stroke="#8d6e63", sw=1.4, r=8)
     t(782, 438, "REAR PANEL", size=12.5, weight="bold", fill="#5d4037")
     rear_item(722, 842, 470, ["FAN 2", ("PWM, no tach", {"fill": "#6d4c41"})])
-    rear_item(722, 842, 534, ["GX16-10 (M)", ("expansion, reserved", {"fill": "#6d4c41"})])
+    rear_item(722, 842, 534, ["RJ45 · EXP I/O", ("PL173, reserved", {"fill": "#6d4c41"})])
     wire([(EX1, 470), (722, 470)], "fan")
     tab(EX1, 470, "CN3", "right")
     ctag(668, 470, ["4-pin fan", OWN], "fan", size=9)
@@ -305,7 +305,7 @@ def overview():
           (248, "USB-C EXP", "reserved", "exp", "USBC2"),
           (336, "FAN 1", "PWM + tach", "fan", "CN1"),
           (545, "BLANK PLUG", "unused", None, None),
-          (640, "GX16-10", "expansion", "exp", "CN2"),
+          (640, "RJ45 EXP I/O", "reserved", "exp", "CN2"),
           (735, "FAN 2", "PWM", "fan", "CN3")]
     for x, a_, b_, kind, conn in rp:
         rect(x - 42, 508, x + 42, 552, fill="#ffffff", stroke="#8d6e63", sw=1.2, r=4)
