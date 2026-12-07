@@ -13,6 +13,14 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Fusion_KC-01-1021_Panel_A1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1021 PART sheet 1 |
 | `Panel_A1_Production_2026-11-26.ai` | Ponoko production (cut) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview; no engraving) | 1021 PART sheet 2 (preview, hole table); fabrication |
 
+## Rev F (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06. Sheet 3: the front view now has a bottom edge view under it,
+where the gaskets (item 6) are ballooned; Fusion's numbers relabelled to the drawing's items (6 → 4, 7 → 6 on the
+front; 5 → 3, 4 → 5 on the rear). The edge view is kept by turning off the automatic stray masks for that view (only
+the Fusion title-block line is masked). The right-hand views on sheets 1 and 2 moved down 6 mm for the sixth
+revision row.
+
 ## Review notes (2026-11-26)
 
 - **Module set:** two 7" TFT Display Drivers (Annunciator 0x10 and Info Display 1 0x12, the
@@ -74,3 +82,13 @@ the same views, so the 2026-11-25 file stays.
 - New Fusion export (owner, 2026-11-29): Fusion renumbered its parts list (driver 002 item 4, screws 5,
   DFPlayer 6); the relabels map them to drawing items 3, 4 and 5. The front balloon sheet now carries
   balloons 1, 2 and 4 only; the drivers (item 3) and the DFPlayer (item 5) are ballooned on the rear sheet.
+
+## Rev E (2026-12-05, released)
+
+The base plate stays at Rev B.
+
+- **7in display gaskets (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 9.4):** item 6,
+  KC-01-1016, two per panel: a 1.5 mm extra-soft foam frame stuck to the back of the panel round each
+  display window. It closes the 0.4–1.2 mm gap between the panel and the touch glass that the 6 mm
+  spacers leave. New note 5 (the scale note is now 6); parts list text 2.4 pt so the list clears the balloons. The views are unchanged (the gaskets are not in the Fusion model).
+

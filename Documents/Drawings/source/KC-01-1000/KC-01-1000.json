@@ -3,10 +3,10 @@
   "name": "Final Assembly",
   "title": "Final Assembly",
   "subtitle": "Kerbal Controller Mk1 · Top-level assembly",
-  "rev": "C",
+  "rev": "F",
   "board_version": "Mk1",
   "version_label": "Unit",
-  "date": "2026-11-29",
+  "date": "2026-12-06",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -44,11 +44,29 @@
       "Cables and harness materials, items 29–41; new sheet 4 (steps now sheets 5–14)",
       "2026-11-29",
       "J. Kerman"
+    ],
+    [
+      "D",
+      "12 V input: Tensility 10-06256 (10 A) in printed bezel KC-01-1015, items 12, 42, 43",
+      "2026-12-05",
+      "J. Kerman"
+    ],
+    [
+      "E",
+      "Expansion link: RJ45 coupler (item 25), patch cord (item 44)",
+      "2026-12-06",
+      "J. Kerman"
+    ],
+    [
+      "F",
+      "Views from the Fusion export of 2026-12-06; balloons for items 12, 25, 42",
+      "2026-12-06",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+      "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
       "line_scale": 0.35,
       "parts": [
         {
@@ -119,9 +137,9 @@
         },
         {
           "qty": 1,
-          "pn": "5607",
-          "name": "Panel Mount - Power Plug Connector",
-          "desc": "Round panel mount 5.5 mm / 2.1 mm DC barrel jack extension cable, 30 cm long; Adafruit"
+          "pn": "10-06256",
+          "name": "Panel Mount - DC Power Jack - 10A",
+          "desc": "Tensility 10-06256: 5.5 × 2.5 mm panel-mount DC jack (54-00402, 10 A, 48 V) with 305 mm 18 AWG leads, red centre (+12 V), black sleeve (GND); fitted in item 42 (DigiKey)"
         },
         {
           "qty": 2,
@@ -130,10 +148,10 @@
           "desc": "USB Type-C round panel mount extension cable, socket to plug; Adafruit"
         },
         {
-          "qty": 2,
+          "qty": 1,
           "pn": "B07DYWNZHY",
           "name": "Hole Plug - 22mm",
-          "desc": "22 mm black plastic push button switch hole panel plug; Uxcell (Amazon). One blank; one drilled Ø16 mm for item 25"
+          "desc": "22 mm black plastic push button switch hole panel plug; Uxcell (Amazon). Closes the back panel's spare hole"
         },
         {
           "qty": 16,
@@ -197,9 +215,9 @@
         },
         {
           "qty": 1,
-          "pn": "GX16-10",
-          "name": "Connector - GX16-10",
-          "desc": "GX16-10 circular connector, 10-pin, panel mount, 220 V; AliExpress item 3256807930461226. Fitted in the drilled hole plug (item 14); expansion port"
+          "pn": "B09WM84YRF",
+          "name": "Panel Mount - RJ45 Coupler",
+          "desc": "PENGLIN PL173 round Cat6A RJ45 jack-to-jack panel coupler, Ø28 mm flange (Amazon B09WM84YRF). In the former GX16 hole; expansion link (Hardware Reference §10.2): 12 V and signals, not Ethernet"
         },
         {
           "qty": 1,
@@ -265,7 +283,7 @@
           "qty": "AR",
           "pn": "B0DHRX91G2",
           "name": "Ferrule - 0.5mm² - Insulated",
-          "desc": "Insulated bootlace ferrule, 0.5 mm² (AWG 20), 8 mm pin (DIN 46228-4, E0508), HKS 1000-pack (Amazon): harness ends at screw terminals, the 5607 leads into DC1"
+          "desc": "Insulated bootlace ferrule, 0.5 mm² (AWG 20), 8 mm pin (DIN 46228-4, E0508), HKS 1000-pack (Amazon): harness ends at screw terminals"
         },
         {
           "qty": "AR",
@@ -296,6 +314,24 @@
           "pn": "—",
           "name": "Heat Shrink - 6mm",
           "desc": "Polyolefin heat-shrink tubing, 2:1, Ø6 mm (1/4 in): bundling and strain relief"
+        },
+        {
+          "qty": 1,
+          "pn": "KC-01-1015",
+          "name": "Bezel - DC Input - Printed",
+          "desc": "Printed bezel (-1) and ring nut (-2), PETG or ABS: holds item 12 in a Ø22.70 back-panel hole (the 6 mm acrylic is too thick for the jack alone)"
+        },
+        {
+          "qty": 2,
+          "pn": "B0986YNNKR",
+          "name": "Ferrule - 0.75mm² - Insulated",
+          "desc": "Insulated bootlace ferrule, 0.75 mm² (DIN 46228-4, E7508), 8 mm pin; mankk VE7508-GY 1000-pack, grey (Amazon): item 12 leads into DC1"
+        },
+        {
+          "qty": 1,
+          "pn": "B0CBHM34ZL",
+          "name": "Patch Cord - Cat6A Shielded - 1ft",
+          "desc": "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP, bare copper), 5-pack; one used: item 25 → Extension CN2, straight through; the rest are spares"
         }
       ],
       "notes": [
@@ -309,13 +345,13 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 1,
               "src": [
-                71.8,
-                37.8,
-                159.1,
-                84.8
+                78.5,
+                37.5,
+                165.8,
+                84.5
               ],
               "k": 1.042,
               "at": [
@@ -325,29 +361,29 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 1,
               "src": [
-                199.3,
-                37.8,
-                375.6,
-                84.8
+                210.6,
+                37.5,
+                386.9,
+                84.5
               ],
               "k": 1.042,
               "at": [
                 220.3,
-                42.0
+                56.0
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 1,
               "src": [
-                199.3,
-                105.6,
-                375.6,
-                193.1
+                210.6,
+                104.1,
+                386.9,
+                191.6
               ],
               "k": 1.042,
               "at": [
@@ -357,53 +393,20 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 1,
               "src": [
-                23.8,
-                145.3,
-                206.5,
-                286.3
+                25.6,
+                139.3,
+                209.0,
+                281.0
               ],
               "k": 1.042,
               "at": [
                 16.0,
                 109.0
               ],
-              "masks": [
-                [
-                  23.2,
-                  145,
-                  32,
-                  152
-                ]
-              ],
-              "clip": [
-                [
-                  23.8,
-                  145.3
-                ],
-                [
-                  170,
-                  145.3
-                ],
-                [
-                  170,
-                  192.6
-                ],
-                [
-                  206.5,
-                  192.6
-                ],
-                [
-                  206.5,
-                  286.3
-                ],
-                [
-                  23.8,
-                  286.3
-                ]
-              ]
+              "masks": []
             }
           ]
         },
@@ -411,13 +414,13 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 2,
               "src": [
                 70.0,
-                36.2,
+                34.0,
                 157.3,
-                83.0
+                80.8
               ],
               "k": 1.042,
               "at": [
@@ -427,29 +430,29 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 2,
               "src": [
-                199.3,
-                36.2,
-                375.6,
-                83.0
+                196.6,
+                34.0,
+                372.9,
+                80.8
               ],
               "k": 1.042,
               "at": [
                 220.3,
-                42.0
+                56.0
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 2,
               "src": [
-                199.3,
-                113.7,
-                375.6,
-                201.1
+                196.6,
+                103.8,
+                372.9,
+                191.3
               ],
               "k": 1.042,
               "at": [
@@ -459,13 +462,13 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
               "page": 2,
               "src": [
-                27.2,
-                152.3,
-                209.7,
-                277.7
+                31.0,
+                152.0,
+                213.5,
+                278.0
               ],
               "k": 1.042,
               "at": [
@@ -475,28 +478,28 @@
               "masks": [],
               "clip": [
                 [
-                  27.2,
-                  152.3
+                  31.0,
+                  152.0
                 ],
                 [
-                  170,
-                  152.3
+                  173.8,
+                  152.0
                 ],
                 [
-                  170,
-                  200.6
+                  173.8,
+                  191.5
                 ],
                 [
-                  209.7,
-                  200.6
+                  213.5,
+                  191.5
                 ],
                 [
-                  209.7,
-                  277.7
+                  213.5,
+                  278.0
                 ],
                 [
-                  27.2,
-                  277.7
+                  31.0,
+                  278.0
                 ]
               ]
             }
@@ -507,7 +510,7 @@
           "parts_list": {
             "at": [
               16,
-              40
+              56
             ],
             "w": 388,
             "cols": [
@@ -522,7 +525,7 @@
               1,
               28
             ],
-            "title": "PARTS LIST (ITEMS 29 TO 41 ON SHEET 4)"
+            "title": "PARTS LIST (ITEMS 29 TO 44 ON SHEET 4)"
           },
           "views": [],
           "notes": true
@@ -564,7 +567,7 @@
             {
               "at": [
                 16,
-                136
+                145
               ],
               "title": "CABLES (PURCHASED)",
               "cols": [
@@ -629,8 +632,8 @@
                 [
                   "12",
                   "1",
-                  "5607 own leads",
-                  "Rear DC jack → Control Module DC1: red +12 V to pin 1, black GND to pin 2, in ferrules (item 36)"
+                  "10-06256 own leads",
+                  "Rear DC jack → Control Module DC1: red +12 V to pin 1, black GND to pin 2, 18 AWG in ferrules (item 43)"
                 ],
                 [
                   "13",
@@ -643,14 +646,20 @@
                   "2",
                   "Fan own leads",
                   "Fan 1 → Control Module CN1; Fan 2 → Extension CN3"
+                ],
+                [
+                  "44",
+                  "1",
+                  "Cat6A shielded, 1 ft",
+                  "Item 25 (rear RJ45 coupler) → Extension CN2: expansion link, run low under the Extension-side fan"
                 ]
               ],
-              "size": 2.3
+              "size": 1.95
             },
             {
               "at": [
                 16,
-                188
+                199
               ],
               "title": "HARNESSES (MADE FROM ITEMS 35 TO 41)",
               "cols": [
@@ -719,14 +728,14 @@
                   "own"
                 ]
               ],
-              "size": 2.3
+              "size": 1.8
             }
           ],
           "views": [],
           "parts_list": {
             "at": [
               16,
-              48
+              56
             ],
             "w": 388,
             "cols": [
@@ -736,10 +745,10 @@
               48,
               180
             ],
-            "size": 2.3,
+            "size": 1.95,
             "items": [
               29,
-              41
+              44
             ],
             "title": "PARTS LIST (CONTINUED)"
           }
@@ -759,7 +768,7 @@
               "k": 0.96,
               "at": [
                 52,
-                31
+                37
               ],
               "masks": [
                 [
@@ -869,10 +878,10 @@
                 400,
                 219
               ],
-              "k": 0.94,
+              "k": 0.92,
               "at": [
                 40,
-                40
+                50
               ],
               "masks": [
                 [
@@ -964,7 +973,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt4_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt4_2026-12-06.pdf",
               "page": 1,
               "src": [
                 39,
@@ -972,10 +981,10 @@
                 405,
                 236
               ],
-              "k": 0.84,
+              "k": 0.775,
               "at": [
                 56,
-                38
+                52
               ],
               "masks": [
                 [
@@ -991,11 +1000,52 @@
                   152
                 ],
                 [
-                  38.4,
+                  29.0,
                   190,
                   156,
                   236.6
                 ]
+              ],
+              "balloons": [
+                {
+                  "at": [
+                    277.95,
+                    206.47
+                  ],
+                  "c": [
+                    277.95,
+                    195.22
+                  ],
+                  "text": "25",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    342.9,
+                    213.36
+                  ],
+                  "c": [
+                    341.09,
+                    225.7
+                  ],
+                  "text": "12",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    343.27,
+                    205.38
+                  ],
+                  "c": [
+                    343.27,
+                    194.49
+                  ],
+                  "text": "42",
+                  "r": 5.8,
+                  "size": 8.0
+                }
               ]
             }
           ],
@@ -1014,7 +1064,27 @@
                 16,
                 27
               ],
-              "text": "Note: drill one hole plug (item 14) Ø16 mm and fit the GX16-10 connector (item 25) in it; the other plug stays blank.",
+              "text": "Note: fit the RJ45 coupler (item 25) in the former GX16 hole (if its thread does not pass, file the flats to 22.3 mm apart) and a hole plug (item 14) in the spare hole.",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                31
+              ],
+              "text": "Note: fit the DC jack (item 12) in the printed bezel (item 42): bezel through a Ø22.70 hole from outside, ring nut finger-tight inside;",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                35
+              ],
+              "text": "then the jack in from outside, its own nut tightened on the bezel's web from inside (13 mm spanner).",
               "size": 2.6,
               "anchor": "start",
               "weight": "normal"
@@ -1089,8 +1159,8 @@
                 [
                   "12",
                   "1",
-                  "5607",
-                  "Panel Mount - Power Plug Connector"
+                  "10-06256",
+                  "Panel Mount - DC Power Jack - 10A"
                 ],
                 [
                   "13",
@@ -1100,15 +1170,21 @@
                 ],
                 [
                   "14",
-                  "2",
+                  "1",
                   "B07DYWNZHY",
                   "Hole Plug - 22mm"
                 ],
                 [
                   "25",
                   "1",
-                  "GX16-10",
-                  "Connector - GX16-10"
+                  "B09WM84YRF",
+                  "Panel Mount - RJ45 Coupler"
+                ],
+                [
+                  "42",
+                  "1",
+                  "KC-01-1015",
+                  "Bezel - DC Input - Printed"
                 ]
               ],
               "size": 2.1
@@ -1226,7 +1302,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt6_2026-11-28.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt6_2026-12-06.pdf",
               "page": 1,
               "src": [
                 69,
@@ -1239,7 +1315,139 @@
                 64,
                 57
               ],
-              "masks": []
+              "masks": [],
+              "balloons": [
+                {
+                  "at": [
+                    87.25,
+                    67.5
+                  ],
+                  "c": [
+                    84.96,
+                    58.9
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    194.38,
+                    67.38
+                  ],
+                  "c": [
+                    194.6,
+                    58.7
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    235.25,
+                    67.38
+                  ],
+                  "c": [
+                    235.02,
+                    58.98
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    342.25,
+                    67.5
+                  ],
+                  "c": [
+                    343.6,
+                    59.25
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    87.75,
+                    96.75
+                  ],
+                  "c": [
+                    85.5,
+                    108.25
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    138.25,
+                    98.75
+                  ],
+                  "c": [
+                    138.55,
+                    114.3
+                  ],
+                  "text": "18",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    194.5,
+                    96.75
+                  ],
+                  "c": [
+                    196.07,
+                    108.91
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    235.0,
+                    97.0
+                  ],
+                  "c": [
+                    233.5,
+                    111.5
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    289.0,
+                    98.75
+                  ],
+                  "c": [
+                    289.0,
+                    111.0
+                  ],
+                  "text": "20",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    342.0,
+                    97.0
+                  ],
+                  "c": [
+                    344.05,
+                    108.29
+                  ],
+                  "text": "19",
+                  "r": 5.8,
+                  "size": 8.0
+                }
+              ]
             }
           ],
           "texts": [
@@ -1257,7 +1465,17 @@
                 16,
                 27
               ],
-              "text": "Note: land the leads of item 12 in Control Module terminal DC1 with 0.5 mm² ferrules: red (+12 V) to pin 1, black (GND) to pin 2. Check the polarity before power-up.",
+              "text": "Note: land the leads of item 12 in Control Module terminal DC1 with 0.75 mm² ferrules (item 43): red (+12 V) to pin 1, black (GND) to pin 2. Check the polarity before power-up.",
+              "size": 2.6,
+              "anchor": "start",
+              "weight": "normal"
+            },
+            {
+              "at": [
+                16,
+                31
+              ],
+              "text": "Note: plug one patch cord (item 44) from the RJ45 coupler (item 25) into Extension CN2, routed low under the fan.",
               "size": 2.6,
               "anchor": "start",
               "weight": "normal"
@@ -1310,6 +1528,18 @@
                   "1",
                   "KC-01-1712",
                   "Control Module Extension"
+                ],
+                [
+                  "43",
+                  "2",
+                  "—",
+                  "Ferrule - 0.75mm² - Insulated"
+                ],
+                [
+                  "44",
+                  "1",
+                  "B0CBHM34ZL",
+                  "Patch Cord - Cat6A Shielded - 1ft"
                 ]
               ],
               "size": 2.3
@@ -1426,7 +1656,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt8_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt8_2026-12-06.pdf",
               "page": 1,
               "src": [
                 29,
@@ -1434,10 +1664,10 @@
                 360,
                 233
               ],
-              "k": 1.0,
+              "k": 0.98,
               "at": [
                 44,
-                40
+                56
               ],
               "masks": [
                 [
@@ -1446,6 +1676,203 @@
                   32,
                   152
                 ]
+              ],
+              "balloons": [
+                {
+                  "at": [
+                    75.17,
+                    110.0
+                  ],
+                  "c": [
+                    52.98,
+                    113.83
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    75.5,
+                    151.17
+                  ],
+                  "c": [
+                    41.48,
+                    145.73
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    75.17,
+                    151.67
+                  ],
+                  "c": [
+                    53.07,
+                    156.33
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    208.33,
+                    110.33
+                  ],
+                  "c": [
+                    237.43,
+                    127.99
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    208.33,
+                    110.33
+                  ],
+                  "c": [
+                    240.48,
+                    143.27
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    208.33,
+                    151.33
+                  ],
+                  "c": [
+                    231.92,
+                    159.73
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    208.33,
+                    151.33
+                  ],
+                  "c": [
+                    240.98,
+                    178.43
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    77.0,
+                    193.33
+                  ],
+                  "c": [
+                    84.5,
+                    213.5
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    75.83,
+                    193.33
+                  ],
+                  "c": [
+                    68.84,
+                    222.59
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    125.0,
+                    188.67
+                  ],
+                  "c": [
+                    114.67,
+                    214.0
+                  ],
+                  "text": "22",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    143.83,
+                    193.33
+                  ],
+                  "c": [
+                    149.0,
+                    212.67
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    142.83,
+                    193.33
+                  ],
+                  "c": [
+                    137.5,
+                    226.17
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    207.5,
+                    193.33
+                  ],
+                  "c": [
+                    213.24,
+                    213.41
+                  ],
+                  "text": "4",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    206.83,
+                    193.33
+                  ],
+                  "c": [
+                    206.17,
+                    224.0
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                },
+                {
+                  "at": [
+                    76.17,
+                    110.0
+                  ],
+                  "c": [
+                    35.8,
+                    100.51
+                  ],
+                  "text": "5",
+                  "r": 5.8,
+                  "size": 8.0
+                }
               ]
             }
           ],
@@ -1623,7 +2050,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt10_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt10_2026-12-06.pdf",
               "page": 1,
               "src": [
                 69,
@@ -1634,7 +2061,7 @@
               "k": 0.92,
               "at": [
                 48,
-                30
+                35
               ],
               "masks": [
                 [

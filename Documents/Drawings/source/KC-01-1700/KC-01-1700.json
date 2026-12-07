@@ -3,9 +3,9 @@
   "name": "Control Module",
   "title": "Control Module",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "D",
+  "rev": "E",
   "board_version": "V2.1",
-  "date": "2026-11-28",
+  "date": "2026-12-06",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -40,12 +40,18 @@
       "DC1 terminal, IRF4905S / 2N7002 latch, EN pull-up, F1",
       "2026-11-28",
       "J. Kerman"
+    ],
+    [
+      "E",
+      "Q1 gate R28, EXT_INT_2 R29, C24 filter; ENIG fab notes",
+      "2026-12-06",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-1701_Control_Module_2026-11-28.pdf",
-  "gerber_zip": "Gerber_KC-01-1702_Control_Module_PCB_2026-11-28.zip",
-  "bom_csv": "BOM_KC-01-1702_Control_Module_PCB_2026-11-28.csv",
-  "pnp_csv": "PickAndPlace_KC-01-1702_Control_Module_PCB_2026-11-28.csv",
+  "sch_pdf": "SCH_KC-01-1701_Control_Module_2026-12-05.pdf",
+  "gerber_zip": "Gerber_KC-01-1702_Control_Module_PCB_2026-12-05.zip",
+  "bom_csv": "BOM_KC-01-1702_Control_Module_PCB_2026-12-05.csv",
+  "pnp_csv": "PickAndPlace_KC-01-1702_Control_Module_PCB_2026-12-05.csv",
   "assy_pdf": "Fusion_KC-01-1700_Control_Module_2026-11-28.pdf",
   "doc_title": {
     "0": "Control Module Complete"
@@ -112,7 +118,7 @@
       ]
     },
     {
-      "scale": 0.465,
+      "scale": 0.45,
       "rows": [
         [
           [
@@ -214,7 +220,7 @@
       ]
     },
     {
-      "scale": 0.38,
+      "scale": 0.375,
       "rows": [
         [
           [
@@ -382,13 +388,13 @@
   "mount_hole_note": "Ø6.00 pads, no net (isolated)",
   "fab_notes": [
     "1. Material: FR-4, 1.6 mm, 6 layers, JLCPCB JLC06161H-3313 stackup (sheet 2 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: ENIG (JLCPCB offers no HASL on 6-layer boards).",
+    "3. Solder mask green, silkscreen white, both sides. Vias epoxy filled and capped (JLCPCB's 6-layer default): this fills the vias in the U8 and U9 exposed pads and the Q1 tab.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
     "7. Plated slots for the USB and USB-C tabs are routed; sizes in the drill chart (sheet 2).",
-    "8. No controlled impedance, castellations, edge plating or gold fingers."
+    "8. No controlled impedance ordered: the USB pairs are about 90 Ω differential on the JLC06161H-3313 stackup (Hardware Reference §7.8), so order that stackup. No castellations, edge plating or gold fingers."
   ],
   "bom_notes": [
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",

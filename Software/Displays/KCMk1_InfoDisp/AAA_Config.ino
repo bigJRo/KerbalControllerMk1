@@ -259,6 +259,64 @@ const float REENTRY_HOLD_CLIMB_MS = 50.0f;
 // ... or when the engines are thrusting (throttle above this with a stage that has burn
 // time), which is a powered landing and belongs to POWERED DESCENT.
 const float REENTRY_HOLD_THROTTLE = 0.02f;
+// RE-ENTRY also takes an UNPOWERED descent inside an atmosphere (1.22.0, gap G1): a
+// slow return -- a suborbital capsule falling back at Mach 1.5 -- never passed the Mach 3
+// gate above, so it showed ORBIT on the way down and POWERED DESCENT under parachutes.
+// Descending at least this fast, engines not thrusting:
+const float REENTRY_CTX_FALL_MS = -5.0f;
+
+// ROVERS stay on their surface screen (1.22.0, gaps G3 and G4). A rover airborne off a
+// crest is no longer "landed"; below this radar altitude it is treated as on the ground,
+// so it keeps TARGET / VEHICLE INFO instead of falling through to ORBIT (or POWERED
+// DESCENT as it drops). Higher than this, a rover-typed vessel is flying, and the
+// ordinary rules apply.
+const float ROVR_CTX_HOP_M = 50.0f;
+
+// ROVER MAP (1.27.0): DRIFT, the ground track against the heading, is shown from this
+// speed (slower, the track is noise) and yellow from this angle -- a rover sliding
+// sideways down a slope or skating in low gravity.
+const float   ROVR_MAP_DRIFT_MIN_MS   = 1.0f;
+const int16_t ROVR_MAP_DRIFT_WARN_DEG = 10;
+
+// DE-ORBIT (1.23.0, gap G2): RE-ENTRY's mode on a body with no atmosphere. Entered when
+// the vessel is falling this fast with its periapsis below the body's highest terrain
+// (minSafe), not on the engines, and higher than the handover altitude.
+const float    DEORB_CTX_FALL_MS     = -5.0f;
+// It hands over to POWERED DESCENT when the braking burn starts (engines thrusting for
+// this long, so a short trim burn on the way down does not) or below this radar
+// altitude, where the final-approach drift grid is wanted; POWERED DESCENT then holds
+// to the ground on an airless body (its own rule dropped it in a hover, under -5 m/s).
+const float    DEORB_HANDOVER_M      = 500.0f;
+const uint32_t DEORB_BURN_CONFIRM_MS = 2000;
+// Either hold ends on climbing faster than this (an abort, or a hop).
+const float    DEORB_HOLD_CLIMB_MS   = 10.0f;
+// The braking plan without the landing autopilot: the autopilot's own defaults for the
+// margin added to the ignition altitude and the final descent rate.
+const float    DEORB_MARGIN_M        = 150.0f;
+const float    DEORB_DESC_RATE_MS    = -3.0f;
+// ... and the latency allowance taken off the latest ignition time, for telemetry and
+// throttle spool-up (the landing autopilot's brakeLatencyS, the same 2 s).
+const float    DEORB_LATENCY_S       = 2.0f;
+// T+IGN turns amber inside this (the landing console's T+GRND threshold).
+const float    DEORB_TIGN_WARN_S     = 30.0f;
+
+// SPACECRAFT on Info Display 1 swaps PeA, V.VRT / T+IGN and dV.STG for V.HRZ, G and
+// dV.TOT while the mission ladder has a descent up (1.23.0): the numbers the descent
+// screens do not show. And it shows a STAGE cue across the attitude ball when the
+// current stage is spent under power and a later stage still has dV
+// (LNCH_AS_STAGE_EMPTY_MS is what counts as spent), unless ASCENT is showing its own.
+const float    SCFT_STAGE_CUE_THROTTLE = 0.02f;
+
+// ASCENT's predicted path (while the autopilot is armed) and ideal turn fly the ascent autopilot's pitch program, so
+// these mirror the master's ascent defaults (ascent_autopilot.cpp apDefaultConfig,
+// Ascent_Autopilot.md 3-4): straight up to the turn start (500 m or 60 m/s, whichever
+// first), a 3 deg kick, then easing to level by 80 % of the atmosphere top (airless: 25 %
+// of the target apoapsis). The loft exponent is the autopilot's while it is armed, else 1.
+const float ASC_TURN_START_ALT_M      = 500.0f;
+const float ASC_TURN_START_VEL_MS     = 60.0f;
+const float ASC_PITCH_KICK_DEG        = 3.0f;
+const float ASC_TURN_END_ATMO_FRAC    = 0.80f;
+const float ASC_TURN_END_AIRLESS_FRAC = 0.25f;
 
 // NO-PROPELLANT NEUTRAL. A craft carrying neither liquid fuel nor oxidizer -- a re-entry
 // capsule -- reports 0 stage dV and 0 burn time, and every stage readout used to show

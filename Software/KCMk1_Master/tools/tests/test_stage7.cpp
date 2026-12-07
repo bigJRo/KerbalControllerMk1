@@ -70,6 +70,11 @@ static void testConsole(Bench &b) {
   const auto *f = b.rig.id2.lastFrame(0xA6);
   CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "aircraft frame (48 bytes) pushed for the console on screen");
   CHECK(b.rig.id1.lastFrame(0xAA) && b.rig.id2.lastFrame(0xAA), "summary to both Info Displays");
+  b.rig.id2.screen = 13; b.rig.id2.cmds.clear(); fly(300);       // NAVIGATION, autopilot still flying
+  f = b.rig.id2.lastFrame(0xA6);
+  CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "on a phase screen, the frame of the autopilot that is flying (0.12.0)");
+  CHECK(!b.rig.id1.lastFrame(0xA6), "full frames still go to Info Display 2 only");
+  b.rig.id2.screen = SCREEN_ACFTAP; fly(150);
   g_panel.ctrlGrp = 3; fly(150);
   f = b.rig.id1.lastFrame(0xAA);
   CHECK(f && f->size() == 9 && (*f)[8] == 3, "the summary carries the control group (for the CAG indicators)");
@@ -201,6 +206,26 @@ static void testLandingEngSafe(Bench &b) {
   b.m(MOD_FUNCTION).press(SG1_ENGINE); fly(400);
 }
 
+static void testBrakeIgnition() {
+  printf("autopilots: BRAKE ignition point, integrated (0.13.0)\n");
+  // Mun, falling from 20 km just after a de-orbit burn: 480 m/s across, 110 m/s down;
+  // stage average 11.1 m/s^2 derated 25 %; margin 150 m; DESC -3 m/s; 2 s latency.
+  const float a = 11.1f / 1.25f;
+  float h = lpBrakeIgnitionAlt(18400.0f, 20000.0f, -110.0f, 492.4f, a, 1.63f, 200000.0f, 150.0f, -3.0f, 2.0f);
+  CHECK(h > 4000.0f && h < 7000.0f, "Mun de-orbit: ignition near 5.3 km (the old closed form said 16.5 km)");
+  // Straight down, no horizontal speed, so the closed form applies: the lander keeps
+  // falling to ~145 m/s, where v^2 / 2(a - g) = 1,450 m plus the 150 m margin puts the
+  // ignition point at ~1,600 m; the 2 s latency moves it up to ~1,840 m.
+  h = lpBrakeIgnitionAlt(5000.0f, 5000.0f, -100.0f, 100.0f, a, 1.63f, 200000.0f, 150.0f, -3.0f, 2.0f);
+  CHECK(h > 1700.0f && h < 2000.0f, "vertical fall: ignition at the suicide-burn height plus margin and latency");
+  CHECK(lpBrakeIgnitionAlt(300.0f, 300.0f, -100.0f, 100.0f, a, 1.63f, 200000.0f, 150.0f, -3.0f, 2.0f) == 300.0f,
+        "already past the point: fire now");
+  CHECK(lpBrakeIgnitionAlt(30000.0f, 30000.0f, 0.0f, 540.0f, a, 1.63f, 200000.0f, 150.0f, -3.0f, 2.0f) == 0.0f,
+        "a circular orbit has no impact: no ignition point");
+  CHECK(lpBrakeIgnitionAlt(5000.0f, 5000.0f, -100.0f, 100.0f, 1.5f, 1.63f, 200000.0f, 150.0f, -3.0f, 2.0f) == 0.0f,
+        "thrust below gravity: no ignition point");
+}
+
 static void testConsoles() {
   printf("autopilots: bench consoles\n");
   Serial.out.clear(); Serial.stubType("hp STATUS\n"); runFor(10);
@@ -222,6 +247,7 @@ void runStage7() {
   testHold(b);
   testAscent(b);
   testLandingEngSafe(b);
+  testBrakeIgnition();
   testConsoles();
   for (int a = 0; a < 128; a++) Wire.detach(a);
 }

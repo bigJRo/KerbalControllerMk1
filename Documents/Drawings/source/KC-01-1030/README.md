@@ -14,6 +14,15 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Panel_A2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1031 PART sheets 2 (preview) and 3 (hole table); fabrication |
 | `1030.zip` | Fusion export 2026-11-29 (owner): the full Panel A2 STEP ("Console Panel - A2", about 205 MB unzipped) and a copy of the assembly drawing PDF | clearance checks |
 
+## Rev E of KC-01-1030 and Rev D of KC-01-1031 (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06: the model now matches the production file of 2026-11-29
+(keycap cut-outs 19 × 18 with R1.75 corners, fader slot 3 × 112, 2in window 31.0 × 41.2, joystick holes on 33.0 mm,
+2in and Throttle holes Ø3.2). Sheet 3: Fusion renumbered its parts list; the balloons are relabelled to the drawing's
+items (front 9 → 10, 10 → 11, 8 → 9, 6 → 7; rear 9 → 10, 11 → 12, 7 → 8, 12 → 13, 16 → 17), and the added balloons
+16, 6 (front) and 19 (rear, momentary toggle at MSTR) are kept. The front and side views on sheets 1 and 2 moved down
+6 mm.
+
 ## Review notes (2026-11-25)
 
 - The module set matches Hardware Inventory §7.2: Action Control and UI Control (Button Module),

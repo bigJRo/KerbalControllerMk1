@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.11 (Draft)  
+**Version:** 0.12 (Draft)  
 **Date:** 2026-11-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -53,6 +53,8 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 ## 3. External Connections
 
 The expansion unit has two connectors on its enclosure panel, matching the main enclosure (Hardware Reference §10).
+
+> **Superseded (2026-12-06):** the link to the main console is now an RJ45 over shielded Cat6 carrying 12 V and all five signals (Hardware Reference 2.24 §10.2; `Preorder_Review.md` 13). The main side is built (Ctrl Module Extension KC-01-1712 Rev B, CN2). §3.1 below, the terminal CN1 and the GX16-10 on this board stay as drafted until the expansion design is revised (E-29).
 
 ### 3.1 GX16-10 Signal Connector
 
@@ -347,6 +349,18 @@ The autopilot flight graphics are added to the main controller's Information Dis
 
 The ASCENT, DESCENT, ORBIT and NAVIGATION changes can be made before the expansion is built, since Information Display 2 already receives the status frames.
 
+**Status (2026-12-05, Info Display pairing review).** The owner chose to draw each graphic whenever the panel's own telemetry supports it, adding the autopilot's targets while it is armed, rather than only while an autopilot is armed; and to keep Information Display 2 on the flight-phase screen while an autopilot flies, with the console one press away (Mission_Autopilot.md §3.2). Built so far:
+
+- **ASCENT**, Information Display 1.25.0. As above, with the predicted path worked out on the display: the current throttle on the current stage, prograde by hand or the autopilot's pitch program while it is armed, to MECO at the target apoapsis (or STAGE OUT) and the coast to the apex; plus an ideal turn, the autopilot's pitch program flown from the pad. Both leave out drag. Armed, the target apoapsis line and the pitch and heading bugs are added.
+- **NAVIGATION**, 1.24.0, as above.
+- **ORBIT**, 1.26.0, as above: the orbit after an Ap or Pe burn dashed (yellow if its Pe is in the atmosphere), the view rescaled to fit both, rings on the burn point and the moved apsis; for INC the burn node and the planned plane on the inclination panel; for a KSP node its point, by hand too (Simpit sends node data to both displays); *now → planned* on PeA, ApA and Inc; the PLAN line with the burn, Δv and time to ignition.
+- **The braking profile** went to a new **DE-ORBIT** mode of RE-ENTRY for airless bodies (1.23.0), covering the fall from orbit to the braking burn; POWERED DESCENT is unchanged. The landing autopilot's BRAKE now places its ignition point by the same burn simulation (master 0.13.0).
+- **Every phase screen** carries an autopilot mode annunciator in its title bar while one flies (1.24.0).
+
+- **ROVER MAP**, 1.27.0: built before the expansion, on the TGT key after NAVIGATION (owner, 2026-12-05) and shown by the mission ladder for a rover on the ground in place of TARGET and VEHICLE INFO. The trail by dead reckoning, the heading line, the trail start, the target from distance and bearing; BRG, HOME, TRAIL and DRIFT beside it (distance and time to the target stay on Information Display 1's ROVER screen); the rover autopilot's modes and held heading while it drives. It moves to key 6 with the expansion, and marks arrive with MARK (E-22).
+
+Still to build for §8.4: the marks on the ROVER MAP (E-22). AIRCRAFT on Information Display 1 waits for E-23.
+
 ---
 
 ## 9. I2C Addresses and the EXT Protocol
@@ -406,6 +420,7 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 | E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion lead); the Full Speed firmware fallback if it is marginal | Bench check |
 | E-27 | Expansion enclosure USB-C panel mount: a USB-C socket whose internal lead ends in a Micro-USB plug for the Teensy (the main enclosure's 4218 ends in a USB-C plug) | Hardware |
 | E-28 | KC-01-2702 converters (U2, U3) at the next revision: EN 100 kΩ pull-up from IN, 10 µF input, 22 µF output, as the main controller's boards (§5.1; `Preorder_Review.md` 7.4.14) | Hardware |
+| E-29 | Expansion link: replace the GX16-10 and terminal CN1 with an RJ45 (8P8C, shielded, no magnetics) wired to Hardware Reference §10.2 (1 SDA_EXT, 2 GND, 3 SCL_EXT, 4 +12 V, 5 GND, 6 RST, 7 EXT_INT_1, 8 EXT_INT_2), at the board edge or through a panel coupler; decide the shield termination at this end (the main end grounds it); input fuse and ESD as on the main side. Update §3.1 and the harness text | Design (next expansion revision) |
 
 ---
 
@@ -434,3 +449,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.9 | 2026-11-23 | Board numbers assigned: Expansion Main Board KC-01-2701 / 2702, keyboard KC-01-2711 / 2712. The expansion terminal CN1 pinout is recorded (§3.1); its order differs from the main side's CN2, so the harness is wired by signal name. Figure 4-1 updated |
 | 0.10 | 2026-11-24 | Keyboard BOM (§7.4) matches the layout export of 2026-11-23: C1 is the 100 µF bulk capacitor, C2–C26 the 100 nF LED decoupling, and CN1 (C20920) is fitted by JLCPCB. The switches are the Choc V1 White (clicky); the text said tactile. The keycaps are part number 90000001, and the keyboard PCB is black with white silkscreen (§7.4) |
 | 0.11 | 2026-11-29 | Pre-order review 2. **§3.2, §6:** the main enclosure's rear USB-C is the Adafruit 4218 (socket on the panel, its own lead with a USB-C plug into the Ctrl Module's USBC2), not a feedthrough with a separate cable; VBUS is left unconnected at USBC2; the expansion's own panel mount is open (E-27); E-26 tests the plug both ways round. **§5.1:** the KC-01-2702 Rev - draft still has MPM3610 EN tied to 12 V and 4.7 / 10 µF; it takes the review-1 converter fix (EN 100 kΩ pull-up from IN, 10 µF in, 22 µF out) when revised (E-28). **§5.2:** display power from Power Budget 1.4 (660 / 760 mA at 5 V per driver); total ≈ 0.38 A typical, ≈ 0.87 A peak at 12 V; supply headroom updated |
+| 0.12 | 2026-12-06 | **§3:** the link to the main console is now an RJ45 over shielded Cat6 (Hardware Reference 2.24 §10.2); the main side is built (Extension KC-01-1712 Rev B). This document's GX16-10 text and the draft board's CN1 wait for the next expansion revision (E-29) |

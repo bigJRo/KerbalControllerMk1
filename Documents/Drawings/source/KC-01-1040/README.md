@@ -13,6 +13,12 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `Fusion_KC-01-1041_Panel_B1_Base_2026-11-25.pdf` | Fusion base plate drawing export (2 sheets): views | 1041 PART sheet 1 |
 | `Panel_B1_Production_2026-11-26.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1041 PART sheet 2 (preview, hole table); fabrication |
 
+## Rev E (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06. Sheet 3: front and bottom edge views side by side with the rear,
+the gaskets (item 5) ballooned on the edge view; Fusion's numbers relabelled (5 → 3, 6 → 5 on the front; 3 → 2 on the
+rear). The right-hand views on sheets 1 and 2 moved down 6 mm.
+
 ## Review notes (2026-11-26)
 
 - **Module set:** two 7" TFT Display Drivers (Resource Display 0x11, the panel hub, and Info
@@ -58,3 +64,13 @@ Fusion base export of 2026-11-29 has the same views, so the 2026-11-25 file stay
   M3 × 16, 92000A126 (were 90116A160 M3 × 14).
 - New Fusion export (owner, 2026-11-29): Fusion swapped its items 4 and 5 (second driver 4, Dual Encoder 5).
   Relabels: sheet 3 front Fusion 5 → 4; sheet 4 rear Fusion 4 → 2 and Fusion 5 → 4. The views did not move.
+
+## Rev D (2026-12-05, released)
+
+The base plate stays at Rev B.
+
+- **7in display gaskets (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 9.4):** item 5,
+  KC-01-1016, two per panel: a 1.5 mm extra-soft foam frame stuck to the back of the panel round each
+  display window. It closes the 0.4–1.2 mm gap between the panel and the touch glass that the 6 mm
+  spacers leave. New note 4 (the scale note is now 5). The views are unchanged (the gaskets are not in the Fusion model).
+

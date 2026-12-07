@@ -48,3 +48,10 @@ python Documents/Drawings/tools/kc_package.py \
 `--docs 0,1,2,3,4` limits the run to the assembly, schematic, PWB, BOM or PLACE drawing.
 Paths in the config are relative to the config file. The Gerber zip is unpacked
 for each run.
+
+## PWB KC-01-1902 Rev D (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). Vias tented or plugged (JLCPCB now plugs by default; no via is in a pad). Finish stays lead-free HASL. Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

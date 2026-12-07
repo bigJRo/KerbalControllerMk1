@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 1.5  
+**Version:** 1.6  
 **Date:** 2026-12-05  
 **Location:** `Documents/Developer/Power_Budget.md`
 
@@ -20,6 +20,7 @@
 | 1.3 | 2026-11-09 | Throttle motor supply corrected: the L293D runs from the Throttle Module's own 9V MPM3610, fed from 12V, not from 12V directly. Figures unchanged; the 12V-direct entry is now noted as a conservative upper bound (~470 / 940 mA at the 12V input through the converter). |
 | 1.4 | 2026-11-29 | Pre-order review 2 (`Preorder_Review.md` 7.4.10, 7.3.1). **7" drivers** counted at their full 5V load, 660/760 mA (panel + Teensy 4.1 + 3.3V logic, as §4 already gave), not the panel's 480/520 mA: 313/360 mA @ 12V input each (was 227/246). **Annunciator audio** added: PAM8302A (5V) and DFPlayer (3.3V from the AP2112K), as a capped-volume line (in the totals) and a full-volume worst case (not in the totals); bench measurement needed. **New "Central" group:** Control Module 150/250 mA @ 5V (71/118 mA @ 12V input; replaces the fixed 50 mA "control overhead"), the two 120 mm fans (150/300 mA each on V_12, estimated) and the POWER button lamp (about 20 mA on switched 12V through F1). **Ctrl Mode selector** moved from UI Ctrl (A2) and the B2 Stage Button note to Time Ctrl (B2, CN2), where it is wired. Panel Hub R5 bleeders (0.33 mA each) listed; review-1 converter changes noted (no load change). Estimates marked *est.* Interim totals: A+B 3.99 A typ / 7.08 A peak (was 3.30 / 5.82); peak headroom 2.92 A (A+B) and 1.61 A (A+B+C). Fully populated case (every module slot filled, about 10.7 A peak) noted as an I2C sizing case only (§3). |
 | 1.5 | 2026-12-05 | Firmware caps (owner decisions 2026-12-04, `Preorder_Review.md` 7.3.1, §5). **§3:** two capped-peak lines: with the RGB brightness cap (96 of 255 on every NeoPixel channel, 94 pixels: −1,554 mA @ 12V), the DFPlayer volume cap (8 of 30, about +17 mA over the capped audio line) and the fader at stall, A+B peaks at about **5.54 A**; with the stall limited to 0.5 s by the Throttle firmware and the motor counted running, the sustained worst case is about **4.99 A**, under the about 5 A class of the barrel input. The per-panel rows and the uncapped totals are unchanged. **§1 §, §4:** the caps noted; firmware current caution 4.5 A, warning 5 A. |
+| 1.6 | 2026-12-05 | §3 supply input contacts: the rear input is now a Tensility 10-06256 (5.5 × 2.5 mm, 10 A) in the printed bezel KC-01-1015, with a 5.5 × 2.5 mm supply plug; the 7.1 A A+B peak, and about 8.0 A with the expansion, are inside it. Load figures unchanged. |
 
 ---
 
@@ -151,7 +152,7 @@ Rows carried from v1.3 are as derived there, from measured data and component da
 
 > Peak headroom with A+B only and with the C group is conservative — simultaneous full NeoPixel peak across all modules is an unlikely operating condition.
 
-> **Supply input contacts.** The A+B typical load (about 4.0 A) is under the roughly 5 A class of the rear 5.5 × 2.1 mm barrel (Adafruit 5607); the A+B peak (about 7.1 A) is above it. The firmware current caution and warning are at 4.5 A and 5 A (owner, 2026-12-04; `KCMk1_SysInfo` v1.2.0), and the firmware caps (‖ above) hold the sustained worst case at about 4.99 A.
+> **Supply input contacts (v1.6).** The rear input is a Tensility 10-06256, a 5.5 × 2.5 mm jack rated 10 A (maker's operating rating, 20 % below its maximum), in the printed bezel KC-01-1015; the owner's supply is an ALITOVE 12 V 10 A with a 5.5 × 2.5 mm plug (advertised 10 A; its listing suggests loads under 96 W, about 8 A). The A+B peak (about 7.1 A) and the A+B peak with the expansion on the same supply (about 8.0 A) are inside the jack's rating; the rear labels' 8 A MAX stands. The mated pair is not rated as a pair, so the first build gets a heat check at load. Until then the firmware current caution and warning stay at 4.5 A and 5 A (`KCMk1_SysInfo` v1.2.0). Until v1.5 the input was an Adafruit 5607 (5.5 × 2.1 mm, about 5 A class), and the firmware caps held the sustained worst case at about 4.99 A to stay under it.
 
 > **Fully populated case — I2C sizing only, not a supported power configuration.** Every module position filled (the 16 Panel Hub slots and the 6 slots on the two hub 7" drivers: 22 modules, the case the module I2C pull-ups are sized for, Preorder_Review 1.3) draws, with each position at the Button Module figure (192 / 419 mA @ 12V input), the two hub drivers and Central: about 5.2 A typical and **about 10.7 A peak**, over the 10 A supply (review 2 estimated about 10.3 A with lower fan and driver figures). Adding modules beyond the planned build needs this budget redone and a firmware brightness limit.
 

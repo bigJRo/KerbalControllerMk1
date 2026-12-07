@@ -41,13 +41,23 @@ bool _mainArmedSafe   = false;
 //   - Screen_LNDG_Powered.ino (when _lndgReentryMode is false)
 //   - Screen_LNDG_Reentry.ino (when _lndgReentryMode is true)
 
+// RE-ENTRY is DE-ORBIT on a body with no atmosphere (1.23.0): same screen id and key,
+// a layout for a fall only engines can stop. The chrome records which it painted, and
+// a change of body under it (an SOI change on the way down) re-enters the screen.
+bool _lndgChromeDeorbitShown = false;
+bool lndgDeorbitMode() { return !currentBody.hasAtmo; }
+
 static void chromeScreen_LNDG(KCM_TFT &tft) {
-    if (!_lndgReentryMode) _lndgChromePowered(tft);
-    else                   _lndgChromeReentry(tft);
+    if (!_lndgReentryMode) { _lndgChromePowered(tft); return; }
+    _lndgChromeDeorbitShown = lndgDeorbitMode();
+    if (_lndgChromeDeorbitShown) _lndgChromeDeorbit(tft);
+    else                         _lndgChromeReentry(tft);
 }
 
 
 static void drawScreen_LNDG(KCM_TFT &tft) {
-    if (!_lndgReentryMode) _lndgDrawPowered(tft);
-    else                   _lndgDrawReentry(tft);
+    if (!_lndgReentryMode) { _lndgDrawPowered(tft); return; }
+    if (lndgDeorbitMode() != _lndgChromeDeorbitShown) { switchToScreen(screen_LNDGRE); return; }
+    if (_lndgChromeDeorbitShown) _lndgDrawDeorbit(tft);
+    else                         _lndgDrawReentry(tft);
 }

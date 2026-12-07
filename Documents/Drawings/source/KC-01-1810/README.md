@@ -66,3 +66,24 @@ python Documents/Drawings/tools/kc_package.py \
 `--docs 0,1,2,3,4` limits the run to the assembly, schematic, PWB, BOM or PLACE drawing.
 Paths in the config are relative to the config file. The Gerber zip is unpacked
 for each run.
+
+## BOM KC-01-1813 Rev E (2026-12-05, released)
+
+The other drawings of the package stay at Rev D (`doc_rev`, `doc_revisions`, `doc_date` give the BOM its own revision).
+
+- **Shift registers U18–U20 (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 11.1):** the TI SN74HC165PWR
+  (LCSC C43420) was short of stock at JLCPCB. They are now the Nexperia 74HC165PW,118 (C80696): the same
+  74HC165 function, pinout, TSSOP-16 package and 2–6 V supply. The TI SN74HCS165PWR (C2867845, Schmitt-trigger
+  inputs) was considered and not taken: about three times the price for no gain with switch inputs on 10 kΩ
+  pull-downs and firmware debounce. No schematic, layout or firmware change (the
+  firmware's 5 µs load and clock pulses suit either part).
+- The BOM and pick-and-place CSVs were edited by hand to match (part, LCSC number, device name); they keep their
+  2026-11-28 export names. The schematic (KC-01-1811) still names the SN74HC165PWR, as BOM note 6 says, until the
+  part is swapped in the EasyEDA project and re-exported (owner).
+
+## PWB KC-01-1812 Rev E (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). ENIG for the 0.4 mm-pitch ATtiny816; vias tented or plugged (JLCPCB now plugs by default; no via is in a pad). Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

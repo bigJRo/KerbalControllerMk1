@@ -10,6 +10,8 @@ runs it. The scenarios feed Simpit messages, the master's I2C control byte and t
 
     python3 tools/behaviour_selftest.py                    # all three panels
     python3 tools/behaviour_selftest.py KCMk1_Annunciator  # one
+    python3 tools/behaviour_selftest.py KCMk1_InfoDisp --define INFO_DISP_UNIT=2
+                                                           # the mission unit's checks
 
 Covers: demo mode following the master's flag only (Hardware Inventory §8.8), the
 Annunciator's DOCK tile touch, backlight dimming and the Info Display input test screen.
@@ -25,7 +27,7 @@ SCEN = os.path.join(HERE, "selftest_scenarios")
 SKETCHES = ["KCMk1_Annunciator", "KCMk1_InfoDisp", "KCMk1_ResourceDisp"]
 
 
-def run(sketch):
+def run(sketch, defines=()):
     work = tempfile.mkdtemp(prefix="selftest_")
     scen_dir = os.path.join(work, "scen")
     os.makedirs(scen_dir)
@@ -36,7 +38,7 @@ def run(sketch):
     rs.SCENARIOS = scen_dir
     rs.LIB_CPPS = [c for c in rs.LIB_CPPS if "KCM_Touch" not in c]
     try:
-        exe = rs.build(sketch, work)
+        exe = rs.build(sketch, work, defines)
     finally:
         rs.SCENARIOS, rs.LIB_CPPS = saved
     r = subprocess.run([exe], capture_output=True, text=True)
@@ -49,11 +51,13 @@ def run(sketch):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("sketches", nargs="*", default=SKETCHES)
+    ap.add_argument("--define", "-D", action="append", default=[],
+                    help="extra preprocessor define, e.g. INFO_DISP_UNIT=2 (may repeat)")
     args = ap.parse_args()
     bad = 0
     for s in args.sketches:
         print("== %s" % s)
-        rc = run(s)
+        rc = run(s, args.define)
         print("== %s: %s" % (s, "OK" if rc == 0 else "FAILED"))
         bad += rc != 0
     sys.exit(1 if bad else 0)

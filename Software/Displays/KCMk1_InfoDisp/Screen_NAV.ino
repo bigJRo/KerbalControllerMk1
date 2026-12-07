@@ -110,6 +110,19 @@ static int16_t _navPrevClose    = NAV_CACHE_RESET16;
 static int32_t _navPrevTInt     = NAV_CACHE_RESET32;  // whole seconds; -1 = not closing
 static int16_t _navPrevBrg      = NAV_CACHE_RESET16;
 static bool    _navTrkLineAvail = false;
+
+// ── Aircraft autopilot marks (1.24.0) ─────────────────────────────────────────────────
+// The panel stays on NAVIGATION while the aircraft autopilot flies, so the autopilot's
+// targets are drawn here: a sky-blue heading bug on the ring at the selected heading
+// (HDG mode; in NAV mode the violet BRG marker is the course being flown), and an
+// AUTOPILOT box in the empty corner under T+INT with each engaged mode in green and its
+// target in sky blue -- the colour every console uses for a setpoint. Both come from the
+// aircraft status frame the master pushes for the engaged autopilot (master 0.12.0).
+static const int16_t NAV_BUG_R0 = 229, NAV_BUG_R1 = 244, NAV_BUG_HW = 12;   // just outside the ring
+static const int16_t NAV_AP_X = 728, NAV_AP_Y = 430, NAV_AP_W = 208, NAV_AP_H = 164;
+static bool   _navBugShown = false;
+static float  _navBugDeg   = 0.0f;
+static String _navApSig;
 static float   _navTrkLineDeg   = 0.0f;
 
 // ── Ground track ──────────────────────────────────────────────────────────────────────
@@ -451,6 +464,78 @@ static void _navKeyRow(KCM_TFT &tft, int16_t y, uint16_t colour, const char *nam
 /***************************************************************************************
    CHROME — drawn once on screen entry
 ****************************************************************************************/
+// The bug: a notched block straddling the bearing, outside the ring. The erase draws it
+// one pixel larger in black, then restores the ring and the nose it may have touched.
+static void _navDrawBug(KCM_TFT &tft, float screenDeg, bool erase) {
+  const int16_t pad = erase ? 1 : 0;
+  const float a = screenDeg * (float)DEG_TO_RAD, s = sinf(a), c = cosf(a);
+  auto P = [&](float t, float r, int16_t &x, int16_t &y) {
+    x = (int16_t)lroundf(NAV_CX + r * s + t * c);
+    y = (int16_t)lroundf(NAV_CY - r * c + t * s);
+  };
+  const float t0 = -(NAV_BUG_HW + pad), t1 = NAV_BUG_HW + pad, r0 = NAV_BUG_R0 - pad, r1 = NAV_BUG_R1 + pad;
+  int16_t x0, y0, x1, y1, x2, y2, x3, y3;
+  P(t0, r0, x0, y0); P(t0, r1, x1, y1); P(t1, r1, x2, y2); P(t1, r0, x3, y3);
+  const uint16_t col = erase ? TFT_BLACK : TFT_SKY;
+  tft.fillTriangle(x0, y0, x1, y1, x2, y2, col);
+  tft.fillTriangle(x0, y0, x2, y2, x3, y3, col);
+  if (erase) { compassDrawRing(tft, NAV_GEOM); compassDrawNose(tft, NAV_GEOM); return; }
+  int16_t nx0, ny0, nx1, ny1, nx2, ny2;                 // the notch, pointing at the ring
+  P(-6, r0, nx0, ny0); P(6, r0, nx1, ny1); P(0, r0 + 8, nx2, ny2);
+  tft.fillTriangle(nx0, ny0, nx1, ny1, nx2, ny2, TFT_BLACK);
+}
+
+static void _navUpdateAutopilot(KCM_TFT &tft, float hdg) {
+  const bool on = (state.hpFlags & 0x01) != 0;
+  // Heading bug.
+  const bool bug = on && state.hpLatMode == 2;
+  const float bugDeg = bug ? eadiHdgDelta(state.hpHdg, hdg) : 0.0f;
+  if (bug != _navBugShown || (bug && fabsf(bugDeg - _navBugDeg) >= NAV_HDG_THRESH_DEG)) {
+    if (_navBugShown) _navDrawBug(tft, _navBugDeg, true);
+    if (bug) _navDrawBug(tft, bugDeg, false);
+    _navBugShown = bug; _navBugDeg = bugDeg;
+  }
+  // AUTOPILOT box: one row per engaged channel.
+  const char *mode[3] = { nullptr, nullptr, nullptr };
+  char val[3][16] = { "", "", "" };
+  if (on) {
+    switch (state.hpPitchMode) {
+      case 1: mode[0] = "ATT"; snprintf(val[0], 16, "%+.1f\xB0", state.hpAtt); break;
+      case 2: mode[0] = "AOA"; snprintf(val[0], 16, "%+.1f\xB0", state.hpAoa); break;
+      case 3: mode[0] = "V/S"; snprintf(val[0], 16, "%s", fmtMs(state.hpVs).c_str()); break;
+      case 4: mode[0] = "ALT"; snprintf(val[0], 16, "%s", formatAlt(state.hpAlt).c_str()); break;
+      case 5: mode[0] = "GS";  snprintf(val[0], 16, "%.1f\xB0", state.hpGs); break;
+    }
+    switch (state.hpLatMode) {
+      case 1: mode[1] = "ROLL"; snprintf(val[1], 16, "%+.0f\xB0", state.hpRoll); break;
+      case 2: { int h = (int)lroundf(state.hpHdg) % 360; if (h < 0) h += 360;
+                mode[1] = "HDG"; snprintf(val[1], 16, "%03d\xB0", h); } break;
+      case 3: mode[1] = "NAV"; snprintf(val[1], 16, "BRG"); break;
+    }
+    switch (state.hpThrMode) {
+      case 1: mode[2] = "IAS";  snprintf(val[2], 16, "%.0f m/s", state.hpIas); break;
+      case 2: mode[2] = "MACH"; snprintf(val[2], 16, "%.2f", state.hpMach); break;
+    }
+  }
+  String sig = on ? "1" : "0";
+  for (uint8_t i = 0; i < 3; i++) { sig += mode[i] ? mode[i] : "-"; sig += val[i]; }
+  if (sig == _navApSig) return;
+  _navApSig = sig;
+  tft.fillRect(NAV_AP_X, NAV_AP_Y, NAV_AP_W, NAV_AP_H, TFT_BLACK);
+  if (!on) return;
+  tft.drawRect(NAV_AP_X, NAV_AP_Y, NAV_AP_W, NAV_AP_H, TFT_DARK_GREY);
+  tft.drawRect(NAV_AP_X + 1, NAV_AP_Y + 1, NAV_AP_W - 2, NAV_AP_H - 2, TFT_DARK_GREY);
+  textLeft(tft, &Roboto_Black_16, NAV_AP_X + 12, NAV_AP_Y + 8, NAV_AP_W - 24, 22,
+           String("AUTOPILOT"), KDC_LABEL_COLOR, TFT_BLACK);
+  int16_t y = NAV_AP_Y + 36;
+  for (uint8_t i = 0; i < 3; i++) {
+    if (!mode[i]) continue;
+    textLeft(tft, &Roboto_Black_24, NAV_AP_X + 12, y, 80, 36, String(mode[i]), TFT_NEON_GREEN, TFT_BLACK);
+    textRight(tft, &Roboto_Black_24, NAV_AP_X + 80, y, NAV_AP_W - 92, 36, String(val[i]), TFT_SKY, TFT_BLACK);
+    y += 40;
+  }
+}
+
 void chromeScreen_NAV(KCM_TFT &tft) {
   compassDrawRing(tft, NAV_GEOM);
   compassDrawNose(tft, NAV_GEOM);
@@ -490,6 +575,8 @@ void chromeScreen_NAV(KCM_TFT &tft) {
   _navTrkMk = CompassMarkerCache();
   _navTgtMk = CompassMarkerCache();
   _navTrkLineAvail = false;
+  _navBugShown = false;
+  _navApSig = "";
   _navPrevHdg = _navPrevTrk = _navPrevDrift = NAV_CACHE_RESET16;
   _navPrevClose = _navPrevBrg = NAV_CACHE_RESET16;
   _navPrevDist  = _navPrevTInt = NAV_CACHE_RESET32;
@@ -526,6 +613,7 @@ void drawScreen_NAV(KCM_TFT &tft) {
                               _navTgtMk, hasTgt, tgtScreenDeg, TFT_VIOLET,
                               NAV_MK_THRESH_DEG);
   _navUpdateTrackLine(tft, _navTrkMk.prevAvail, _navTrkMk.prevScreenDeg, markersRedrawn);
+  _navUpdateAutopilot(tft, hdg);
 
   // ── Heading readout ────────────────────────────────────────────────────────────────
   {

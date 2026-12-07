@@ -117,6 +117,12 @@ void switchToScreen(ScreenType s) {
    must happen on the first evaluation and after a vessel change.
 ****************************************************************************************/
 static ScreenType _lastContextWant = screen_COUNT;
+// Info Display 1 runs the mission ladder too, in the background, with its own history:
+// SPACECRAFT shows descent rows while the mission panel has a descent up (1.23.0). Both
+// panels see the same telemetry, so this is the other panel's automatic answer. It does
+// not see the other panel's manual picks, its dwell, or the autopilot frames (sent to
+// Info Display 2 only), which is why rule 0 never fires here.
+static ScreenType _missionShadowWant = screen_COUNT;
 
 // Switch dwell, declared here rather than beside updateContextScreen() because
 // resetContextRouting() below has to see it and the Arduino builder hoists function
@@ -130,6 +136,7 @@ static bool     _lastSwitchWasManual = false;
 // the same breath as the manual latch it already released.
 void resetContextRouting() {
   _lastContextWant     = screen_COUNT;
+  _missionShadowWant   = screen_COUNT;
   _lastSwitchWasManual = false;
 }
 
@@ -163,9 +170,13 @@ ScreenType vehicleContextScreen() {
 }
 
 // ── Info Display 2: mission-phase ladder ────────────────────────────────────────────
-// Answers "what phase am I in?" and nothing else, highest priority first:
+// Answers "what phase am I in?" and nothing else, highest priority first. An engaged
+// autopilot does not change the answer (1.24.0): its console is one press of A/P away.
 //   1. Pre-launch                        -> LAUNCH (pre-launch board)
-//   2. Descending into an atmosphere     -> RE-ENTRY
+//  1a. Rover on or just off the ground   -> ROVER MAP (1.27.0; was TARGET or VEHICLE INFO)
+//   2. Descending into an atmosphere     -> RE-ENTRY (fast, or unpowered at any speed)
+//  2c. Falling onto an airless body      -> DE-ORBIT (RE-ENTRY's airless mode), then
+//                                           POWERED DESCENT from the braking burn
 //   3. Descending close to the ground    -> POWERED DESCENT
 //   4. Aircraft flying in an atmosphere  -> NAVIGATION
 //   5. Target inside docking range       -> DOCKING
@@ -206,20 +217,44 @@ bool targetPresent() {
          (_lastTargetInfoMs != 0 && millis() - _lastTargetInfoMs < TGT_INFO_FRESH_MS);
 }
 
+// The engines are thrusting, and have been for DEORB_BURN_CONFIRM_MS: the braking burn
+// has started (rule 2c). A short trim burn on the way down is not one.
+bool deorbBrakingBurn() {
+  static uint32_t since = 0;
+  static bool     on    = false;
+  const bool thrust = (state.throttle > REENTRY_HOLD_THROTTLE && state.stageBurnTime > 0.0f);
+  if (!thrust) { on = false; return false; }
+  const uint32_t now = millis();
+  if (!on) { on = true; since = now; }
+  return (now - since) >= DEORB_BURN_CONFIRM_MS;
+}
+
 ScreenType missionContextScreen() {
-  // 0. A console whose autopilot is flying the vehicle (Mission_Autopilot.md §10 q.7):
-  //    the panel comes back to the console doing the work after the pilot has looked
-  //    elsewhere. Never a console with nothing engaged — those are reached by the key.
-  {
-    const ScreenType c = apConsoleEngaged();
-    if (c != screen_COUNT) return c;
-  }
+  // (No rule 0 since 1.24.0. It routed to the console of an engaged autopilot, so the
+  //  phase screen -- and every mark an autopilot adds to it -- vanished while the
+  //  autopilot flew. The panel now stays on the phase screen, which carries the
+  //  autopilot's mode annunciator in its title bar and its marks where it has them; the
+  //  A/P key's first press goes straight to the engaged console. Pairing review,
+  //  2026-12-05.)
 
   // 1. Pre-launch -> launch screen (shows the pre-launch board). Unlike the old
   //    combined ladder this is reached by planes and rovers too: their vessel-type
   //    routing now happens on the other panel and no longer masks the phase.
   if (state.situation & sit_PreLaunch)
     return screen_LNCH;
+
+  // 1a. A rover on the ground, or just off it -> TARGET when one is set, otherwise
+  //     VEHICLE INFO (the surface rule, 6, answered early). A rover is a ground vehicle:
+  //     airborne off a crest it is not "landed", and the rules below sent it to POWERED
+  //     DESCENT as it dropped or to ORBIT (gap G4); within 200 m of its target the
+  //     docking rule gave it port alignment for a waypoint flag (gap G3). Rule 5 also
+  //     excludes rovers, for a rover-typed vessel flying above ROVR_CTX_HOP_M.
+  //     From 1.27.0 both are the ROVER MAP, with or without a target: the rendezvous
+  //     scope and the recovery summary stay one press away on their keys.
+  if (state.vesselType == type_Rover &&
+      ((state.situation & (sit_Landed | sit_Splashed)) ||
+       (state.radarAlt > 0.0f && state.radarAlt < ROVR_CTX_HOP_M)))
+    return screen_MAP;
 
   // 2. Coming down under an atmosphere -> RE-ENTRY. The test is the RE-ENTRY screen's
   //    own corridor classifier, so the rule and the screen cannot disagree about what
@@ -247,6 +282,45 @@ ScreenType missionContextScreen() {
     int8_t reg = _rePeRegime(corr, state.periapsis);
     bool comingIn = (!state.inAtmo || state.machNumber > REENTRY_CTX_MACH);
     if ((reg == 0 || reg == 1) && comingIn) return screen_LNDGRE;
+  }
+  //    2b. An UNPOWERED descent inside the atmosphere -> RE-ENTRY too (1.22.0, gap G1).
+  //    The corridor test above needs Mach 3 or a start outside the atmosphere, so a slow
+  //    return -- a suborbital capsule falling back at Mach 1.5 -- never qualified: it sat
+  //    on ORBIT on the way down and reached POWERED DESCENT under parachutes, whose fuel
+  //    rows read red for a vessel with no engine. Once chosen, the hold above carries it
+  //    to touchdown. Not once a powered descent has started (the engines in use, rule 3
+  //    owns it): a pulsed landing burn must not flip the panel between the two screens.
+  if (currentBody.hasAtmo && state.inAtmo &&
+      state.vesselType != type_Plane && state.vesselType != type_EVA &&
+      !(state.situation & (sit_Landed | sit_Splashed)) &&
+      state.verticalVel < REENTRY_CTX_FALL_MS &&
+      _lastContextWant != screen_LNDG &&
+      !(state.throttle > REENTRY_HOLD_THROTTLE && state.stageBurnTime > 0.0f))
+    return screen_LNDGRE;
+
+  // 2c. Falling from orbit onto a body with no atmosphere -> DE-ORBIT (RE-ENTRY's airless
+  //     mode, 1.23.0, gap G2). Rule 7's "no orbit yet" test turned upside down: the
+  //     periapsis is below the highest terrain (minSafe) and the vessel is coming down.
+  //     Until now nothing watched this stretch: a lander leaving Mun orbit sat on ORBIT
+  //     until POWERED DESCENT took it at 10 km, after the braking burn should have been
+  //     planned. DE-ORBIT holds until the braking burn starts (engines thrusting for
+  //     DEORB_BURN_CONFIRM_MS) or the radar altitude is down to DEORB_HANDOVER_M, then
+  //     hands over to POWERED DESCENT, which on an airless body holds from there to the
+  //     ground: rule 3 needs -5 m/s, and dropped a lander that slowed to hover onto
+  //     ORBIT. Either hold ends on climbing away (an abort or a hop). Entry waits for
+  //     LAUNCH to let go (it holds to -20 m/s over the top of the arc), so a late
+  //     circularisation is not taken for a de-orbit.
+  if (!currentBody.hasAtmo && currentBody.hasSurface &&
+      state.vesselType != type_Rover && state.vesselType != type_EVA &&
+      !(state.situation & (sit_Landed | sit_Splashed)) &&
+      state.periapsis < currentBody.minSafe) {
+    const bool braking = deorbBrakingBurn();
+    const bool wasDeorb = (_lastContextWant == screen_LNDGRE);
+    if ((wasDeorb || _lastContextWant == screen_LNDG) && state.verticalVel < DEORB_HOLD_CLIMB_MS)
+      return (wasDeorb && !braking && state.radarAlt > DEORB_HANDOVER_M) ? screen_LNDGRE : screen_LNDG;
+    const float fall = (_lastContextWant == screen_LNCH) ? LNCH_CTX_VVERT_RELEASE_MS : DEORB_CTX_FALL_MS;
+    if (state.verticalVel < fall && !braking && state.radarAlt > DEORB_HANDOVER_M)
+      return screen_LNDGRE;
   }
 
   // 3. Powered terminal descent -> POWERED DESCENT. Gated on proximity and a real
@@ -303,7 +377,8 @@ ScreenType missionContextScreen() {
   //    The limit widens once DOCKING owns the screen: holding station at exactly
   //    200 m must not oscillate the panel. Same pattern in rules 7, 8 and 9.
   const float dockLim = (_lastContextWant == screen_DOCK) ? DOCK_CTX_RELEASE_M : DOCK_DIST_WARN_M;
-  if (targetPresent() && state.tgtDistance > 0.0f && state.tgtDistance <= dockLim)
+  if (state.vesselType != type_Rover &&
+      targetPresent() && state.tgtDistance > 0.0f && state.tgtDistance <= dockLim)
     return screen_DOCK;
 
   // 6. On the surface -> TARGET when one is set, otherwise VEHICLE INFO. ORBIT was the
@@ -488,7 +563,30 @@ void noteManualScreenSwitch() {
   _lastSwitchWasManual = true;
 }
 
+// The mission ladder's current answer, on either panel.
+ScreenType missionLadderWant() {
+#if INFO_DISP_IS_PFD_UNIT
+  return _missionShadowWant;
+#else
+  return _lastContextWant;
+#endif
+}
+
+// A descent is up on the mission panel: DE-ORBIT, RE-ENTRY or POWERED DESCENT.
+bool missionDescentUp() {
+  const ScreenType w = missionLadderWant();
+  return w == screen_LNDGRE || w == screen_LNDG;
+}
+
 void updateContextScreen() {
+#if INFO_DISP_IS_PFD_UNIT
+  {
+    const ScreenType own = _lastContextWant;
+    _lastContextWant   = _missionShadowWant;
+    _missionShadowWant = missionContextScreen();
+    _lastContextWant   = own;
+  }
+#endif
   const ScreenType want = contextScreen();
 
   // Release an override whose situation has passed (see the latch notes above).

@@ -17,7 +17,7 @@ KerbalButtonCore is the Arduino library for Kerbal Controller Mk1 button input m
 
 The library manages:
 
-- 16 button inputs via two daisy-chained SN74HC165PWR shift registers
+- 16 button inputs via two daisy-chained 74HC165 shift registers (Nexperia 74HC165PW; the board designs before 2026-12-05 named the TI SN74HC165PWR)
   (or 24 inputs via three registers — see *24-input switch-group modules*)
 - 12 RGB NeoPixel buttons (WS2811, tinyNeoPixel_Static)
 - 4 terminal switch inputs on KBC indices 12–15 (Button Module CN1 / CN2), no LED

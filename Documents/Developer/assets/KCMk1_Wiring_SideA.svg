@@ -103,12 +103,12 @@
 <text x="78.0" y="380.0" font-size="12.5" font-weight="bold" text-anchor="middle" fill="#5d4037">REAR PANEL</text>
 <rect x="18.0" y="388.0" width="120.0" height="40.0" rx="4" fill="#ffffff" stroke="#8d6e63" stroke-width="1.2"/>
 <text x="78.0" y="405.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">12 V DC IN</text>
-<text x="78.0" y="418.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">5.5 × 2.1 mm barrel jack</text>
+<text x="78.0" y="418.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">5.5 × 2.5 mm barrel jack, 10 A</text>
 <polyline points="138.0,408.0 236.0,408.0" fill="none" stroke="#c62828" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/>
 <rect x="221.2" y="400.0" width="29.6" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
 <text x="236.0" y="412.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">DC1</text>
-<rect x="144.3" y="394.9" width="65.4" height="26.2" rx="3" fill="#ffffff" stroke="#c62828" stroke-width="1.1"/>
-<text x="177.0" y="405.4" font-size="9" font-weight="bold" text-anchor="middle" fill="#c62828">5607 · 12 V</text>
+<rect x="134.2" y="394.9" width="85.6" height="26.2" rx="3" fill="#ffffff" stroke="#c62828" stroke-width="1.1"/>
+<text x="177.0" y="405.4" font-size="9" font-weight="bold" text-anchor="middle" fill="#c62828">10-06256 · 12 V</text>
 <text x="177.0" y="416.0" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">own leads</text>
 <rect x="18.0" y="436.0" width="120.0" height="40.0" rx="4" fill="#ffffff" stroke="#8d6e63" stroke-width="1.2"/>
 <text x="78.0" y="453.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">USB-C · HOST</text>

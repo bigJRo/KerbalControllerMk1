@@ -18,7 +18,7 @@ struct LpTelemetry {
   float altSea = 0, radarAlt = 0, velSurface = 0, velVertical = 0, mach = 0;
   float heading = 0, pitch = 0, roll = 0, orbVelHeading = 0, orbVelPitch = 0;
   float airDensity = 0; bool inAtmo = false;
-  float gravity = 9.81f, flyHigh = 18000.0f; char bodyName[24] = {0};
+  float gravity = 9.81f, flyHigh = 18000.0f, radius = 600000.0f; char bodyName[24] = {0};
   float throttle = 0;
   uint32_t lastMs = 0;
 };
@@ -96,14 +96,73 @@ static void lpReleaseAttitudeOwner(bool sasStability) {
 static float lpAccel() { return (lp_twr > 0.0f) ? lp_twr * lp_t.gravity : aeAccel(); }
 static uint8_t lpAccelSource() { return (lp_twr > 0.0f) ? (uint8_t)AE_SRC_TWR : aeSource(); }
 
+// The burn from (h, vh, vs): full thrust `a` against the surface velocity until the speed
+// is down to stopV. Returns the radar altitude it ends at, below zero when it cannot
+// stop in time (so the search below can bracket the answer).
+static float lpBurnEnd(float h, float vh, float vs, float a, float g0, float R, float ground, float stopV) {
+  const float dt = 0.25f;
+  for (int i = 0; i < 4000; i++) {
+    const float v = sqrtf(vh * vh + vs * vs);
+    if (v <= stopV || h < -20000.0f) break;
+    const float r = R + ground + (h > 0.0f ? h : 0.0f);
+    const float net = g0 * (R / r) * (R / r) - vh * vh / r;
+    vh -= a * vh / v * dt;
+    if (vh < 0.0f) vh = 0.0f;
+    vs += (-a * vs / v - net) * dt;
+    h += vs * dt;
+  }
+  return h;
+}
+
+float lpBrakeIgnitionAlt(float radarAlt, float altSea, float velVertical, float velSurface,
+                         float a, float gravity, float radius, float margin, float descRate, float latencyS) {
+  if (radarAlt <= 0.0f || a <= gravity || gravity <= 0.0f) return 0.0f;
+  const float R = (radius > 1.0f) ? radius : 600000.0f;
+  const float ground = (altSea > radarAlt) ? altSea - radarAlt : 0.0f;
+  const float vv = velVertical;
+  const float vh = sqrtf(fmaxf(0.0f, velSurface * velSurface - vv * vv));
+  const float r0 = R + ground + radarAlt;
+  const float an = gravity * (R / r0) * (R / r0) - vh * vh / r0;   // net fall acceleration, no burn
+  // No-burn impact time: radarAlt + vv t - an t^2 / 2 = 0, first positive root.
+  float tImp = -1.0f;
+  if (fabsf(an) < 1e-4f) { if (vv < 0.0f) tImp = radarAlt / -vv; }
+  else {
+    const float disc = vv * vv + 2.0f * an * radarAlt;
+    if (disc >= 0.0f) {
+      const float s = sqrtf(disc), t1 = (vv + s) / an, t2 = (vv - s) / an;
+      if (t1 > 0.0f) tImp = t1;
+      if (t2 > 0.0f && (tImp < 0.0f || t2 < tImp)) tImp = t2;
+    }
+  }
+  if (tImp <= 0.0f) return 0.0f;
+  const float stopV = (descRate < -0.5f) ? -descRate : 0.5f;
+  auto hAt  = [&](float t) { return radarAlt + vv * t - 0.5f * an * t * t; };
+  auto endAt = [&](float t) { return lpBurnEnd(hAt(t), vh, vv - an * t, a, gravity, R, ground, stopV); };
+  if (endAt(0.0f) < margin) return radarAlt;                        // already past it: fire now
+  float lo = 0.0f, hi = tImp;
+  for (uint8_t i = 0; i < 18; i++) {
+    const float mid = 0.5f * (lo + hi);
+    if (endAt(mid) >= margin) lo = mid; else hi = mid;
+  }
+  const float tIgn = lo - latencyS;
+  return (tIgn <= 0.0f) ? radarAlt : hAt(tIgn);
+}
+
+// The braking acceleration derated by the safety factor of its source (5 % TWR, 10 %
+// measured, 25 % estimated), then the integrated ignition point. Worked out at most
+// 10 times a second; the console and the status frame read the same value.
 static float lpIgnitionAltitude() {
-  float a = lpAccel(), g = lp_t.gravity;
-  if (a <= g) return 0.0f;
+  static float    cached = 0.0f;
+  static uint32_t lastMs = 0;
+  const uint32_t now = millis();
+  if (lastMs && now - lastMs < 100) return cached;
+  lastMs = now;
   float k = lp_c.brakeFactorEst;
   switch (lpAccelSource()) { case AE_SRC_MEAS: k = lp_c.brakeFactorMeas; break; case AE_SRC_TWR: k = lp_c.brakeFactorTwr; break; default: break; }
-  float v = lp_t.velSurface;
-  float h = v * v / (2.0f * (a - g));
-  return h * (1.0f + k) + fabsf(lp_t.velVertical) * lp_c.brakeLatencyS + lp_margin;
+  cached = lpBrakeIgnitionAlt(lp_t.radarAlt, lp_t.altSea, lp_t.velVertical, lp_t.velSurface,
+                              lpAccel() / (1.0f + k), lp_t.gravity, lp_t.radius, lp_margin, lp_descRate,
+                              lp_c.brakeLatencyS);
+  return cached;
 }
 
 /***************************************************************************************
@@ -259,7 +318,10 @@ static void lpUpdateThrottleModes(uint32_t now, float dt) {
         if (lp_t.radarAlt <= lp_ignAlt && lp_t.velVertical < 0.0f) lp_brakeFiring = true;
       } else {
         lpThrottle(1.0f);
-        if (lp_t.velVertical >= lp_descRate) {          // descent rate killed: hand off to DESC
+        // Speed killed: hand off to DESC. The TOTAL surface speed, as the ignition point
+        // assumes (0.13.0): the old test, vertical speed up to the descent rate, handed a
+        // burn that was still killing horizontal speed to DESC, which holds only vertical.
+        if (lp_t.velSurface <= fabsf(lp_descRate)) {
           lp_mode = LP_MODE_DESC; lp_brakeFiring = false;
           lp_thrInt = lp_thrOut;
         }
@@ -372,7 +434,8 @@ void lpIngestAttitude(float heading, float pitch, float roll, float orbVelHeadin
   lp_t.heading = heading; lp_t.pitch = pitch; lp_t.roll = roll; lp_t.orbVelHeading = orbVelHeading; lp_t.orbVelPitch = orbVelPitch; lpStamp();
 }
 void lpIngestAtmo(float airDensity, bool inAtmosphere) { lp_t.airDensity = airDensity; lp_t.inAtmo = inAtmosphere; lpStamp(); }
-void lpIngestBody(float gravity, float flyHigh, const char *name) {
+void lpIngestBody(float gravity, float flyHigh, const char *name, float radius) {
+  if (radius > 0.0f) lp_t.radius = radius;
   bool changed = name && strncmp(name, lp_t.bodyName, sizeof(lp_t.bodyName)) != 0;
   if (gravity > 0.0f) lp_t.gravity = gravity;
   lp_t.flyHigh = (flyHigh > 0.0f) ? flyHigh : 18000.0f;

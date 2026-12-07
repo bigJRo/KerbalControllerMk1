@@ -153,18 +153,28 @@ it collapses to one console per type until the orbital and landing consoles exis
 
 Two new screen types, `screen_ORBTAP = 16` and `screen_LNDGAP = 17`; `screen_COUNT` becomes 18.
 
-### 3.2 The mission ladder routes to an engaged console
+### 3.2 An engaged autopilot keeps the flight-phase screen
 
-The mission ladder never puts up a console that has nothing engaged; consoles are opened by the
-pilot (decided as option B in review, §10 q.7). But once a console is flying the vehicle the
-ladder treats it as the screen for that phase: a burn executing routes to ORBITAL, a landing mode
-engaged routes to LANDING, an aircraft or rover mode engaged routes to that console. The rule
-sits at the top of `missionContextScreen()`, above the re-entry and descent rules, and is subject
-to the manual latch like every other rule, so the pilot can still park another screen. The ladder
-learns what is engaged from the status frames the master already pushes, and a console it routes
-to shows nothing it would not show anyway. Routing on readiness — a node coming due, a descent
-beginning — was rejected: a console appearing unbidden is a command surface the pilot did not
-open.
+The mission ladder never puts up a console; consoles are opened by the pilot (decided as option B
+in review, §10 q.7). Until Information Display 1.24.0 there was one exception: once a console was
+flying the vehicle, the ladder routed to it. That replaced the phase screen for as long as the
+autopilot flew, so nothing the autopilot knew could be drawn where the pilot was looking. The
+owner reversed it in the Info Display pairing review (2026-12-05): **the phase screen stays up,
+carrying the autopilot's marks, and the console is one press away.**
+
+- The ladder answers the flight phase whatever is engaged. The A/P key's first press opens the
+  console of the autopilot that is flying, else the console for the situation (§3.1).
+- Every non-console screen on Information Display 2 shows a mode annunciator in its title bar
+  while an autopilot flies (`A/P  GRAVITY TURN`, `A/P  ALT  HDG  IAS`, `A/P  BRAKE`).
+- Screens add the autopilot's targets where they have a place for them: NAVIGATION a heading bug
+  and an AUTOPILOT box (aircraft), DE-ORBIT the landing autopilot's ignition point (BRAKE),
+  ASCENT the target apoapsis and the pitch and heading bugs (1.25.0), ORBIT the armed plan:
+  the orbit after the burn, the burn point, *now → planned* values and a PLAN line with the
+  Δv and the time to ignition (1.26.0), the ROVER MAP the rover autopilot's modes and held
+  heading (1.27.0).
+- The master pushes the full status frame of the engaged autopilot when no console is on screen
+  (master 0.12.0); before, only the console on screen got its frame and other screens had the
+  summary's flags alone.
 
 ---
 
@@ -368,9 +378,16 @@ use the acceleration estimate of §2.
 - **DESC**: throttle PI on vertical-speed error, `Kp` 0.05 per m/s, `Ki` 0.02, integrator initialised
   to the current throttle for a bumpless engage, slew 0.5/s. Output floor 0 and ceiling 1.
 - **HOVR**: `vsCmd = clamp(0.3 · (alt_sp − radarAlt), ±10)` into DESC.
-- **BRAKE**: `h_ign = v²/(2(a − g)) · (1 + k) + |vs| · 2 s + MARGIN`, with `v` the total speed,
-  `a` the acceleration estimate, `g` the body's surface gravity (decided as option C in review,
-  §10 q.4). The safety factor `k` follows the **source of the acceleration number**: 5 % for a
+- **BRAKE** (master 0.13.0): the ignition point is found by **integrating the burn**, not by a
+  closed form. From each trial point on the no-burn path the burn is stepped at 0.25 s: thrust
+  `a/(1 + k)` against the surface velocity, gravity less the centrifugal term of the horizontal
+  speed, until the speed is down to |DESC rate|. Bisection finds the latest ignition whose burn
+  ends MARGIN above the ground; 2 s of fall (latency) is taken off it, and its radar altitude is
+  IGN ALT. BRAKE hands over to DESC when the total surface speed reaches |DESC rate|. The closed
+  form it replaced, `h_ign = v²/(2(a − g)) · (1 + k) + |vs| · 2 s + MARGIN` (option C in review,
+  §10 q.4), takes the whole speed as vertical: right for a final descent, but from 20 km over the
+  Mun at 480 m/s across it fired at 16.5 km and finished braking about 16 km up. The integrated
+  point there is about 5.3 km. Information Display DE-ORBIT draws the same integration. The safety factor `k` follows the **source of the acceleration number**: 5 % for a
   pilot-entered TWR, 10 % when measured during a burn on this stage, 25 % for the stage-average
   estimate. The `|vs| · 2 s` term covers telemetry and throttle-spool latency and is the part that
   scales with descent speed, where a fixed margin fails. The console shows the source beside ACCEL

@@ -170,7 +170,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       apIngestSOI(body);
       BodyParams b = getBodyParams(body);
       bpIngestBody(b.radius, b.gravity, body);
-      lpIngestBody(b.gravity, b.flyHigh, body);
+      lpIngestBody(b.gravity, b.flyHigh, body, b.radius);
       break;
     }
     case ATMO_CONDITIONS_MESSAGE: {

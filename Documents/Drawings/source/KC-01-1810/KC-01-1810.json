@@ -340,8 +340,8 @@
   },
   "fab_notes": [
     "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 2 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: ENIG (for the 0.4 mm-pitch ATtiny816).",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -355,7 +355,8 @@
     "3. The PB26 switches SW1–SW12 are self-sourced (no LCSC number) and soldered after delivery; see KC-01-1810 item 2.",
     "4. Designators ending $CBB14 belong to the I²C level converter block and $CBB15 to the 5 V converter block (schematic sheet 3); R3$CBB14 and R3$CBB15 are different parts.",
     "5. U16 and U17 are the panel input terminal blocks.",
-    "6. Substitutes need the approval of the design authority."
+    "6. U18–U20 are Nexperia 74HC165PW,118 (LCSC C80696), pin for pin the TI SN74HC165PWR the schematic (KC-01-1811) still names. Changed 2026-12-05: C43420 short of stock.",
+    "7. Substitutes need the approval of the design authority."
   ],
   "bom_parts": {
     "SW1": {
@@ -576,5 +577,79 @@
       72,
       153
     ]
-  ]
+  ],
+  "doc_rev": {
+    "3": "E",
+    "2": "E"
+  },
+  "doc_revisions": {
+    "3": [
+      [
+        "A",
+        "Initial release (V2.0 drawings)",
+        "2026-06-14",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Board V2.1: PCA9306 VREF2/EN pull-up, U19 pin 7 freed",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "EN pull-up, 10 µF in / 22 µF out, I²C pull-ups 47 kΩ",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "PWB note: terminals U16 / U17",
+        "2026-11-29",
+        "J. Kerman"
+      ],
+      [
+        "E",
+        "U18–U20: Nexperia 74HC165PW (C80696), was C43420",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ],
+    "2": [
+      [
+        "A",
+        "Initial release (V2.0 drawings)",
+        "2026-06-14",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Board V2.1: PCA9306 VREF2/EN pull-up, U19 pin 7 freed",
+        "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "C",
+        "EN pull-up, 10 µF in / 22 µF out, I²C pull-ups 47 kΩ",
+        "2026-11-28",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "PWB note: terminals U16 / U17",
+        "2026-11-29",
+        "J. Kerman"
+      ],
+      [
+        "E",
+        "Fab notes: ENIG; vias tented or plugged",
+        "2026-12-05",
+        "J. Kerman"
+      ]
+    ]
+  },
+  "doc_date": {
+    "3": "2026-12-05",
+    "2": "2026-12-05"
+  }
 }

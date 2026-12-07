@@ -54,3 +54,10 @@ for each run.
 - A second V2.1 export changed only the bottom silkscreen (now "Panel Hub V2.1") and removed a
   stale "*Safe Switch Connection" note from the schematic. The schematic, fabrication zip and
   project file are from that export; the netlist, BOM and placement files were unchanged by it.
+
+## PWB KC-01-1732 Rev C (2026-12-05, released)
+
+Fab notes only (owner, 2026-12-05; `Documents/Developer/Preorder_Review.md` 12.1); the other drawings keep their revisions
+(`doc_rev`, `doc_revisions`, `doc_date`). Vias tented or plugged (JLCPCB now plugs by default; no via is in a pad). Finish stays lead-free HASL. Every board stays 1.6 mm FR-4 (standard Tg) with 1 oz outer and 0.5 oz
+inner copper.
+

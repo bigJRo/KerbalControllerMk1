@@ -73,7 +73,7 @@ def sysinfo_splash():
 
 # ---- 2. Rear-panel labels (mm) -------------------------------------------------------------
 PORTS = [("DC_IN", "12 V DC IN", "8 A MAX"), ("USB_HOST", "USB HOST", "TO PC"),
-         ("USB_EXP", "USB EXP", "EXPANSION"), ("EXPANSION", "EXPANSION I/O", "GX16-10")]
+         ("USB_EXP", "USB EXP", "EXPANSION"), ("EXPANSION", "EXPANSION I/O", "NOT ETHERNET")]
 
 def nameplate(style):
     dark = style == "colour"

@@ -94,8 +94,8 @@
 <text x="782.0" y="467.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">FAN 2</text>
 <text x="782.0" y="480.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">PWM, no tach</text>
 <rect x="722.0" y="514.0" width="120.0" height="40.0" rx="4" fill="#ffffff" stroke="#8d6e63" stroke-width="1.2"/>
-<text x="782.0" y="531.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">GX16-10 (M)</text>
-<text x="782.0" y="544.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">expansion, reserved</text>
+<text x="782.0" y="531.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#212121">RJ45 · EXP I/O</text>
+<text x="782.0" y="544.0" font-size="10.5" font-weight="normal" text-anchor="middle" fill="#6d4c41">PL173, reserved</text>
 <polyline points="620.0,470.0 722.0,470.0" fill="none" stroke="#e65100" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4"/>
 <rect x="605.2" y="462.0" width="29.6" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
 <text x="620.0" y="474.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">CN3</text>
@@ -105,10 +105,9 @@
 <polyline points="620.0,534.0 722.0,534.0" fill="none" stroke="#6a1b9a" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="7 4"/>
 <rect x="605.2" y="526.0" width="29.6" height="16.0" rx="3" fill="#eceff1" stroke="#455a64" stroke-width="1"/>
 <text x="620.0" y="538.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#263238">CN2</text>
-<rect x="632.8" y="515.6" width="70.5" height="36.9" rx="3" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1"/>
-<text x="668.0" y="526.1" font-size="9" font-weight="bold" text-anchor="middle" fill="#6a1b9a">10-pin</text>
-<text x="668.0" y="536.7" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">cross-mapped</text>
-<text x="668.0" y="547.3" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">made item</text>
+<rect x="637.8" y="520.9" width="60.4" height="26.2" rx="3" fill="#ffffff" stroke="#6a1b9a" stroke-width="1.1"/>
+<text x="668.0" y="531.4" font-size="9" font-weight="bold" text-anchor="middle" fill="#6a1b9a">Cat6A 1 ft</text>
+<text x="668.0" y="542.0" font-size="9" font-weight="normal" text-anchor="middle" fill="#546e7a">item 44</text>
 <rect x="68.0" y="638.0" width="772.0" height="58.0" rx="6" fill="#e3f2fd" stroke="#263238" stroke-width="1.6"/>
 <text x="454.0" y="658.0" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#212121">PANEL HUB  ·  KC-01-1730</text>
 <text x="454.0" y="674.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">CN1 34-pin · 8 module slots · safe-switch terminal U4</text>

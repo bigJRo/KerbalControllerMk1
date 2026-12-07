@@ -14,7 +14,10 @@
 // reads the way it would in flight.
 //
 // Scenarios: SCFT ACFT ROVR VEH  LNCHPRE LNCH LNCHCIRC  ORB ORBADV MNVR  TGT DOCK NAV
-//            LNDG LNDGRE  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            LNDG LNDGRE DEORB  LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP  Standby
+//            MAP MAPNOTGT MAPAP (unit 2: the rover map)  ORBNODE (a KSP node by hand)  ORBPLAN ORBPLANHI ORBPLANPE ORBPLANINC ORBPLANNODE (unit 2: the orbital autopilot's plan)
+//            NAVAP DEORBAP LNCHAPF (an autopilot flying: NAVIGATION and DE-ORBIT with its marks, 1.24.0)
+//            SCFTDESC (SPACECRAFT's descent rows, in the RE-ENTRY state)  SCFTSTAGE (its STAGE cue)
 //            INPUT  (the input test screen, Info Display 1: a bench state with a few
 //                   inputs down, the throttle touched, the Pre-Warp module missing, TIME
 //                   reporting a FAULT, the four displays' status)
@@ -127,13 +130,49 @@ static void kcmAscent() {
   kcmBaseShip();
   state.situation = sit_Flying; state.inAtmo = true; state.airDensity = 0.12f;
   state.altitude = 18500.0f; state.radarAlt = 18400.0f;
-  state.apoapsis = 46000.0f; state.periapsis = -580000.0f;
-  state.timeToAp = 62.0f; state.timeToPe = 800.0f;
+  // Apoapsis and its time are the orbit through this state (a 690 m/s orbital speed at
+  // 18.5 km is far from orbit): ASCENT's coast prediction tops out at the same 24.1 km.
+  state.apoapsis = 24100.0f; state.periapsis = -580000.0f;
+  state.timeToAp = 37.0f; state.timeToPe = 800.0f;
   state.orbitalVel = 690.0f; state.surfaceVel = 520.0f; state.verticalVel = 310.0f;
   state.throttle = 1.0f; state.machNumber = 1.8f; state.gForce = 2.1f;
   state.heading = 90.0f; state.pitch = 62.0f; state.roll = 0.0f;
   state.srfVelHeading = 90.0f; state.srfVelPitch = 60.0f; state.orbVelHeading = 90.0f; state.orbVelPitch = 40.0f;
   state.stageDeltaV = 1650.0f; state.totalDeltaV = 3100.0f; state.stageBurnTime = 95.0f;
+}
+
+// Lander falling onto the Mun from 20 km, just after the de-orbit burn from a 30 km orbit:
+// 480 m/s across and 110 m/s down, nose retrograde, engine off. Self-consistent: that
+// state puts Ap at 38.5 km and Pe 67 km below the datum. The DE-ORBIT path flown is
+// filled in behind it (the fall up to now, every 2 s) so the profile has a history.
+static void kcmMunDeorbit() {
+  kcmBaseShip();
+  state.vesselName = "Munar Lander"; state.vesselType = type_Lander; state.crewCount = 2; state.crewCapacity = 2;
+  state.gameSOI = "Mun"; currentBody = getBodyParams("Mun");
+  state.situation = sit_SubOrb; state.inAtmo = false; state.airDensity = 0.0f;
+  state.altitude = 20000.0f; state.radarAlt = 18400.0f;
+  state.apoapsis = 38500.0f; state.periapsis = -66700.0f; state.timeToAp = 0.0f; state.timeToPe = 640.0f;
+  state.orbitalVel = 500.0f; state.surfaceVel = 492.4f; state.verticalVel = -110.0f;
+  state.heading = 270.0f; state.pitch = 12.0f; state.roll = 0.0f;
+  state.srfVelHeading = 90.0f; state.srfVelPitch = -12.9f; state.orbVelHeading = 90.0f; state.orbVelPitch = -12.6f;
+  state.throttle = 0.0f; state.sasMode = 2; state.gear_on = false; state.rcs_on = false;
+  state.stageDeltaV = 900.0f; state.totalDeltaV = 900.0f; state.stageBurnTime = 81.0f;
+  deorbHistoryClear();
+  const float an = 0.30f;   // net downward acceleration at 480 m/s across (gravity - centrifugal)
+  for (int i = 40; i >= 0; i--) {
+    const float t = -2.0f * i;
+    deorbHistoryPush(stubMillis() - (uint32_t)(2000 * i), state.radarAlt + state.verticalVel * t - 0.5f * an * t * t);
+  }
+}
+
+// The path flown up to the kcmAscent state: a gravity turn from the pad to 18.5 km and
+// 12.6 km downrange, one point every 2 s (lnchProfileService's own spacing).
+static void kcmAscentPath() {
+  lnchProfileClear();
+  for (int i = 0; i <= 30; i++) {
+    const float f = i / 30.0f;
+    lnchProfilePush(12600.0f * powf(f, 2.2f), 18500.0f * powf(f, 1.15f));
+  }
 }
 
 static void kcmSetLnchPrelaunch(bool pre) { _lnchPrelaunchMode = pre; _lnchPrelaunchDismissed = !pre; _lnchCoastLatched = false; }
@@ -151,7 +190,7 @@ static void scLNCHPRE(){ kcmBaseShip(); state.situation = sit_PreLaunch; state.i
                          state.altitude = 72.0f; state.radarAlt = 0.0f; state.throttle = 0.0f; state.stageDeltaV = 1650.0f;
                          state.totalDeltaV = 3100.0f; state.stageBurnTime = 128.0f; state.heading = 90.0f; state.pitch = 90.0f;
                          state.electricChargePercent = 100.0f; state.gear_on = true; kcmSetLnchPrelaunch(true); }
-static void scLNCH()   { kcmAscent(); kcmSetLnchPrelaunch(false); }
+static void scLNCH()   { kcmAscent(); kcmSetLnchPrelaunch(false); kcmAscentPath(); }
 static void scLNCHCIRC(){ kcmAscent(); kcmSetLnchPrelaunch(false);
                          // Coasting to apoapsis with a circularisation node placed there. Suborbital
                          // (Pe -300 km); vis-viva gives 497 m/s to circularise at the 82.5 km Ap.
@@ -180,7 +219,10 @@ static void scNAV()    { kcmPlane(); state.targetAvailable = true; state.tgtDist
                          state.tgtHeading = 284.0f; state.tgtPitch = -1.0f; }
 static void scLNDG()   { kcmMunDescent(); }
 static void scLNDGRE() { kcmReentry(); }
-static void scLNCHAP() { kcmAscent(); state.apArmed = true; state.apPhase = 2; state.apTargetAlt = 80000.0f;
+static void scDEORB()  { kcmMunDeorbit(); }
+static void scSCFTDESC() { kcmReentry(); }    // SPACECRAFT with the descent rows (Info 1)
+static void scSCFTSTAGE() { kcmAscent(); state.stageDeltaV = 0.0f; state.stageBurnTime = 0.0f; state.totalDeltaV = 1450.0f; }
+static void scLNCHAP() { kcmAscent(); kcmAscentPath(); state.apArmed = true; state.apPhase = 2; state.apTargetAlt = 80000.0f;
                          state.apInclination = 0.0f; state.apSoutherly = false; state.apLoft = 1.0f; state.apRollEnable = false;
                          state.apMaxG = 4.0f; state.apCmdPitch = 62.0f; state.apCmdHeading = 90.0f; state.apCmdThrottle = 1.0f;
                          state.apDynPressure = 16200.0f; state.hpFlags = 0x10; }
@@ -202,12 +244,59 @@ static void scROVRAP() { kcmRover(); state.rvFlags = 0x01 | 0x02; state.rvCruise
                          state.rvMaxSpeed = 20.0f; state.rvMaxSlope = 20.0f; state.rvMaxRoll = 25.0f;
                          state.rvFollowRange = 30.0f; state.rvStopDist = 15.0f; state.rvCmdWheel = 0.6f; }
 
+// NAVIGATION with the aircraft autopilot flying (1.24.0): ALT 4,500 m, HDG 280, IAS 190.
+static void scNAVAP()  { scACFTAP(); state.hpHdg = 280.0f; state.targetAvailable = true; state.tgtDistance = 18500.0f;
+                         state.tgtVelocity = -205.0f; state.tgtHeading = 284.0f; state.tgtPitch = -1.0f; }
+// DE-ORBIT with the landing autopilot's BRAKE armed: the autopilot's own ignition point.
+static void scDEORBAP() { kcmMunDeorbit(); state.ldMode = 3; state.ldFlags = 0x01 | 0x02; state.ldAccelSource = 0;
+                          state.ldAccelEst = 11.1f; state.ldMargin = 150.0f; state.ldDescRate = -3.0f; state.ldIgnAlt = 16200.0f; }
+
+// ASCENT with the ascent autopilot flying (1.25.0): its target, guidance bugs and launch.
+static void scLNCHAPF() { scLNCHAP(); kcmSetLnchPrelaunch(false); }
+
+// ORBIT with an orbital-autopilot plan armed (1.26.0, unit 2): the planned orbit.
+static void kcmObPlan(uint8_t mode, float dv, float tIgn) {
+  kcmLKO(); state.obMode = mode; state.obPhase = 1; state.obFlags = 0x01 | 0x04 | 0x08;
+  state.obTargetAp = 250000.0f; state.obTargetPe = 30000.0f; state.obTargetInc = 0.0f;
+  state.obDvTotal = dv; state.obDvRemaining = dv; state.obTIgnition = tIgn;
+  state.obBurnDuration = 24.0f; state.obAccelEst = 8.6f;
+}
+static void scORBPLAN()     { kcmObPlan(2, 112.0f, 894.0f); }     // raise Ap at Pe
+static void scORBPLANPE()   { kcmObPlan(3, 52.0f, 1915.0f); }     // lower Pe at Ap
+static void scORBPLANHI()  { kcmObPlan(2, 860.0f, 894.0f); state.obTargetAp = 11400000.0f; }   // Mun-altitude Ap: the view rescales
+static void scORBNODE()     { kcmLKO(); state.mnvrDeltaV = 842.0f; state.mnvrTotalDeltaV = 842.0f; state.mnvrTime = 900.0f;
+                              state.mnvrDuration = 48.0f; }   // by hand: a KSP node, no autopilot
+static void scORBPLANINC()  { kcmObPlan(4, 230.0f, 410.0f); }     // plane change at a node
+static void scORBPLANNODE() { kcmObPlan(1, 842.0f, 161.0f); state.obFlags |= 0x20;
+                              state.mnvrDeltaV = 842.0f; state.mnvrTime = 185.0f; state.mnvrDuration = 48.0f; }
+
+// ROVER MAP (1.27.0, unit 2): the rover above, with a drive behind it -- 100 s south-east,
+// a 40 s turn, then 60 s on its present 045 -- fed through the dead-reckoning service.
+static void kcmRoverTrail() {
+  rovrMapClear(); stubMillis() += 500; rovrMapService();
+  for (int i = 1; i <= 400; i++) {
+    const float t = i * 0.5f;
+    const float h = (t < 100.0f) ? 150.0f : (t < 140.0f) ? 150.0f - (t - 100.0f) * 105.0f / 40.0f : 45.0f;
+    state.heading = state.srfVelHeading = h;
+    stubMillis() += 500; rovrMapService();
+  }
+  state.heading = state.srfVelHeading = 45.0f;
+}
+static void scMAP()      { kcmRover(); kcmRoverTrail(); }
+static void scMAPNOTGT() { kcmRover(); state.targetAvailable = false; state.tgtDistance = 0.0f; kcmRoverTrail(); }
+static void scMAPAP()    { scROVRAP(); kcmRoverTrail(); }
+
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
   { "LNCHPRE", screen_LNCH, scLNCHPRE }, { "LNCH", screen_LNCH, scLNCH }, { "LNCHCIRC", screen_LNCH, scLNCHCIRC },
   { "ORB", screen_ORB, scORB }, { "ORBADV", screen_ORBADV, scORBADV }, { "MNVR", screen_MNVR, scMNVR },
   { "TGT", screen_TGT, scTGT }, { "DOCK", screen_DOCK, scDOCK }, { "NAV", screen_NAV, scNAV },
-  { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE },
+  { "LNDG", screen_LNDG, scLNDG }, { "LNDGRE", screen_LNDGRE, scLNDGRE }, { "DEORB", screen_LNDGRE, scDEORB },
+  { "NAVAP", screen_NAV, scNAVAP }, { "LNCHAPF", screen_LNCH, scLNCHAPF }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
+  { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
+  { "MAP", screen_MAP, scMAP }, { "MAPNOTGT", screen_MAP, scMAPNOTGT }, { "MAPAP", screen_MAP, scMAPAP },
+  { "ORBNODE", screen_ORB, scORBNODE }, { "ORBPLAN", screen_ORB, scORBPLAN }, { "ORBPLANHI", screen_ORB, scORBPLANHI }, { "ORBPLANPE", screen_ORB, scORBPLANPE },
+  { "ORBPLANINC", screen_ORB, scORBPLANINC }, { "ORBPLANNODE", screen_ORB, scORBPLANNODE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },
   { "ACFTAP", screen_ACFTAP, scACFTAP }, { "ROVRAP", screen_ROVRAP, scROVRAP },
 };

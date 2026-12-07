@@ -122,7 +122,12 @@ Info Display scenarios are one per screen, each a physically consistent flight s
 AIRCRAFT and NAVIGATION, a Mun rover driving to a flag 850 m away, a booster coasting to
 apoapsis with a circularisation node placed for CIRCULARIZATION, a Mun lander for the
 descent screens, a capsule at 58 km for RE-ENTRY, engaged autopilots for the consoles): `SCFT ACFT ROVR VEH LNCHPRE LNCH LNCHCIRC ORB
-ORBADV MNVR TGT DOCK NAV LNDG LNDGRE LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP Standby`, plus
+ORBADV MNVR TGT DOCK NAV LNDG LNDGRE LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP Standby`; the
+phase screens with an autopilot's marks or a newer mode: `DEORB DEORBAP NAVAP LNCHAPF
+SCFTDESC SCFTSTAGE`; ORBIT with the orbital autopilot's plan armed (unit 2 only, the one
+that receives the plan): `ORBPLAN` (raise Ap), `ORBPLANHI` (Ap at the Mun's altitude, the
+view rescaled), `ORBPLANPE` (lower Pe into the atmosphere), `ORBPLANINC` (plane change),
+`ORBPLANNODE` (a KSP node, armed), and `ORBNODE` (a KSP node flown by hand, either unit); the ROVER MAP (unit 2) after a 2.5 km drive: `MAP` (with the flag), `MAPNOTGT`, `MAPAP` (the rover autopilot on CRUISE and HDG); plus
 `INPUT`: the input test screen (unit 1), a bench state with a few inputs down, the
 throttle touched, the Pre-Warp module missing, TIME reporting a FAULT, Translation
 sleeping, the Dual Encoder disabled and the four displays answering, opened by the real
@@ -136,7 +141,7 @@ reads as it would in flight. Build the mission panel with `-D INFO_DISP_UNIT=2`;
 ```
 python3 tools/render_screen.py --sketch KCMk1_InfoDisp --suffix 1 SCFT ACFT ROVR VEH Standby
 python3 tools/render_screen.py --sketch KCMk1_InfoDisp -D INFO_DISP_UNIT=2 --suffix 2 LNCHPRE LNCH LNCHCIRC ORB ORBADV MNVR TGT DOCK NAV \
-    LNDG LNDGRE LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP
+    LNDG LNDGRE LNCHAP ORBTAP LNDGAP ACFTAP ROVRAP MAP MAPNOTGT MAPAP ORBNODE ORBPLAN ORBPLANHI ORBPLANPE ORBPLANINC ORBPLANNODE
 ```
 
 The framebuffer stub honours the canvas base address and active window, which is how
@@ -161,7 +166,12 @@ plus its name list in `SCENARIO_NAMES`.
 ```
 python3 tools/behaviour_selftest.py                       # all three panels
 python3 tools/behaviour_selftest.py KCMk1_Annunciator     # just one
+python3 tools/behaviour_selftest.py KCMk1_InfoDisp -D INFO_DISP_UNIT=2   # the mission unit
 ```
+
+The default build is unit 1. The unit-2 run adds the checks only the mission unit makes
+(the autopilot annunciator, the ORBIT plan) and leaves out the input test screen, which is
+unit 1's alone.
 
 Host behaviour tests for the three display sketches. Each panel is built the way
 `render_screen.py` builds it (the IDE's tab concatenation and prototype hoisting, the
@@ -174,14 +184,14 @@ own `loop()` (each frame advances the stubbed `millis()` by 50 ms), and check it
 It prints one `ok` / `FAIL` line per check and exits non-zero if a check or a build
 fails. Run it after changing demo, touch, backlight or I2C handling.
 
-What it covers (63 checks):
+What it covers (142 checks on the default build, counting the shared demo, backlight and RST checks in each panel's total):
 
 | Panel | Checks |
 |---|---|
 | All three | **Demo follows the master's flag only** (Hardware Inventory §8.8): a scene change in demo is tracked but does not end demo or change the screen; clearing the flag in flight re-enters the flight screen, and out of flight shows standby. **Backlight**: the configured flight and standby levels before any frame; a new level ramps rather than steps and arrives within the ramp time; the master's standby level on the standby screen; 0 % clamped to the 5 % floor, over 100 % to 100 % |
-| Annunciator (17) | A dock seen during demo is applied on leaving it. **DOCK tile touch**: a tap sets DOCK, a second clears it, a real undock overrides a tap, a tap beside the tile does nothing, no effect out of flight |
-| Info Display (31) | Leaving demo in flight waits for the real vessel's context screen; out of flight it parks on the home screen. **Input test screen**: the two-finger pull from the top-right opens it, status byte 2 reads 18, the screen underneath is kept; a page 0 frame is taken, in demo too through the I2C receive buffer; a wrong-length frame is dropped; page 1 is taken at 24 bytes with the lifecycles and the old 20-byte page 1 is dropped; page 2 (the four displays) is taken, and its rows go to "--" when it stops for 1.5 s; a tap while open does nothing; fingers outside the corner zone, or too short a pull, do nothing; the same pull closes it, the lifting fingers are not taken as a tap, and the screen underneath is repainted; it opens on standby too; NO DATA after 1.5 s without frames |
-| Resource Display (15) | The vessel's own bar layout survives demo: demo shows its own bars and ignores `VESSEL_NAME`, and after demo the next `VESSEL_NAME` recalls the vessel's layout, not demo's |
+| Annunciator (21) | A dock seen during demo is applied on leaving it. **DOCK tile touch**: a tap sets DOCK, a second clears it, a real undock overrides a tap, a tap beside the tile does nothing, no effect out of flight |
+| Info Display (102; 101 on unit 2) | Leaving demo in flight waits for the real vessel's context screen; out of flight it parks on the home screen. **Input test screen** (unit 1): the two-finger pull from the top-right opens it, status byte 2 reads 18, the screen underneath is kept; a page 0 frame is taken, in demo too through the I2C receive buffer; a wrong-length frame is dropped; page 1 is taken at 24 bytes with the lifecycles and the old 20-byte page 1 is dropped; page 2 (the four displays) is taken, and its rows go to "--" when it stops for 1.5 s; a tap while open does nothing; fingers outside the corner zone, or too short a pull, do nothing; the same pull closes it, the lifting fingers are not taken as a tap, and the screen underneath is repainted; it opens on standby too; NO DATA after 1.5 s without frames. **Mission ladder (1.22.0)**: a slow fall back into the atmosphere and a capsule under parachutes get RE-ENTRY; a thrusting descent is POWERED DESCENT and a pulsed landing burn does not flip back; a descending aircraft keeps NAVIGATION and a climbing rocket LAUNCH; a rover near its target gets its surface screen (the ROVER MAP from 1.27.0), not DOCKING; a rover airborne off a crest keeps it, one 2 km up follows the ordinary rules. **DE-ORBIT (1.23.0)**: a lander falling onto the Mun gets DE-ORBIT and a safe low orbit keeps ORBIT; it holds below 10 km, a trim burn under 2 s does not hand over, the braking burn and 500 m do; POWERED DESCENT holds through a hover and lets go on a climb; a late circularisation stays on LAUNCH; EVA and atmospheric bodies are not affected. **Braking plan**: impact time, an ignition point before it and above the margin, a plausible stop Δv, no ignition without thrust, the autopilot's figures with BRAKE armed. **STAGE cue**: shown for a spent stage under power with Δv above it, not with nothing to stage to, the throttle closed, on the pad, or a stage with Δv; not while ASCENT shows its own, but on CIRCULARIZATION. **Autopilot flying (1.24.0)**: an engaged aircraft autopilot keeps NAVIGATION and BRAKE armed while falling keeps DE-ORBIT; the A/P key finds the engaged console; the annunciator text (unit-2 build) and none with nothing engaged. **ASCENT profile (1.25.0)**: no path on the pad, downrange integrated from horizontal speed, a point every 2 s, a long flight halves the history and keeps its start, no integration across a gap, reset on landing. **ASCENT prediction**: a vertical coast tops out at v²/2g, a prograde burn cuts at the target apoapsis, a short stage runs out first, the ideal turn from the pad reaches the target. **ORBIT planned orbit (1.26.0)**: no plan leaves the view exactly as it was; a KSP node flown by hand is marked on either unit; unit 1 draws no autopilot plan. On unit 2: an Ap plan burns at Pe, keeps Pe and takes Ap to the target, and arming it repaints; both orbits fit the panel below the PLAN line; a Mun-altitude Ap rescales the view; an Ap target below Pe makes the burn point the new Ap; a Pe plan burns at Ap, and a planned Pe in the atmosphere turns yellow; an INC plan picks the nearer node; a KSP node is placed 185 s on by Kepler's equation, and without a time only the PLAN line shows; no plan with Δv 0 or on an escape trajectory. **ROVER MAP (1.27.0)**: the trail starts at the rover; 100 s north at 10 m/s is 1 km north and 1 km driven; past 256 points it halves and keeps its start; only horizontal speed counts; no integration across a gap; a hop over a crest pauses it; a turn east; HOME's bearing back to the start; the ring step for the trail, for a target at 110 m and 850 m, and its hysteresis; a vessel change clears it; a ship starts none; on unit 2, the TGT key goes NAV → MAP → TGT |
+| Resource Display (19) | The vessel's own bar layout survives demo: demo shows its own bars and ignores `VESSEL_NAME`, and after demo the next `VESSEL_NAME` recalls the vessel's layout, not demo's |
 
 To add a test, add a `CHECK(condition, "message")` to the panel's `.inc`; `SECTION()`
 prints a heading. The helpers in `common.inc` (`frames()`, `feed()`, `scene()`,

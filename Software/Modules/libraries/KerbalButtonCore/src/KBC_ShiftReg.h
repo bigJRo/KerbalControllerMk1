@@ -8,7 +8,7 @@
  *
  * @brief       Shift register abstraction for the KerbalButtonCore library.
  *              Manages reading KBC_INPUT_COUNT button inputs from
- *              KBC_SHIFTREG_COUNT daisy-chained SN74HC165PWR shift
+ *              KBC_SHIFTREG_COUNT daisy-chained 74HC165PW (Nexperia) shift
  *              registers using the ShiftIn library
  *              (InfectedBytes/ArduinoShiftIn): two registers for the
  *              default 16 inputs, or three for the 24-input switch-group

@@ -12,8 +12,28 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1000.json` | Package config: title, revision, status, view crops, placement and masks, parts list, step tables and notes | the drawing |
-| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-11-26.pdf` | Fusion export part 1 (3 sheets): overall views (sheets 1 and 2) and the full parts list (sheet 3) | sheets 1 to 3 |
+| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf` | Fusion export part 1 (2 sheets): overall views, front and rear; rebuilt in Fusion on 2026-12-06 (the parts list sheet of the old export is dropped: the drawing's parts list comes from the config) | sheets 1 and 2 |
 | `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
+
+## Assembly model errata (Fusion export of 2026-12-05)
+
+The clash check of the full assembly (`1000 STP.zip`, 1,666 part pairs) finds these overlaps. They are left in the
+model on purpose (owner, 2026-12-06: modelling glitches, not faults in the parts or the drawings). The parts are made
+to their drawings and checked on assembly. History: `Documents/Developer/Preorder_Review.md` 7.5.4, 7.5.5, 14.8, 14.9.
+
+| # | Overlap in the model | Size | Notes | Check on assembly |
+|---|---|---|---|---|
+| E-1 | Internal brace (KC-01-1071) into panels A1 and B1 | 255 mm³ each, about 0.18 mm deep | In every export since the brace was modelled | The brace sits flat under A1 and B1 without rocking |
+| E-2 | Fan bodies (Arctic F12) into the back panel | 217 mm³ each, about 0.2 mm deep | The fan model's frame reaches about 0.2 mm past the panel's inner face | Each fan seats flat on the inside of the back panel |
+| E-3 | Joystick seal and mount ring (D400B-M4) into panels A2 and B2 | 1,021–1,743 mm³ | Vendor model; the model's M2 × 12 screws show 2 mm of thread. Decided: the supplied screws, length checked on arrival | The seal seats on the panel; the screws give at least 3 mm of thread |
+| E-4 | ABORT button (LA38-11DS-R) body into panel A2 | 452 mm³ | Vendor model (design review 2, X-7) | The button fits the Ø22 hole and its nut tightens |
+| E-5 | Toggle switches (FLP12-FJ): washers, bodies, guards and the red cover into panels A2 and B2 | 0.9–21 mm³ each | Vendor models; production holes unchanged (design review 2, 2.2, X-12; decided: test fit) | Each switch fits its keyed hole; the guards and covers seat |
+| E-6 | Mode selector (LA38-20X3) lever into panel B2 | 18.5 mm³ | Vendor model; production hole unchanged (design review 2, 2.1; decided: test fit) | The selector turns through all three positions |
+
+Fastener contacts in the same run (screws in standoffs, nuts on screws, screws in brackets) are threads meeting, not
+clashes. The gaskets overlap the 7in glass by about 0.5 mm: that is their compression (KC-01-1016). Cables and
+harnesses are not modelled (owner, 2026-12-06), the Cat6A patch cord (item 44) included; their runs and lengths are
+in the cable and harness tables on sheet 4.
 
 ## Layout of the combined drawing
 
@@ -28,6 +48,19 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
   centring marks are masked; each view is scaled (0.84 to 1.0) to fit. Steps 1 to 10: brackets;
   feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
   Panel A1; Panel A2; panel brace and Panel B1; Panel B2; top panel.
+
+## Rev F (2026-12-06)
+
+Views from the owner's Fusion export of 2026-12-06 (`Preorder_Review.md` 14):
+
+- **Pt1** rebuilt in Fusion (two sheets, same views and scale as before, views moved a few mm): sheets 1 and 2
+  re-cropped. The notch clip on the sheet 1 isometric is gone; the plan view now sits clear of it.
+- **Pt4, Pt6, Pt8, Pt10** replaced (sheets 7, 9, 11, 13). Fusion dropped the balloons on Pt6 and Pt8 and those of the
+  replaced parts on Pt4 when the components were swapped; they are drawn back by the generator (`balloons` in the view
+  config) at the positions and leader targets of the previous export: Pt6 items 18, 19 (8) and 20, Pt8 items 4, 5 and
+  22, Pt4 items 25 (RJ45 coupler), 12 (DC jack) and 42 (bezel, new). Pt10 kept its balloons.
+- Layout for the sixth revision row: the right-hand views on sheets 1 and 2 at y 56; the parts lists on sheets 3 and 4
+  at y 56 (sheet 4 text 1.95, harness table 1.8); sheets 5, 11 and 13 moved down 5–6 mm; sheet 7 at k 0.775.
 
 ## Rev B (2026-11-28)
 
@@ -79,6 +112,21 @@ python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1000/KC-01-1000.json --out <output folder>
 ```
 
+## Rev D (2026-12-05)
+
+The 12 V input (`Preorder_Review.md` 9.1). No Fusion changes; the model still shows the 5607 until
+the next export (9.3).
+
+- **Item 12:** Tensility 10-06256 (5.5 × 2.5 mm DC jack, 10 A, 305 mm 18 AWG leads, red centre)
+  replaces the Adafruit 5607.
+- **Item 42 (new):** the printed DC input bezel KC-01-1015 (bezel and ring nut), which holds item 12
+  in a Ø22.70 back-panel hole; the 6 mm acrylic is too thick for the jack alone.
+- **Item 43 (new):** 0.75 mm² ferrules (AWG 18) for item 12's leads into DC1. Item 36 no longer
+  mentions the 5607.
+- **Sheet 4:** the parts list runs to item 43 (text size 2.1 to fit); the cable table's item-12 row;
+  the cable and harness tables moved down to make room.
+- **Sheet 7 (step 3):** item 42 in the step's item list and a note on fitting the jack in the bezel.
+
 ## Rev C (2026-11-29)
 
 Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion changes.
@@ -98,3 +146,19 @@ Pre-order review 3.1, the owner's cable decisions of 2026-11-29. No Fusion chang
 - **Cut lengths:** straight run from the assembly model × 1.3 + 60 mm, rounded up to 50 mm.
 - **Note 1:** the new sheet numbers. The ferrules are the owner's HKS packs (B0DHRX91G2 0.5 mm²,
   B0DHRVVP8R 0.25 mm²); the Dupont parts and heat-shrink carry no part number (owner, 2026-11-29).
+
+## Rev E (2026-12-06, released)
+
+Expansion link over Cat6 (owner, 2026-12-06; `Documents/Developer/Preorder_Review.md` 13.4, 13.7; Hardware Reference 2.24 §10.2):
+
+- **Item 25** is now the rear RJ45 coupler, PENGLIN PL173 (Amazon B09WM84YRF), in the former GX16 hole; was the
+  GX16-10 in a drilled hole plug. If its thread does not pass the hole, file the flats to about 22.3 mm apart; its
+  Ø28 mm flange hides the filing. Step 3 note updated.
+- **Item 14** (hole plug) is now 1: it closes the spare hole only.
+- **Item 44 (new):** Cable Matters 160012 shielded Cat6A patch cord, 1 ft, 5-pack (B0CBHM34ZL); one runs from item 25
+  to Extension CN2, low under the Extension-side fan (about 200–220 mm of route, measured in the assembly model). Cable
+  table and step 5 (note and items table) updated; step 5 also lists the ferrules (item 43) and its DC1 note now says
+  0.75 mm² (was 0.5 mm², out of step with item 43 since Rev D).
+- Layout: the fifth revision row needed room. The top-right views on sheets 1 and 2 moved down 6 mm; sheets 6, 7 and 11
+  moved down 10 mm and are drawn slightly smaller (k 0.92, 0.80, 0.98); the cable table on sheet 4 is at 2.1 pt.
+

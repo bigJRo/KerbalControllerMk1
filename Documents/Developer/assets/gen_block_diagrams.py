@@ -143,7 +143,7 @@ def power():
     Y0, Y1 = 50, 124
     block(10, Y0, 104, Y1, "12 V DC SUPPLY", ["external", "10 A rated", "(120 W)"], dash="5 3", fill="#fafafa",
           tsize=10.5)
-    block(120, Y0, 226, Y1, "12 V DC IN", ["5.5 × 2.1 mm jack", "on the rear panel,", "to terminal DC1"], fill="#fbe9e7",
+    block(120, Y0, 226, Y1, "12 V DC IN", ["5.5 × 2.5 mm, 10 A", "jack on the rear", "panel, to DC1"], fill="#fbe9e7",
           stroke="#8d6e63")
     block(242, Y0, 420, Y1, "SOFT-LATCH SWITCH", ["Control Module", "IRF4905S P-MOSFET load switch",
                                                   "analog RC hold-to-off timing",
@@ -292,8 +292,8 @@ def power():
     # Expansion
     s0 = r0 + 50
     rect(RX0, s0, RX1, s0 + 40, fill="#fafafa", stroke=KIND["exp"][0], sw=1.3, r=5, dash="5 3")
-    t(RX0 + 8, s0 + 15, "EXPANSION · Extension CN2 → GX16-10", size=11, weight="bold", anchor="start", fill=INK)
-    t(RX0 + 8, s0 + 29, "V_12 on GX16-10 pins 1–2 · reserved, no unit fitted", size=10, anchor="start",
+    t(RX0 + 8, s0 + 15, "EXPANSION · Extension CN2 (RJ45) → rear PL173", size=11, weight="bold", anchor="start", fill=INK)
+    t(RX0 + 8, s0 + 29, "V_12 via fuse F1 to RJ45 pin 4 · reserved, no unit fitted", size=10, anchor="start",
       fill=GREY)
     rfeed(s0 + 20)
     rys.append(s0 + 20)
@@ -421,7 +421,7 @@ def data():
 
     # Expansion
     kline([(325, X1), (325, 471)], "exp", head=True)
-    block(CX0, 472, CX1, 568, "EXPANSION · reserved", ["Ext CN2 → GX16-10 (rear panel):",
+    block(CX0, 472, CX1, 568, "EXPANSION · reserved", ["Ext CN2 (RJ45) → rear PL173:",
                                                       "EXT I2C bus (master is target)",
                                                       "EXT_INT_1 → master pin 33",
                                                       "EXT_INT_2 ← master pin 32",
