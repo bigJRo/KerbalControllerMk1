@@ -264,7 +264,7 @@ manual at Revision B.
 | 8.2 | KC-01-2713 and 2714 (Expansion Keyboard BOM and placement, draft) were not re-issued with the vector title blocks: their BOM's part C3347 is missing from the drawing tool's parts list (`Documents/Drawings/tools/parts.json`) | KC-01-2710 package | Open (next KC-01-2710 revision) |
 | 8.3 | Firmware of 2026-12-05 not yet run on hardware: RST restart, alarm thresholds under load, the brightness and volume caps, the standby and splash files from the cards, the 100 kHz option | firmware | Bench |
 | 8.4 | Internal labels carry the I2C address, panel, slot and INT line of each board, from Hardware Reference §8.3; check one panel against the build before fitting them | `Documents/Labels/Internal` | Bench |
-| 8.5 | The repository's social preview image is not set (GitHub has no API for it) | GitHub settings | Open (owner) |
+| 8.5 | The repository's social preview image is not set (GitHub has no API for it) | GitHub settings | Done (owner, 2026-12-07: custom image set; the repository page's og:image is served from repository-images.githubusercontent.com) |
 | 8.6 | Manual Revisions C, D and E (2026-12-05) folded into Revision B, December 5, 2026 (owner) | manual | Done (PR #134) |
 
 ## 9. 12 V input (2026-12-05)
