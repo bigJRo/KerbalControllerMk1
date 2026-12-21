@@ -24,7 +24,8 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 
 - **Rev A, 2026-12-21** (board V2.0; `Preorder_Review.md` 15): RJ45 link jack CN1 with ESD clamps D2, D3 in place of
   the GX16-10 terminal block; converter fix (EN 100 kΩ pull-ups, 10 µF in, 22 µF out); R19 47 Ω 0402 on EXT_INT_1.
-  Parts renumbered. Checked against the Rev - netlist: the other nets are unchanged. This export has no DRC report.
+  Parts renumbered. Checked against the Rev - netlist: the other nets are unchanged. The owner's DRC of this export shows
+  no errors; the report is not in the export.
 - **Rev -, 2026-11-23** (board V1.0): the BOM, pick-and-place and `.epro2` files were re-exported after H4 was given
   its part (XFCN PZ254V-11-05P, C492404); part positions did not change. The fabrication zip was re-exported from the
   updated project with every layer and all 411 holes geometrically identical to the first export. The DRC report of
