@@ -1,28 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="890" viewBox="0 0 1400 890" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="30.0" y="30.0" font-size="19" font-weight="bold" text-anchor="start" fill="#212121">KCMk1 Expansion Module: block diagram</text>
-<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.9, §4.1. One board, one Teensy 4.1: it draws the 7" display, reads the keypad and is the master's EXT target.</text>
+<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.13, §4.1. One board, one Teensy 4.1: it draws the 7" display, reads the keypad and is the master's EXT target.</text>
 <rect x="24.0" y="96.0" width="202.0" height="704.0" rx="12" fill="#fafafa" stroke="#90a4ae" stroke-width="1.4" stroke-dasharray="8 5"/>
 <text x="36.0" y="118.0" font-size="14" font-weight="bold" text-anchor="start" fill="#37474f">Enclosure panel</text>
-<text x="36.0" y="135.0" font-size="11" font-weight="normal" text-anchor="start" fill="#607d8b">cable from the main controller</text>
+<text x="36.0" y="135.0" font-size="11" font-weight="normal" text-anchor="start" fill="#607d8b">Cat6 from the main controller</text>
 <rect x="42.0" y="150.0" width="166.0" height="290.0" rx="6" fill="#eceff1" stroke="#455a64" stroke-width="1.6"/>
-<text x="125.0" y="172.0" font-size="14" font-weight="bold" text-anchor="middle" fill="#212121">GX16-10</text>
-<text x="58.0" y="196.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">1–2</text>
+<text x="125.0" y="172.0" font-size="14" font-weight="bold" text-anchor="middle" fill="#212121">RJ45 (CN1)</text>
+<text x="58.0" y="196.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">4</text>
 <text x="90.0" y="196.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">V_12</text>
-<text x="58.0" y="216.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">3–4</text>
+<text x="58.0" y="216.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">2, 5</text>
 <text x="90.0" y="216.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">GND</text>
-<text x="58.0" y="268.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">5</text>
+<text x="58.0" y="268.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">1</text>
 <text x="90.0" y="268.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">SDA_EXT</text>
-<text x="58.0" y="288.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">6</text>
+<text x="58.0" y="288.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">3</text>
 <text x="90.0" y="288.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">SCL_EXT</text>
 <text x="58.0" y="350.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">7</text>
 <text x="90.0" y="350.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">EXT_INT_1</text>
 <text x="58.0" y="370.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">8</text>
 <text x="90.0" y="370.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">EXT_INT_2</text>
-<text x="58.0" y="390.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">9</text>
+<text x="58.0" y="390.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">6</text>
 <text x="90.0" y="390.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">RST</text>
-<text x="58.0" y="424.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">10</text>
-<text x="90.0" y="424.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">spare</text>
+<text x="58.0" y="424.0" font-size="11.5" font-weight="normal" text-anchor="start" fill="#455a64">shell</text>
+<text x="90.0" y="424.0" font-size="11.5" font-weight="bold" text-anchor="start" fill="#263238">GND</text>
 <rect x="42.0" y="610.0" width="166.0" height="90.0" rx="6" fill="#eceff1" stroke="#455a64" stroke-width="1.6"/>
 <text x="125.0" y="636.0" font-size="13.5" font-weight="bold" text-anchor="middle" fill="#212121">USB-C panel mount</text>
 <text x="125.0" y="656.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64">from Hub 2 Port 4</text>
@@ -38,13 +38,14 @@
 <text x="403.0" y="224.3" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">MPM3610 B: 5 V key LEDs</text>
 <text x="403.0" y="238.6" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">AP2112K: 3.3 V logic</text>
 <rect x="286.0" y="268.0" width="234.0" height="50.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
-<text x="403.0" y="289.8" font-size="12" font-weight="bold" text-anchor="middle" fill="#212121">SDA_EXT / SCL_EXT: passive</text>
+<text x="403.0" y="289.8" font-size="12" font-weight="bold" text-anchor="middle" fill="#212121">SDA_EXT / SCL_EXT: ESD only</text>
 <text x="403.0" y="304.1" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">pull-ups on the Ctrl Module</text>
-<rect x="286.0" y="336.0" width="234.0" height="98.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
-<text x="403.0" y="367.5" font-size="12" font-weight="bold" text-anchor="middle" fill="#212121">Signal conditioning</text>
-<text x="403.0" y="381.8" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">EXT_INT_1: 47 Ω series</text>
-<text x="403.0" y="396.1" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">EXT_INT_2: 4.7 kΩ pull-up</text>
-<text x="403.0" y="410.4" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">RST: 10 kΩ pull-up, 100 Ω + 100 nF</text>
+<rect x="286.0" y="336.0" width="234.0" height="118.0" rx="5" fill="#f1f8e9" stroke="#558b2f" stroke-width="1.3"/>
+<text x="403.0" y="370.4" font-size="12" font-weight="bold" text-anchor="middle" fill="#212121">Signal conditioning</text>
+<text x="403.0" y="384.7" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">ESD clamps D2, D3 (all five)</text>
+<text x="403.0" y="399.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">EXT_INT_1: 47 Ω series</text>
+<text x="403.0" y="413.3" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">EXT_INT_2: 4.7 kΩ pull-up</text>
+<text x="403.0" y="427.6" font-size="11" font-weight="normal" text-anchor="middle" fill="#37474f">RST: 10 kΩ pull-up, 100 Ω + 100 nF</text>
 <text x="403.0" y="700.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64" font-style="italic">USB: no hub, no conditioner</text>
 <text x="403.0" y="716.0" font-size="11" font-weight="normal" text-anchor="middle" fill="#455a64" font-style="italic">(≈ 2 m from the Ctrl Module hub port)</text>
 <rect x="596.0" y="150.0" width="216.0" height="574.0" rx="5" fill="#fff8e1" stroke="#f9a825" stroke-width="1.3"/>

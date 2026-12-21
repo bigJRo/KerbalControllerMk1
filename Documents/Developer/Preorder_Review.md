@@ -30,7 +30,7 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 | Bench (first build) | Firmware of 2026-12-05 on hardware: RST restarts the 7in displays; current alarms 4.5 / 5.0 A under real load; LED brightness and DFPlayer volume caps acceptable; each display finds its standby screen and the Sys Info splash on the card; build with `KCM_I2C_100KHZ` only if the bus edges are poor | Bench | 5, 8.3 |
 | Bench (first build) | Internal labels: check one panel's addresses, slots and INT lines against the build | Bench | 8.4 |
 | Fit | 7in display gaskets KC-01-1016: order a sheet of 1.5 mm PORON 4790-92 (or equal, black, adhesive one side), cut four, fit them before the displays, then check for no gap and no pale patches at the picture edges; throttle handle 0.45 mm over the screw heads | Assembly | 10.1, 7.5.3 |
-| Next revisions | EXT_INT_2 protection (until the expansion is designed); KC-01-1030 item 19 "DISPL"; KC-01-2702 review-1 power fixes; KC-01-2713 / 2714 title blocks | Owner / next revision | 7.4.11, 7.4.14, 8.2; Hardware Reference §15 #4 |
+| Next revisions | KC-01-1030 item 19 "DISPL"; KC-01-2713 / 2714 title blocks; KC-01-2700 assembly view of the Rev A board (needs a Fusion export) | Owner / next revision | 7.4.11, 8.2, 15 |
 | Fusion model | The update list in section 14 (new rear jack and bezel, PL173 coupler, Extension Rev B, patch cord, display glass stand-in and gaskets, and the earlier leftovers) | Owner | 14 |
 | Repository | Upload `Documents/Graphics/Social/Social_Preview_1280x640.png` as the GitHub social preview (Settings → General) | Owner | 8.5 |
 
@@ -228,7 +228,7 @@ repo's files and datasheets.
 | 7.4.11 | Manual front matter: Revision A / Nov 9 / "V2.0 hardware", no r17–r21 history; List of Tables still shows the old 21-1, 21-2 and "Configuration Baseline"; Table 27-1 cites Hardware Reference 2.15; Table 18-1 says A1 is etched (it has no engraving); Table 21-1 "DISPL" → DISP; Figure 17-1 "3–4 s". | manual | Done (manual r22, Revision B); KC-01-1030 item 19 still says DISPL (next revision) |
 | 7.4.12 | Hardware_Reference cross-references: I2C spec 2.21 → 2.23, Module UI 6.3 → 6.7, Expansion spec 0.9 → 0.10 (§15 #4 still argues against v0.3), the retired "Expansion Routing Board", address range 0x20–0x2E vs the spec's 0x20–0x2D, EXT bus roles reversed in §8.1/§8.4 (the Ctrl Module is master), §5.5 encoder header pin 1 is 3.3 V on the expansion board, §7.3 VIN–VUSB pad (do not cut; a Teensy plugged straight into a PC ties its VBUS to the 5 V rail), §7.4 upstream USB-C D+ A6/B6 = DPU (hub pin 15), D− A7/B7 = DMU (pin 14). Annunciator and Info Display 2 slots P2–P4 have no working INT: document as unusable. Add the review-1 bench checks to §15 and Table 25-1. | Hardware_Reference, manual | Done (Hardware Reference 2.20; manual Table 25-1, Revision B) |
 | 7.4.13 | Module_UI_Reference lines 306, 309, 950, 964 and the wiring-diagram generators still show the V2.0 Dual Encoder (1850 carriers, safe terminal); extends 3.2.5. | Module_UI_Reference, assets | Done (Module UI 6.8, wiring figures, manual r22) |
-| 7.4.14 | Expansion board KC-01-2702 (draft, not in this order) still has EN tied to 12 V and 4.7 / 10 µF; carry 1.1–1.2a over when it is revised. | KC-01-2700 | Open (next KC-01-2702 revision) |
+| 7.4.14 | Expansion board KC-01-2702 (draft, not in this order) still has EN tied to 12 V and 4.7 / 10 µF; carry 1.1–1.2a over when it is revised. | KC-01-2700 | Done (KC-01-2702 Rev A, 2026-12-21, section 15) |
 | 7.4.15 | The STEP still has the Rev C Control Module (barrel jack); the Rev D terminal area, screwdriver access and wire run were checked clear. Update the model at the next export. | KC-01-1000 STEP | Done (STEP updated by the owner, 2026-11-29; checked clear, 7.5.6) |
 
 ### 7.5 Final assembly check (2026-11-29 STEP)
@@ -369,3 +369,18 @@ For the owner's next Fusion export; afterwards the assembly clash check is re-ru
 | 14.12 | Drawing views refreshed from the Fusion export of 2026-12-06: KC-01-1000 Rev F (Pt4, Pt6, Pt8, Pt10; balloons Fusion dropped drawn back), KC-01-1020 Rev F and KC-01-1040 Rev E (gaskets ballooned on a new edge view), KC-01-1030 Rev E / 1031 Rev D and KC-01-1050 Rev E / 1051 Rev D (19 × 18 keycap cut-outs, production holes; balloons relabelled to the renumbered Fusion parts lists), KC-01-1910 Rev E (touch glass). Manual Figure 2-1 redrawn from the new rear view | Drawings, manual draft | Done (KC-01-1000 sheets 1 and 2 from the rebuilt Pt1) |
 | 14.13 | Manual accepted into `Documents/User/Technical_Information_Manual.docx` (Revision B; owner's review of the draft, 2026-12-07): the hardware changes of sections 9 to 14, Information Display 1.27.0 and master 0.13.0 in chapter 4, new Figure 2-1 and display renders, the THC (3.2.5) and RHC (3.4.6) descriptions in one subsection per mode with a new THC EVA figure (3-7), the ROVER MAP on Information Display 2 (3.3.1, 4.4), chapter 9 renamed Craft Configuration Checklists, Figure 17-1 at 88 %, the 0.75 mm² ferrule as B0986YNNKR. Open item 22 added: confirm the THC stick directions of Figures 3-5 to 3-7 on the bench | manual | Done; item 22 open (bench) |
 
+## 15. Expansion Main Board Rev A (2026-12-21)
+
+The owner's EasyEDA export of 2026-12-21 (board V2.0), released as Rev A of KC-01-2701 to 2704. The assembly drawing
+KC-01-2700 stays at Rev - until a Fusion export with the new board. Not part of the order of 2026-12-06; the expansion
+is not built.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 15.1 | RJ45 link at the expansion end (spec E-29): terminal block CN1 → Ckmtw R-RJ45R08P-C000 (C386757), pinout as Hardware Reference §10.2, shell pins to GND (owner's choice in the export, as the main end); 2 × TPD4E05U06DQAR (C138714) wired as on the Extension | KC-01-2702 | Done |
+| 15.2 | Converter fix (7.4.14, spec E-28): EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 | KC-01-2702 | Done |
+| 15.3 | EXT_INT_1 source resistor: the first export of 2026-12-21 dropped it, the second fitted R19 as 4.7 kΩ (the master would see about 1.65 V for a low against its 4.7 kΩ pull-up); the third has R19 47 Ω 0402, UNI-ROYAL 0402WGF470JTCE (C25118) | KC-01-2702 | Done |
+| 15.4 | Check of the released export: every net of the Teensy, panel header, encoder header, TCA8418, level shifter and keyboard connector is the same as Rev - (parts renumbered only); 5V and 5V_LED separate; outline unchanged (180 × 104 mm). The export has no DRC report | KC-01-2700 sources | Done |
+| 15.5 | Drawings: schematic crops re-mapped to the new page order; fab notes to the 2026-12-05 choices (FR-4 standard Tg; vias tented or plugged, none in a pad; lead-free HASL kept); BOM note 3 no longer names U4 as the Teensy (U4 is now the TCA8418); `parts.json` gains C25118, C386757 and C138714 | KC-01-2701 to 2704 Rev A | Done |
+| 15.6 | Expansion enclosure: a panel coupler and patch cord to CN1, or CN1 through the wall (spec E-12) | Expansion enclosure | Open |
+| 15.7 | Finish: lead-free HASL as Rev -, or ENIG for the fine-pitch QFNs (TCA8418, MPM3610) as the Button Modules | KC-01-2702 fab notes | Open (owner, before the expansion is ordered) |

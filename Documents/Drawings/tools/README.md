@@ -9,6 +9,10 @@ drawings.
 
 ## Re-issues
 
+- **2026-12-21:** `parts.json` gains C25118 (47 Ω 0402), C386757 (RJ45 jack) and C138714 (TPD4E05U06 ESD clamp) for
+  KC-01-2703 Rev A. KC-01-1713 Rev B uses the last two and was released with the supplier's category text for them;
+  rebuilt now, its BOM rows 7 and 10 read the new descriptions. It takes them at its next revision.
+
 - **2026-12-06:** fix in `kc_package.py`: a view's added `balloons` reused the variable `d` (the document id), so any
   sheet after one with added balloons failed to build its title block. Drawings built before the fix are unaffected
   (none had added balloons before their last sheet).

@@ -3,15 +3,24 @@
   "name": "7in TFT Expansion Unit",
   "title": "7\" TFT Expansion Unit",
   "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "-",
-  "board_version": "V1.0",
-  "date": "2026-11-23",
+  "rev": "A",
+  "board_version": "V2.0",
+  "date": "2026-12-21",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
-  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-11-23.pdf",
-  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.csv",
+  "package_docs": "1234",
+  "revisions": [
+    [
+      "A",
+      "Board V2.0: RJ45 link CN1, ESD D2/D3, R19; converter fix",
+      "2026-12-21",
+      "J. Kerman"
+    ]
+  ],
+  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-21.pdf",
+  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.csv",
   "sch_sheets": [
     {
       "rows": [
@@ -78,7 +87,7 @@
           ],
           [
             {
-              "page": 5,
+              "page": 3,
               "crop": [
                 111.0,
                 116.0,
@@ -98,34 +107,24 @@
             {
               "page": 1,
               "crop": [
-                17.1,
-                291.0,
-                179.1,
-                450.5
+                12.6,
+                275.0,
+                368.0,
+                452.0
               ],
-              "label": "Expansion connector (CN1)"
+              "label": "Expansion link: RJ45 (CN1), ESD clamps (D2, D3), EXT_INT_1 resistor (R19), EXT_INT_2 pull-up (R16)"
             }
-          ],
+          ]
+        ],
+        [
           [
             {
               "page": 1,
               "crop": [
-                196.1,
-                313.0,
-                319.6,
-                400.5
-              ],
-              "label": "Local I2C pull-ups"
-            }
-          ],
-          [
-            {
-              "page": 1,
-              "crop": [
-                362.7,
-                284.0,
-                827.2,
-                444.0
+                372.0,
+                280.0,
+                836.0,
+                445.0
               ],
               "label": "Keypad scanner (TCA8418)"
             }
@@ -164,12 +163,22 @@
             {
               "page": 6,
               "crop": [
-                705.4,
-                183.1,
-                786.9,
-                271.1
+                692.0,
+                92.0,
+                812.0,
+                175.0
               ],
               "label": "Encoder header (H4)"
+            },
+            {
+              "page": 6,
+              "crop": [
+                680.0,
+                318.0,
+                805.0,
+                402.0
+              ],
+              "label": "Local I2C pull-ups (R22, R23)"
             }
           ]
         ]
@@ -180,7 +189,7 @@
         [
           [
             {
-              "page": 3,
+              "page": 4,
               "crop": [
                 82.0,
                 80.0,
@@ -194,7 +203,7 @@
         [
           [
             {
-              "page": 4,
+              "page": 5,
               "crop": [
                 82.0,
                 80.0,
@@ -233,7 +242,7 @@
     {
       "layer": "",
       "name": "Core",
-      "material": "FR-4 TG155",
+      "material": "FR-4",
       "thickness": "1.065",
       "use": ""
     },
@@ -307,9 +316,9 @@
     "Plane connections to through-hole pads use thermal reliefs; vias of other nets pass through clearances."
   ],
   "fab_notes": [
-    "1. Material: FR-4 TG155, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 1 table).",
+    "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 1 table).",
     "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -320,7 +329,7 @@
   "bom_notes": [
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
-    "3. U4 (Teensy 4.1, on H1 / H2) and the 7\" display panel (on H3) are not on this list; they are fitted at module level, see KC-01-2700.",
+    "3. The Teensy 4.1 (on H1 / H2) and the 7\" display panel (on H3) are not on this list; they are fitted at module level, see KC-01-2700.",
     "4. Substitutes need the approval of the design authority."
   ],
   "place_notes": [
@@ -344,7 +353,7 @@
   "place_polarised": [
     "D1"
   ],
-  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.zip",
+  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.zip",
   "assy_pdf": "Fusion_KC-01-2700_7in_TFT_Expansion_Unit_2026-11-24.pdf",
   "doc_title": {
     "0": "7\" TFT Expansion Unit Complete"
