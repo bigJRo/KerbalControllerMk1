@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.14 (Draft)  
+**Version:** 0.15 (Draft)  
 **Date:** 2026-12-23  
 **Document type:** Developer — Hardware Design Specification
 
@@ -133,7 +133,7 @@ The local bus stays on the Expansion Main Board and the panel cable; it never le
 The master keeps every autopilot: its control laws, the arbiter, the interlocks (A/P INHIB, ENGINE SAFE, the A/P disconnect) and the disconnect reasons. The expansion is a remote console:
 
 - **Commands up.** A key action becomes the same command the Information Display 2 consoles send today: engage or disengage a mode, set a setpoint, A/P OFF, ARM / DISARM. It reaches the master as a short command frame on EXT. The master applies the same rules as for the consoles: refusals are printed on the KSP screen, and a refused command is never echoed.
-- **State down.** The master sends the expansion the status frames it sends Information Display 2 today: ascent 0xA5, aircraft 0xA6, rover 0xA7, orbital 0xA8, landing 0xA9 and the 8-byte summary 0xAA. The expansion Teensy draws the page from them.
+- **State down.** The master sends the expansion the status frames it sends Information Display 2 today: ascent 0xA5, aircraft 0xA6, rover 0xA7, orbital 0xA8, landing 0xA9 and the 9-byte summary 0xAA (I2C spec §15.5). The expansion Teensy draws the page from them.
 - **Interlocks and HOLD are unchanged.** The panel switches and the HOLD button work as they do now, with or without the expansion.
 - **Flight graphics on the Information Displays (D9).** The master keeps sending the status frames to Information Display 2, which draws the autopilot graphics of §8.4 from them. Information Display 1 does not receive autopilot frames today; for its aircraft targets the master also sends it the aircraft frame, or a short targets frame (E-23).
 - **No A/P OFF on the expansion (D8).** Switching every autopilot off stays on the main controller: the A/P switch to INHIB, or the RHC stick button. The expansion disengages one mode at a time (PRO on an engaged mode).
@@ -229,7 +229,7 @@ The keyboard follows the Apollo DSKY layout, with a function row added at the to
 | HOLD | Pause an expansion program and keep its state. Not the panel HOLD button |
 | MENU | Open the touch menu: brightness, layout, settings |
 | INFO | Show the extended parameters behind the current page |
-| MARK | Capture the current state: an orbit snapshot, a reference for a maneuver, or a rover waypoint. A rover mark reaches Information Display 2's ROVER MAP through the master (E-22) |
+| MARK | Capture the current state: an orbit snapshot, a reference for a maneuver, or a rover waypoint. A rover mark goes to the master as command 0x60 (I2C spec §15.5) and on to Information Display 2's ROVER MAP (E-22) |
 | PAGE | Cycle the views the current program offers, for example a split page's graphic. Autopilot pages have one view |
 | ENC | Turn: move the highlight, or step the value of an open entry. Push: as ENTR; on a value row with no entry open, opens one holding the current value (D12, §7.6.3) |
 
@@ -317,7 +317,7 @@ The free decades (P2x, P4x, P5x, P7x) take the expansion's own programs when the
 
 - **To change program:** PROG, two digits, ENTR. While the digits are being typed the PROG box shows them flashing; KEY REL abandons the change. PROG then ENTR with no digits goes to P00. An unknown number lights OPR ERR and the program does not change.
 - **On P00:** the encoder or NOUN picks a program row, and PRO or ENTR opens it.
-- **The expansion never changes program by itself.** Engaged modes of other programs stay visible in the status strip across the top of every page (from the summary frame 0xAA), so leaving P81 does not hide an engaged ALT.
+- **The expansion never changes program by itself.** Engaged modes of other programs stay visible in the status strip across the top of every page (from the summary frame 0xAA and the flying autopilot's frame, I2C spec §15.5), so leaving P81 does not hide an engaged ALT.
 
 #### 7.6.2 Rows
 
@@ -513,20 +513,21 @@ Still to build for §8.4: the marks on the ROVER MAP (E-22). AIRCRAFT on Informa
 
 The encoder and the key LEDs are wired to the Teensy's pins and have no I2C address.
 
-### 9.2 EXT Protocol (outline)
+### 9.2 EXT Protocol
 
-The protocol follows the display-carrier pattern (I2C spec §15). The frames are defined in a new I2C spec section when the firmware is designed (E-10).
+Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-23). In short:
 
 | Direction | Frame | When |
 |---|---|---|
-| Master → expansion | Control (debug, demo, flight scene), as for the carriers | Every 500 ms, as a heartbeat |
-| Master → expansion | Autopilot status 0xA5–0xA9 and summary 0xAA, as sent to Information Display 2 today | On change, at the console rates |
-| Master reads expansion | Status: ready, Simpit link, and the number of commands queued | Every poll |
-| Master reads expansion | Command frame: the console command format, one per read | While EXT_INT_1 is low |
+| Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the program on screen, commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
+| Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
+| Master → expansion | Summary 0xAA and the full status frame for the program on screen (P11 0xA5, P30 0xA8, P63 0xA9, P81 0xA6, P91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
+| Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 
-- **EXT_INT_1** (expansion → master): the expansion pulls it low while it has commands queued, and the master reads them at once instead of waiting for the next poll.
-- **EXT_INT_2** (master → expansion): spare. The frames arrive by write anyway, so nothing needs it; it is wired to Teensy pin 11 with its pull-up, so a later use needs firmware only.
-- **If the expansion stops answering,** the master treats it as absent. It stops sending frames and re-probes every 5 s, as it does for the Sys Info Display (`SYSINFO_REPROBE_MS`). The expansion is optional, so its absence is not an error at boot.
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and holds for E-22.
+- **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
+- **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
+- **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
 
 ---
 
@@ -539,7 +540,7 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | EXT frame definitions and the master-side EXT service (`Wire1`, EXT_INT_1 / 2); a new I2C spec section | Firmware |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Still to do: the master's EXT service and the expansion's target firmware | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
 | E-12 | Enclosure (D7): one landscape 7" display over the keypad, about 205 × 240 mm; depth; the Expansion Main Board's outline and mounting behind the panel; the RJ45 coupler hole (PENGLIN PL173, as the main back panel) and the patch cord route to CN1 (§3.1) | Mechanical |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
@@ -551,7 +552,7 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 | E-19 | Closed for the autopilots (D13, §7.6.1); the expansion programs take the free decades when E-15 lists them | — |
 | E-20 | Closed: the encoder stays (D12) | — |
 | E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; TIM chapter 4 | Firmware / docs |
-| E-22 | The MARK path: a short command from the expansion to the master, forwarded to Information Display 2 for the ROVER MAP | Firmware |
+| E-22 | The MARK path: command 0x60 reaches the master (I2C spec §15.5); still to do, the master forwarding the mark to Information Display 2 and the ROVER MAP drawing it | Firmware |
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
 | E-24 | Closed: the layouts are done (KC-01-2702 Rev A, KC-01-2712 Rev -); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
@@ -590,3 +591,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.12 | 2026-12-06 | **§3:** the link to the main console is now an RJ45 over shielded Cat6 (Hardware Reference 2.24 §10.2); the main side is built (Extension KC-01-1712 Rev B). This document's GX16-10 text and the draft board's CN1 wait for the next expansion revision (E-29) |
 | 0.13 | 2026-12-21 | Expansion Main Board Rev A (board V2.0; drawings KC-01-2701 to 2704 Rev A). **§3:** the RJ45 link at this end: jack CN1 (as the Extension's CN2), shell to GND, ESD clamps D2, D3, pin table with this board's parts; the GX16-10 and the terminal block are gone. **§5.1:** board description with the Rev A part numbers; the converter fix is made (EN pull-ups, 10 µF in, 22 µF out); R19 47 Ω on EXT_INT_1. **§5.2, §11:** power and scope text for the RJ45. Figure 4-1 updated. E-24, E-28 and E-29 closed; E-12 adds the RJ45 coupler (owner: a PL173 and patch cord, as the main enclosure); E-13 reworded for the Cat6 link. DRC of the Rev A export: no errors (owner) |
 | 0.14 | 2026-12-23 | Key mapping (owner's choices D11–D14). **§7.6:** programs P00, P11, P30, P63, P81, P91; numbered rows of four kinds (mode, setting, toggle, action); what each key does on an autopilot page; every row of the five autopilot pages with its range, units, decimals, sign, encoder step and console command; the key lights; the detailed rules confirmed by the owner. **§7.1:** key table to match. E-11 and E-20 closed; E-19 closed for the autopilots |
+| 0.15 | 2026-12-23 | EXT frames (E-10, owner's choices): **§9.2** rewritten as a summary of the new I2C spec §15.5: the 14-byte status read with the program on screen, the full frame for that program only, 400 kHz with a 100 kHz build flag, 0x60 MARK reserved. **§4.3, §7.1, §7.6.1** point to it. E-10 and E-22 narrowed to the firmware still to write |
