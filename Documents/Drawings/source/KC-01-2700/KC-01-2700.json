@@ -3,9 +3,9 @@
   "name": "7in TFT Expansion Unit",
   "title": "7\" TFT Expansion Unit",
   "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "A",
+  "rev": "B",
   "board_version": "V2.0",
-  "date": "2026-12-21",
+  "date": "2026-12-24",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -16,11 +16,17 @@
       "Board V2.0: RJ45 link CN1, ESD D2/D3, R19; converter fix",
       "2026-12-21",
       "J. Kerman"
+    ],
+    [
+      "B",
+      "Encoder on the keyboard: H4 removed; CN2 re-pinned, 3V3 on pin 3",
+      "2026-12-24",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-21.pdf",
-  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.csv",
+  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-24.pdf",
+  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
   "sch_sheets": [
     {
       "rows": [
@@ -156,20 +162,10 @@
                 633.0,
                 311.1
               ],
-              "label": "Keyboard connector and LED data buffer"
+              "label": "Keyboard connector (CN2) and LED data buffer"
             }
           ],
           [
-            {
-              "page": 6,
-              "crop": [
-                692.0,
-                92.0,
-                812.0,
-                175.0
-              ],
-              "label": "Encoder header (H4)"
-            },
             {
               "page": 6,
               "crop": [
@@ -353,7 +349,7 @@
   "place_polarised": [
     "D1"
   ],
-  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-21.zip",
+  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.zip",
   "assy_pdf": "Fusion_KC-01-2700_7in_TFT_Expansion_Unit_2026-11-24.pdf",
   "doc_title": {
     "0": "7\" TFT Expansion Unit Complete"

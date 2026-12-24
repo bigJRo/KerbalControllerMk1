@@ -132,16 +132,15 @@ def block_diagram():
                                 "Touch + keypad: software", "I2C on pins 4 / 5",
                                 "EXT target on Wire2", "(pins 24 / 25), 0x15",
                                 "EXT_INT_1 pin 0, RST pin 1", "EXT_INT_2 pin 11 (spare)",
-                                "Keypad INT pin 2, RESET pin 7", "Encoder pins 30, 29, 10", "LED data pin 28",
+                                "Keypad INT pin 2, RESET pin 7", "Encoder pins 29, 30, 10", "LED data pin 28",
                                 "microSD: assets",
                                 "Pages, programs, DSKY UI", "Own Kerbal Simpit link"],
            size=11, fill="#fff8e1", stroke="#f9a825")
 
     s.item(872, 150, 1092, 220, ["Panel header", "LT7683 bus, backlight,", "touch I2C"], size=10.5, fill="#eceff1", stroke="#455a64")
     s.item(872, 248, 1092, 318, ["TCA8418", "keypad scanner, 0x34", "debounce, event FIFO"], size=10.5)
-    s.item(872, 350, 1092, 420, ["CN2, 34-pin", "to the keyboard PCB", "rows, columns, LED, 5V_LED"], size=10.5, fill="#eceff1", stroke="#455a64")
+    s.item(872, 350, 1092, 420, ["CN2, 34-pin, to the keyboard", "rows, columns, LED, 5V_LED,", "encoder A, B, push, 3V3"], size=10.5, fill="#eceff1", stroke="#455a64")
     s.item(872, 450, 1092, 510, ["SN74AHCT1G125 + 470 Ω", "LED data 3.3 V → 5 V"], size=10.5)
-    s.item(872, 538, 1092, 592, ["Encoder header H4", "3V3, A, B, push, GND"], size=10.5, fill="#eceff1", stroke="#455a64")
 
     # Enclosure → board
     s.wire([(208, 206), (286, 206)], "pwr"); s.lbl(240, 199, "12 V", "pwr", size=10)
@@ -160,7 +159,7 @@ def block_diagram():
     s.wire([(982, 318), (982, 350)], "sig"); s.lbl(990, 338, "ROW_0–3, COL_0–6", "sig", anchor="start", size=10)
     s.wire([(812, 480), (872, 480)], "sig"); s.lbl(842, 473, "LED", "sig", size=10.5)
     s.wire([(982, 450), (982, 420)], "sig")
-    s.wire([(812, 565), (872, 565)], "sig"); s.lbl(842, 558, "ENC", "sig", size=10.5)
+    s.wire([(812, 565), (1120, 565), (1120, 405), (1092, 405)], "sig"); s.lbl(842, 558, "ENC", "sig", size=10.5)
 
     # Outside parts
     s.board(1160, 96, 1380, 300, "7\" panel", "ER-TFT070A2-6-5633")
@@ -173,13 +172,11 @@ def block_diagram():
 
     s.board(1160, 330, 1380, 520, "Keyboard Matrix PCB", "KC-01-2711 / 2712")
     for k, line in enumerate(["25 × Kailh Choc V1", "25 × 1N4148W (anode on row)", "25 × SK6812MINI-EA",
-                              "4 × 7 matrix, 21 mm grid", "100 µF bulk at the connector"]):
+                              "4 × 7 matrix, 21 mm grid", "100 µF bulk at the connector",
+                              "PEC11R encoder (SW26), push"]):
         s.t(1270, 400 + k * 18, line, size=11, fill="#37474f")
     s.wire([(1092, 385), (1160, 385)], "sig"); s.lbl(1136, 378, "ribbon", "sig", size=10)
 
-    s.board(1160, 545, 1380, 640, "Encoder", "KC-01-1851 / 1852 (existing)")
-    s.t(1270, 612, "PEC11R, 24 detents, push", size=11, fill="#37474f")
-    s.wire([(1092, 565), (1160, 565)], "sig")
 
 
     s.legend(30, 860, ["pwr", "i2c", "usb", "sig", "bus"])

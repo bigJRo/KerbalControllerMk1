@@ -3,9 +3,9 @@
   "name": "Expansion Keyboard",
   "title": "Expansion Keyboard",
   "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "-",
+  "rev": "A",
   "board_version": "V1.0",
-  "date": "2026-11-24",
+  "date": "2026-12-24",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -16,13 +16,13 @@
     "3": "RELEASED",
     "4": "RELEASED"
   },
-  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-11-23.pdf",
-  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-11-23.zip",
-  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-11-23.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-11-23.csv",
+  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-24.pdf",
+  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.zip",
+  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.csv",
   "sch_sheets": [
     {
-      "scale": 0.48,
+      "scale": 0.42,
       "rows": [
         [
           [
@@ -30,28 +30,38 @@
               "page": 1,
               "crop": [
                 104,
-                80,
+                22,
                 300,
-                232
+                155
               ],
               "label": "Keyboard connector (CN1)"
             },
             {
               "page": 1,
               "crop": [
-                320,
-                42,
-                377,
-                117
+                325,
+                28,
+                362,
+                90
               ],
               "label": "5 V bulk capacitor (C1)"
+            },
+            {
+              "page": 1,
+              "crop": [
+                100,
+                186,
+                405,
+                380
+              ],
+              "label": "Encoder (SW26) with pull-ups to 3V3 and RC filters"
             }
           ],
           [
             {
               "page": 1,
               "crop": [
-                466,
+                470,
                 14,
                 1072,
                 378
@@ -136,10 +146,11 @@
   "drill_use": {
     "3.50 NPTH": "Switch centre post",
     "2.00 NPTH": "Switch locating pegs",
-    "1.20 PTH": "Switch pins",
+    "1.20 PTH": "Switch and encoder pins",
     "1.00 PTH": "CN1 connector",
     "0.55 PTH": "Via",
-    "0.30 PTH": "Via"
+    "0.30 PTH": "Via",
+    "1.80 PTH SLOT": "Encoder mounting lugs"
   },
   "pwb_callouts": [
     {
@@ -162,7 +173,7 @@
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
     "7. Minimum trace width 0.20 mm. Smallest hole Ø0.30 (vias) on Ø0.61 pads: 0.15 mm annular ring.",
     "8. 25 routed LED cutouts, 3.60 × 3.20 mm. The LED pads sit 0.10 mm from the cutout edge by design (SK6812MINI-EA reverse mount); keep the pads full size.",
-    "9. The 5 plated mounting holes (M1–M5) are not connected to any net; keep them isolated on both layers.",
+    "9. The 6 plated mounting holes (M1–M6) are not connected to any net; keep them isolated on both layers.",
     "10. No controlled impedance, slots (other than the LED cutouts), castellations, edge plating or gold fingers."
   ],
   "bom_notes": [
@@ -218,33 +229,14 @@
     "D25"
   ],
   "place_notes": [
-    "1. All SMT parts and CN1 are on the bottom side. The key switches SW1–SW25 are the only top-side parts.",
+    "1. All SMT parts and CN1 are on the bottom side. The key switches SW1–SW25 and the encoder SW26 are the only top-side parts.",
     "2. The bottom view is drawn as seen holding the board bottom side up (flipped left to right), so the datum is at the top right.",
     "3. Red dot = pin 1: every LED and CN1, the cathode of each diode D1–D25, and the + terminal of C1. These match the silkscreen marks.",
     "4. The LEDs mount reverse, body through the cutout, so they light the switch from below.",
     "5. Part centres, rotations and part numbers are in the placement table (last sheet), measured from the datum (top view)."
   ],
-  "corner_note": "Outer corners R4.23 (4 places), notch corners R3.00 (3 places)",
-  "pwb_dims": [
-    {
-      "h": [
-        127.0,
-        147.0
-      ],
-      "tier": 2,
-      "ext_y": -40.0
-    },
-    {
-      "v": [
-        0.0,
-        -40.0
-      ],
-      "tier": 1,
-      "ext_x": 127.0
-    }
-  ],
   "mount_callout": {
-    "index": 3,
+    "index": 4,
     "dx": 14,
     "dy": 14
   },
@@ -400,5 +392,35 @@
     "2. Solder the key switches (item 2) into SW1–SW25 on the top of the card after delivery; the LEDs light them through the cutouts.",
     "3. Fit a keycap (item 3, 90000001) to each switch in its legend position. The views show a placeholder key top.",
     "4. Orthographic views at 4:3 on A3; isometric views not to scale. Parts list on sheet 2."
-  ]
+  ],
+  "doc_rev": {
+    "0": "-"
+  },
+  "doc_date": {
+    "0": "2026-11-24"
+  },
+  "revisions": [
+    [
+      "-",
+      "Initial release",
+      "2026-11-24",
+      "J. Kerman"
+    ],
+    [
+      "A",
+      "Encoder SW26 added (R8–R12, C27, C28); CN1 re-pinned",
+      "2026-12-24",
+      "J. Kerman"
+    ]
+  ],
+  "doc_revisions": {
+    "0": [
+      [
+        "-",
+        "Initial release",
+        "2026-11-24",
+        "J. Kerman"
+      ]
+    ]
+  }
 }

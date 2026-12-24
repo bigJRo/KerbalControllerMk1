@@ -2,25 +2,33 @@
 
 # KC-01-2710 Expansion Keyboard: drawing sources
 
-Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711, PCB KC-01-2712).
+Source files for the Expansion Keyboard drawings (assembly KC-01-2710 Rev -, schematic KC-01-2711 and PCB KC-01-2712
+Rev A). The assembly drawing stays at Rev - until a Fusion export with the Rev A board.
 The released PDFs are in `Documents/Drawings`.
 
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-2710.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout and per-sheet scales, layer colours, extra BOM lines | all drawings |
 | `Fusion_KC-01-2710_..._2026-11-24.pdf` | Fusion 360 assembly drawing (views and parts list). Item 3 (90000001) is the MBK keycap; the model's key top is a placeholder shape | 2710 ASSY |
-| `SCH_KC-01-2711_..._2026-11-23.pdf` | EasyEDA Pro schematic export | 2711 SCH |
-| `Gerber_KC-01-2712_..._2026-11-23.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
-| `IPC-D-356A_KC-01-2712_..._2026-11-23.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
-| `BOM_KC-01-2712_..._2026-11-23.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
-| `PickAndPlace_KC-01-2712_..._2026-11-23.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
-| `DRC_KC-01-2712_..._2026-11-23.txt` | EasyEDA design rule check: 50 pad-to-cutout clearance errors on the SK6812MINI-EA footprints, accepted (0.10 mm by design, PWB note 8) | reference |
-| `ProPrj_KC-01-2710_..._2026-11-23.epro2` | EasyEDA Pro project | reference |
+| `SCH_KC-01-2711_..._2026-12-24.pdf` | EasyEDA Pro schematic export | 2711 SCH |
+| `Gerber_KC-01-2712_..._2026-12-24.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
+| `IPC-D-356A_KC-01-2712_..._2026-12-24.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
+| `BOM_KC-01-2712_..._2026-12-24.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
+| `PickAndPlace_KC-01-2712_..._2026-12-24.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
+| `ProPrj_KC-01-2710_..._2026-12-24.epro2` | EasyEDA Pro project | reference |
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
 
-## Review notes (2026-11-24)
+## Export history
+
+- **Rev A, 2026-12-24** (`Preorder_Review.md` 16): the encoder SW26 (PEC11R-4220F-S0024) on the board with its
+  pull-ups, filters and push pull-down (R8–R12, C27, C28), run from 3V3 sent on CN1 pin 3; CN1 re-pinned (ENC_A,
+  BTN_EN, 3V3, ENC_B on pins 1–4); the outline notch filled (147 × 100 mm, R3 corners) and a sixth mounting hole.
+  The netlist matches the schematic; the outline is closed as in Rev -. No DRC report in the export (Rev -'s 50
+  accepted pad-to-cutout errors: PWB note 8).
+
+## Review notes of Rev - (2026-11-24)
 
 - Copper connectivity: all 64 nets in the IPC netlist are single copper islands; no opens, no shorts.
 - The PTH drill file repeats all 104 small holes that are also in the via file. The drawings
