@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.16 (Draft)  
+**Version:** 0.17 (Draft)  
 **Date:** 2026-12-24  
 **Document type:** Developer — Hardware Design Specification
 
@@ -43,7 +43,7 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 | D4 | **The expansion has its own Kerbal Simpit link** for the flight data its pages and programs show. About 210–240 bytes per update (≈ 2–2.5 kB/s at the 125 ms refresh rate) is not forwarded over EXT | One link for the expansion Teensy and one for the display driver (v0.4, v0.5) |
 | D5 | **The autopilot interface moves entirely to the expansion.** The Information Display 2 consoles stay until the expansion's autopilot pages pass their bench checks, and are then removed from Information Display 2 and the manual | Not covered |
 | D6 | **Autopilots are operated with keys plus console pages.** The display shows the selected autopilot's page (modes, setpoints, status), like today's consoles. The keys do the work; touch is secondary | Verb / noun entry |
-| D7 | **One landscape screen over the keypad.** A single 7" display (1024 × 600) stands above the keypad. The panel is about 205 × 240 mm | Layout A: two 7" displays in portrait, about 260 × 305 mm (v0.4 draft) |
+| D7 | **One landscape screen over the keypad.** A single 7" display (1024 × 600) stands above the keypad. The panel is 244 × 245 mm as modelled (§5.3; the concept said about 205 × 240) | Layout A: two 7" displays in portrait, about 260 × 305 mm (v0.4 draft) |
 | D8 | **No A/P OFF on the expansion.** Autopilots are switched off from the main controller: the A/P switch, or the RHC stick button. The expansion engages, sets and disengages individual modes only | The consoles' A/P OFF button |
 | D9 | **Autopilot flight graphics go on the Information Displays.** The expansion screen shows the page you work with: the program, its modes, setpoints and registers. What the autopilot is doing to the flight (targets, predicted paths, bugs) is drawn on the existing Information Display screens (§8.4) | A graphical left display on the expansion (v0.4 draft) |
 | D10 | **One microcontroller and one main board.** The Expansion Main Board (KC-01-2701 / 2702) carries the Teensy 4.1, the display circuit, a TCA8418 keypad scanner, the encoder and LED connections, the RJ45 link with its signal protection, and the power supplies. The keyboard PCB has only switches, diodes and LEDs | An expansion Teensy on a carrier board (EX23), a separate display driver, a routing board (EX10) and a USB hub (v0.5) |
@@ -88,7 +88,7 @@ The link carries USB 2.0 High Speed from the main controller's Hub 2 Port 4 (USB
 
 **Main enclosure:** the rear USB-C is an **Adafruit 4218**, a USB-C round panel-mount extension (KC-01-1000 item 13): the socket is on the rear panel, and its own lead ends inside in a USB-C plug that goes straight into the Ctrl Module's USBC2. There is no feedthrough and no separate internal cable. The 4218's wire list does not show the socket's second USB 2.0 pair, so the link is tested with the external cable's plug both ways round (E-26).
 
-**Expansion enclosure:** the panel mount is not chosen yet (E-27). Its internal lead goes straight to the Teensy's Micro-USB, so it must end in a Micro-USB plug; the 4218's USB-C plug does not fit.
+**Expansion enclosure (owner, 2026-12-24; E-27):** an **Adafruit 4261**, a USB-C jack to USB-C jack round panel mount (about Ø30 mm, for walls up to 16 mm, held by its plastic nut), in the back shell (§5.3). Inside, a USB-C to Micro-USB cable (Amazon ASIN B0BR3RXS7S, chosen by the owner) runs from the 4261's inner jack to the Teensy. Adafruit notes that the 4261 is a straight pass-through that works with a cable in one orientation only, so the expansion end has the same plug-both-ways check as the main end, now on two connectors in series (E-26).
 
 VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the expansion is powered by V_12 on the RJ45 link (§3.1). There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
 
@@ -178,7 +178,27 @@ All power comes from V_12 on the RJ45 link (pin 4), which is the main controller
 
 The 12 V supply (10 A) has about 2.9 A peak headroom with panels A and B, and about 1.6 A with the planned Panel C growth (Power Budget 1.4 §3, interim figures). The expansion fits within either.
 
-The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not share a converter with the display. It is still close to that converter's 1.2 A rating, so the firmware caps the backlight brightness, or the board uses a larger converter for the LEDs (E-02).
+The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not share a converter with the display. It is still close to that converter's 1.2 A rating, so **the firmware caps the backlight (owner, 2026-12-24; E-02)**: the LED driver scales every colour so that the estimated draw of the whole chain stays at or below 0.9 A at 5 V (about 80 % of full white on all 25 keys). The menu's brightness setting works within that cap.
+
+### 5.3 Enclosure
+
+As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; checked for interference, `Preorder_Review.md` 16.3):
+
+| Item | Value |
+|------|-------|
+| Front panel | 244 × 245 mm, face tilted back 15° on two printed stands (each 16 × 140 mm, four heat-set inserts) |
+| Depth | 110 mm from the panel face to the back of the shell (128 mm to the knob's face); front shell 62 mm, back shell 48 mm |
+| Height on the stands | about 282 mm |
+| Shell fixing | Nine screws (McMaster 91772A161) through the front shell into nine heat-set inserts (93365A132) in the back shell, on a 3 × 3 grid |
+| Display | Window 160.3 × 92 mm, centred on the active area (154.22 × 85.92) with a 3 mm border; the glass (164.9 × 100) sits about 2 mm behind the window lip |
+| Keypad | 25 key holes 18.5 × 17.5 mm on the 21 mm grid (about 0.5 mm round each MBK cap); the cap tops sit 2.3 mm behind the panel face; 3 mm plate |
+| Encoder | Ø7.6 mm hole; no nut, the keyboard PCB's standoffs locate it (E-30); knob 4.3 mm off the panel face, 4.4 mm from the nearest keycap |
+| Keyboard PCB | On six 28 mm standoffs (94868A745) from the internal frame, screws 92000A116 and 92000A120 |
+| Expansion Main Board | 180 × 104 mm, behind the display on four 19 mm standoffs (94868A011), screws 92000A127 and 92871A303 |
+| Rear connectors | PENGLIN PL173 RJ45 coupler and Adafruit 4261 USB-C, both Ø28 mm round, one above the other 36 mm apart, in the back shell behind the keypad; about 40 mm free in front of their inner ends for the patch cord and the USB lead |
+| Internal clearances | Both 34-pin ribbon plugs clear; Teensy Micro-USB plug clear for 35 mm |
+
+The model's stand screw 91772A158:5 duplicates :1 (same position); there are four per stand.
 
 ---
 
@@ -542,19 +562,19 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 
 | # | Item | Type |
 |---|------|------|
-| E-02 | 5 V budget for the key LEDs on MPM3610 B: ≈ 1.1 A peak against its 1.2 A rating; a firmware brightness cap or a larger converter | Power |
+| E-02 | Closed (owner, 2026-12-24): a firmware cap holds the key LEDs at or below 0.9 A at 5 V (§5.2); no larger converter | — |
 | E-05 | Closed by D3: 7" ER-TFT070A2-6-5633 panel on the KC-01-1911 driver | — |
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
 | E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Still to do: the master's EXT service and the expansion's target firmware | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
-| E-12 | Enclosure (D7): one landscape 7" display over the keypad, about 205 × 240 mm; depth; the Expansion Main Board's outline and mounting behind the panel; the RJ45 coupler hole (PENGLIN PL173, as the main back panel) and the patch cord route to CN1 (§3.1) | Mechanical |
+| E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). The KC-01-2700 / 2710 assembly drawings follow from a Fusion export | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout | Bench check |
 | E-15 | The expansion program list | Design |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
-| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard): legend method and whether a legend can shine through for the per-key RGB; key spacing (MBK caps are sized for 18 × 17 mm Choc spacing; the keyboard PCB uses a 21 mm grid) | Hardware |
+| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed for the autopilots (D13, §7.6.1); the expansion programs take the free decades when E-15 lists them | — |
 | E-20 | Closed: the encoder stays (D12) | — |
@@ -563,8 +583,8 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
 | E-24 | Closed: the layouts are done (KC-01-2702 Rev B, KC-01-2712 Rev A); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
-| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion lead); the Full Speed firmware fallback if it is marginal | Bench check |
-| E-27 | Expansion enclosure USB-C panel mount: a USB-C socket whose internal lead ends in a Micro-USB plug for the Teensy (the main enclosure's 4218 ends in a USB-C plug) | Hardware |
+| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the 4261 and its internal cable, which Adafruit says work in one orientation only); the Full Speed firmware fallback if it is marginal | Bench check |
+| E-27 | Closed (owner, 2026-12-24): Adafruit 4261 panel mount with a USB-C to Micro-USB cable inside (Amazon B0BR3RXS7S) (§3.2) | — |
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
@@ -601,3 +621,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.14 | 2026-12-23 | Key mapping (owner's choices D11–D14). **§7.6:** programs P00, P11, P30, P63, P81, P91; numbered rows of four kinds (mode, setting, toggle, action); what each key does on an autopilot page; every row of the five autopilot pages with its range, units, decimals, sign, encoder step and console command; the key lights; the detailed rules confirmed by the owner. **§7.1:** key table to match. E-11 and E-20 closed; E-19 closed for the autopilots |
 | 0.15 | 2026-12-23 | EXT frames (E-10, owner's choices): **§9.2** rewritten as a summary of the new I2C spec §15.5: the 14-byte status read with the program on screen, the full frame for that program only, 400 kHz with a 100 kHz build flag, 0x60 MARK reserved. **§4.3, §7.1, §7.6.1** point to it. E-10 and E-22 narrowed to the firmware still to write |
 | 0.16 | 2026-12-24 | The encoder moves to the keyboard PCB (owner's exports of 2026-12-24; drawings KC-01-2701 to 2704 Rev B, KC-01-2711 to 2714 Rev A). **§7.5:** SW26 with the Encoder board's circuit, its pull-ups on 3V3 from the main board; the Encoder board KC-01-1851 / 1852 and header H4 are no longer used. **§7.4:** CN1 re-pinned (encoder on pins 1–4, 3V3 on pin 3), BOM gains SW26, R8–R12, C27, C28; six mounting holes. **§4.1, §7.2:** encoder A and B on pins 29 and 30. **§5.1:** Rev B and Rev A rows. E-30 added and closed (no nut; the standoffs locate the encoder) |
+| 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
