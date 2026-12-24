@@ -1,0 +1,53 @@
+/***************************************************************************************
+   dsky.h — the keypad's logic on the autopilot pages (spec §7.6): programs, rows,
+   entries, PRO, the echo of what the master did, OPR ERR and REFUSED, the key lights.
+   It owns no hardware: keys come in as KeyIds, commands go out through ext_target,
+   lights through key_leds, and the display reads its state.
+****************************************************************************************/
+#pragma once
+#include <Arduino.h>
+
+enum RowKind : uint8_t { RK_MODE = 0, RK_ARM, RK_SETTING, RK_TOGGLE, RK_ACTION, RK_PROGRAM };
+
+struct RowDef {
+  const char *name;
+  uint8_t kind;
+  float   lo, hi;
+  uint8_t dec;
+  bool    sign;
+  float   step;
+  uint8_t proOp, setOp;        // 0 = none
+  const char *units;
+  bool    wrap;                // the encoder wraps (HDG 359 → 0)
+};
+
+struct RowState {
+  int8_t  engaged;             // −1 no PRO state, 0 off, 1 on / armed
+  bool    hasValue;            // a value from the master to show
+  float   value;
+  const char *text;            // a toggle's word (N / S, AUTO / OFF, RETR / VERT), else nullptr
+};
+
+struct DskyView {
+  uint8_t program;             // 0, 11, 30, 63, 81, 91
+  uint8_t highlight;           // row index (N01 = 0)
+  uint8_t rowCount;
+  bool    progOpen; uint8_t progN; uint8_t progDigits[2];
+  bool    nounOpen; uint8_t nounN; uint8_t nounDigits[2];
+  bool    entryOpen, entryBad;
+  char    entryText[16];       // the entry as typed, with its fixed decimals and sign
+  bool    oprErr, refused, masterSilent, info, menu;
+  int8_t  pendingRow;          // a PRO awaiting its echo (−1 none)
+  int8_t  sentRow;             // a value sent, awaiting its echo (−1 none)
+  float   sentValue;
+};
+
+void dskyInit();
+void dskyKey(uint8_t key);                 // one key press or encoder event
+void dskyService();                        // timeouts, and the key lights
+const DskyView &dskyView();
+uint8_t dskyProgram();
+const RowDef *dskyRow(uint8_t program, uint8_t row);
+RowState dskyRowState(uint8_t program, uint8_t row);
+void dskyFormatValue(const RowDef *d, float v, char *buf, uint8_t n);
+void dskyDump(void (*line)(const char *));  // the page as text (console `screen`)

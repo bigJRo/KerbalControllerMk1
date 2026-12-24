@@ -1,0 +1,62 @@
+/***************************************************************************************
+   console.cpp — a line console on Serial (any baud). Commands:
+     help                 the list
+     status               version, boot hold, master link, queue, frames, keypad, lights
+     screen               the page as text (until the display pages are drawn)
+     key NAME [NAME …]    press keys by name: PROG 8 1 ENTR, PRO, ENC+, ENC-, ENC, KEYREL …
+****************************************************************************************/
+#include "console.h"
+#include "config.h"
+#include "ext_target.h"
+#include "ap_frames.h"
+#include "keypad.h"
+#include "keys.h"
+#include "key_leds.h"
+#include "dsky.h"
+#include <stdio.h>
+#include <string.h>
+#include <strings.h>
+
+static char g_buf[96];
+static uint8_t g_n;
+
+void conLine(const char *s) { Serial.println(s); }
+
+static void cmdStatus() {
+  char b[120];
+  snprintf(b, sizeof b, "KCMk1 expansion v%s, up %lu s%s", KCM_EXP_VERSION, (unsigned long)(millis() / 1000),
+           STANDALONE_TEST ? " (STANDALONE_TEST)" : "");
+  conLine(b);
+  snprintf(b, sizeof b, "  master: %s, %s; queue %u, acked %lu, frames %lu, RST restarts %u",
+           extReleased() ? "released" : "boot hold", extMasterSilent() ? "SILENT" : "talking", extQueued(),
+           (unsigned long)extCommandsAcked(), (unsigned long)extFramesReceived(), extRstRestarts());
+  conLine(b);
+  snprintf(b, sizeof b, "  keypad %s; key lights %.0f mA (cap scale %.2f), brightness %u %%",
+           keypadPresent() ? "OK" : "MISSING", (double)ledsLastMa(), (double)ledsLastScale(), extBacklightPct());
+  conLine(b);
+}
+
+static void run(char *s) {
+  char *cmd = strtok(s, " ");
+  if (!cmd) return;
+  if (!strcasecmp(cmd, "help")) { conLine("help | status | screen | key NAME [NAME ...]"); return; }
+  if (!strcasecmp(cmd, "status")) { cmdStatus(); return; }
+  if (!strcasecmp(cmd, "screen")) { dskyDump(conLine); return; }
+  if (!strcasecmp(cmd, "key")) {
+    for (char *t = strtok(nullptr, " "); t; t = strtok(nullptr, " ")) {
+      uint8_t k = keyByName(t);
+      if (k == K_NONE) { char b[48]; snprintf(b, sizeof b, "key: unknown %s", t); conLine(b); return; }
+      keypadInject(k);
+    }
+    return;
+  }
+  conLine("unknown command (help)");
+}
+
+void consoleService() {
+  while (Serial.available()) {
+    int c = Serial.read();
+    if (c == '\r' || c == '\n') { g_buf[g_n] = 0; if (g_n) run(g_buf); g_n = 0; }
+    else if (g_n < sizeof g_buf - 1) g_buf[g_n++] = (char)c;
+  }
+}

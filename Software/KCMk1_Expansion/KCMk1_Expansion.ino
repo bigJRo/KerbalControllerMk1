@@ -1,0 +1,71 @@
+/***************************************************************************************
+   KCMk1_Expansion — Expansion Module firmware (Teensy 4.1 on the Expansion Main Board
+   KC-01-2702 Rev B), the controller's autopilot console.
+
+   Spec: Documents/Developer/Expansion_Module_Spec.md. Protocol with the master:
+   I2C_Protocol_Specification.md §15.5 (EXT bus, target 0x15 on Wire2).
+
+   Board settings: Teensy 4.1, USB Type "Serial" (until the Simpit link is added), CPU
+   600 MHz. Libraries: WS2812Serial (Teensyduino).
+
+   This tab holds setup() and loop() only. Each part is its own .cpp / .h pair, so the
+   host build (tools/host_build.py) compiles them as the IDE does.
+
+   Milestone 1 (0.1.0): the EXT target (status read, command queue, CONTROL, BACKLIGHT,
+   status frames, the boot hold, MASTER SILENT, RST), the keypad (TCA8418) and the
+   encoder, the key lights under the 0.9 A cap, and the autopilot pages' keypad logic
+   (§7.6), with the page as text on the console. Still to come: the 7" display pages,
+   the touch menu, the Simpit link and the expansion programs (E-15).
+
+   Licensed under the GNU General Public License v3.0 (GPL-3.0).
+   Written for Jeb's Controller Works.
+****************************************************************************************/
+#include "config.h"
+#include "ext_target.h"
+#include "ap_frames.h"
+#include "keypad.h"
+#include "keys.h"
+#include "key_leds.h"
+#include "dsky.h"
+#include "console.h"
+
+static uint32_t g_lastLedMs;
+
+static void serviceInputs() {
+  keypadService();
+  for (uint8_t k = keypadNext(); k != K_NONE; k = keypadNext()) dskyKey(k);
+}
+
+static void publishStatus() {
+  extSetStatus(0, extReleased() ? dskyProgram() : 0xFF);   // flags: no Simpit link, flight or demo yet
+}
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_RST, INPUT_PULLUP);
+  pinMode(PIN_EXT_INT_2, INPUT_PULLUP);
+  apfReset();
+  dskyInit();
+  ledsBegin();
+  keypadBegin();
+  extTargetBegin();
+  // The boot hold (I2C spec §15.5): wait for the master's first PROCEED, as the 7"
+  // displays do. The target answers status reads meanwhile (program 0xFF, not released).
+  while (!STANDALONE_TEST && !extReleased()) {
+    extTargetService();
+    publishStatus();
+    consoleService();
+    delay(1);
+  }
+  publishStatus();
+}
+
+void loop() {
+  extTargetService();
+  serviceInputs();
+  dskyService();
+  publishStatus();
+  uint32_t now = millis();
+  if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow(extBacklightPct()); }
+  consoleService();
+}

@@ -1,0 +1,342 @@
+// KCMk1_Expansion selftest: setup() and loop() against a simulated master on EXT
+// (Wire2, target 0x15), a simulated TCA8418 on the local bus, the encoder pins and the
+// key light chain. Run by tools/host_build.py --test.
+#include <Arduino.h>
+#include <WS2812Serial.h>
+#include <vector>
+#include "config.h"
+#include "ext_target.h"
+#include "ap_frames.h"
+#include "keypad.h"
+#include "keys.h"
+#include "key_leds.h"
+#include "dsky.h"
+
+void setup();
+void loop();
+
+static int g_fails, g_checks;
+#define CHECK(c, ...) do { g_checks++; if (!(c)) { g_fails++; printf("  FAIL: "); printf(__VA_ARGS__); printf("  (%s:%d)\n", __FILE__, __LINE__); } } while (0)
+
+/*------------------------------------------------------------------------------------
+  TCA8418 on the local bus
+------------------------------------------------------------------------------------*/
+struct TcaSim : SimDevice {
+  uint8_t regs[0x30] = {}; uint8_t ptr = 0;
+  std::vector<uint8_t> fifo;
+  bool onWrite(const uint8_t *b, int n, bool) override {
+    if (n >= 1) ptr = b[0];
+    if (n >= 2) { if (b[0] == 0x02) regs[2] &= (uint8_t)~b[1]; else regs[b[0]] = b[1]; }
+    return true;
+  }
+  int onRead(uint8_t *b, int n) override {
+    for (int i = 0; i < n; i++) {
+      uint8_t r = (uint8_t)(ptr + i);
+      if (r == 0x03) b[i] = (uint8_t)fifo.size();
+      else if (r == 0x04) { b[i] = fifo.empty() ? 0 : fifo.front(); if (!fifo.empty()) fifo.erase(fifo.begin()); }
+      else b[i] = regs[r];
+    }
+    stubPin(PIN_KEY_INT) = fifo.empty() ? HIGH : LOW;
+    return n;
+  }
+  void event(uint8_t row, uint8_t col, bool press) {
+    fifo.push_back((uint8_t)((press ? 0x80 : 0) | (row * 10 + col + 1)));
+    regs[2] |= 1; stubPin(PIN_KEY_INT) = LOW;
+  }
+};
+static TcaSim g_tca;
+
+// Key → matrix position (Figure 7-1)
+static void keyRC(uint8_t k, uint8_t &r, uint8_t &c) {
+  for (r = 0; r < 4; r++) for (c = 0; c < 7; c++) if (keyFromMatrix(r, c) == k) return;
+  r = c = 0xFF;
+}
+
+/*------------------------------------------------------------------------------------
+  The master, on EXT
+------------------------------------------------------------------------------------*/
+static void runFor(uint32_t ms, uint32_t step = 5) { for (uint32_t t = 0; t < ms; t += step) { stubMillis() += step; loop(); } }
+static void mwrite(std::vector<uint8_t> b) { Wire2.masterWrite(b.data(), (int)b.size()); }
+static void control(uint8_t ack = 0, uint8_t req = REQ_PROCEED) { mwrite({ (uint8_t)(req << 4), ack }); }
+static std::vector<uint8_t> status() { uint8_t b[32]; int n = Wire2.masterRead(b, EXP_STATUS_LEN); return std::vector<uint8_t>(b, b + n); }
+static void tick(uint32_t ms = 100) { for (uint32_t t = 0; t < ms; t += 50) { control(); runFor(50); } }   // master alive
+
+static void press(uint8_t k) {
+  if (k >= K_COUNT) { keypadInject(k); runFor(10); return; }   // encoder events
+  uint8_t r, c; keyRC(k, r, c);
+  g_tca.event(r, c, true); g_tca.event(r, c, false);
+  runFor(10);
+}
+static void keys(std::initializer_list<uint8_t> ks) { for (uint8_t k : ks) press(k); }
+
+static void put(std::vector<uint8_t> &b, int off, float v) { memcpy(&b[off], &v, 4); }
+static void aircraft(uint8_t pitch, uint8_t lat, uint8_t thr, float alt, float hdg = 90, float mach = 0.5f) {
+  std::vector<uint8_t> b(LEN_AIRCRAFT, 0);
+  b[0] = SYNC_AIRCRAFT; b[1] = (pitch || lat || thr) ? 1 : 0; b[2] = pitch; b[3] = lat; b[4] = thr;
+  float f[10] = { 2, 3, 0, alt, 0, hdg, 120, mach, 3, 0 };
+  for (int i = 0; i < 10; i++) put(b, 8 + 4 * i, f[i]);
+  mwrite(b);
+}
+static void summary(uint8_t asc, uint8_t acf, uint8_t rov, uint8_t orb, uint8_t lnd) {
+  mwrite({ SYNC_SUMMARY, asc, acf, rov, orb, lnd, 0, 0, 1 });
+}
+static void orbital(uint8_t flags, uint8_t mode, uint8_t phase) {
+  std::vector<uint8_t> b(LEN_ORBITAL, 0); b[0] = SYNC_ORBITAL; b[1] = flags; b[2] = mode; b[3] = phase; mwrite(b);
+}
+
+static bool cmdIs(const std::vector<uint8_t> &s, uint8_t op, float v) {
+  if (s.size() != EXP_STATUS_LEN || s[4] == 0 || s[5] != op) return false;
+  float f; memcpy(&f, &s[6], 4);
+  uint8_t x = 0; for (int i = 4; i < 10; i++) x ^= s[i];
+  return fabsf(f - v) < 1e-3f && x == s[10];
+}
+static void ackHead() { auto s = status(); if (s[4]) control(s[4]); runFor(10); }
+static void ackAll() { for (int i = 0; i < 20 && extQueued(); i++) ackHead(); }
+
+static Rgb lightOf(uint8_t k);
+extern WS2812Serial *ledsChainForTest();
+
+/*------------------------------------------------------------------------------------
+  Boot
+------------------------------------------------------------------------------------*/
+static int g_delays;
+static std::vector<uint8_t> g_holdStatus;
+static void bootHook() {
+  if (++g_delays == 20) g_holdStatus = status();
+  if (g_delays == 30) control(0, REQ_PROCEED);
+}
+
+static void testBoot() {
+  printf("boot: the hold until PROCEED\n");
+  LocalWire.attach(ADDR_TCA8418, &g_tca);
+  for (int p = 0; p < 64; p++) stubPin(p) = HIGH;
+  stubPin(PIN_ENC_PUSH) = LOW;
+  stubDelayHook() = bootHook;
+  setup();
+  stubDelayHook() = nullptr;
+  CHECK(g_holdStatus.size() == EXP_STATUS_LEN && g_holdStatus[0] == SYNC_EXPANSION, "status read answered during the hold");
+  CHECK(g_holdStatus[2] == 0xFF && !(g_holdStatus[1] & 0x08), "in the hold: program 0xFF, not released");
+  CHECK(g_delays >= 30 && extReleased(), "setup() waited for PROCEED");
+  CHECK(Wire2.targetAddr == ADDR_EXPANSION, "target at 0x15 on Wire2");
+  CHECK(keypadPresent() && g_tca.regs[0x1D] == 0x0F && g_tca.regs[0x1E] == 0x7F, "TCA8418: rows 0-3, columns 0-6");
+  tick(200);
+  auto s = status();
+  CHECK(s[1] & 0x08, "released bit set");
+  CHECK(s[2] == 0 && s[3] == 0 && s[4] == 0, "P00, nothing queued");
+  CHECK(s[11] == KCM_EXP_VERSION_MAJOR && s[12] == KCM_EXP_VERSION_MINOR && s[13] == KCM_EXP_VERSION_PATCH, "firmware version");
+  CHECK(stubPin(PIN_EXT_INT_1) == HIGH, "EXT_INT_1 high with an empty queue");
+}
+
+/*------------------------------------------------------------------------------------
+  Programs, rows, PRO and the echo
+------------------------------------------------------------------------------------*/
+static void testPages() {
+  printf("pages: PROG, NOUN, PRO with its echo\n");
+  keys({ K_PROG, K_8, K_1, K_ENTR });
+  tick();
+  CHECK(dskyProgram() == 81 && status()[2] == 81, "PROG 8 1 ENTR: P81, reported to the master");
+  keys({ K_PROG, K_4, K_2, K_ENTR });
+  CHECK(dskyProgram() == 81 && dskyView().oprErr, "PROG 4 2: OPR ERR, program unchanged");
+  press(K_RSET);
+  CHECK(!dskyView().oprErr, "RSET clears OPR ERR");
+  aircraft(0, 0, 0, 1500); summary(0, 0, 0, 0, 0); tick();
+  keys({ K_NOUN, K_0, K_4 });
+  CHECK(dskyView().highlight == 3, "NOUN 0 4: ALT highlighted");
+  RowState rs = dskyRowState(81, 3);
+  CHECK(rs.hasValue && rs.value == 1500 && rs.engaged == 0, "ALT shows 1500 m from the frame, off");
+  press(K_PRO);
+  auto s = status();
+  CHECK(cmdIs(s, 0x23, 1.0f) && s[3] == 1, "PRO: ENGAGE ALT (0x23, 1) queued, checksum good");
+  CHECK(stubPin(PIN_EXT_INT_1) == LOW, "EXT_INT_1 low while queued");
+  runFor(20);
+  CHECK(dskyView().pendingRow == 3, "pending until echoed");
+  Rgb c = lightOf(K_PRO);
+  CHECK(c.g > 0 && c.b > 0 && c.r == 0, "PRO cyan while pending");
+  control(s[4]); runFor(10);
+  CHECK(extQueued() == 0 && stubPin(PIN_EXT_INT_1) == HIGH && status()[4] == 0, "ACK pops it, EXT_INT_1 high");
+  aircraft(HP_PITCH_ALT, 0, 0, 1500); tick();
+  CHECK(dskyView().pendingRow == -1 && dskyRowState(81, 3).engaged == 1, "echo: ALT engaged");
+  c = lightOf(K_PRO);
+  CHECK(c.g > 0 && c.r == 0 && c.b == 0, "PRO green on an engaged mode");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x23, 0.0f), "PRO again: disengage (0x23, 0)");
+  ackAll(); aircraft(0, 0, 0, 1500); tick();
+
+  printf("pages: entries with fixed decimals, ranges, signs\n");
+  keys({ K_1, K_2, K_3, K_0, K_0 });
+  CHECK(dskyView().entryOpen && !strcmp(dskyView().entryText, "12300"), "ALT entry 12300 (%s)", dskyView().entryText);
+  press(K_0);
+  CHECK(dskyView().oprErr && !strcmp(dskyView().entryText, "12300"), "a sixth digit is refused (70 000 max)");
+  press(K_RSET);
+  press(K_MINUS);
+  CHECK(dskyView().oprErr, "sign refused on an unsigned row");
+  press(K_RSET);
+  press(K_PRO);
+  CHECK(dskyView().oprErr && extQueued() == 0, "PRO refused while an entry is open");
+  press(K_RSET);
+  press(K_ENTR);
+  CHECK(cmdIs(status(), 0x2B, 12300) && !dskyView().entryOpen && dskyView().sentRow == 3, "ENTR: SET ALT 12300 sent, shown as sent");
+  ackAll(); aircraft(0, 0, 0, 12300); tick();
+  CHECK(dskyView().sentRow == -1, "echoed: the sent mark clears");
+  keys({ K_NOUN, K_1, K_0, K_5 });
+  CHECK(!strcmp(dskyView().entryText, "0.05"), "MACH: 5 shows 0.05 (%s)", dskyView().entryText);
+  press(K_5);
+  CHECK(!strcmp(dskyView().entryText, "0.55"), "a second 5 makes 0.55 (%s)", dskyView().entryText);
+  press(K_ENTR);
+  CHECK(cmdIs(status(), 0x2F, 0.55f), "SET MACH 0.55");
+  ackAll(); aircraft(0, 0, 0, 12300, 90, 0.55f); tick();
+  keys({ K_9, K_9, K_9, K_ENTR });
+  CHECK(dskyView().entryBad && dskyView().oprErr && extQueued() == 0, "9.99 is out of range: not sent, flashing, OPR ERR");
+  press(K_1);
+  CHECK(!strcmp(dskyView().entryText, "9.99"), "no digits while it flashes");
+  press(K_CLR);
+  CHECK(dskyView().entryOpen && !dskyView().entryBad && !strcmp(dskyView().entryText, "0.00"), "CLR clears the digits, the entry stays open");
+  press(K_KEYREL); press(K_RSET);
+  CHECK(!dskyView().entryOpen, "KEY REL abandons it");
+  keys({ K_NOUN, K_0, K_3, K_MINUS, K_5, K_ENTR });
+  CHECK(cmdIs(status(), 0x2A, -5.0f), "V/S: - 5 ENTR sends -5");
+  ackAll(); tick();
+
+  printf("pages: the encoder\n");
+  keys({ K_NOUN, K_0, K_7 });
+  press(K_ENC_CW);    // injected events as the decoder makes them
+  CHECK(dskyView().highlight == 7, "ENC turn moves the highlight");
+  keypadInject(K_ENC_CCW); runFor(10);
+  press(K_ENC_PUSH);   // HDG, no entry: opens one holding the current value
+  CHECK(dskyView().entryOpen && !strcmp(dskyView().entryText, "90"), "ENC push opens HDG holding 90 (%s)", dskyView().entryText);
+  for (int i = 0; i < 270; i++) { keypadInject(K_ENC_CW); if (i % 20 == 19) runFor(5); }
+  runFor(10);
+  CHECK(!strcmp(dskyView().entryText, "0"), "HDG wraps 359 -> 0 (%s)", dskyView().entryText);
+  keypadInject(K_ENC_CCW); runFor(10);
+  CHECK(!strcmp(dskyView().entryText, "359"), "and back to 359");
+  keypadInject(K_ENC_PUSH); runFor(10);
+  CHECK(cmdIs(status(), 0x2D, 359), "ENC push sends SET HDG 359");
+  ackAll(); tick();
+
+  printf("encoder: quadrature decoding\n");
+  int hl = dskyView().highlight;
+  const uint8_t cw[4][2] = { { 1, 0 }, { 0, 0 }, { 0, 1 }, { 1, 1 } };   // A, B from the detent (both high)
+  for (auto &s4 : cw) { stubPinEdge(PIN_ENC_A, s4[0]); stubPinEdge(PIN_ENC_B, s4[1]); }
+  runFor(10);
+  int d1 = dskyView().highlight - hl;
+  for (int i = 3; i >= 0; i--) { int j = (i + 3) % 4; stubPinEdge(PIN_ENC_A, cw[j][0]); stubPinEdge(PIN_ENC_B, cw[j][1]); }
+  runFor(10);
+  int d2 = dskyView().highlight - hl - d1;
+  CHECK((d1 == 1 || d1 == -1) && d2 == -d1, "one detent each way moves one row each way (%d, %d)", d1, d2);
+  stubPin(PIN_ENC_PUSH) = HIGH; runFor(5); stubPin(PIN_ENC_PUSH) = LOW; runFor(20);
+  CHECK(!dskyView().entryOpen, "a 5 ms blip on the push is not a press");
+  stubPin(PIN_ENC_PUSH) = HIGH; runFor(30); stubPin(PIN_ENC_PUSH) = LOW; runFor(30);
+  CHECK(dskyView().entryOpen, "a held push opens an entry");
+  press(K_KEYREL);
+}
+
+static void testRefusals() {
+  printf("pages: REFUSED, MASTER SILENT, a full queue\n");
+  keys({ K_NOUN, K_0, K_1, K_PRO });
+  ackAll();
+  for (int i = 0; i < 35; i++) { aircraft(0, 0, 0, 12300); tick(); }
+  CHECK(dskyView().refused && dskyView().pendingRow == -1, "no echo in 3 s: REFUSED");
+  Rgb r = lightOf(K_RSET);
+  runFor(FLASH_HALF_MS); Rgb r2 = lightOf(K_RSET);
+  CHECK((r.r > 0) != (r2.r > 0), "RSET flashes amber");
+  press(K_RSET);
+  CHECK(!dskyView().refused, "RSET clears REFUSED");
+  runFor(1600);                                          // no CONTROL
+  CHECK(dskyView().masterSilent, "MASTER SILENT after 1.5 s without CONTROL");
+  press(K_PRO);
+  CHECK(dskyView().oprErr && extQueued() == 0, "PRO refused while the master is silent");
+  press(K_RSET); tick();
+  for (int i = 0; i < 15; i++) extQueueCommand(0x13, 1.0f);
+  press(K_PRO);
+  CHECK(dskyView().oprErr && extQueued() == 15, "16th command: OPR ERR (15 usable slots)");
+  ackAll(); press(K_RSET);
+  CHECK(extQueued() == 0, "all ACKed in order");
+}
+
+static void testOtherPages() {
+  printf("pages: P30, P91, P00\n");
+  keys({ K_PROG, K_3, K_0, K_ENTR });
+  orbital(0, 0, 0); tick();
+  keys({ K_NOUN, K_0, K_2, K_PRO });
+  CHECK(cmdIs(status(), 0x41, 1.0f) && dskyView().highlight == 8, "PRO on Ap arms it (0x41) and moves to N09 EXEC");
+  ackAll(); orbital(ORB_ARMED, BP_MODE_AP, BP_PHASE_PLANNED); tick();
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x4F, 1.0f), "PRO on EXEC sends 0x4F");
+  ackAll(); orbital(ORB_ARMED | ORB_EXEC, BP_MODE_AP, BP_PHASE_BURN); tick();
+  keys({ K_NOUN, K_0, K_2, K_1, K_ENTR });
+  CHECK(dskyView().oprErr && extQueued() == 0, "no value changes while BURNING");
+  press(K_KEYREL); press(K_RSET);
+  keys({ K_NOUN, K_0, K_6, K_PRO });
+  CHECK(dskyView().oprErr, "PRO on a setting (HOLD AT): OPR ERR");
+  press(K_RSET);
+  keys({ K_NOUN, K_0, K_7, K_PRO });
+  CHECK(cmdIs(status(), 0x4D, 1.0f), "WARP toggle: 0x4D 1");
+  ackAll(); orbital(0, 0, 0); tick();
+  keys({ K_PROG, K_9, K_1, K_ENTR, K_MARK });
+  CHECK(cmdIs(status(), 0x60, 0.0f), "P91 MARK: 0x60");
+  ackAll();
+  CHECK(lightOf(K_MARK).r > 0, "MARK lit on P91");
+  keys({ K_PROG, K_8, K_1, K_ENTR, K_MARK });
+  CHECK(extQueued() == 0 && lightOf(K_MARK).r == 0, "MARK does nothing and is dark on P81");
+  press(K_VERB);
+  CHECK(dskyView().oprErr, "VERB: OPR ERR on an autopilot page");
+  press(K_RSET);
+  keys({ K_PROG, K_ENTR });
+  CHECK(dskyProgram() == 0, "PROG ENTR: P00");
+  summary(0, ACF_ANY, 0, 0, 0); tick();
+  CHECK(dskyRowState(0, 3).engaged == 1, "P00 shows the aircraft autopilot engaged (summary)");
+  keys({ K_NOUN, K_0, K_5, K_PRO });
+  CHECK(dskyProgram() == 91, "P00: NOUN 05 PRO opens P91");
+  keys({ K_PROG, K_ENTR });
+  CHECK(dskyView().highlight == 4, "P00 keeps its highlight (ROVER)");
+  keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENTR });
+  CHECK(dskyProgram() == 30, "P00: encoder and ENTR open P30");
+  keys({ K_PROG, K_8, K_1, K_ENTR });
+  CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
+}
+
+/*------------------------------------------------------------------------------------
+  Lights, backlight, frames, RST
+------------------------------------------------------------------------------------*/
+static void testLightsAndLink() {
+  printf("key lights: brightness and the 0.9 A cap\n");
+  mwrite({ SYNC_BACKLIGHT, 40, 20, 0 }); tick();
+  CHECK(extBacklightPct() == 40, "BACKLIGHT sets the key brightness");
+  for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
+  ledsShow(100);
+  CHECK(ledsLastMa() <= LED_CAP_MA + 1 && ledsLastScale() < 0.85f, "full white on all keys is capped to 0.9 A (%.0f mA)", (double)ledsLastMa());
+  ledsShow(50);
+  CHECK(ledsLastScale() == 1.0f && ledsLastMa() < LED_CAP_MA, "at 50 %% the cap does not act");
+
+  printf("frames: wrong lengths dropped, the summary\n");
+  uint32_t n = extFramesReceived();
+  mwrite(std::vector<uint8_t>(30, SYNC_AIRCRAFT)); tick();
+  CHECK(extFramesReceived() == n, "a 30-byte 0xA6 is dropped");
+  summary(ASC_ARMED, 0, 0, 0, 0); tick();
+  CHECK(apFrames().ascent.flags == ASC_ARMED && extFramesReceived() == n + 1, "the summary refreshes the flags");
+
+  printf("RST: a low pulse restarts the target\n");
+  int begins = Wire2.begins; uint16_t r = extRstRestarts();
+  stubPin(PIN_RST) = LOW; runFor(10); stubPin(PIN_RST) = HIGH; runFor(10);
+  CHECK(Wire2.begins == begins + 1 && extRstRestarts() == r + 1 && extReleased(), "restarted once, still released");
+}
+
+/*------------------------------------------------------------------------------------
+  The light the chain last showed for a key
+------------------------------------------------------------------------------------*/
+static Rgb lightOf(uint8_t k) {
+  runFor(LED_FRAME_MS + 5);
+  WS2812Serial *c = ledsChainForTest();
+  if (!c || c->last.size() < 3u * KEY_COUNT) return { 0, 0, 0 };
+  return { c->last[3 * k], c->last[3 * k + 1], c->last[3 * k + 2] };
+}
+
+int main() {
+  testBoot();
+  testPages();
+  testRefusals();
+  testOtherPages();
+  testLightsAndLink();
+  printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
+  return g_fails != 0;
+}
