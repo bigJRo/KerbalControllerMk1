@@ -15,6 +15,7 @@ bool     extReleased();                  // the master's first PROCEED has arriv
 bool     extMasterSilent();              // no CONTROL for MASTER_SILENT_MS (always true before the first)
 const ExtControl &extControl();
 uint8_t  extBacklightPct();              // the master's flight level (LED_DEFAULT_PCT until it sends one)
+uint8_t  extBacklightStandbyPct();       // its standby level (PANEL_STANDBY_DEFAULT_PCT until then)
 
 bool     extQueueCommand(uint8_t op, float v);   // false when the queue is full
 uint8_t  extQueued();

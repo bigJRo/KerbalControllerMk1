@@ -6,7 +6,9 @@
    I2C_Protocol_Specification.md §15.5 (EXT bus, target 0x15 on Wire2).
 
    Board settings: Teensy 4.1, USB Type "Serial" (until the Simpit link is added), CPU
-   600 MHz. Libraries: WS2812Serial (Teensyduino).
+   600 MHz. Libraries: WS2812Serial (Teensyduino); the displays' KerbalDisplayCommon,
+   KCM_Display and KCMk1_SystemConfig (Software/Displays/libraries) with their
+   TeensyRA8876-8080, TeensyRA8876-GFX-Common and ILI9341_fonts (PORTING_7inch_TFT.md).
 
    This tab holds setup() and loop() only. Each part is its own .cpp / .h pair, so the
    host build (tools/host_build.py) compiles them as the IDE does.
@@ -14,8 +16,9 @@
    Milestone 1 (0.1.0): the EXT target (status read, command queue, CONTROL, BACKLIGHT,
    status frames, the boot hold, MASTER SILENT, RST), the keypad (TCA8418) and the
    encoder, the key lights under the 0.9 A cap, and the autopilot pages' keypad logic
-   (§7.6), with the page as text on the console. Still to come: the 7" display pages,
-   the touch menu, the Simpit link and the expansion programs (E-15).
+   (§7.6), with the page as text on the console.
+   Milestone 2 (0.2.0): the 7" display pages (§8.2), screen.cpp. Still to come: the
+   touch menu, the Simpit link and the expansion programs (E-15).
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Written for Jeb's Controller Works.
@@ -28,6 +31,7 @@
 #include "key_leds.h"
 #include "dsky.h"
 #include "console.h"
+#include "screen.h"
 
 static uint32_t g_lastLedMs;
 
@@ -49,12 +53,14 @@ void setup() {
   ledsBegin();
   keypadBegin();
   extTargetBegin();
+  screenBegin();
   // The boot hold (I2C spec §15.5): wait for the master's first PROCEED, as the 7"
   // displays do. The target answers status reads meanwhile (program 0xFF, not released).
   while (!STANDALONE_TEST && !extReleased()) {
     extTargetService();
     publishStatus();
     consoleService();
+    screenBoot(extMasterSilent() ? "WAITING FOR THE MASTER" : "WAITING FOR PROCEED");
     delay(1);
   }
   publishStatus();
@@ -68,4 +74,5 @@ void loop() {
   uint32_t now = millis();
   if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow(extBacklightPct()); }
   consoleService();
+  screenService();
 }

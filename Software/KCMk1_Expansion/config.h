@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 1
+#define KCM_EXP_VERSION_MINOR 2
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -79,3 +79,11 @@ static const uint8_t  KEY_COUNT        = 25;
 static const float    LED_MA_FULL_WHITE = 44.0f;
 static const float    LED_CAP_MA       = 900.0f;
 static const uint8_t  LED_DEFAULT_PCT  = 70;     // until the master's BACKLIGHT frame arrives
+
+/***************************************************************************************
+   The 7" panel (spec §8): drawn at most every SCREEN_FRAME_MS; only the parts whose
+   content changed are redrawn. The backlight follows the master's BACKLIGHT frame
+   (KCM_Display.h kcmBacklight*), standby level on the boot screen.
+****************************************************************************************/
+static const uint32_t SCREEN_FRAME_MS  = 50;
+static const uint8_t  PANEL_STANDBY_DEFAULT_PCT = 20;

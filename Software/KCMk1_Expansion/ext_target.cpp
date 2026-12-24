@@ -38,7 +38,7 @@ static bool       g_released;
 static ExtControl g_control;
 static uint32_t   g_lastCtlMs;
 static bool       g_everCtl;
-static uint8_t    g_blPct = LED_DEFAULT_PCT;
+static uint8_t    g_blPct = LED_DEFAULT_PCT, g_blStandbyPct = PANEL_STANDBY_DEFAULT_PCT;
 static uint32_t   g_framesRx, g_acked;
 static uint16_t   g_rstRestarts;
 
@@ -142,7 +142,7 @@ void extTargetService() {
   haveBl = g_blReady;
   if (haveBl) { for (int i = 0; i < BACKLIGHT_LEN; i++) bl[i] = g_bl[i]; g_blReady = false; }
   interrupts();
-  if (haveBl) g_blPct = bl[1] > 100 ? 100 : bl[1];
+  if (haveBl) { g_blPct = bl[1] > 100 ? 100 : bl[1]; g_blStandbyPct = bl[2] > 100 ? 100 : bl[2]; }
 
   for (auto &s : g_frames) {
     uint8_t b[EXT_PUSH_MAX], n = 0; bool r;
@@ -169,6 +169,7 @@ bool extReleased() { return g_released; }
 bool extMasterSilent() { return !g_everCtl || millis() - g_lastCtlMs >= MASTER_SILENT_MS; }
 const ExtControl &extControl() { return g_control; }
 uint8_t  extBacklightPct() { return g_blPct; }
+uint8_t  extBacklightStandbyPct() { return g_blStandbyPct; }
 uint8_t  extQueued() { return qCount(); }
 uint32_t extFramesReceived() { return g_framesRx; }
 uint32_t extCommandsAcked() { return g_acked; }

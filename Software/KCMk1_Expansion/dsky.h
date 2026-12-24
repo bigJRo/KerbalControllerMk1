@@ -40,7 +40,13 @@ struct DskyView {
   int8_t  pendingRow;          // a PRO awaiting its echo (−1 none)
   int8_t  sentRow;             // a value sent, awaiting its echo (−1 none)
   float   sentValue;
+  uint8_t pendingProg, sentProg;   // the program the pending PRO / sent value belongs to
+  uint8_t reason, reasonProg;  // a disconnect reason standing until RSET (HP_REASON_*, 0 none), and its page
 };
+
+// Disconnect / refusal reasons the frames carry (the master's hold_autopilot.h)
+enum : uint8_t { HP_REASON_NONE = 0, HP_REASON_REFUSED = 9, HP_REASON_PILOT = 10 };
+const char *dskyReasonLabel(uint8_t r);   // "STICK", "A/P INHIB", … ("" for none)
 
 void dskyInit();
 void dskyKey(uint8_t key);                 // one key press or encoder event
@@ -51,3 +57,5 @@ const RowDef *dskyRow(uint8_t program, uint8_t row);
 RowState dskyRowState(uint8_t program, uint8_t row);
 void dskyFormatValue(const RowDef *d, float v, char *buf, uint8_t n);
 void dskyDump(void (*line)(const char *));  // the page as text (console `screen`)
+const char *dskyPageName(uint8_t program);  // "AIRCRAFT", … (nullptr for an unknown program)
+const char *dskyPhaseName(uint8_t phase);   // the orbital burn phase ("PLANNED", …; "" for idle)

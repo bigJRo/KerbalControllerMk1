@@ -31,6 +31,36 @@ typedef bool boolean;
 #define bitClear(v, b) ((v) &= ~(1UL << (b)))
 #ifndef PI
 #define PI 3.1415926535897932384626433832795
+#define HALF_PI 1.5707963267948966192313216916398
+#define TWO_PI 6.283185307179586476925286766559
+#define DEG_TO_RAD 0.017453292519943295769236907684886
+#define RAD_TO_DEG 57.295779513082320876798154814105
+#define radians(deg) ((deg) * DEG_TO_RAD)
+#define degrees(rad) ((rad) * RAD_TO_DEG)
+#define sq(x) ((x) * (x))
+#define HEX 16
+#define DEC 10
+#define BIN 2
+#define lowByte(w) ((uint8_t)((w) & 0xff))
+#define highByte(w) ((uint8_t)((w) >> 8))
+#define abs(x) ((x) > 0 ? (x) : -(x))
+#define F_CPU 600000000
+// Teensy 4.1 registers the display library's reboot helpers touch (never called here)
+inline volatile uint32_t &stubReg() { static volatile uint32_t r = 0; return r; }
+#define SCB_AIRCR    stubReg()
+#define USB1_USBCMD  stubReg()
+#define USB1_USBSTS  stubReg()
+#define USB1_USBINTR stubReg()
+#define USB1_PORTSC1 stubReg()
+#define USB1_USBMODE stubReg()
+#define CCM_CCGR6    stubReg()
+inline long random(long) { return 0; }
+inline long random(long, long) { return 0; }
+inline void randomSeed(unsigned long) {}
+inline long map(long x, long a, long b, long c, long d) { return (x - a) * (d - c) / (b - a) + c; }
+inline char *dtostrf(double v, int w, int p, char *b) { sprintf(b, "%*.*f", w, p, v); return b; }
+inline void tone(int, unsigned int, unsigned long = 0) {}
+inline void noTone(int) {}
 #endif
 #define min(a, b) ((a) < (b) ? (a) : (b))
 #define max(a, b) ((a) > (b) ? (a) : (b))
@@ -88,21 +118,48 @@ inline uint32_t &stubRtc() { static uint32_t s = 1000; return s; }
 inline unsigned long rtc_get() { return stubRtc(); }
 
 /*------------------------------------------------------------------------------------
-  String (only what the KerbalSimpit header needs).
+  String (the displays' stub's: what KerbalDisplayCommon uses).
 ------------------------------------------------------------------------------------*/
 struct String {
   std::string s;
   String() {}
   String(const char *c) : s(c ? c : "") {}
+  String(const std::string &x) : s(x) {}
+  String(char c) : s(1, c) {}
   String(int v) : s(std::to_string(v)) {}
   String(unsigned v) : s(std::to_string(v)) {}
   String(long v) : s(std::to_string(v)) {}
   String(unsigned long v) : s(std::to_string(v)) {}
-  String operator+(const String &o) const { String r; r.s = s + o.s; return r; }
-  const char *c_str() const { return s.c_str(); }
+  String(long long v) : s(std::to_string(v)) {}
+  String(float v, int d = 2) { char b[32]; snprintf(b, 32, "%.*f", d, (double)v); s = b; }
+  String(double v, int d = 2) { char b[32]; snprintf(b, 32, "%.*f", d, v); s = b; }
+  String operator+(const String &o) const { return String(s + o.s); }
+  String operator+(const char *o) const { return String(s + o); }
+  String operator+(char c) const { return String(s + c); }
+  String &operator+=(const String &o) { s += o.s; return *this; }
+  String &operator+=(const char *o) { s += o; return *this; }
+  String &operator+=(char c) { s += c; return *this; }
+  bool operator==(const String &o) const { return s == o.s; }
+  bool operator!=(const String &o) const { return s != o.s; }
+  bool operator==(const char *o) const { return s == o; }
+  bool operator!=(const char *o) const { return s != o; }
   size_t length() const { return s.size(); }
+  const char *c_str() const { return s.c_str(); }
+  char charAt(size_t i) const { return s[i]; }
+  char operator[](size_t i) const { return s[i]; }
+  String substring(size_t a) const { return String(s.substr(a)); }
+  String substring(size_t a, size_t b) const { return String(s.substr(a, b - a)); }
+  int indexOf(char c) const { auto p = s.find(c); return p == std::string::npos ? -1 : (int)p; }
+  int indexOf(const char *c) const { auto p = s.find(c); return p == std::string::npos ? -1 : (int)p; }
+  bool startsWith(const char *c) const { return s.rfind(c, 0) == 0; }
+  void toCharArray(char *b, size_t n) const { snprintf(b, n, "%s", s.c_str()); }
+  void toUpperCase() {}
+  void trim() {}
+  float toFloat() const { return atof(s.c_str()); }
+  int toInt() const { return atoi(s.c_str()); }
+  void reserve(size_t) {}
 };
-inline String operator+(const char *a, const String &b) { String r; r.s = std::string(a) + b.s; return r; }
+inline String operator+(const char *a, const String &b) { return String(std::string(a) + b.s); }
 
 /*------------------------------------------------------------------------------------
   Serial. Output is captured in `out`; a test queues console input with stubType().
@@ -120,7 +177,19 @@ struct Stream {
   int availableForWrite() { return writeRoom; }
   void flush() {}
   size_t print(const char *s) { return write((const uint8_t *)s, strlen(s)); }
-  size_t println(const char *s) { size_t n = print(s); return n + write((const uint8_t *)"\r\n", 2); }
+  size_t print(char *s) { return print((const char *)s); }
+  size_t print(const String &v) { return print(v.c_str()); }
+  size_t print(char c) { return write((uint8_t)c); }
+  size_t print(double v, int d = 2) { char b[48]; snprintf(b, sizeof b, "%.*f", d, v); return print(b); }
+  size_t print(float v, int d = 2) { return print((double)v, d); }
+  template <class T> size_t print(T v, int base = 10) {
+    char b[40];
+    if (base == 16) snprintf(b, sizeof b, "%llX", (unsigned long long)v); else snprintf(b, sizeof b, "%lld", (long long)v);
+    return print(b);
+  }
+  size_t println() { return write((const uint8_t *)"\r\n", 2); }
+  template <class T> size_t println(const T &v) { size_t n = print(v); return n + println(); }
+  template <class T> size_t println(const T &v, int b) { size_t n = print(v, b); return n + println(); }
   void stubType(const char *s) { in += s; }
 };
 struct HardwareSerial : Stream {

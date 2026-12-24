@@ -127,6 +127,48 @@ static uint32_t g_pendMs, g_sentMs;
 static uint8_t  g_pendProg, g_sentProg;
 
 static const Page *cur() { return pageOf(g_v.program); }
+const char *dskyPageName(uint8_t program) { const Page *p = pageOf(program); return p ? p->name : nullptr; }
+
+const char *dskyPhaseName(uint8_t p) {
+  switch (p) {
+    case BP_PHASE_PLANNED: return "PLANNED"; case BP_PHASE_ALIGN: return "ALIGNING"; case BP_PHASE_WARP_READY: return "WARP READY";
+    case BP_PHASE_WARP: return "WARPING"; case BP_PHASE_BURN: return "BURNING"; case BP_PHASE_DONE: return "DONE";
+    case BP_PHASE_ABORT: return "ABORT"; default: return "";
+  }
+}
+
+// The consoles' labels (InfoDisp Screen_ACFT_AP.ino hpReasonLabel), by the master's codes
+const char *dskyReasonLabel(uint8_t r) {
+  static const char *const L[] = { "", "STICK", "A/T OFF: LEVER", "BRAKES", "AIRBORNE", "ROLL LIMIT", "NO ATMO",
+    "TELEMETRY", "ASCENT ARMED", "REFUSED", "", "NO NODE", "NO TARGET", "SOI CHANGE", "FUEL", "LANDED", "OTHER AP",
+    "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC" };
+  return r < sizeof L / sizeof L[0] ? L[r] : "";
+}
+
+// Disconnect reasons: one that appears in a frame stands until RSET (§7.6.3). The frames
+// repeat a reason with its age in seconds, so an event is the reason and the time it
+// was set; a repeat of the same event is not raised again.
+struct ReasonSeen { uint8_t reason; uint32_t setMs; };
+static ReasonSeen g_reasonSeen[4];            // aircraft, rover, orbital, landing
+
+static void watchReasons(uint32_t now) {
+  const ApFrames &f = apFrames();
+  const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[4] = {
+    { 81, f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
+    { 91, f.rover.valid,    f.rover.reason,    f.rover.reasonAge },
+    { 30, f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
+    { 63, f.landing.valid,  f.landing.reason,  f.landing.reasonAge },
+  };
+  for (uint8_t i = 0; i < 4; i++) {
+    if (!src[i].valid || src[i].reason == HP_REASON_NONE || src[i].reason == HP_REASON_PILOT || src[i].age > 5) continue;
+    uint32_t setMs = now - (uint32_t)src[i].age * 1000u;
+    ReasonSeen &s = g_reasonSeen[i];
+    bool same = s.reason == src[i].reason && (int32_t)(setMs - s.setMs) < 1500 && (int32_t)(s.setMs - setMs) < 1500;
+    if (same) continue;
+    s.reason = src[i].reason; s.setMs = setMs;
+    g_v.reason = src[i].reason; g_v.reasonProg = src[i].prog;
+  }
+}
 static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0; }
 
 const DskyView &dskyView() { return g_v; }
@@ -303,7 +345,7 @@ static void moveHighlight(int d) {
 }
 
 static void pending(int8_t want) {
-  g_v.pendingRow = (int8_t)g_v.highlight; g_pendProg = g_v.program; g_pendWant = want; g_pendMs = millis();
+  g_v.pendingRow = (int8_t)g_v.highlight; g_v.pendingProg = g_pendProg = g_v.program; g_pendWant = want; g_pendMs = millis();
 }
 
 static void doPro() {
@@ -365,7 +407,7 @@ static void doEntr() {
   float eps = 0.5f / pow10i(d->dec);
   if (v < d->lo - eps * 0.01f || v > d->hi + eps * 0.01f) { g_v.entryBad = true; oprErr(); return; }
   if (!send(d->setOp, v)) return;
-  g_v.sentRow = (int8_t)g_v.highlight; g_sentProg = g_v.program; g_v.sentValue = v; g_sentMs = millis();
+  g_v.sentRow = (int8_t)g_v.highlight; g_v.sentProg = g_sentProg = g_v.program; g_v.sentValue = v; g_sentMs = millis();
   g_v.entryOpen = false; g_v.entryBad = false; g_v.entryText[0] = 0;
 }
 
@@ -444,7 +486,7 @@ void dskyKey(uint8_t k) {
                    else if (g_v.nounOpen) g_v.nounN = 0;
                    break;
     case K_KEYREL: closeEntries(); break;
-    case K_RSET:   g_v.oprErr = false; g_v.refused = false; break;
+    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; break;
     case K_VERB:   oprErr(); break;                            // expansion programs only (E-15)
     case K_MARK:   if (g_v.program == 91) send(OP_MARK, 0.0f); break;
     case K_INFO:   g_v.info = !g_v.info; break;
@@ -481,7 +523,7 @@ static void lights() {
   for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) if (val || typing) ledsSet(k, WHITE);
   if (val && d->sign) { ledsSet(K_PLUS, WHITE); ledsSet(K_MINUS, WHITE); }
   if (g_v.entryOpen || typing) { ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE); }
-  if ((g_v.oprErr || g_v.refused) && flashOn) ledsSet(K_RSET, AMBER);
+  if ((g_v.oprErr || g_v.refused || g_v.reason) && flashOn) ledsSet(K_RSET, AMBER);
   if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
   if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
   if (g_v.program == 91) ledsSet(K_MARK, WHITE);
@@ -492,6 +534,7 @@ static void lights() {
 void dskyService() {
   uint32_t now = millis();
   g_v.masterSilent = extMasterSilent();
+  watchReasons(now);
   if (g_v.pendingRow >= 0) {
     RowState s = dskyRowState(g_pendProg, (uint8_t)g_v.pendingRow);
     if (s.engaged == g_pendWant) g_v.pendingRow = -1;
@@ -510,6 +553,7 @@ void dskyService() {
 void dskyInit() {
   memset(&g_v, 0, sizeof g_v);
   memset(g_hl, 0, sizeof g_hl);
+  memset(g_reasonSeen, 0, sizeof g_reasonSeen);
   g_v.pendingRow = g_v.sentRow = -1;
   g_v.program = 0;
   g_v.rowCount = PAGES[0].count;

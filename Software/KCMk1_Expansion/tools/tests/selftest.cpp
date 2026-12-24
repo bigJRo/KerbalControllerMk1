@@ -11,6 +11,8 @@
 #include "keys.h"
 #include "key_leds.h"
 #include "dsky.h"
+#include "screen.h"
+#include <string>
 
 void setup();
 void loop();
@@ -101,8 +103,9 @@ extern WS2812Serial *ledsChainForTest();
 ------------------------------------------------------------------------------------*/
 static int g_delays;
 static std::vector<uint8_t> g_holdStatus;
+static void shot(const char *name);
 static void bootHook() {
-  if (++g_delays == 20) g_holdStatus = status();
+  if (++g_delays == 20) { g_holdStatus = status(); shot("Boot"); }
   if (g_delays == 30) control(0, REQ_PROCEED);
 }
 
@@ -322,6 +325,112 @@ static void testLightsAndLink() {
 }
 
 /*------------------------------------------------------------------------------------
+  The 7" pages (spec §8.2). With KCM_SHOTS set (host_build.py --shots DIR), each
+  scenario is also written out as a picture.
+------------------------------------------------------------------------------------*/
+static void shot(const char *name) {
+  const char *dir = getenv("KCM_SHOTS");
+  if (!dir || !*dir) return;
+  if (strcmp(name, "Boot")) while ((millis() / FLASH_HALF_MS) % 2) runFor(5);   // flashing parts drawn
+  if (strcmp(name, "Boot")) runFor(SCREEN_FRAME_MS + 5);
+  std::string p = std::string(dir) + "/Expansion_" + name + ".ppm";
+  if (!screenWritePPM(p.c_str())) printf("  cannot write %s\n", p.c_str());
+}
+static const uint16_t C_WHITE = 0xFFFF, C_ORANGE = 0xFBE0;   // KerbalDisplayCommon TFT_WHITE, C_ORANGE
+static bool near565(uint16_t c, uint16_t want) { return c == want; }
+
+static void testScreens() {
+  printf("screen: the pages\n");
+  // a clean slate: P00, no message, the aircraft flying ALT, HDG, IAS; ascent armed
+  ackAll();
+  press(K_KEYREL); press(K_RSET); press(K_RSET);
+  if (dskyView().info) press(K_INFO);
+  if (dskyView().menu) press(K_MENU);
+  mwrite({ SYNC_BACKLIGHT, 70, 20, 0 });
+  summary(ASC_ARMED, ACF_ANY, ROV_CRUISE | ROV_RHDG, 0, 0);
+  aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
+  keys({ K_PROG, K_ENTR });
+  keys({ K_NOUN, K_0, K_4 });
+  tick(200);
+  shot("P00");
+  CHECK(screenPixel(20, 180 + 3 * 33 + 16) == C_WHITE, "P00: N04 boxed in white (highlighted)");
+
+  keys({ K_PRO });                                       // opens P81
+  { std::vector<uint8_t> b(LEN_AIRCRAFT, 0); }
+  aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
+  tick(200);
+  CHECK(dskyProgram() == 81, "PRO on P00 N04 opens P81");
+  keys({ K_NOUN, K_0, K_4 });
+  tick(100);
+  shot("P81");
+  uint32_t r0 = screenRedraws();
+  aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f); tick(300);
+  CHECK(screenRedraws() == r0, "nothing changed: nothing redrawn (%u elements)", (unsigned)(screenRedraws() - r0));
+  keys({ K_1, K_2, K_0, K_0, K_0 });
+  tick(100);
+  shot("P81_Entry");
+  CHECK(screenRedraws() > r0, "an entry redraws its row");
+  bool amber = false;
+  for (int x = 420; x < 680 && !amber; x++) for (int y = 180 + 3 * 33; y < 180 + 4 * 33; y++) if (near565(screenPixel(x, y), C_ORANGE)) { amber = true; break; }
+  CHECK(amber, "the entry is drawn in amber in ALT's value box");
+  press(K_KEYREL);
+  keys({ K_NOUN, K_0, K_9, K_PRO });                     // IAS: disengage, no echo
+  tick(100);
+  shot("P81_Pending");
+  for (int i = 0; i < 35; i++) { aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f); tick(); }
+  CHECK(dskyView().refused, "no echo: REFUSED");
+  ackAll();
+  tick(100);
+  shot("P81_Refused");
+  press(K_RSET);
+  press(K_INFO); tick(100);
+  shot("P81_Info");
+  press(K_INFO);
+
+  keys({ K_PROG, K_3, K_0, K_ENTR });
+  orbital(ORB_ARMED | ORB_WARP, BP_MODE_AP, BP_PHASE_PLANNED);
+  summary(ASC_ARMED, ACF_ANY, ROV_CRUISE | ROV_RHDG, ORB_ARMED | ORB_WARP, 0);
+  keys({ K_NOUN, K_0, K_9 });
+  tick(200);
+  shot("P30");
+  CHECK(dskyView().highlight == 8, "P30 on N09 EXEC");
+
+  keys({ K_PROG, K_6, K_3, K_ENTR });
+  { std::vector<uint8_t> b(LEN_LANDING, 0); b[0] = SYNC_LANDING; b[1] = LND_ENGAGED; b[2] = LP_MODE_DESC; b[5] = 0xFF;
+    float vals[] = { -3.5f, 50, 0, 100, 10, 0, 2500 }; for (int i = 0; i < 7; i++) put(b, 8 + 4 * i, vals[i]); mwrite(b); }
+  // a disconnect reason, 1 s old
+  { std::vector<uint8_t> b(LEN_ROVER, 0); b[0] = SYNC_ROVER; b[1] = ROV_CRUISE; b[2] = 3; b[3] = 1; mwrite(b); }
+  tick(200);
+  shot("P63_Reason");
+  CHECK(dskyView().reason == 3 && dskyView().reasonProg == 91, "a rover disconnect reason stands (BRAKES)");
+  press(K_RSET); tick();
+  CHECK(dskyView().reason == 0, "RSET clears it");
+  { std::vector<uint8_t> b(LEN_ROVER, 0); b[0] = SYNC_ROVER; b[1] = ROV_CRUISE; b[2] = 3; b[3] = 2; mwrite(b); }
+  tick();
+  CHECK(dskyView().reason == 0, "the same event repeated does not raise it again");
+
+  keys({ K_PROG, K_9, K_1, K_ENTR });
+  { std::vector<uint8_t> b(LEN_ROVER, 0); b[0] = SYNC_ROVER; b[1] = ROV_CRUISE | ROV_RHDG; b[2] = 0; b[3] = 0xFF;
+    float vals[] = { 12, 45, 20, 25, 30, 50, 10 }; for (int i = 0; i < 7; i++) put(b, 4 + 4 * i, vals[i]); mwrite(b); }
+  tick(200);
+  shot("P91");
+  keys({ K_PROG, K_1, K_1, K_ENTR });
+  tick(200);
+  shot("P11");
+  keys({ K_PROG, K_6 });
+  tick(100);
+  shot("PROG_Typing");
+  press(K_KEYREL);
+  press(K_MENU); tick(100);
+  shot("Menu");
+  press(K_MENU); tick(100);
+  runFor(1600);
+  shot("MasterSilent");
+  CHECK(screenPixel(1000, 20) == C_ORANGE, "NO MASTER lamp in the strip while silent");
+  tick();
+}
+
+/*------------------------------------------------------------------------------------
   The light the chain last showed for a key
 ------------------------------------------------------------------------------------*/
 static Rgb lightOf(uint8_t k) {
@@ -337,6 +446,7 @@ int main() {
   testRefusals();
   testOtherPages();
   testLightsAndLink();
+  testScreens();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

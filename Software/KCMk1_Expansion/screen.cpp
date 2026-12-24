@@ -1,0 +1,538 @@
+/***************************************************************************************
+   screen.cpp — the 7" panel's pages (Expansion_Module_Spec.md §8.2).
+
+   1024 × 600, landscape (D7). Every page has the same frame:
+
+     y   0– 40  STATUS STRIP   every engaged autopilot mode (summary 0xAA and the
+                               flying autopilot's frame), and NO MASTER while silent
+     y  46–146  HEADER         lamps UPLINK ACTY, KEY REL, OPR ERR, REFUSED;
+                               the page's name and state; PROG, VERB, NOUN boxes
+     y 154–546  BODY           the numbered rows N01… : name, state, value, range
+     y 552–600  BANNER         the standing message (REFUSED, a disconnect reason,
+                               OPR ERR) and what PRO and ENTR do on the highlighted row
+
+   Colours follow the Information Display consoles (InfoDisp ConsoleShared.ino): green
+   engaged, white what a key would do, cyan a PRO awaiting its echo, sky blue a value sent
+   and not yet echoed, amber an entry being typed and the error lamps, red a value out of
+   range.
+
+   Each element (a lamp, a box, a row, the strip, the banner) is drawn from a signature
+   string of everything it shows, and redrawn only when that string changes: the
+   8080 bus could repaint the whole panel each frame, but not without flicker. Flashing
+   elements put the flash phase in their signature.
+****************************************************************************************/
+#include "screen.h"
+#include "config.h"
+#include "dsky.h"
+#include "ap_frames.h"
+#include "ext_target.h"
+#include <KerbalDisplayCommon.h>
+#include <stdio.h>
+#include <string.h>
+
+static KCM_TFT tft(KCM_TFT_RS, KCM_TFT_CS, KCM_TFT_RESET);
+
+/*-------------------------------------------------------------------------------------
+  Layout
+-------------------------------------------------------------------------------------*/
+static const int16_t SW = 1024, SH = 600;
+static const int16_t STRIP_H = 40;
+static const int16_t HDR_Y = 46, HDR_H = 100;
+static const int16_t LAMP_X = 8, LAMP_W = 150, LAMP_H = 44, LAMP_GAP = 8;
+static const int16_t TITLE_X = 324, TITLE_W = 316;
+static const int16_t BOX_X = 652, BOX_W = 116, BOX_GAP = 8, BOX_LBL_H = 24;
+static const int16_t BODY_Y = 154, BODY_H = 392;
+static const int16_t COLHDR_H = 22;
+static const int16_t ROW_Y0 = BODY_Y + COLHDR_H + 4;
+static const int16_t ROW_H = 33;                       // 11 rows (P81) fit: 180 + 363 = 543
+static const int16_t C_N = 8, C_N_W = 70;
+static const int16_t C_NAME = 86, C_NAME_W = 170;
+static const int16_t C_STATE = 262, C_STATE_W = 140;
+static const int16_t C_VAL = 410, C_VAL_W = 262;
+static const int16_t C_RANGE = 686, C_RANGE_W = SW - 8 - C_RANGE;
+static const int16_t BAN_Y = 552, BAN_H = SH - BAN_Y;
+static const uint8_t MAX_ROWS = 11;
+
+#define F_TITLE (&Roboto_Black_36)
+#define F_DIGIT (&Roboto_Black_48)
+#define F_ROW   (&Roboto_Black_24)
+#define F_LAMP  (&Roboto_Black_20)
+#define F_SMALL (&Roboto_Black_16)
+
+static const uint16_t C_PENDING = TFT_CYAN, C_SENT = TFT_SKY, C_ENTRY = TFT_ORANGE, C_DIM = TFT_DARK_GREY;
+
+/*-------------------------------------------------------------------------------------
+  Signature cache
+-------------------------------------------------------------------------------------*/
+enum : uint8_t { E_STRIP = 0, E_LAMP0, E_TITLE = E_LAMP0 + 4, E_BOX0, E_COLHDR = E_BOX0 + 3, E_ROW0,
+                 E_INFO = E_ROW0 + MAX_ROWS, E_MENU, E_BANNER, E_COUNT };
+static char     g_sig[E_COUNT][96];
+static bool     g_full = true, g_boot = true;
+static uint32_t g_lastMs, g_redraws;
+static char     g_bootLine[48] = "";
+static bool     g_menuWas;
+
+static bool changed(uint8_t e, const char *sig) {
+  if (!g_full && !strcmp(g_sig[e], sig)) return false;
+  strncpy(g_sig[e], sig, sizeof g_sig[e] - 1);
+  g_sig[e][sizeof g_sig[e] - 1] = 0;
+  g_redraws++;
+  return true;
+}
+
+static bool flashOn() { return (millis() / FLASH_HALF_MS) % 2 == 0; }
+
+/*-------------------------------------------------------------------------------------
+  Text helpers: fill the box, then the text on the same background
+-------------------------------------------------------------------------------------*/
+static void box(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t bg) { tft.fillRect(x, y, w, h, bg); }
+static void outline(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c, uint8_t t = 1) {
+  for (uint8_t i = 0; i < t; i++) tft.drawRect(x + i, y + i, w - 2 * i, h - 2 * i, c);
+}
+static void tl(const ILI9341_t3_font_t *f, int16_t x, int16_t y, int16_t w, int16_t h, const char *s, uint16_t fg, uint16_t bg) {
+  if (s && *s) textLeft(tft, f, x, y, w, h, String(s), fg, bg);
+}
+static void tr(const ILI9341_t3_font_t *f, int16_t x, int16_t y, int16_t w, int16_t h, const char *s, uint16_t fg, uint16_t bg) {
+  if (s && *s) textRight(tft, f, x, y, w, h, String(s), fg, bg);
+}
+static void tc(const ILI9341_t3_font_t *f, int16_t x, int16_t y, int16_t w, int16_t h, const char *s, uint16_t fg, uint16_t bg) {
+  if (s && *s) textCenter(tft, f, x, y, w, h, String(s), fg, bg);
+}
+
+// The panel's fonts carry the degree sign at 0xB0
+static const char *units(const RowDef *d) { return !strcmp(d->units, "deg") ? "\xB0" : d->units; }
+
+// "12 300" style thousands, the consoles' look; decimals kept
+static void groupDigits(const char *in, char *out, size_t n) {
+  const char *dot = strchr(in, '.');
+  const char *digits = in + ((in[0] == '-' || in[0] == '+') ? 1 : 0);
+  size_t intLen = (size_t)((dot ? dot : in + strlen(in)) - digits);
+  size_t o = 0;
+  if (digits != in && o + 1 < n) out[o++] = in[0];
+  for (size_t i = 0; i < intLen && o + 2 < n; i++) {
+    out[o++] = digits[i];
+    size_t left = intLen - i - 1;
+    if (left && left % 3 == 0) out[o++] = ',';
+  }
+  for (const char *p = dot; p && *p && o + 1 < n; p++) out[o++] = *p;
+  out[o] = 0;
+}
+
+static void valueText(const RowDef *d, float v, char *buf, size_t n) {
+  char raw[24], g[32];
+  snprintf(raw, sizeof raw, d->sign ? "%+.*f" : "%.*f", d->dec, (double)v);
+  groupDigits(raw, g, sizeof g);
+  snprintf(buf, n, "%s%s%s", g, (d->units[0] && strcmp(d->units, "deg")) ? " " : "", units(d));
+}
+
+static void rangeText(const RowDef *d, char *buf, size_t n) {
+  if (d->kind == RK_PROGRAM || d->setOp == 0) { buf[0] = 0; return; }
+  char lo[24], hi[24], st[24], a[32], b[32], c[32];
+  snprintf(lo, sizeof lo, "%.*f", d->dec, (double)d->lo); groupDigits(lo, a, sizeof a);
+  snprintf(hi, sizeof hi, "%.*f", d->dec, (double)d->hi); groupDigits(hi, b, sizeof b);
+  snprintf(st, sizeof st, "%g", (double)d->step);         groupDigits(st, c, sizeof c);
+  snprintf(buf, n, "%s to %s%s%s  step %s", a, b, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d), c);
+}
+
+/*-------------------------------------------------------------------------------------
+  Status strip: every engaged autopilot mode, on every page (§7.6.1)
+-------------------------------------------------------------------------------------*/
+static const char *pitchName(uint8_t m) { static const char *const n[] = { "", "ATT", "AOA", "V/S", "ALT", "GS" }; return m < 6 ? n[m] : ""; }
+static const char *latName(uint8_t m)   { static const char *const n[] = { "", "ROLL", "HDG", "NAV" }; return m < 4 ? n[m] : ""; }
+static const char *thrName(uint8_t m)   { static const char *const n[] = { "", "IAS", "MACH" }; return m < 3 ? n[m] : ""; }
+static const char *burnName(uint8_t m)  { static const char *const n[] = { "", "NODE", "Ap", "Pe", "INC" }; return m < 5 ? n[m] : ""; }
+
+struct StripItem { const char *tag; char modes[40]; };
+
+static uint8_t stripItems(StripItem *it) {
+  const ApFrames &f = apFrames();
+  const SummaryFrame &s = f.summary;
+  uint32_t now = millis();
+  uint8_t n = 0;
+  if (s.ascent & ASC_ARMED) { it[n].tag = "ASC"; snprintf(it[n].modes, 40, "ARMED%s", (s.ascent & ASC_ROLL) ? " ROLL" : ""); n++; }
+  if (s.orbital & (ORB_ARMED | ORB_APPR)) {
+    it[n].tag = "ORB"; it[n].modes[0] = 0;
+    if (s.orbital & ORB_ARMED) {
+      bool fresh = f.orbital.valid && now - f.lastMs[3] < 3000;
+      snprintf(it[n].modes, 40, "%s %s", fresh ? burnName(f.orbital.mode) : "BURN", fresh ? dskyPhaseName(f.orbital.phase) : "ARMED");
+    }
+    if (s.orbital & ORB_APPR) strncat(it[n].modes, it[n].modes[0] ? "  APPR" : "APPR", 39 - strlen(it[n].modes));
+    n++;
+  }
+  if ((s.landing & (LND_ENGAGED | LND_BRAKE_ARMED)) || s.landingEntry) {
+    static const char *const lm[] = { "", "DESC", "HOVR", "BRAKE" };
+    it[n].tag = "LDG"; it[n].modes[0] = 0;
+    if (s.landing & LND_ENGAGED) strncat(it[n].modes, s.landingMode < 4 ? lm[s.landingMode] : "ON", 39);
+    if ((s.landing & LND_BRAKE_ARMED) && !((s.landing & LND_ENGAGED) && s.landingMode == LP_MODE_BRAKE))
+      strncat(it[n].modes, it[n].modes[0] ? "  BRAKE ARMED" : "BRAKE ARMED", 39 - strlen(it[n].modes));
+    if (s.landingEntry) strncat(it[n].modes, it[n].modes[0] ? "  ENTRY" : "ENTRY", 39 - strlen(it[n].modes));
+    n++;
+  }
+  if (s.aircraft & ACF_ANY) {
+    const AircraftFrame &a = f.aircraft;
+    it[n].tag = "ACFT";
+    if (a.valid && now - f.lastMs[1] < 3000) {
+      it[n].modes[0] = 0;
+      for (const char *m : { pitchName(a.pitchMode), latName(a.latMode), thrName(a.thrMode) })
+        if (*m) { if (it[n].modes[0]) strncat(it[n].modes, "  ", 39 - strlen(it[n].modes)); strncat(it[n].modes, m, 39 - strlen(it[n].modes)); }
+    } else snprintf(it[n].modes, 40, "ON");
+    n++;
+  }
+  if (s.rover & (ROV_CRUISE | ROV_RHDG | ROV_RTGT | ROV_FOLLOW)) {
+    it[n].tag = "ROVER"; it[n].modes[0] = 0;
+    const struct { uint8_t bit; const char *name; } rm[] = { { ROV_CRUISE, "CRUISE" }, { ROV_RHDG, "HDG" }, { ROV_RTGT, "TGT" }, { ROV_FOLLOW, "FOLLOW" } };
+    for (auto &r : rm) if (s.rover & r.bit) { if (it[n].modes[0]) strncat(it[n].modes, "  ", 39 - strlen(it[n].modes)); strncat(it[n].modes, r.name, 39 - strlen(it[n].modes)); }
+    n++;
+  }
+  return n;
+}
+
+static void drawStrip(const DskyView &v) {
+  StripItem it[5];
+  uint8_t n = stripItems(it);
+  char sig[96]; int o = snprintf(sig, sizeof sig, "%d|", v.masterSilent);
+  for (uint8_t i = 0; i < n && o < (int)sizeof sig; i++) o += snprintf(sig + o, sizeof sig - o, "%s:%s|", it[i].tag, it[i].modes);
+  if (!changed(E_STRIP, sig)) return;
+  box(0, 0, SW, STRIP_H, TFT_BLACK);
+  tft.drawFastHLine(0, STRIP_H + 1, SW, TFT_GREY);
+  int16_t x = 8;
+  if (!n) tl(F_ROW, x - TEXT_BORDER, 0, 400, STRIP_H, "NO AUTOPILOT ENGAGED", C_DIM, TFT_BLACK);
+  for (uint8_t i = 0; i < n; i++) {
+    int16_t tw = getFontStringWidth(F_SMALL, it[i].tag) + 12;
+    box(x, 8, tw, STRIP_H - 16, TFT_DARK_GREY);
+    tc(F_SMALL, x, 8, tw, STRIP_H - 16, it[i].tag, TFT_WHITE, TFT_DARK_GREY);
+    x += tw + 6;
+    int16_t mw = getFontStringWidth(F_ROW, it[i].modes);
+    tl(F_ROW, x - TEXT_BORDER, 0, mw + 16, STRIP_H, it[i].modes, TFT_GREEN, TFT_BLACK);
+    x += mw + 22;
+  }
+  if (v.masterSilent) {
+    const int16_t w = 170;
+    box(SW - 8 - w, 6, w, STRIP_H - 12, TFT_ORANGE);
+    tc(F_LAMP, SW - 8 - w, 6, w, STRIP_H - 12, "NO MASTER", TFT_BLACK, TFT_ORANGE);
+  }
+}
+
+/*-------------------------------------------------------------------------------------
+  Header: lamps, title, PROG / VERB / NOUN
+-------------------------------------------------------------------------------------*/
+static void drawLamp(uint8_t i, const char *label, bool lit, uint16_t litColour) {
+  char sig[8]; snprintf(sig, sizeof sig, "%d", lit);
+  if (!changed(E_LAMP0 + i, sig)) return;
+  int16_t x = LAMP_X + (i % 2) * (LAMP_W + LAMP_GAP), y = HDR_Y + 2 + (i / 2) * (LAMP_H + LAMP_GAP);
+  if (lit) { box(x, y, LAMP_W, LAMP_H, litColour); tc(F_LAMP, x, y, LAMP_W, LAMP_H, label, TFT_BLACK, litColour); }
+  else { box(x, y, LAMP_W, LAMP_H, TFT_OFF_BLACK); tc(F_LAMP, x, y, LAMP_W, LAMP_H, label, C_DIM, TFT_OFF_BLACK); outline(x, y, LAMP_W, LAMP_H, C_DIM); }
+}
+
+static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
+  const ApFrames &f = apFrames();
+  col = TFT_GREY; snprintf(txt, n, "OFF");
+  switch (v.program) {
+    case 0:  snprintf(txt, n, "PROGRAMS"); break;
+    case 11: if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; } break;
+    case 30:
+      if (f.orbital.flags & ORB_ARMED) { snprintf(txt, n, "%s %s", burnName(f.orbital.mode), dskyPhaseName(f.orbital.phase)); col = TFT_GREEN; }
+      else if (f.orbital.flags & ORB_APPR) { snprintf(txt, n, "APPR"); col = TFT_GREEN; }
+      break;
+    case 63: if ((f.landing.flags & (LND_ENGAGED | LND_BRAKE_ARMED)) || f.landing.entry) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
+    case 81: if (f.summary.aircraft & ACF_ANY) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
+    case 91: if (f.summary.rover & (ROV_CRUISE | ROV_RHDG | ROV_RTGT | ROV_FOLLOW)) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
+  }
+}
+
+static void drawTitle(const DskyView &v) {
+  char st[40]; uint16_t col;
+  titleState(v, st, sizeof st, col);
+  const char *name = dskyPageName(v.program);
+  char sig[96]; snprintf(sig, sizeof sig, "%u|%s|%s|%u", v.program, name ? name : "", st, col);
+  if (!changed(E_TITLE, sig)) return;
+  box(TITLE_X, HDR_Y, TITLE_W, HDR_H, TFT_BLACK);
+  tc(F_TITLE, TITLE_X, HDR_Y + 4, TITLE_W, 48, name ? name : "", TFT_WHITE, TFT_BLACK);
+  tc(F_ROW, TITLE_X, HDR_Y + 56, TITLE_W, 36, st, col, TFT_BLACK);
+}
+
+// A DSKY box: a lit label over two digits. While typed, the digits flash
+static void drawBox(uint8_t i, const char *label, const char *digits, bool typing, bool lit) {
+  bool on = !typing || flashOn();
+  char sig[32]; snprintf(sig, sizeof sig, "%s|%d|%d|%d", digits, typing, on, lit);
+  if (!changed(E_BOX0 + i, sig)) return;
+  int16_t x = BOX_X + i * (BOX_W + BOX_GAP), y = HDR_Y + 2;
+  uint16_t lbg = lit ? TFT_DARK_GREEN : TFT_OFF_BLACK;
+  box(x, y, BOX_W, BOX_LBL_H, lbg);
+  tc(F_LAMP, x, y, BOX_W, BOX_LBL_H, label, lit ? TFT_BLACK : C_DIM, lbg);
+  int16_t vy = y + BOX_LBL_H + 4, vh = HDR_H - BOX_LBL_H - 8;
+  box(x, vy, BOX_W, vh, TFT_BLACK);
+  if (on) tc(F_DIGIT, x, vy, BOX_W, vh, digits, typing ? C_ENTRY : TFT_GREEN, TFT_BLACK);
+  outline(x, vy, BOX_W, vh, typing ? C_ENTRY : C_DIM);
+}
+
+static void drawHeader(const DskyView &v) {
+  bool uplink = extQueued() > 0 || v.pendingRow >= 0 || v.sentRow >= 0;
+  drawLamp(0, "UPLINK ACTY", uplink, TFT_WHITE);
+  drawLamp(1, "KEY REL", v.entryOpen || v.progOpen || v.nounOpen, TFT_WHITE);
+  drawLamp(2, "OPR ERR", v.oprErr, TFT_ORANGE);
+  drawLamp(3, "REFUSED", v.refused, TFT_ORANGE);
+  drawTitle(v);
+  char d[4];
+  if (v.progOpen) { snprintf(d, sizeof d, v.progN == 0 ? "" : v.progN == 1 ? "%u" : "%u%u", v.progDigits[0], v.progDigits[1]); }
+  else snprintf(d, sizeof d, "%02u", v.program);
+  drawBox(0, "PROG", d, v.progOpen, true);
+  drawBox(1, "VERB", "", false, false);
+  if (v.nounOpen) { snprintf(d, sizeof d, v.nounN == 0 ? "" : v.nounN == 1 ? "%u" : "%u%u", v.nounDigits[0], v.nounDigits[1]); }
+  else snprintf(d, sizeof d, "%02u", (unsigned)(v.highlight + 1));
+  drawBox(2, "NOUN", d, v.nounOpen, true);
+}
+
+/*-------------------------------------------------------------------------------------
+  Body: the numbered rows
+-------------------------------------------------------------------------------------*/
+static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "Descent, hover, braking, entry",
+                                        "Hold modes", "Cruise, heading, target, follow" };
+static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91 };
+
+static void drawColHeader(const DskyView &v) {
+  char sig[16]; snprintf(sig, sizeof sig, "%u|%d", v.program, v.info);
+  if (!changed(E_COLHDR, sig)) return;
+  box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
+  uint16_t c = TFT_GREY;
+  tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
+  tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PROGRAM" : "NAME", c, TFT_BLACK);
+  tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
+  if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "VALUE", c, TFT_BLACK);
+  if (!v.info) tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, v.program == 0 ? "" : "RANGE", c, TFT_BLACK);
+}
+
+static void drawRow(const DskyView &v, uint8_t r) {
+  const RowDef *d = dskyRow(v.program, r);
+  int16_t y = ROW_Y0 + r * ROW_H;
+  if (!d) {
+    if (changed(E_ROW0 + r, v.info ? "-i" : "-")) box(0, y, v.info ? C_RANGE - 4 : SW, ROW_H, TFT_BLACK);
+    return;
+  }
+  RowState s = dskyRowState(v.program, r);
+  bool hl = r == v.highlight;
+  bool pending = v.pendingRow == (int8_t)r && v.pendingProg == v.program;
+  bool sent = v.sentRow == (int8_t)r && v.sentProg == v.program;
+  bool entry = hl && v.entryOpen;
+  bool bad = entry && v.entryBad;
+  bool on = !bad || flashOn();
+
+  // state chip
+  char chip[16] = ""; uint16_t chipFg = TFT_GREY, chipBg = TFT_BLACK, chipLine = C_DIM;
+  if (pending) { snprintf(chip, sizeof chip, "PENDING"); chipFg = C_PENDING; chipLine = C_PENDING; }
+  else switch (d->kind) {
+    case RK_MODE: case RK_PROGRAM:
+      if (s.engaged == 1) { snprintf(chip, sizeof chip, v.program == 0 && P00_PROG[r] == 11 ? "ARMED" : "ON"); chipFg = TFT_BLACK; chipBg = TFT_DARK_GREEN; chipLine = TFT_DARK_GREEN; }
+      else snprintf(chip, sizeof chip, "OFF");
+      break;
+    case RK_ARM:
+      if (s.engaged == 1) { snprintf(chip, sizeof chip, "ARMED"); chipFg = TFT_BLACK; chipBg = TFT_DARK_GREEN; chipLine = TFT_DARK_GREEN; }
+      else snprintf(chip, sizeof chip, "SAFE");
+      break;
+    case RK_TOGGLE:
+      snprintf(chip, sizeof chip, "%s", s.text ? s.text : "");
+      chipFg = TFT_WHITE; chipLine = TFT_GREY;
+      break;
+    case RK_ACTION:
+      if (s.engaged == 1) { snprintf(chip, sizeof chip, "ARMED"); chipFg = TFT_BLACK; chipBg = TFT_DARK_GREEN; chipLine = TFT_DARK_GREEN; }
+      else snprintf(chip, sizeof chip, "%s", s.text ? s.text : "ACTION");
+      if (s.engaged != 1 && s.text) { chipFg = TFT_WHITE; chipLine = TFT_WHITE; }
+      break;
+    default: break;                                    // a setting has no PRO
+  }
+
+  // value
+  char val[40] = ""; uint16_t valFg = TFT_WHITE;
+  if (v.program == 0) snprintf(val, sizeof val, "P%02u", P00_PROG[r]);
+  else if (entry) { char g[32]; groupDigits(v.entryText, g, sizeof g); snprintf(val, sizeof val, "%s%s%s", g, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d)); valFg = bad ? TFT_RED : C_ENTRY; }
+  else if (sent) { valueText(d, v.sentValue, val, sizeof val); valFg = C_SENT; }
+  else if (d->setOp && s.hasValue) { valueText(d, s.value, val, sizeof val); valFg = (d->kind == RK_MODE && s.engaged == 1) ? TFT_GREEN : TFT_LIGHT_GREY; }
+  else if (s.hasValue && d->kind == RK_ARM && v.program == 30 && r == 0) { snprintf(val, sizeof val, "%.1f m/s", (double)s.value); valFg = TFT_LIGHT_GREY; }   // NODE: its dV
+  else if (s.hasValue && v.program == 63 && r == 2) { snprintf(val, sizeof val, "IGN %.0f m", (double)s.value); valFg = TFT_LIGHT_GREY; }
+  else if (d->setOp) { snprintf(val, sizeof val, "---"); valFg = C_DIM; }
+
+  char range[64] = "";
+  if (v.program == 0) snprintf(range, sizeof range, "%s", P00_TEXT[r]);
+  else rangeText(d, range, sizeof range);
+
+  char sig[96];
+  snprintf(sig, sizeof sig, "%u|%d|%s|%u|%u|%s|%u|%d|%d|%s", v.program, hl, chip, chipFg, chipBg, val, valFg, on, v.info, range);
+  if (!changed(E_ROW0 + r, sig)) return;
+
+  int16_t w = v.info ? C_RANGE - 4 : SW;
+  box(0, y, w, ROW_H, TFT_BLACK);
+  int16_t ih = ROW_H - 4, iy = y + 2;
+  // N box: inverted on the highlighted row
+  char n[8]; snprintf(n, sizeof n, "N%02u", (unsigned)(r + 1));
+  if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
+  else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
+  tl(F_ROW, C_NAME, iy, C_NAME_W, ih, d->name, hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
+  if (chip[0]) {
+    if (chipBg != TFT_BLACK) box(C_STATE, iy, C_STATE_W, ih, chipBg);
+    tc(F_ROW, C_STATE, iy, C_STATE_W, ih, chip, chipFg, chipBg);
+    outline(C_STATE, iy, C_STATE_W, ih, chipLine, pending ? 2 : 1);   // after the text: its box would cut the line
+  }
+  if (d->setOp || v.program == 0 || val[0]) {
+    if (on && val[0]) (v.program == 0 ? tl : tr)(F_ROW, C_VAL, iy, C_VAL_W, ih, val, valFg, TFT_BLACK);
+    if (v.program != 0) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
+  }
+  if (!v.info) tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, TFT_GREY, TFT_BLACK);
+  if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+}
+
+static void drawBody(const DskyView &v) {
+  drawColHeader(v);
+  for (uint8_t r = 0; r < MAX_ROWS; r++) drawRow(v, r);
+}
+
+/*-------------------------------------------------------------------------------------
+  INFO (§7.6.3): the highlighted row's range, step, units, command, and the last
+  refusal or disconnect in full. Over the RANGE column.
+-------------------------------------------------------------------------------------*/
+static void drawInfo(const DskyView &v) {
+  const RowDef *d = dskyRow(v.program, v.highlight);
+  char sig[96];
+  snprintf(sig, sizeof sig, "%d|%u|%u|%u|%u|%d", v.info, v.program, v.highlight, v.reason, v.reasonProg, v.refused);
+  if (!changed(E_INFO, sig) || !v.info) return;
+  const int16_t x = C_RANGE - 4, y = BODY_Y, w = SW - 4 - x, h = ROW_Y0 + MAX_ROWS * ROW_H - BODY_Y;
+  box(x, y, w, h, TFT_OFF_BLACK);
+  outline(x, y, w, h, TFT_GREY);
+  int16_t ly = y + 8;
+  auto line = [&](const char *t, uint16_t c, const ILI9341_t3_font_t *f) { tl(f, x + 4, ly, w - 8, 28, t, c, TFT_OFF_BLACK); ly += 30; };
+  char b[64];
+  line("INFO", TFT_WHITE, F_ROW);
+  if (d) {
+    snprintf(b, sizeof b, "N%02u %s", v.highlight + 1, d->name); line(b, TFT_WHITE, F_LAMP);
+    static const char *const kinds[] = { "Mode", "Mode (arm)", "Setting", "Toggle", "Action", "Program" };
+    snprintf(b, sizeof b, "Kind: %s", d->kind < 6 ? kinds[d->kind] : "?"); line(b, TFT_LIGHT_GREY, F_SMALL);
+    if (d->setOp) {
+      char r[64]; rangeText(d, r, sizeof r); snprintf(b, sizeof b, "Range: %s", r); line(b, TFT_LIGHT_GREY, F_SMALL);
+      snprintf(b, sizeof b, "Decimals: %u%s", d->dec, d->sign ? ", signed" : ""); line(b, TFT_LIGHT_GREY, F_SMALL);
+    }
+    if (d->proOp) { snprintf(b, sizeof b, "PRO sends 0x%02X", d->proOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
+    if (d->setOp) { snprintf(b, sizeof b, "ENTR sends 0x%02X", d->setOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
+  }
+  ly += 10;
+  line("LAST MESSAGE", TFT_WHITE, F_LAMP);
+  if (v.reason) { snprintf(b, sizeof b, "%s: %s", dskyPageName(v.reasonProg), dskyReasonLabel(v.reason)); line(b, TFT_ORANGE, F_SMALL); }
+  else if (v.refused) line("REFUSED: no echo from the master in 3 s", TFT_ORANGE, F_SMALL);
+  else line("None", TFT_GREY, F_SMALL);
+}
+
+/*-------------------------------------------------------------------------------------
+  MENU (§8.3): the touch menu is a later milestone; the key shows where it will be
+-------------------------------------------------------------------------------------*/
+static void drawMenu() {
+  if (!changed(E_MENU, "menu")) return;
+  const int16_t w = 520, h = 200, x = (SW - w) / 2, y = BODY_Y + (BODY_H - h) / 2;
+  box(x, y, w, h, TFT_OFF_BLACK);
+  outline(x, y, w, h, TFT_WHITE, 2);
+  tc(F_TITLE, x, y + 20, w, 50, "MENU", TFT_WHITE, TFT_OFF_BLACK);
+  tc(F_LAMP, x, y + 90, w, 30, "Touch settings: a later firmware", TFT_LIGHT_GREY, TFT_OFF_BLACK);
+  tc(F_LAMP, x, y + 130, w, 30, "MENU again to close", TFT_GREY, TFT_OFF_BLACK);
+}
+
+/*-------------------------------------------------------------------------------------
+  Banner
+-------------------------------------------------------------------------------------*/
+static void hint(const DskyView &v, char *b, size_t n) {
+  const RowDef *d = dskyRow(v.program, v.highlight);
+  b[0] = 0;
+  if (v.progOpen) { snprintf(b, n, "PROG: two digits, ENTR.  KEY REL abandons"); return; }
+  if (v.nounOpen) { snprintf(b, n, "NOUN: two digits.  KEY REL abandons"); return; }
+  if (v.entryOpen) { snprintf(b, n, v.entryBad ? "Out of range: CLR or KEY REL" : "ENTR sends.  CLR clears, KEY REL abandons"); return; }
+  if (!d) return;
+  RowState s = dskyRowState(v.program, v.highlight);
+  const char *pro = "";
+  switch (d->kind) {
+    case RK_PROGRAM: snprintf(b, n, "PRO or ENTR opens P%02u", P00_PROG[v.highlight]); return;
+    case RK_MODE:    pro = s.engaged == 1 ? "PRO disengages" : "PRO engages"; break;
+    case RK_ARM:     pro = s.engaged == 1 ? "PRO disarms" : "PRO arms"; break;
+    case RK_TOGGLE:  pro = "PRO flips"; break;
+    case RK_ACTION:  pro = "PRO acts"; break;
+  }
+  snprintf(b, n, "%s%s%s", pro, (pro[0] && d->setOp) ? ".  " : "", d->setOp ? "Digits or ENC push to set" : "");
+}
+
+static void drawBanner(const DskyView &v) {
+  char msg[64] = ""; uint16_t mc = TFT_ORANGE;
+  if (v.refused) snprintf(msg, sizeof msg, "REFUSED");
+  else if (v.reason) snprintf(msg, sizeof msg, "%s: %s", dskyPageName(v.reasonProg), dskyReasonLabel(v.reason));
+  else if (v.oprErr) snprintf(msg, sizeof msg, "OPR ERR");
+  bool standing = msg[0];
+  bool on = !standing || flashOn();
+  char h[72]; hint(v, h, sizeof h);
+  char sig[96]; snprintf(sig, sizeof sig, "%s|%d|%s", msg, on, h);
+  if (!changed(E_BANNER, sig)) return;
+  box(0, BAN_Y - 4, SW, BAN_H + 4, TFT_BLACK);
+  tft.drawFastHLine(0, BAN_Y - 3, SW, TFT_GREY);
+  int16_t x = 8;
+  if (standing) {
+    int16_t w = getFontStringWidth(F_ROW, msg) + 24;
+    if (on) { box(x, BAN_Y + 6, w, BAN_H - 12, mc); tc(F_ROW, x, BAN_Y + 6, w, BAN_H - 12, msg, TFT_BLACK, mc); }
+    else { tc(F_ROW, x, BAN_Y + 6, w, BAN_H - 12, msg, mc, TFT_BLACK); outline(x, BAN_Y + 6, w, BAN_H - 12, mc, 2); }
+    x += w + 12;
+    tl(F_SMALL, x, BAN_Y, 160, BAN_H, "RSET clears", TFT_GREY, TFT_BLACK);
+  }
+  tr(F_LAMP, 400, BAN_Y, SW - 408, BAN_H, h, TFT_LIGHT_GREY, TFT_BLACK);
+}
+
+/*-------------------------------------------------------------------------------------
+  Boot screen (the boot hold)
+-------------------------------------------------------------------------------------*/
+static void drawBootScreen() {
+  tft.fillScreen(TFT_BLACK);
+  tc(F_TITLE, 0, 200, SW, 60, "KERBAL CONTROLLER MK1", TFT_WHITE, TFT_BLACK);
+  tc(F_ROW, 0, 262, SW, 40, "EXPANSION MODULE", TFT_LIGHT_GREY, TFT_BLACK);
+  char ver[32]; snprintf(ver, sizeof ver, "Firmware %u.%u.%u", KCM_EXP_VERSION_MAJOR, KCM_EXP_VERSION_MINOR, KCM_EXP_VERSION_PATCH);
+  tc(F_SMALL, 0, 306, SW, 24, ver, TFT_GREY, TFT_BLACK);
+  tc(F_LAMP, 0, 380, SW, 30, g_bootLine, TFT_ORANGE, TFT_BLACK);
+}
+
+/*-------------------------------------------------------------------------------------
+  API
+-------------------------------------------------------------------------------------*/
+void screenBegin() {
+  kcmDisplayBegin(tft, TFT_BLACK);
+  kcmBacklightSetLevels(extBacklightPct(), extBacklightStandbyPct());
+  kcmBacklightStandby(true);
+  g_boot = true;
+  drawBootScreen();
+}
+
+void screenBoot(const char *line) {
+  if (!strcmp(line, g_bootLine)) { kcmBacklightService(); return; }
+  snprintf(g_bootLine, sizeof g_bootLine, "%s", line);
+  box(0, 370, SW, 50, TFT_BLACK);
+  tc(F_LAMP, 0, 380, SW, 30, g_bootLine, TFT_ORANGE, TFT_BLACK);
+  kcmBacklightService();
+}
+
+void screenInvalidate() { g_full = true; }
+
+void screenService() {
+  kcmBacklightSetLevels(extBacklightPct(), extBacklightStandbyPct());
+  kcmBacklightService();
+  uint32_t now = millis();
+  if (!g_full && now - g_lastMs < SCREEN_FRAME_MS) return;
+  g_lastMs = now;
+  if (g_boot) { g_boot = false; g_full = true; kcmBacklightStandby(false); }
+  const DskyView &v = dskyView();
+  if (v.menu != g_menuWas) { g_menuWas = v.menu; g_full = true; }   // opening or closing the menu repaints
+  if (g_full) tft.fillScreen(TFT_BLACK);
+  drawStrip(v);
+  drawHeader(v);
+  if (v.menu) drawMenu();
+  else {
+    drawBody(v);
+    drawInfo(v);
+  }
+  drawBanner(v);
+  g_full = false;
+}
+
+#if defined(KCM_HOST)
+bool screenWritePPM(const char *path) { return tft.writePPM(path); }
+uint32_t screenRedraws() { return g_redraws; }
+uint16_t screenPixel(int16_t x, int16_t y) { return tft.fb[(size_t)y * SW + x]; }
+#endif
