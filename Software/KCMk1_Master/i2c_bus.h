@@ -1,7 +1,8 @@
 /***************************************************************************************
    i2c_bus.h — every master I2C transaction on the BUS (Wire, pins 18/19) goes through
    here, so errors are counted and logged in one place (debug category I2C) and a bus
-   held low can be recovered.
+   held low can be recovered. EXT (Wire1, pins 17/16), the expansion's bus, has its own
+   calls and counts (ext*), so the two never share an error count or a recovery.
 ****************************************************************************************/
 #pragma once
 #include <Arduino.h>
@@ -30,3 +31,10 @@ bool        busProbe(uint8_t addr);                            // an empty write
 bool        busRecover();                                      // SDA held low: clock SCL free, re-init
 const BusStats &busStats();
 const char *busResultName(BusResult r);
+
+// EXT (Wire1): the expansion's bus (I2C spec §15.5)
+void        extBusInit();                                      // recovery, then Wire1.begin + clock
+bool        extBusRecover();                                   // as busRecover; always hands the pins back to Wire1
+BusResult   extBusWrite(uint8_t addr, const uint8_t *buf, uint8_t n);
+BusResult   extBusRead(uint8_t addr, uint8_t *buf, uint8_t n);
+const BusStats &extBusStats();

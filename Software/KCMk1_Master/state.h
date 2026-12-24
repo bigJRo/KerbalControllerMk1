@@ -70,6 +70,7 @@ struct MasterState {
   uint8_t  displayLinks;    // bit per display with its own Simpit link up (carriers.h)
   uint8_t  displaysKnown;   // bit per display that answered its status read
   bool     sysInfoPresent;
+  bool     expansionPresent;  // the expansion answers on EXT (ext_link)
   uint32_t setupDoneMs;
 };
 

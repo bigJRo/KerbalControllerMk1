@@ -567,7 +567,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Still to do: the master's EXT service and the expansion's target firmware | Firmware |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9, 2026-12-24). Still to do: the expansion's target firmware | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). The KC-01-2700 / 2710 assembly drawings follow from a Fusion export | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |

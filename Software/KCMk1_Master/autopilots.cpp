@@ -7,6 +7,7 @@
 #include "hold_autopilot.h"
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
+#include "ext_link.h"
 #include "infodisp_link.h"
 #include "body_params.h"
 #include "config.h"
@@ -255,6 +256,7 @@ void autopilotsService() {
     arbAllOffReason(HP_REASON_PILOT);              // no flight, no autopilot
   }
   idlService();
+  extService();                                    // the expansion console (I2C spec §15.5)
   bool any = autopilotsEngaged();
   g_panel.autopilot = any || holdEngaged();
   switchErrSuppress(SW_SAS, SUPP_CONSOLE_AP, any);

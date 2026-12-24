@@ -10,7 +10,8 @@
      6  modules: identify, learn INT lines, LEDs off, DISABLE (module_bus); then the
         switch modules are read, so demo, the interlocks and the control mode are
         known before KSP is tried (switches)
-     7  display carriers: PROCEED to each, wait for its status; learn their INT lines
+     7  display carriers: PROCEED to each, wait for its status; learn their INT lines;
+        then the expansion on EXT (optional: EXPANSION NONE is information)
      8  first Simpit handshake attempt
      9  start the watchdog (skipped, and the master halts, if the reboot-loop guard tripped)
 ****************************************************************************************/
@@ -24,6 +25,7 @@
 #include "simpit_link.h"
 #include "module_bus.h"
 #include "switches.h"
+#include "ext_link.h"
 #include <stdarg.h>
 #include <stdio.h>
 
@@ -83,8 +85,8 @@ static void stepConfig() {
   pinMode(PIN_SAFE_A1, INPUT_PULLDOWN);
   pinMode(PIN_SAFE_STAGE, INPUT_PULLDOWN);
   pinMode(PIN_SAFE_B1, INPUT_PULLDOWN);
-  pinMode(PIN_EXT_INT_1, INPUT);                 // expansion: reserved (4.7k pull-up on the Ctrl Module)
-  pinMode(PIN_EXT_INT_2, INPUT_PULLUP);          // expansion: reserved; idles high (pull-up at the expansion end)
+  pinMode(PIN_EXT_INT_1, INPUT);                 // expansion → master, active low (4.7k pull-up on the Ctrl Module)
+  pinMode(PIN_EXT_INT_2, INPUT_PULLUP);          // master → expansion: spare, left high (I2C spec §15.5)
   busInit();
   const BusStats &st = busStats();
   if (st.recoveries) bootLineS(SEV_WARN, "I2C BUS RECOVERED", "I2C BUS WAS HELD LOW: RECOVERED");
@@ -115,6 +117,17 @@ static void stepDevices() {
   else                    bootLineS(SEV_ERROR, "FAN CTRL MISSING", "FAN CTRL   EMC2101  MISSING");
 }
 
+static void stepExpansion() {
+  if (extBoot(CARRIER_BOOT_WAIT_MS)) {
+    const ExtStatus &e = extStatus();
+    bootLineS(SEV_OK, bootFmt("EXPANSION v%u.%u.%u", e.fw[0], e.fw[1], e.fw[2]),
+              "EXPANSION  0x%02X  v%u.%u.%u  EXT %lu kHz", ADDR_EXPANSION, e.fw[0], e.fw[1], e.fw[2],
+              (unsigned long)(EXT_I2C_CLOCK_HZ / 1000));
+  } else {
+    bootLineS(SEV_INFO, "EXPANSION NONE", "EXPANSION  NONE");
+  }
+}
+
 static void stepSimpit() {
   if (g_master.demo) { bootLineS(SEV_INFO, "KSP: DEMO", "KSP: NOT CONTACTED (DEMO)"); return; }
   bootLineS(SEV_INFO, "KSP CONNECTING", "KSP: CONNECTING ...");
@@ -138,6 +151,7 @@ void bootSequence() {
   switchesBoot();
   carriersBoot();                                                   // 7
   moduleBusLearnCarriers();
+  stepExpansion();                                                  // 7, EXT
   const ResetInfo &r = boardResetInfo();
   if (r.guardTripped) {
     bootLineS(SEV_ERROR, bootFmt("HALTED: %u WDT RESETS", r.streak),
