@@ -5,8 +5,9 @@
    Spec: Documents/Developer/Expansion_Module_Spec.md. Protocol with the master:
    I2C_Protocol_Specification.md §15.5 (EXT bus, target 0x15 on Wire2).
 
-   Board settings: Teensy 4.1, USB Type "Serial" (until the Simpit link is added), CPU
-   600 MHz. Libraries: WS2812Serial (Teensyduino); the displays' KerbalDisplayCommon,
+   Board settings: Teensy 4.1, USB Type "Dual Serial" (Serial is the console, SerialUSB1
+   the Simpit link), CPU 600 MHz. Libraries: WS2812Serial (Teensyduino), KerbalSimpit;
+   the displays' KerbalDisplayCommon,
    KCM_Display and KCMk1_SystemConfig (Software/Displays/libraries) with their
    TeensyRA8876-8080, TeensyRA8876-GFX-Common and ILI9341_fonts (PORTING_7inch_TFT.md).
 
@@ -17,8 +18,10 @@
    status frames, the boot hold, MASTER SILENT, RST), the keypad (TCA8418) and the
    encoder, the key lights under the 0.9 A cap, and the autopilot pages' keypad logic
    (§7.6), with the page as text on the console.
-   Milestone 2 (0.2.0): the 7" display pages (§8.2), screen.cpp. Still to come: the
-   touch menu, the Simpit link and the expansion programs (E-15).
+   Milestone 2 (0.2.0): the 7" display pages (§8.2), screen.cpp.
+   Milestone 3 (0.3.0): the Simpit link (§6), simpit_link.cpp: the status flags, the
+   pages' NOW column and the vessel on the status strip. Still to come: the touch menu
+   and the expansion programs (E-15).
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Written for Jeb's Controller Works.
@@ -32,6 +35,7 @@
 #include "dsky.h"
 #include "console.h"
 #include "screen.h"
+#include "simpit_link.h"
 
 static uint32_t g_lastLedMs;
 
@@ -41,7 +45,7 @@ static void serviceInputs() {
 }
 
 static void publishStatus() {
-  extSetStatus(0, extReleased() ? dskyProgram() : 0xFF);   // flags: no Simpit link, flight or demo yet
+  extSetStatus(simpitStatusFlags(), extReleased() ? dskyProgram() : 0xFF);   // no demo mode yet
 }
 
 void setup() {
@@ -54,12 +58,14 @@ void setup() {
   keypadBegin();
   extTargetBegin();
   screenBegin();
+  simpitInit();
   // The boot hold (I2C spec §15.5): wait for the master's first PROCEED, as the 7"
   // displays do. The target answers status reads meanwhile (program 0xFF, not released).
   while (!STANDALONE_TEST && !extReleased()) {
     extTargetService();
     publishStatus();
     consoleService();
+    simpitService();
     screenBoot(extMasterSilent() ? "WAITING FOR THE MASTER" : "WAITING FOR PROCEED");
     delay(1);
   }
@@ -74,5 +80,6 @@ void loop() {
   uint32_t now = millis();
   if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow(extBacklightPct()); }
   consoleService();
+  simpitService();
   screenService();
 }

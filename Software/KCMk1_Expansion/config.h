@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 2
+#define KCM_EXP_VERSION_MINOR 3
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -87,3 +87,11 @@ static const uint8_t  LED_DEFAULT_PCT  = 70;     // until the master's BACKLIGHT
 ****************************************************************************************/
 static const uint32_t SCREEN_FRAME_MS  = 50;
 static const uint8_t  PANEL_STANDBY_DEFAULT_PCT = 20;
+
+/***************************************************************************************
+   Kerbal Simpit (spec §6, simpit_link.h): a handshake every SIMPIT_RETRY_MS while down
+   and the PC has the port open; in flight, SIMPIT_REHANDSHAKE_MS without a message
+   means the link is down. The master's values (KCMk1_Master config.h, simpit_link.h).
+****************************************************************************************/
+static const uint32_t SIMPIT_RETRY_MS       = 2000;
+static const uint32_t SIMPIT_REHANDSHAKE_MS = 10000;

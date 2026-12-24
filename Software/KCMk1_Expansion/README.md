@@ -4,11 +4,11 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 
 | | |
 |---|---|
-| **Version** | 0.2.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
+| **Version** | 0.3.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` (keypad logic §7.6, pins §4.1) |
 | **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.14.0 `ext_link.cpp` |
-| **Board** | Teensy 4.1, USB Type "Serial", 600 MHz |
-| **Libraries** | WS2812Serial (Teensyduino); from `Software/Displays/libraries`: KerbalDisplayCommon, KCM_Display, KCMk1_SystemConfig, with their TeensyRA8876-8080, TeensyRA8876-GFX-Common and ILI9341_fonts (`Software/Displays/PORTING_7inch_TFT.md`) |
+| **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
+| **Libraries** | WS2812Serial (Teensyduino), KerbalSimpit; from `Software/Displays/libraries`: KerbalDisplayCommon, KCM_Display, KCMk1_SystemConfig, with their TeensyRA8876-8080, TeensyRA8876-GFX-Common and ILI9341_fonts (`Software/Displays/PORTING_7inch_TFT.md`) |
 
 ## Milestone 1 (0.1.0): what it does
 
@@ -40,7 +40,21 @@ Each part is redrawn only when what it shows changes (at most every 50 ms). MENU
 
 A disconnect reason now stands until RSET, as §7.6.3 asks: a reason the master reports (age 5 s or less) is raised once per event, and lights RSET.
 
-**Not yet:** the touch menu, the Simpit link (status flags bits 0–2 read 0) and the flight data it would add to the pages, the expansion programs and VERB (E-15).
+## Milestone 3 (0.3.0): the Simpit link
+
+`simpit_link.*` is the expansion's own KerbalSimpit link (spec §6), the sixth port in KSP's `Settings.cfg`. It only listens: nothing is sent to KSP, and the autopilots stay on the master.
+
+| Part | Does |
+|---|---|
+| Link | A handshake every 2 s while down, and only while a program on the PC has the port open (DTR), so an expansion with KSP closed does not stall its keys for the library's 1 s wait. In flight, 10 s without a message drops the link and handshakes again (the master's rule). Closing the port drops it at once |
+| Channels | 15: scene, vessel change, flight status, vessel name, SOI, altitude, velocity, airspeed, apsides and their times, orbit, rotation, maneuver, target, Δv. A message of the wrong size is counted and dropped. Every channel is requested on entering a flight and after a vessel switch |
+| Flight scene | From SCENE_CHANGE, or from FLIGHT_STATUS, which KSP sends only in flight, so an expansion powered up mid-flight finds it (the InfoDisp's lesson). A vessel switch clears the old vessel's data |
+| Status flags | Bit 0 Simpit link, bit 1 flight scene, in the status read the master polls (I2C spec §15.5). Bit 2 (demo) stays 0 |
+| NOW column | Each row's live value beside its target: P11 Ap, INC, ROLL, MAX-G; P30 time to the node, Ap, Pe, INC, APPR the closure rate (negative closing, projected on the line of sight as the InfoDisp does), HOLD AT the target's distance; P63 DESC the vertical speed, HOVR the radar altitude, ROLL; P81 ATT the pitch, AOA the pitch less the flight path angle (wings level), V/S, ALT, ROLL, HDG, IAS, MACH; P91 CRUISE the ground speed, HDG, FOLLOW the target's distance. `---` until its channel has spoken; blank out of flight. Each cell is redrawn on its own, at most every 250 ms. RANGE now shows the range only; the step is in INFO |
+| Status strip | The vessel and its SOI at the right, or NO KSP LINK, or KSP: NOT IN FLIGHT |
+| Console | `status` adds the link, its message count, bad messages and the vessel |
+
+**Not yet:** the touch menu, the expansion programs and VERB (E-15).
 
 One choice the spec leaves open: a value sent with ENTR that the master does not echo within 3 s reverts and lights REFUSED, as a PRO does (§7.6.3 gives the timeout for PRO only).
 
@@ -52,13 +66,13 @@ python3 tools/host_build.py --all
 
 - **Compile:** every file with `-Wall -Wextra -Werror` against the stand-ins in `tools/host/` (the master's, with I2C target mode, pin interrupts, WS2812Serial and the local bus). The displays' library is built with it, against the displays' framebuffer stand-in for the LT7683 (`Software/Displays/tools/host_stubs_fb`).
 - **Config check:** the EXT address, sync byte and status length, the BACKLIGHT frame, and every status frame's sync byte and length, against KCMk1_Master's `config.h` and `infodisp_link.*`.
-- **Selftest** (`tools/tests/selftest.cpp`), 83 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER).
+- **Selftest** (`tools/tests/selftest.cpp`), 106 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER); Simpit (no handshake while the port is closed, retries every 2 s, the channels, nothing sent, the flags, the flight scene from FLIGHT_STATUS, a wrong size dropped, the NOW values and their formats, one cell redrawn for one new value, a vessel switch, leaving flight, the re-handshake after 10 s of silence). The Simpit stand-in in `tools/host/KerbalSimpit.h` is the master's, with a way for a test to play KSP.
 
 ```
 python3 tools/host_build.py --test --shots <folder>
 ```
 
-writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER).
+writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER, and P81 and P30 with live Simpit values).
 
 ## Bench checks
 
@@ -68,3 +82,4 @@ writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a re
 4. **Key lights:** the chain order matches Figure 7-1 (PROG first, KEY REL last); with every key white at full brightness the 5 V_LED current stays under about 0.9 A.
 5. **Echo:** an ALT engaged from P81 shows ON within a cycle; with A/P INHIB, PRO shows pending then REFUSED.
 6. **Panel:** the boot screen, then P00; a page change repaints without flicker; the backlight follows the master's level.
+7. **Simpit (E-14):** with the sixth port added to `Settings.cfg`, the strip shows the vessel in flight and the master's `ext` shows flags 0x0B (link, flight, released); NOW follows the vessel on P81. Closing KSP shows NO KSP LINK within a second or two, and the keys do not stall while it is closed.

@@ -219,6 +219,8 @@ The model's stand screw 91772A158:5 duplicates :1 (same position); there are fou
 
 **Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual's setup section is updated when the expansion is built.
 
+The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It only listens: nothing goes to KSP from the expansion. It sets the status flags the master reads (bit 0 link, bit 1 flight scene), puts the vessel and its SOI on the status strip, and gives each autopilot row a **NOW** value beside its target (§8.2), such as the altitude beside ALT's target. The handshake is tried only while the PC has the port open, so a closed KSP does not stall the keys. Data for the expansion programs (E-15) will come the same way.
+
 ---
 
 ## 7. Keyboard Subsystem
@@ -495,7 +497,7 @@ The one screen shows the page you work with. Every page has the same frame: the 
 
 A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps) is available to the expansion programs that ask for it. Program numbers: §7.6.1.
 
-**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. Host renders: `tools/host_build.py --test --shots <folder>`.
+**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
 
 ### 8.3 Touch
 
@@ -569,11 +571,11 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0 (2026-12-24). Still to do: the touch menu and the Simpit link | Firmware |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0 (2026-12-24). Still to do: the touch menu | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
-| E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout | Bench check |
+| E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
 | E-15 | The expansion program list | Design |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
 | E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |

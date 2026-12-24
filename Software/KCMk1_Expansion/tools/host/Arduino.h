@@ -193,9 +193,10 @@ struct Stream {
   void stubType(const char *s) { in += s; }
 };
 struct HardwareSerial : Stream {
+  bool dtr = true;                             // a USB serial port is open on the PC (a test can clear it)
   void begin(long) {}
   void end() {}
-  operator bool() const { return true; }
+  operator bool() const { return dtr; }
 };
 typedef HardwareSerial usb_serial_class;
 extern HardwareSerial Serial, SerialUSB1;

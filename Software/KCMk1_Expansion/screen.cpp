@@ -26,9 +26,11 @@
 #include "dsky.h"
 #include "ap_frames.h"
 #include "ext_target.h"
+#include "simpit_link.h"
 #include <KerbalDisplayCommon.h>
 #include <stdio.h>
 #include <string.h>
+#include <math.h>
 
 static KCM_TFT tft(KCM_TFT_RS, KCM_TFT_CS, KCM_TFT_RESET);
 
@@ -48,8 +50,10 @@ static const int16_t ROW_H = 33;                       // 11 rows (P81) fit: 180
 static const int16_t C_N = 8, C_N_W = 70;
 static const int16_t C_NAME = 86, C_NAME_W = 170;
 static const int16_t C_STATE = 262, C_STATE_W = 140;
-static const int16_t C_VAL = 410, C_VAL_W = 262;
-static const int16_t C_RANGE = 686, C_RANGE_W = SW - 8 - C_RANGE;
+static const int16_t C_VAL = 410, C_VAL_W = 230;
+static const int16_t C_NOW = 648, C_NOW_W = 160;       // the vessel's own value, from Simpit
+static const int16_t C_RANGE = 818, C_RANGE_W = SW - 8 - C_RANGE;
+static const int16_t INFO_X = 682;                     // INFO covers NOW and RANGE
 static const int16_t BAN_Y = 552, BAN_H = SH - BAN_Y;
 static const uint8_t MAX_ROWS = 11;
 
@@ -65,8 +69,8 @@ static const uint16_t C_PENDING = TFT_CYAN, C_SENT = TFT_SKY, C_ENTRY = TFT_ORAN
   Signature cache
 -------------------------------------------------------------------------------------*/
 enum : uint8_t { E_STRIP = 0, E_LAMP0, E_TITLE = E_LAMP0 + 4, E_BOX0, E_COLHDR = E_BOX0 + 3, E_ROW0,
-                 E_INFO = E_ROW0 + MAX_ROWS, E_MENU, E_BANNER, E_COUNT };
-static char     g_sig[E_COUNT][96];
+                 E_INFO = E_ROW0 + MAX_ROWS, E_MENU, E_BANNER, E_NOW0, E_VESSEL = E_NOW0 + MAX_ROWS, E_COUNT };
+static char     g_sig[E_COUNT][128];
 static bool     g_full = true, g_boot = true;
 static uint32_t g_lastMs, g_redraws;
 static char     g_bootLine[48] = "";
@@ -134,6 +138,81 @@ static void rangeText(const RowDef *d, char *buf, size_t n) {
   snprintf(buf, n, "%s to %s%s%s  step %s", a, b, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d), c);
 }
 
+// The RANGE column's short form; the step is in INFO
+static void rangeShort(const RowDef *d, char *buf, size_t n) {
+  if (d->kind == RK_PROGRAM || d->setOp == 0) { buf[0] = 0; return; }
+  char lo[24], hi[24], a[32], b[32];
+  snprintf(lo, sizeof lo, "%.*f", d->dec, (double)d->lo); groupDigits(lo, a, sizeof a);
+  snprintf(hi, sizeof hi, "%.*f", d->dec, (double)d->hi); groupDigits(hi, b, sizeof b);
+  snprintf(buf, n, "%s to %s%s%s", a, b, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d));
+}
+
+/*-------------------------------------------------------------------------------------
+  NOW: the vessel's own value for the row's target, from the expansion's Simpit link,
+  so the pilot sees target and actual side by side. Blank where there is no such value
+  or no flight; "---" until its channel has spoken.
+-------------------------------------------------------------------------------------*/
+enum NowSrc : uint8_t { NS_NONE, NS_AP, NS_PE, NS_INC, NS_ROLL, NS_G, NS_NODE_T, NS_CLOSURE, NS_TGT_DIST,
+                        NS_VS, NS_RADAR, NS_PITCH, NS_AOA, NS_ALT, NS_HDG, NS_IAS, NS_MACH, NS_GSPD };
+static NowSrc nowSource(uint8_t prog, uint8_t r) {
+  static const NowSrc P11[] = { NS_AP, NS_INC, NS_NONE, NS_NONE, NS_ROLL, NS_G, NS_NONE };
+  static const NowSrc P30[] = { NS_NODE_T, NS_AP, NS_PE, NS_INC, NS_CLOSURE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE };
+  static const NowSrc P63[] = { NS_VS, NS_RADAR, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_ROLL };
+  static const NowSrc P81[] = { NS_PITCH, NS_AOA, NS_VS, NS_ALT, NS_NONE, NS_ROLL, NS_HDG, NS_NONE, NS_IAS, NS_MACH, NS_NONE };
+  static const NowSrc P91[] = { NS_GSPD, NS_HDG, NS_NONE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE, NS_NONE };
+  struct { uint8_t p; const NowSrc *t; uint8_t n; } tab[] = {
+    { 11, P11, sizeof P11 }, { 30, P30, sizeof P30 }, { 63, P63, sizeof P63 }, { 81, P81, sizeof P81 }, { 91, P91, sizeof P91 } };
+  for (auto &e : tab) if (e.p == prog) return r < e.n ? e.t[r] : NS_NONE;
+  return NS_NONE;
+}
+
+static void clockText(float s, char *buf, size_t n) {   // T-1:02:03 / T-02:03, T+ once past
+  long t = (long)(s < 0 ? -s : s);
+  if (t >= 3600) snprintf(buf, n, "T%c%ld:%02ld:%02ld", s < 0 ? '+' : '-', t / 3600, (t / 60) % 60, t % 60);
+  else snprintf(buf, n, "T%c%02ld:%02ld", s < 0 ? '+' : '-', t / 60, t % 60);
+}
+
+static bool nowText(uint8_t prog, uint8_t r, char *buf, size_t n) {
+  NowSrc src = nowSource(prog, r);
+  const KspData &k = ksp();
+  buf[0] = 0;
+  if (src == NS_NONE || !k.connected || !k.flightScene) return false;
+  const RowDef *d = dskyRow(prog, r);
+  bool ok = false; float v = 0;
+  switch (src) {
+    case NS_AP:      ok = k.apsValid; v = k.apoapsis; break;
+    case NS_PE:      ok = k.apsValid; v = k.periapsis; break;
+    case NS_INC:     ok = k.orbValid; v = k.inclination; break;
+    case NS_ROLL:    ok = k.rotValid; v = k.roll; break;
+    case NS_PITCH:   ok = k.rotValid; v = k.pitch; break;
+    case NS_AOA:     ok = k.rotValid && k.velValid && k.surfaceVel > 1.0f; v = k.pitch - k.srfVelPitch; break;   // wings level
+    case NS_HDG:     ok = k.rotValid; v = k.heading; break;
+    case NS_G:       ok = k.airValid; v = k.gForce; break;
+    case NS_VS:      ok = k.velValid; v = k.verticalVel; break;
+    case NS_GSPD:    ok = k.velValid; v = k.surfaceVel; break;
+    case NS_RADAR:   ok = k.altValid; v = k.radarAlt; break;
+    case NS_ALT:     ok = k.altValid; v = k.altitude; break;
+    case NS_IAS:     ok = k.airValid; v = k.ias; break;
+    case NS_MACH:    ok = k.airValid; v = k.mach; break;
+    case NS_CLOSURE: ok = k.hasTarget && k.tgtValid; v = k.tgtClosure; break;
+    case NS_TGT_DIST:ok = k.hasTarget && k.tgtValid; v = k.tgtDistance; break;
+    case NS_NODE_T:
+      if (!k.nodeValid) { snprintf(buf, n, "NO NODE"); return true; }
+      clockText(k.nodeTime, buf, n); return true;
+    default: break;
+  }
+  if (!ok) { snprintf(buf, n, "---"); return true; }
+  if (src == NS_HDG) { v = fmodf(v, 360.0f); if (v < 0) v += 360.0f; }
+  if (src == NS_AP || src == NS_PE || src == NS_ALT || src == NS_RADAR || src == NS_TGT_DIST) {
+    char raw[24], g[32];                               // whole metres, km past 10,000 km
+    if (fabsf(v) >= 1.0e7f) { snprintf(raw, sizeof raw, "%.0f", (double)(v / 1000.0f)); groupDigits(raw, g, sizeof g); snprintf(buf, n, "%s km", g); }
+    else { snprintf(raw, sizeof raw, "%.0f", (double)v); groupDigits(raw, g, sizeof g); snprintf(buf, n, "%s m", g); }
+    return true;
+  }
+  valueText(d, v, buf, n);
+  return true;
+}
+
 /*-------------------------------------------------------------------------------------
   Status strip: every engaged autopilot mode, on every page (§7.6.1)
 -------------------------------------------------------------------------------------*/
@@ -190,7 +269,12 @@ static uint8_t stripItems(StripItem *it) {
 static void drawStrip(const DskyView &v) {
   StripItem it[5];
   uint8_t n = stripItems(it);
-  char sig[96]; int o = snprintf(sig, sizeof sig, "%d|", v.masterSilent);
+  const KspData &k = ksp();
+  char vessel[56];                                     // right of the strip: the vessel, or why none
+  if (!k.connected) snprintf(vessel, sizeof vessel, "NO KSP LINK");
+  else if (!k.flightScene) snprintf(vessel, sizeof vessel, "KSP: NOT IN FLIGHT");
+  else snprintf(vessel, sizeof vessel, "%s%s%s", k.vesselName, k.soi[0] ? "  \xB7  " : "", k.soi);
+  char sig[128]; int o = snprintf(sig, sizeof sig, "%d|%s|", v.masterSilent, vessel);
   for (uint8_t i = 0; i < n && o < (int)sizeof sig; i++) o += snprintf(sig + o, sizeof sig - o, "%s:%s|", it[i].tag, it[i].modes);
   if (!changed(E_STRIP, sig)) return;
   box(0, 0, SW, STRIP_H, TFT_BLACK);
@@ -206,11 +290,16 @@ static void drawStrip(const DskyView &v) {
     tl(F_ROW, x - TEXT_BORDER, 0, mw + 16, STRIP_H, it[i].modes, TFT_GREEN, TFT_BLACK);
     x += mw + 22;
   }
+  int16_t right = SW - 8;
   if (v.masterSilent) {
     const int16_t w = 170;
     box(SW - 8 - w, 6, w, STRIP_H - 12, TFT_ORANGE);
     tc(F_LAMP, SW - 8 - w, 6, w, STRIP_H - 12, "NO MASTER", TFT_BLACK, TFT_ORANGE);
+    right -= w + 12;
   }
+  int16_t vw = getFontStringWidth(F_SMALL, vessel);
+  if (right - vw >= x)                                 // only where the modes leave room
+    tr(F_SMALL, right - vw - 16, 0, vw + 16 + TEXT_BORDER, STRIP_H, vessel, k.connected && k.flightScene ? TFT_LIGHT_GREY : C_DIM, TFT_BLACK);
 }
 
 /*-------------------------------------------------------------------------------------
@@ -298,15 +387,18 @@ static void drawColHeader(const DskyView &v) {
   tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
   tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PROGRAM" : "NAME", c, TFT_BLACK);
   tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
-  if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "VALUE", c, TFT_BLACK);
-  if (!v.info) tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, v.program == 0 ? "" : "RANGE", c, TFT_BLACK);
+  if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "TARGET", c, TFT_BLACK);
+  if (v.program && !v.info) {
+    tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
+    tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "RANGE", c, TFT_BLACK);
+  }
 }
 
 static void drawRow(const DskyView &v, uint8_t r) {
   const RowDef *d = dskyRow(v.program, r);
   int16_t y = ROW_Y0 + r * ROW_H;
   if (!d) {
-    if (changed(E_ROW0 + r, v.info ? "-i" : "-")) box(0, y, v.info ? C_RANGE - 4 : SW, ROW_H, TFT_BLACK);
+    if (changed(E_ROW0 + r, v.info ? "-i" : "-")) box(0, y, v.info ? INFO_X : SW, ROW_H, TFT_BLACK);
     return;
   }
   RowState s = dskyRowState(v.program, r);
@@ -353,13 +445,13 @@ static void drawRow(const DskyView &v, uint8_t r) {
 
   char range[64] = "";
   if (v.program == 0) snprintf(range, sizeof range, "%s", P00_TEXT[r]);
-  else rangeText(d, range, sizeof range);
+  else rangeShort(d, range, sizeof range);
 
-  char sig[96];
+  char sig[128];
   snprintf(sig, sizeof sig, "%u|%d|%s|%u|%u|%s|%u|%d|%d|%s", v.program, hl, chip, chipFg, chipBg, val, valFg, on, v.info, range);
   if (!changed(E_ROW0 + r, sig)) return;
 
-  int16_t w = v.info ? C_RANGE - 4 : SW;
+  int16_t w = v.info ? INFO_X : SW;
   box(0, y, w, ROW_H, TFT_BLACK);
   int16_t ih = ROW_H - 4, iy = y + 2;
   // N box: inverted on the highlighted row
@@ -376,13 +468,38 @@ static void drawRow(const DskyView &v, uint8_t r) {
     if (on && val[0]) (v.program == 0 ? tl : tr)(F_ROW, C_VAL, iy, C_VAL_W, ih, val, valFg, TFT_BLACK);
     if (v.program != 0) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
   }
-  if (!v.info) tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, TFT_GREY, TFT_BLACK);
+  g_sig[E_NOW0 + r][0] = 1;                            // the NOW cell is redrawn on the cleared row
+  if (!v.info) {
+    if (v.program == 0) tl(F_SMALL, C_NOW, iy, SW - 8 - C_NOW, ih, range, TFT_GREY, TFT_BLACK);   // P00: the description
+    else tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, TFT_GREY, TFT_BLACK);
+  }
   if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+}
+
+// The NOW cell on its own, at most every NOW_REFRESH_MS, so live values do not redraw
+// the whole row (and flicker it) on every frame
+static const uint32_t NOW_REFRESH_MS = 250;
+static char g_now[MAX_ROWS][24];
+static uint32_t g_nowMs;
+
+static void drawNow(const DskyView &v, uint8_t r) {
+  if (!v.program || v.info || !dskyRow(v.program, r)) return;
+  const char *now = g_now[r];
+  if (!changed(E_NOW0 + r, now)) return;
+  int16_t y = ROW_Y0 + r * ROW_H + 3, h = ROW_H - 6;
+  box(C_NOW, y, C_NOW_W, h, TFT_BLACK);
+  if (now[0]) tr(F_LAMP, C_NOW, y, C_NOW_W, h, now, !strcmp(now, "---") ? C_DIM : TFT_WHITE, TFT_BLACK);
 }
 
 static void drawBody(const DskyView &v) {
   drawColHeader(v);
-  for (uint8_t r = 0; r < MAX_ROWS; r++) drawRow(v, r);
+  uint32_t ms = millis();
+  static uint8_t prog = 0xFF;
+  if (g_full || ms - g_nowMs >= NOW_REFRESH_MS || v.program != prog) {
+    g_nowMs = ms; prog = v.program;
+    for (uint8_t r = 0; r < MAX_ROWS; r++) nowText(v.program, r, g_now[r], sizeof g_now[r]);
+  }
+  for (uint8_t r = 0; r < MAX_ROWS; r++) { drawRow(v, r); drawNow(v, r); }
 }
 
 /*-------------------------------------------------------------------------------------
@@ -394,7 +511,7 @@ static void drawInfo(const DskyView &v) {
   char sig[96];
   snprintf(sig, sizeof sig, "%d|%u|%u|%u|%u|%d", v.info, v.program, v.highlight, v.reason, v.reasonProg, v.refused);
   if (!changed(E_INFO, sig) || !v.info) return;
-  const int16_t x = C_RANGE - 4, y = BODY_Y, w = SW - 4 - x, h = ROW_Y0 + MAX_ROWS * ROW_H - BODY_Y;
+  const int16_t x = INFO_X, y = BODY_Y, w = SW - 4 - x, h = ROW_Y0 + MAX_ROWS * ROW_H - BODY_Y;
   box(x, y, w, h, TFT_OFF_BLACK);
   outline(x, y, w, h, TFT_GREY);
   int16_t ly = y + 8;
@@ -534,5 +651,6 @@ void screenService() {
 #if defined(KCM_HOST)
 bool screenWritePPM(const char *path) { return tft.writePPM(path); }
 uint32_t screenRedraws() { return g_redraws; }
+const char *screenNowText(uint8_t r) { return r < MAX_ROWS ? g_now[r] : ""; }
 uint16_t screenPixel(int16_t x, int16_t y) { return tft.fb[(size_t)y * SW + x]; }
 #endif

@@ -19,4 +19,5 @@ void screenInvalidate();           // redraw everything on the next pass
 bool screenWritePPM(const char *path);   // the host renders (tools/tests)
 uint32_t screenRedraws();                // elements drawn since boot (the test of the caching)
 uint16_t screenPixel(int16_t x, int16_t y);   // RGB565 at a point
+const char *screenNowText(uint8_t row);  // a row's NOW cell as last drawn
 #endif

@@ -6,6 +6,7 @@
      key NAME [NAME …]    press keys by name: PROG 8 1 ENTR, PRO, ENC+, ENC-, ENC, KEYREL …
 ****************************************************************************************/
 #include "console.h"
+#include "simpit_link.h"
 #include "config.h"
 #include "ext_target.h"
 #include "ap_frames.h"
@@ -33,6 +34,12 @@ static void cmdStatus() {
   conLine(b);
   snprintf(b, sizeof b, "  keypad %s; key lights %.0f mA (cap scale %.2f), brightness %u %%",
            keypadPresent() ? "OK" : "MISSING", (double)ledsLastMa(), (double)ledsLastScale(), extBacklightPct());
+  conLine(b);
+  const KspData &k = ksp();
+  snprintf(b, sizeof b, "  KSP: %s%s, %lu attempts, %lu messages (%lu bad), last %lu ms ago%s%s",
+           k.connected ? "connected" : "down", k.connected && k.flightScene ? ", flight" : "", (unsigned long)k.attempts,
+           (unsigned long)k.rxCount, (unsigned long)k.rxBad, (unsigned long)(k.rxCount ? millis() - k.lastRxMs : 0),
+           k.vesselName[0] ? ", vessel " : "", k.vesselName);
   conLine(b);
 }
 

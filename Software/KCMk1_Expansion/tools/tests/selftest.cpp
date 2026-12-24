@@ -12,6 +12,8 @@
 #include "key_leds.h"
 #include "dsky.h"
 #include "screen.h"
+#include "simpit_link.h"
+#include <KerbalSimpit.h>
 #include <string>
 
 void setup();
@@ -440,6 +442,92 @@ static Rgb lightOf(uint8_t k) {
   return { c->last[3 * k], c->last[3 * k + 1], c->last[3 * k + 2] };
 }
 
+/*------------------------------------------------------------------------------------
+  Simpit: the handshake only while the PC has the port open, channels, the status
+  flags, the flight scene found without SCENE_CHANGE, telemetry into NOW, silence
+------------------------------------------------------------------------------------*/
+static void testSimpit() {
+  printf("simpit: the link, the flags, NOW\n");
+  StubSimpit &k = stubSimpit();
+  SerialUSB1.dtr = false; tick(200);                    // the PC closes the port: the link drops
+  CHECK(!ksp().connected && !(status()[1] & 0x03), "port closed: link down, flags clear");
+  int calls = k.initCalls;
+  tick(5000);
+  CHECK(k.initCalls == calls, "no handshake while nothing has the port open");
+  k.kspUp = false; SerialUSB1.dtr = true;
+  tick(4100);
+  CHECK(k.initCalls - calls >= 2 && k.initCalls - calls <= 3, "KSP not up: a handshake every 2 s (%d)", k.initCalls - calls);
+  k.kspUp = true; k.registered.clear(); k.requested.clear();
+  tick(2100);
+  CHECK(ksp().connected && (status()[1] & 0x03) == 0x01, "connected: flag bit 0, not in flight");
+  auto has = [&](std::vector<byte> &v, byte c) { for (byte x : v) if (x == c) return true; return false; };
+  CHECK(has(k.registered, SCENE_CHANGE_MESSAGE) && has(k.registered, FLIGHT_STATUS_MESSAGE) && has(k.registered, ALTITUDE_MESSAGE)
+        && has(k.registered, TARGETINFO_MESSAGE) && k.registered.size() == 15, "15 channels registered (%u)", (unsigned)k.registered.size());
+  CHECK(k.sent.empty(), "nothing is sent to KSP");
+
+  // a flight already in progress: FLIGHT_STATUS alone, no SCENE_CHANGE
+  k.requested.clear();
+  flightStatusMessage fs{}; fs.flightStatusFlags = FLIGHT_IN_FLIGHT | FLIGHT_HAS_TARGET; fs.vesselType = 7;
+  stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs);
+  tick();
+  CHECK(ksp().flightScene && (status()[1] & 0x03) == 0x03, "FLIGHT_STATUS: in flight, flags 0x03");
+  CHECK(has(k.requested, 0), "every channel requested on entering the flight");
+  const char nm[] = "Kerbal X"; stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)nm, 8);
+  const char so[] = "Kerbin";   stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)so, 6);
+  CHECK(!strcmp(ksp().vesselName, "Kerbal X") && !strcmp(ksp().soi, "Kerbin"), "vessel name and SOI");
+  uint32_t bad = ksp().rxBad;
+  uint8_t shortAlt[5] = { 0 }; stubSimpitDeliverBytes(ALTITUDE_MESSAGE, shortAlt, 5);
+  CHECK(ksp().rxBad == bad + 1 && !ksp().altValid, "a wrong-size message is dropped");
+
+  // telemetry for P81
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 4380.4f, 4100 });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 2300, 210, -2.4f });
+  stubSimpitDeliver(AIRSPEED_MESSAGE, airspeedMessage{ 172.6f, 0.61f, 1.02f });
+  vesselPointingMessage vp{}; vp.heading = -88.0f; vp.pitch = 4.2f; vp.roll = -1.5f; vp.surfaceVelocityPitch = 1.0f;
+  stubSimpitDeliver(ROTATION_DATA_MESSAGE, vp);
+  keys({ K_PROG, K_8, K_1, K_ENTR });
+  aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
+  tick(400);
+  CHECK(!strcmp(screenNowText(3), "4,380 m"), "P81 ALT: NOW 4,380 m (%s)", screenNowText(3));
+  CHECK(!strcmp(screenNowText(6), "272\xB0"), "HDG: NOW 272 deg, wrapped (%s)", screenNowText(6));
+  CHECK(!strcmp(screenNowText(2), "-2 m/s"), "V/S: NOW -2 m/s (%s)", screenNowText(2));
+  CHECK(!strcmp(screenNowText(1), "+3.2\xB0"), "AOA: pitch less the flight path (%s)", screenNowText(1));
+  CHECK(!strcmp(screenNowText(4), ""), "GS: no NOW");
+  shot("P81_Live");
+  uint32_t r0 = screenRedraws();
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 4391.0f, 4110 });
+  tick(400);
+  CHECK(screenRedraws() - r0 == 1, "a new altitude redraws only ALT's NOW cell (%u)", (unsigned)(screenRedraws() - r0));
+
+  // P30: apsides, node, the target closing
+  keys({ K_PROG, K_3, K_0, K_ENTR });
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ 82000, 101500 });
+  orbitInfoMessage oi{}; oi.inclination = 0.4f; stubSimpitDeliver(ORBIT_MESSAGE, oi);
+  maneuverMessage mn{}; mn.timeToNextManeuver = 754; mn.deltaVNextManeuver = 212; stubSimpitDeliver(MANEUVER_MESSAGE, mn);
+  targetMessage tm{}; tm.distance = 1520; tm.velocity = 4.0f; tm.heading = 30; tm.pitch = 5; tm.velocityHeading = 30; tm.velocityPitch = 5;
+  stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+  tick(400);
+  CHECK(!strcmp(screenNowText(0), "T-12:34"), "NODE: time to the node (%s)", screenNowText(0));
+  CHECK(!strcmp(screenNowText(1), "101,500 m") && !strcmp(screenNowText(2), "82,000 m"), "Ap and Pe");
+  CHECK(!strcmp(screenNowText(4), "-4.0 m/s"), "APPR: closing is negative (%s)", screenNowText(4));
+  CHECK(!strcmp(screenNowText(5), "1,520 m"), "HOLD AT: the target's distance (%s)", screenNowText(5));
+  shot("P30_Live");
+
+  // a vessel switch clears the old vessel's data; leaving flight clears NOW
+  const uint8_t sw = 1; stubSimpitDeliverBytes(VESSEL_CHANGE_MESSAGE, &sw, 1);
+  tick(400);
+  CHECK(!strcmp(screenNowText(1), "---"), "vessel switch: --- until this vessel's data comes");
+  const uint8_t menu = 1; stubSimpitDeliverBytes(SCENE_CHANGE_MESSAGE, &menu, 1);
+  tick(400);
+  CHECK(!ksp().flightScene && (status()[1] & 0x03) == 0x01 && !strcmp(screenNowText(1), ""), "out of flight: flag bit 1 clear, NOW blank");
+
+  // silence in flight: the link is dropped and handshaken again
+  const uint8_t fl = 0; stubSimpitDeliverBytes(SCENE_CHANGE_MESSAGE, &fl, 1);
+  calls = k.initCalls;
+  for (int i = 0; i < 105; i++) tick();
+  CHECK(k.initCalls > calls && ksp().connected && !ksp().flightScene, "10 s silent in flight: handshaken again");
+}
+
 int main() {
   testBoot();
   testPages();
@@ -447,6 +535,7 @@ int main() {
   testOtherPages();
   testLightsAndLink();
   testScreens();
+  testSimpit();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }
