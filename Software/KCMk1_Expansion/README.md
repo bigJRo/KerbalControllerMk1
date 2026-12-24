@@ -4,7 +4,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 
 | | |
 |---|---|
-| **Version** | 0.3.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
+| **Version** | 0.4.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` (keypad logic §7.6, pins §4.1) |
 | **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.14.0 `ext_link.cpp` |
 | **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
@@ -36,7 +36,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 | Banner (bottom) | The standing message (REFUSED; a disconnect reason, such as ROVER: BRAKES, from the frames, until RSET; OPR ERR), and what PRO and ENTR do on the highlighted row |
 | Boot screen | During the boot hold: WAITING FOR THE MASTER, then WAITING FOR PROCEED; the backlight at the master's standby level |
 
-Each part is redrawn only when what it shows changes (at most every 50 ms). MENU opens a placeholder until the touch menu.
+Each part is redrawn only when what it shows changes (at most every 50 ms). MENU opened a placeholder until 0.4.0.
 
 A disconnect reason now stands until RSET, as §7.6.3 asks: a reason the master reports (age 5 s or less) is raised once per event, and lights RSET.
 
@@ -54,7 +54,19 @@ A disconnect reason now stands until RSET, as §7.6.3 asks: a reason the master 
 | Status strip | The vessel and its SOI at the right, or NO KSP LINK, or KSP: NOT IN FLIGHT |
 | Console | `status` adds the link, its message count, bad messages and the vessel |
 
-**Not yet:** the touch menu, the expansion programs and VERB (E-15).
+## Milestone 4 (0.4.0): touch and the menu
+
+Touch is secondary (spec §8.3): nothing on the touch screen flies the vessel or sends a command to the master.
+
+| Part | Files | Does |
+|---|---|---|
+| Touch | `touch.*` | The FT5316 (0x38) read through `local_i2c`, the same bit-bang the TCA8418 uses, so one driver owns pins 4 / 5 (KCM_Touch is not used). /RST on pin 3, pulsed at boot; polled every 20 ms; both axes inverted, as KCM_Touch's defaults for this panel. One tap per touch, where the finger lands; at least 150 ms between taps |
+| Menu | `menu.*` | MENU opens and closes it; any other key closes it and then does its own work, so no key goes unseen behind it. **Programs:** P00 … P91, as PROG nn ENTR. **Settings:** key lights and panel brightness (10–100 % and 20–100 % of the master's levels; the key lights stay under the 0.9 A cap), the encoder's direction (with the build flag), the NOW column, tap on rows, DEFAULTS. **Status:** firmware, master, KSP, keypad, touch, the key light draw, whether the settings are saved; LAMP TEST (every key white for 3 s); CLOSE. A tapped button shows pressed for 200 ms |
+| Rows | `menu.cpp`, `dsky.cpp` | On a page, a tap on a row moves the highlight there, as NOUN nn; never while PROG, NOUN or an entry is open |
+| Settings | `settings.*` | Kept in EEPROM at address 0 (magic, layout, the fields, XOR); written 2 s after the last change; a bad record means the defaults |
+| Console | `console.cpp` | `tap X Y` taps at display pixels; `status` adds touch and the settings |
+
+**Not yet:** the expansion programs and VERB (E-15).
 
 One choice the spec leaves open: a value sent with ENTR that the master does not echo within 3 s reverts and lights REFUSED, as a PRO does (§7.6.3 gives the timeout for PRO only).
 
@@ -66,20 +78,21 @@ python3 tools/host_build.py --all
 
 - **Compile:** every file with `-Wall -Wextra -Werror` against the stand-ins in `tools/host/` (the master's, with I2C target mode, pin interrupts, WS2812Serial and the local bus). The displays' library is built with it, against the displays' framebuffer stand-in for the LT7683 (`Software/Displays/tools/host_stubs_fb`).
 - **Config check:** the EXT address, sync byte and status length, the BACKLIGHT frame, and every status frame's sync byte and length, against KCMk1_Master's `config.h` and `infodisp_link.*`.
-- **Selftest** (`tools/tests/selftest.cpp`), 106 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER); Simpit (no handshake while the port is closed, retries every 2 s, the channels, nothing sent, the flags, the flight scene from FLIGHT_STATUS, a wrong size dropped, the NOW values and their formats, one cell redrawn for one new value, a vessel switch, leaving flight, the re-handshake after 10 s of silence). The Simpit stand-in in `tools/host/KerbalSimpit.h` is the master's, with a way for a test to play KSP.
+- **Selftest** (`tools/tests/selftest.cpp`), 132 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER); Simpit (no handshake while the port is closed, retries every 2 s, the channels, nothing sent, the flags, the flight scene from FLIGHT_STATUS, a wrong size dropped, the NOW values and their formats, one cell redrawn for one new value, a vessel switch, leaving flight, the re-handshake after 10 s of silence); touch (an FT5316 stand-in: a tap on a row, a held sliding finger as one tap, the 150 ms gap, no tap through an entry, the menu's program buttons, any key closing the menu, brightness scaling and its delayed EEPROM write, the encoder reversed, NOW hidden, tap rows off, the lamp test under the cap, the settings read back, a corrupt record, DEFAULTS). The Simpit stand-in in `tools/host/KerbalSimpit.h` is the master's, with a way for a test to play KSP.
 
 ```
 python3 tools/host_build.py --test --shots <folder>
 ```
 
-writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER, and P81 and P30 with live Simpit values).
+writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER, P81 and P30 with live Simpit values, and the menu).
 
 ## Bench checks
 
 1. **Boot hold:** with the master running, the expansion's `status` shows released, and the master's `ext` shows it present with its firmware.
 2. **Keys:** each key's press appears (`screen` after `PROG 8 1 ENTR` on the keyboard). A wrong key means the matrix map in `keys.cpp` differs from the board.
-3. **Encoder:** one detent moves one row; if the direction is wrong, build with `ENC_REVERSE=1`.
+3. **Encoder:** one detent moves one row; if the direction is wrong, set ENCODER to REVERSED in the menu (or build with `ENC_REVERSE=1`).
 4. **Key lights:** the chain order matches Figure 7-1 (PROG first, KEY REL last); with every key white at full brightness the 5 V_LED current stays under about 0.9 A.
 5. **Echo:** an ALT engaged from P81 shows ON within a cycle; with A/P INHIB, PRO shows pending then REFUSED.
 6. **Panel:** the boot screen, then P00; a page change repaints without flicker; the backlight follows the master's level.
 7. **Simpit (E-14):** with the sixth port added to `Settings.cfg`, the strip shows the vessel in flight and the master's `ext` shows flags 0x0B (link, flight, released); NOW follows the vessel on P81. Closing KSP shows NO KSP LINK within a second or two, and the keys do not stall while it is closed.
+8. **Touch:** a tap's position lands where the finger is (if not, the axes differ from KCM_Touch's defaults: `touch.cpp`); the menu's buttons answer; a brightness change survives a power cycle.

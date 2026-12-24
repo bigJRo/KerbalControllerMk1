@@ -13,6 +13,10 @@
 #include "dsky.h"
 #include "screen.h"
 #include "simpit_link.h"
+#include "menu.h"
+#include "settings.h"
+#include "touch.h"
+#include <EEPROM.h>
 #include <KerbalSimpit.h>
 #include <string>
 
@@ -49,6 +53,26 @@ struct TcaSim : SimDevice {
   }
 };
 static TcaSim g_tca;
+
+/*------------------------------------------------------------------------------------
+  FT5316 touch on the same bus: one finger at a raw position, or none
+------------------------------------------------------------------------------------*/
+struct FtSim : SimDevice {
+  uint8_t ptr = 0, n = 0; uint16_t rx = 0, ry = 0; int reads = 0;
+  bool onWrite(const uint8_t *b, int k, bool) override { if (k >= 1) ptr = b[0]; return true; }
+  int onRead(uint8_t *b, int k) override {
+    reads++;
+    for (int i = 0; i < k; i++) {
+      uint8_t r = (uint8_t)(ptr + i);
+      b[i] = r == 0x02 ? n : r == 0x03 ? (uint8_t)(rx >> 8) : r == 0x04 ? (uint8_t)rx : r == 0x05 ? (uint8_t)(ry >> 8) : r == 0x06 ? (uint8_t)ry
+           : r == 0xA8 ? 0x11 : 0;
+    }
+    return k;
+  }
+  void down(int16_t x, int16_t y) { n = 1; rx = (uint16_t)(1023 - x); ry = (uint16_t)(599 - y); }   // display → raw (both inverted)
+  void up() { n = 0; }
+};
+static FtSim g_ft;
 
 // Key → matrix position (Figure 7-1)
 static void keyRC(uint8_t k, uint8_t &r, uint8_t &c) {
@@ -114,6 +138,7 @@ static void bootHook() {
 static void testBoot() {
   printf("boot: the hold until PROCEED\n");
   LocalWire.attach(ADDR_TCA8418, &g_tca);
+  LocalWire.attach(0x38, &g_ft);
   for (int p = 0; p < 64; p++) stubPin(p) = HIGH;
   stubPin(PIN_ENC_PUSH) = LOW;
   stubDelayHook() = bootHook;
@@ -528,6 +553,117 @@ static void testSimpit() {
   CHECK(k.initCalls > calls && ksp().connected && !ksp().flightScene, "10 s silent in flight: handshaken again");
 }
 
+/*------------------------------------------------------------------------------------
+  Touch: taps on rows, the menu's buttons, the settings and EEPROM, the lamp test
+------------------------------------------------------------------------------------*/
+static void tap(int16_t x, int16_t y) { g_ft.down(x, y); tick(60); g_ft.up(); tick(200); }
+static void tapButton(uint8_t b) { const MenuRect &r = menuRect(b); tap(r.x + r.w / 2, r.y + r.h / 2); }
+
+static void testTouch() {
+  printf("touch: rows, the menu, settings\n");
+  CHECK(touchPresent(), "FT5316 found at boot");
+  ackAll(); press(K_KEYREL); press(K_RSET);
+  if (dskyView().info) press(K_INFO);
+  keys({ K_PROG, K_8, K_1, K_ENTR, K_NOUN, K_0, K_1 });
+  tick();
+  uint32_t taps = touchTaps();
+  tap(500, 180 + 5 * 33 + 16);
+  CHECK(dskyView().highlight == 5 && touchTaps() == taps + 1, "a tap on N06 highlights it (%u)", dskyView().highlight);
+  g_ft.down(500, 180 + 1 * 33 + 16); tick(400);
+  g_ft.down(500, 180 + 8 * 33 + 16); tick(200);           // the finger slides: still one touch
+  g_ft.up(); tick(100);
+  CHECK(dskyView().highlight == 1 && touchTaps() == taps + 2, "a held, sliding finger is one tap where it landed");
+  g_ft.down(500, 180 + 3 * 33 + 16); tick(40); g_ft.up(); tick(20);
+  g_ft.down(500, 180 + 4 * 33 + 16); tick(40); g_ft.up(); tick(200);
+  CHECK(dskyView().highlight == 3, "a second tap within 150 ms is ignored (%u)", dskyView().highlight);
+  keys({ K_1, K_2 });
+  tap(500, 180 + 7 * 33 + 16);
+  CHECK(dskyView().highlight == 3 && dskyView().entryOpen, "a tap never abandons an open entry");
+  press(K_KEYREL);
+  tap(500, 100);
+  CHECK(dskyView().highlight == 3, "a tap above the rows does nothing");
+
+  // the menu
+  press(K_MENU); tick();
+  CHECK(dskyView().menu, "MENU opens the menu");
+  CHECK(lightOf(K_MENU).r > 100, "MENU lit white while open");
+  shot("Menu");
+  tapButton(MB_P30);
+  CHECK(dskyProgram() == 30 && !dskyView().menu, "P30 button: P30 open, menu closed");
+  press(K_MENU); tick();
+  press(K_NOUN);
+  CHECK(!dskyView().menu && dskyView().nounOpen, "any other key closes the menu and acts");
+  press(K_KEYREL);
+  keys({ K_PROG, K_8, K_1, K_ENTR });
+
+  // brightness: key lights 80 %, saved 2 s after the last change
+  press(K_MENU); tick();
+  mwrite({ SYNC_BACKLIGHT, 100, 20, 0 }); tick();
+  uint8_t full = lightOf(K_MENU).r;
+  uint32_t w0 = stubEepromWrites();
+  tapButton(MB_KEY_DN); tapButton(MB_KEY_DN);
+  CHECK(settings().keyPct == 80, "key lights - twice: 80 %% (%u)", settings().keyPct);
+  uint8_t dim = lightOf(K_MENU).r;
+  CHECK(dim < full && dim >= full * 0.78 && dim <= full * 0.82, "key lights scaled to 80 %% (%u of %u)", dim, full);
+  CHECK(stubEepromWrites() == w0, "not written at once");
+  tick(2100);
+  CHECK(stubEepromWrites() > w0 && stubEeprom()[0] == 'K' && stubEeprom()[4] == 80, "written 2 s after the last change");
+  tapButton(MB_PANEL_DN); tick(100);
+  CHECK(settings().panelPct == 90, "panel - : 90 %%");
+  shot("Menu_Settings");
+
+  // the encoder's direction
+  tapButton(MB_ENC);
+  CHECK(settings().encReverse, "encoder: REVERSED");
+  press(K_MENU); tick();
+  keys({ K_NOUN, K_0, K_5 });
+  int hl = dskyView().highlight;
+  const uint8_t cw[4][2] = { { 1, 0 }, { 0, 0 }, { 0, 1 }, { 1, 1 } };
+  for (auto &s4 : cw) { stubPinEdge(PIN_ENC_A, s4[0]); stubPinEdge(PIN_ENC_B, s4[1]); }
+  runFor(10);
+  int rev = dskyView().highlight - hl;
+  press(K_MENU); tick(); tapButton(MB_ENC); press(K_MENU); tick();
+  hl = dskyView().highlight;
+  for (auto &s4 : cw) { stubPinEdge(PIN_ENC_A, s4[0]); stubPinEdge(PIN_ENC_B, s4[1]); }
+  runFor(10);
+  int fwd = dskyView().highlight - hl;
+  CHECK(rev != 0 && rev == -fwd, "REVERSED turns the same detent the other way (%d, %d)", rev, fwd);
+
+  // the NOW column hidden
+  press(K_MENU); tick(); tapButton(MB_NOW); press(K_MENU); tick(400);
+  CHECK(!settings().showNow && !strcmp(screenNowText(3), ""), "NOW HIDE: no NOW values");
+  press(K_MENU); tick(); tapButton(MB_NOW);
+
+  // tap rows off
+  tapButton(MB_TAP); press(K_MENU); tick();
+  keys({ K_NOUN, K_0, K_1 });
+  tap(500, 180 + 6 * 33 + 16);
+  CHECK(dskyView().highlight == 0, "TAP ROWS OFF: a tap does not move the highlight");
+  press(K_MENU); tick(); tapButton(MB_TAP);
+
+  // the lamp test
+  tapButton(MB_LAMP);
+  Rgb a = lightOf(K_PRO), b = lightOf(K_9);
+  CHECK(menuLampTest() && a.r == a.g && a.g == a.b && a.r > 0 && b.r == a.r, "LAMP TEST: every key white");
+  CHECK(ledsLastMa() <= LED_CAP_MA + 1, "under the cap (%.0f mA)", (double)ledsLastMa());
+  tick(3100);
+  CHECK(!menuLampTest(), "the lamp test ends after 3 s");
+
+  // CLOSE, DEFAULTS, and the settings survive a restart
+  tapButton(MB_KEY_UP);
+  tapButton(MB_CLOSE);
+  CHECK(!dskyView().menu, "CLOSE");
+  tick(2100);
+  settingsBegin();
+  CHECK(settingsLoadedFromEeprom() && settings().keyPct == 90 && settings().panelPct == 90 && settings().showNow, "settings read back from EEPROM");
+  stubEeprom()[5] ^= 0x40;
+  settingsBegin();
+  CHECK(!settingsLoadedFromEeprom() && settings().keyPct == 100, "a corrupt record: the defaults");
+  press(K_MENU); tick(); tapButton(MB_DEFAULTS);
+  CHECK(settings().keyPct == 100 && settings().panelPct == 100 && stubEeprom()[4] == 100, "DEFAULTS restores and saves");
+  press(K_MENU); tick();
+}
+
 int main() {
   testBoot();
   testPages();
@@ -536,6 +672,7 @@ int main() {
   testLightsAndLink();
   testScreens();
   testSimpit();
+  testTouch();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

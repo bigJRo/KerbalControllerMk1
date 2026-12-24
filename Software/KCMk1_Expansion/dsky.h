@@ -50,6 +50,9 @@ const char *dskyReasonLabel(uint8_t r);   // "STICK", "A/P INHIB", … ("" for n
 
 void dskyInit();
 void dskyKey(uint8_t key);                 // one key press or encoder event
+void dskyGoProgram(uint8_t program);       // the menu's program buttons (as PROG nn ENTR)
+void dskyTapRow(uint8_t row);              // a tap on a page row (as NOUN nn)
+void dskyCloseMenu();
 void dskyService();                        // timeouts, and the key lights
 const DskyView &dskyView();
 uint8_t dskyProgram();

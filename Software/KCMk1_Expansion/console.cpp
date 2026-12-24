@@ -7,6 +7,9 @@
 ****************************************************************************************/
 #include "console.h"
 #include "simpit_link.h"
+#include "touch.h"
+#include "menu.h"
+#include "settings.h"
 #include "config.h"
 #include "ext_target.h"
 #include "ap_frames.h"
@@ -15,6 +18,7 @@
 #include "key_leds.h"
 #include "dsky.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 
@@ -35,6 +39,10 @@ static void cmdStatus() {
   snprintf(b, sizeof b, "  keypad %s; key lights %.0f mA (cap scale %.2f), brightness %u %%",
            keypadPresent() ? "OK" : "MISSING", (double)ledsLastMa(), (double)ledsLastScale(), extBacklightPct());
   conLine(b);
+  snprintf(b, sizeof b, "  touch %s, %lu taps; settings: key lights %u %%, panel %u %%, encoder %s, NOW %s, tap rows %s",
+           touchPresent() ? "OK" : "MISSING", (unsigned long)touchTaps(), settings().keyPct, settings().panelPct,
+           settings().encReverse ? "reversed" : "normal", settings().showNow ? "on" : "off", settings().tapRows ? "on" : "off");
+  conLine(b);
   const KspData &k = ksp();
   snprintf(b, sizeof b, "  KSP: %s%s, %lu attempts, %lu messages (%lu bad), last %lu ms ago%s%s",
            k.connected ? "connected" : "down", k.connected && k.flightScene ? ", flight" : "", (unsigned long)k.attempts,
@@ -46,9 +54,15 @@ static void cmdStatus() {
 static void run(char *s) {
   char *cmd = strtok(s, " ");
   if (!cmd) return;
-  if (!strcasecmp(cmd, "help")) { conLine("help | status | screen | key NAME [NAME ...]"); return; }
+  if (!strcasecmp(cmd, "help")) { conLine("help | status | screen | key NAME [NAME ...] | tap X Y"); return; }
   if (!strcasecmp(cmd, "status")) { cmdStatus(); return; }
   if (!strcasecmp(cmd, "screen")) { dskyDump(conLine); return; }
+  if (!strcasecmp(cmd, "tap")) {                       // a touch at display pixels, as the panel would report it
+    char *xs = strtok(nullptr, " "), *ys = strtok(nullptr, " ");
+    if (!xs || !ys) { conLine("tap X Y (pixels, 0-1023, 0-599)"); return; }
+    menuTap((int16_t)atoi(xs), (int16_t)atoi(ys));
+    return;
+  }
   if (!strcasecmp(cmd, "key")) {
     for (char *t = strtok(nullptr, " "); t; t = strtok(nullptr, " ")) {
       uint8_t k = keyByName(t);

@@ -1,0 +1,78 @@
+/***************************************************************************************
+   menu.cpp — the button layout (screen.cpp draws from it) and what each tap does.
+****************************************************************************************/
+#include "menu.h"
+#include "config.h"
+#include "dsky.h"
+#include "touch.h"
+#include "settings.h"
+
+// Layout: the body area y 154–546. PROGRAMS 2 × 3 at the left, SETTINGS in the middle,
+// STATUS at the right (its text is drawn by screen.cpp above LAMP TEST).
+static const int16_t TOP = 184;
+static const MenuRect R[MB_COUNT] = {
+  { 8,   TOP,       157, 104 }, { 173, TOP,       157, 104 },     // P00, P11
+  { 8,   TOP + 112, 157, 104 }, { 173, TOP + 112, 157, 104 },     // P30, P63
+  { 8,   TOP + 224, 157, 104 }, { 173, TOP + 224, 157, 104 },     // P81, P91
+  { 520, TOP,        48, 52 },  { 638, TOP,        48, 52 },      // key lights − + (the value between)
+  { 520, TOP + 62,   48, 52 },  { 638, TOP + 62,   48, 52 },      // panel − +
+  { 520, TOP + 124, 166, 52 },                                    // encoder
+  { 520, TOP + 186, 166, 52 },                                    // NOW column
+  { 520, TOP + 248, 166, 52 },                                    // tap rows
+  { 346, TOP + 310, 340, 46 },                                    // defaults
+  { 702, TOP + 248, 314, 52 },                                    // lamp test
+  { 702, TOP + 310, 314, 46 },                                    // close
+};
+static const uint8_t PROG_OF[] = { 0, 11, 30, 63, 81, 91 };
+
+static int8_t   g_pressed = -1;
+static uint32_t g_pressMs, g_lampMs;
+static bool     g_lamp;
+
+const MenuRect &menuRect(uint8_t b) { return R[b < MB_COUNT ? b : 0]; }
+bool menuLampTest() { return g_lamp; }
+int8_t menuPressed() { return (g_pressed >= 0 && millis() - g_pressMs < TOUCH_FEEDBACK_MS) ? g_pressed : -1; }
+
+int8_t menuHit(int16_t x, int16_t y) {
+  for (uint8_t b = 0; b < MB_COUNT; b++)
+    if (x >= R[b].x && x < R[b].x + R[b].w && y >= R[b].y && y < R[b].y + R[b].h) return (int8_t)b;
+  return -1;
+}
+
+static void step(uint8_t &v, int d) { int n = (int)v + d; v = (uint8_t)(n < 0 ? 0 : n > 100 ? 100 : n); }
+
+void menuTap(int16_t x, int16_t y) {
+  const DskyView &v = dskyView();
+  if (!v.menu) {                                        // a page: a row
+    if (!settings().tapRows || v.info) return;
+    if (y < MENU_ROW_Y0 || x >= 1024) return;
+    int r = (y - MENU_ROW_Y0) / MENU_ROW_H;
+    if (r >= 0 && r < v.rowCount) dskyTapRow((uint8_t)r);
+    return;
+  }
+  int8_t b = menuHit(x, y);
+  if (b < 0) return;
+  g_pressed = b; g_pressMs = millis();
+  Settings &s = settingsEdit();
+  switch (b) {
+    case MB_P00: case MB_P11: case MB_P30: case MB_P63: case MB_P81: case MB_P91:
+      dskyGoProgram(PROG_OF[b]); dskyCloseMenu(); return;
+    case MB_KEY_DN:   step(s.keyPct, -10); break;
+    case MB_KEY_UP:   step(s.keyPct, 10); break;
+    case MB_PANEL_DN: step(s.panelPct, -10); break;
+    case MB_PANEL_UP: step(s.panelPct, 10); break;
+    case MB_ENC:      s.encReverse = !s.encReverse; break;
+    case MB_NOW:      s.showNow = !s.showNow; break;
+    case MB_TAP:      s.tapRows = !s.tapRows; break;
+    case MB_DEFAULTS: settingsDefaults(); return;
+    case MB_LAMP:     g_lamp = true; g_lampMs = millis(); return;
+    case MB_CLOSE:    dskyCloseMenu(); return;
+  }
+  settingsChanged();
+}
+
+void menuService() {
+  int16_t x, y;
+  while (touchNextTap(x, y)) menuTap(x, y);
+  if (g_lamp && (millis() - g_lampMs >= LAMP_TEST_MS || !dskyView().menu)) g_lamp = false;
+}

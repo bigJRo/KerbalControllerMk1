@@ -10,9 +10,10 @@
    Encoder: A and B (pins 29, 30, pulled up and RC-filtered on the keyboard) on CHANGE
    interrupts, decoded with the usual state table; one event per detent (the PEC11R
    rests with both high: 24 detents, 24 pulses per turn). Push (pin 10, active high) is
-   polled and debounced. ENC_REVERSE swaps the direction if the bench finds it wrong.
+   polled and debounced. ENC_REVERSE, or the menu's ENCODER setting, swaps the direction.
 ****************************************************************************************/
 #include "keypad.h"
+#include "settings.h"
 #include "keys.h"
 #include "config.h"
 #include "local_i2c.h"
@@ -109,7 +110,7 @@ void keypadService() {
   noInterrupts();
   int8_t d = g_encDetents; g_encDetents = 0;
   interrupts();
-  if (ENC_REVERSE) d = (int8_t)-d;
+  if (ENC_REVERSE ^ settings().encReverse) d = (int8_t)-d;
   for (; d > 0; d--) push(K_ENC_CW);
   for (; d < 0; d++) push(K_ENC_CCW);
   bool lvl = digitalReadFast(PIN_ENC_PUSH) == HIGH;

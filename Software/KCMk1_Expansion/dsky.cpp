@@ -27,6 +27,7 @@
    There is no A/P OFF (D8).
 ****************************************************************************************/
 #include "dsky.h"
+#include "menu.h"
 #include "keys.h"
 #include "config.h"
 #include "ap_frames.h"
@@ -470,7 +471,17 @@ static void doEncPush() {
   entrySet(d, v);
 }
 
+void dskyGoProgram(uint8_t id) { if (pageOf(id)) setProgram(id); }
+void dskyCloseMenu() { g_v.menu = false; }
+
+void dskyTapRow(uint8_t row) {
+  if (g_v.entryOpen || g_v.progOpen || g_v.nounOpen) return;   // a tap never abandons typing
+  if (row < g_v.rowCount) g_v.highlight = row;
+}
+
 void dskyKey(uint8_t k) {
+  // The menu covers the page: any key but MENU closes it, then does its own work
+  if (g_v.menu && k != K_MENU) g_v.menu = false;
   int dg = keyDigit(k);
   if (dg >= 0) { doDigit(dg); return; }
   switch (k) {
@@ -527,8 +538,9 @@ static void lights() {
   if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
   if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
   if (g_v.program == 91) ledsSet(K_MARK, WHITE);
-  ledsSet(K_MENU, DIM);
+  ledsSet(K_MENU, g_v.menu ? WHITE : DIM);
   ledsSet(K_INFO, DIM);
+  if (menuLampTest()) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
 }
 
 void dskyService() {

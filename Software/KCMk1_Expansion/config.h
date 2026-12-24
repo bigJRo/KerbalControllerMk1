@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 3
+#define KCM_EXP_VERSION_MINOR 4
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -30,6 +30,7 @@
 static const uint8_t PIN_EXT_INT_1   = 0;    // INT_BUS → EXT_INT_1 (R19 47 Ω), active low: a command is queued
 static const uint8_t PIN_RST         = 1;    // RST from the master (R18 / C12), low pulse = restart the target
 static const uint8_t PIN_KEY_INT     = 2;    // TCA8418 INT, active low
+static const uint8_t PIN_TOUCH_RST   = 3;    // FT5316 /RST, active low
 static const uint8_t PIN_LOCAL_SCL   = 4;    // local bus (software I2C): FT5316 touch, TCA8418
 static const uint8_t PIN_LOCAL_SDA   = 5;
 static const uint8_t PIN_KEY_RST     = 7;    // TCA8418 RESET, active low
@@ -95,3 +96,15 @@ static const uint8_t  PANEL_STANDBY_DEFAULT_PCT = 20;
 ****************************************************************************************/
 static const uint32_t SIMPIT_RETRY_MS       = 2000;
 static const uint32_t SIMPIT_REHANDSHAKE_MS = 10000;
+
+/***************************************************************************************
+   Touch and the menu (spec §8.3; touch.h, menu.h, settings.h)
+****************************************************************************************/
+static const uint32_t TOUCH_POLL_MS        = 20;
+static const uint32_t TOUCH_GAP_MS         = 150;    // the least time between two taps
+static const uint32_t LAMP_TEST_MS         = 3000;
+static const uint32_t TOUCH_FEEDBACK_MS    = 200;    // a tapped button shows pressed
+static const int16_t  MENU_ROW_Y0          = 180;    // the pages' rows, for a tap (screen.cpp ROW_Y0, ROW_H)
+static const int16_t  MENU_ROW_H           = 33;
+static const uint32_t SETTINGS_SAVE_MS     = 2000;   // after the last change
+static const int      SETTINGS_EEPROM_ADDR = 0;

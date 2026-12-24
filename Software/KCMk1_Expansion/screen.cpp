@@ -27,6 +27,11 @@
 #include "ap_frames.h"
 #include "ext_target.h"
 #include "simpit_link.h"
+#include "menu.h"
+#include "settings.h"
+#include "touch.h"
+#include "keypad.h"
+#include "key_leds.h"
 #include <KerbalDisplayCommon.h>
 #include <stdio.h>
 #include <string.h>
@@ -69,7 +74,8 @@ static const uint16_t C_PENDING = TFT_CYAN, C_SENT = TFT_SKY, C_ENTRY = TFT_ORAN
   Signature cache
 -------------------------------------------------------------------------------------*/
 enum : uint8_t { E_STRIP = 0, E_LAMP0, E_TITLE = E_LAMP0 + 4, E_BOX0, E_COLHDR = E_BOX0 + 3, E_ROW0,
-                 E_INFO = E_ROW0 + MAX_ROWS, E_MENU, E_BANNER, E_NOW0, E_VESSEL = E_NOW0 + MAX_ROWS, E_COUNT };
+                 E_INFO = E_ROW0 + MAX_ROWS, E_MENU, E_BANNER, E_NOW0, E_VESSEL = E_NOW0 + MAX_ROWS,
+                 E_MBTN0, E_MVAL0 = E_MBTN0 + MB_COUNT, E_MSTAT = E_MVAL0 + 2, E_COUNT };
 static char     g_sig[E_COUNT][128];
 static bool     g_full = true, g_boot = true;
 static uint32_t g_lastMs, g_redraws;
@@ -333,6 +339,7 @@ static void drawTitle(const DskyView &v) {
   char st[40]; uint16_t col;
   titleState(v, st, sizeof st, col);
   const char *name = dskyPageName(v.program);
+  if (v.menu) { name = "MENU"; snprintf(st, sizeof st, "TOUCH TO CHOOSE"); col = TFT_LIGHT_GREY; }
   char sig[96]; snprintf(sig, sizeof sig, "%u|%s|%s|%u", v.program, name ? name : "", st, col);
   if (!changed(E_TITLE, sig)) return;
   box(TITLE_X, HDR_Y, TITLE_W, HDR_H, TFT_BLACK);
@@ -380,7 +387,7 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "D
 static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91 };
 
 static void drawColHeader(const DskyView &v) {
-  char sig[16]; snprintf(sig, sizeof sig, "%u|%d", v.program, v.info);
+  char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
   if (!changed(E_COLHDR, sig)) return;
   box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
   uint16_t c = TFT_GREY;
@@ -389,7 +396,7 @@ static void drawColHeader(const DskyView &v) {
   tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
   if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "TARGET", c, TFT_BLACK);
   if (v.program && !v.info) {
-    tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
+    if (settings().showNow) tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
     tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "RANGE", c, TFT_BLACK);
   }
 }
@@ -497,7 +504,10 @@ static void drawBody(const DskyView &v) {
   static uint8_t prog = 0xFF;
   if (g_full || ms - g_nowMs >= NOW_REFRESH_MS || v.program != prog) {
     g_nowMs = ms; prog = v.program;
-    for (uint8_t r = 0; r < MAX_ROWS; r++) nowText(v.program, r, g_now[r], sizeof g_now[r]);
+    for (uint8_t r = 0; r < MAX_ROWS; r++) {
+      if (settings().showNow) nowText(v.program, r, g_now[r], sizeof g_now[r]);
+      else g_now[r][0] = 0;
+    }
   }
   for (uint8_t r = 0; r < MAX_ROWS; r++) { drawRow(v, r); drawNow(v, r); }
 }
@@ -537,24 +547,85 @@ static void drawInfo(const DskyView &v) {
 }
 
 /*-------------------------------------------------------------------------------------
-  MENU (§8.3): the touch menu is a later milestone; the key shows where it will be
+  MENU (§8.3): the frame once, then each button, value and the status on their own
 -------------------------------------------------------------------------------------*/
-static void drawMenu() {
-  if (!changed(E_MENU, "menu")) return;
-  const int16_t w = 520, h = 200, x = (SW - w) / 2, y = BODY_Y + (BODY_H - h) / 2;
-  box(x, y, w, h, TFT_OFF_BLACK);
-  outline(x, y, w, h, TFT_WHITE, 2);
-  tc(F_TITLE, x, y + 20, w, 50, "MENU", TFT_WHITE, TFT_OFF_BLACK);
-  tc(F_LAMP, x, y + 90, w, 30, "Touch settings: a later firmware", TFT_LIGHT_GREY, TFT_OFF_BLACK);
-  tc(F_LAMP, x, y + 130, w, 30, "MENU again to close", TFT_GREY, TFT_OFF_BLACK);
+static void menuButton(uint8_t b, const char *big, const char *small, bool on, bool lit) {
+  const MenuRect &r = menuRect(b);
+  bool pressed = menuPressed() == (int8_t)b;
+  char sig[64]; snprintf(sig, sizeof sig, "%s|%s|%d|%d|%d", big, small ? small : "", on, lit, pressed);
+  if (!changed(E_MBTN0 + b, sig)) return;
+  uint16_t bg = pressed ? TFT_WHITE : lit ? TFT_DARK_GREEN : TFT_OFF_BLACK;
+  uint16_t fg = pressed ? TFT_BLACK : lit ? TFT_BLACK : on ? TFT_WHITE : TFT_LIGHT_GREY;
+  box(r.x, r.y, r.w, r.h, bg);
+  if (small) {
+    tc(F_TITLE, r.x, r.y + 10, r.w, 50, big, fg, bg);
+    tc(F_SMALL, r.x, r.y + r.h - 38, r.w, 28, small, pressed || lit ? TFT_BLACK : TFT_GREY, bg);
+  } else tc(F_ROW, r.x, r.y, r.w, r.h, big, fg, bg);
+  outline(r.x, r.y, r.w, r.h, pressed ? TFT_WHITE : lit ? TFT_DARK_GREEN : TFT_GREY, 2);
 }
 
-/*-------------------------------------------------------------------------------------
-  Banner
--------------------------------------------------------------------------------------*/
+static void menuValue(uint8_t i, uint8_t pct) {
+  char t[8]; snprintf(t, sizeof t, "%u %%", pct);
+  if (!changed(E_MVAL0 + i, t)) return;
+  const MenuRect &l = menuRect(i ? MB_PANEL_DN : MB_KEY_DN);
+  box(l.x + l.w, l.y, 70, l.h, TFT_BLACK);
+  tc(F_LAMP, l.x + l.w, l.y, 70, l.h, t, TFT_WHITE, TFT_BLACK);
+}
+
+static void drawMenu(const DskyView &v) {
+  if (changed(E_MENU, "menu")) {
+    box(0, BODY_Y, SW, BAN_Y - 4 - BODY_Y, TFT_BLACK);
+    tl(F_SMALL, 8, BODY_Y + 2, 300, COLHDR_H, "PROGRAMS", TFT_GREY, TFT_BLACK);
+    tl(F_SMALL, 346, BODY_Y + 2, 300, COLHDR_H, "SETTINGS", TFT_GREY, TFT_BLACK);
+    tl(F_SMALL, 702, BODY_Y + 2, 300, COLHDR_H, "STATUS", TFT_GREY, TFT_BLACK);
+    tft.drawFastVLine(338, BODY_Y + 4, BAN_Y - 16 - BODY_Y, TFT_DARK_GREY);
+    tft.drawFastVLine(694, BODY_Y + 4, BAN_Y - 16 - BODY_Y, TFT_DARK_GREY);
+    static const char *const lbl[] = { "KEY LIGHTS", "PANEL", "ENCODER", "NOW COLUMN", "TAP ROWS" };
+    static const uint8_t at[] = { MB_KEY_DN, MB_PANEL_DN, MB_ENC, MB_NOW, MB_TAP };
+    for (uint8_t i = 0; i < 5; i++) { const MenuRect &r = menuRect(at[i]); tl(F_LAMP, 346, r.y, 170, r.h, lbl[i], TFT_LIGHT_GREY, TFT_BLACK); }
+  }
+  static const uint8_t prog[] = { 0, 11, 30, 63, 81, 91 };
+  for (uint8_t b = MB_P00; b <= MB_P91; b++) {
+    char big[8]; snprintf(big, sizeof big, "P%02u", prog[b]);
+    menuButton(b, big, prog[b] ? dskyPageName(prog[b]) : "INDEX", true, v.program == prog[b]);
+  }
+  const Settings &st = settings();
+  menuButton(MB_KEY_DN, "-", nullptr, true, false);   menuButton(MB_KEY_UP, "+", nullptr, true, false);
+  menuButton(MB_PANEL_DN, "-", nullptr, true, false); menuButton(MB_PANEL_UP, "+", nullptr, true, false);
+  menuValue(0, st.keyPct); menuValue(1, st.panelPct);
+  menuButton(MB_ENC, st.encReverse ? "REVERSED" : "NORMAL", nullptr, true, st.encReverse);
+  menuButton(MB_NOW, st.showNow ? "SHOW" : "HIDE", nullptr, true, st.showNow);
+  menuButton(MB_TAP, st.tapRows ? "ON" : "OFF", nullptr, true, st.tapRows);
+  menuButton(MB_DEFAULTS, "DEFAULTS", nullptr, false, false);
+  menuButton(MB_LAMP, menuLampTest() ? "LAMP TEST ON" : "LAMP TEST", nullptr, true, menuLampTest());
+  menuButton(MB_CLOSE, "CLOSE", nullptr, true, false);
+
+  // status: refreshed with the NOW cells' rate
+  static uint32_t lastMs; static char cache[6][44];
+  if (g_full || millis() - lastMs >= NOW_REFRESH_MS || !cache[0][0]) {
+    lastMs = millis();
+    const KspData &k = ksp();
+    snprintf(cache[0], 44, "Firmware %s", KCM_EXP_VERSION);
+    snprintf(cache[1], 44, "Master: %s", v.masterSilent ? "SILENT" : "talking");
+    if (!k.connected) snprintf(cache[2], 44, "KSP: no link");
+    else snprintf(cache[2], 44, "KSP: %s", k.flightScene ? (k.vesselName[0] ? k.vesselName : "in flight") : "not in flight");
+    snprintf(cache[3], 44, "Keypad: %s   Touch: %s", keypadPresent() ? "OK" : "MISSING", touchPresent() ? "OK" : "MISSING");
+    snprintf(cache[4], 44, "Key lights: %.0f mA", (double)ledsLastMa());
+    snprintf(cache[5], 44, "Settings: %s", settingsDirty() ? "saving" : settingsLoadedFromEeprom() ? "saved" : "defaults");
+  }
+  char sig[128]; int o = 0;
+  for (auto &c : cache) o += snprintf(sig + o, sizeof sig - o, "%s|", c);
+  if (changed(E_MSTAT, sig)) {
+    const int16_t x = 702, y = BODY_Y + 30, w = SW - 8 - x;
+    box(x, y, w, 6 * 30, TFT_BLACK);
+    for (uint8_t i = 0; i < 6; i++) tl(F_SMALL, x - TEXT_BORDER, y + i * 30, w, 28, cache[i], i == 2 && !ksp().connected ? C_DIM : TFT_LIGHT_GREY, TFT_BLACK);
+  }
+}
+
 static void hint(const DskyView &v, char *b, size_t n) {
   const RowDef *d = dskyRow(v.program, v.highlight);
   b[0] = 0;
+  if (v.menu) { snprintf(b, n, "MENU closes.  Any other key closes and acts"); return; }
   if (v.progOpen) { snprintf(b, n, "PROG: two digits, ENTR.  KEY REL abandons"); return; }
   if (v.nounOpen) { snprintf(b, n, "NOUN: two digits.  KEY REL abandons"); return; }
   if (v.entryOpen) { snprintf(b, n, v.entryBad ? "Out of range: CLR or KEY REL" : "ENTR sends.  CLR clears, KEY REL abandons"); return; }
@@ -628,7 +699,7 @@ void screenBoot(const char *line) {
 void screenInvalidate() { g_full = true; }
 
 void screenService() {
-  kcmBacklightSetLevels(extBacklightPct(), extBacklightStandbyPct());
+  kcmBacklightSetLevels((uint8_t)(extBacklightPct() * settings().panelPct / 100), extBacklightStandbyPct());
   kcmBacklightService();
   uint32_t now = millis();
   if (!g_full && now - g_lastMs < SCREEN_FRAME_MS) return;
@@ -639,7 +710,7 @@ void screenService() {
   if (g_full) tft.fillScreen(TFT_BLACK);
   drawStrip(v);
   drawHeader(v);
-  if (v.menu) drawMenu();
+  if (v.menu) drawMenu(v);
   else {
     drawBody(v);
     drawInfo(v);

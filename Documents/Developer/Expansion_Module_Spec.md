@@ -503,6 +503,18 @@ A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps)
 
 Touch is secondary: settings (brightness, layout), the MENU key's menus, and soft buttons for functions that do not warrant a hard key. Flight-critical actions always have a key.
 
+**Built (expansion firmware 0.4.0, 2026-12-24).** Nothing on the touch screen flies the vessel or sends a command to the master.
+
+| | |
+|---|---|
+| MENU | Opens and closes the menu, which covers the page body. Any other key closes it and then does its own work, so a key never goes unseen behind it |
+| Programs | Six buttons, P00 to P91: open that page, as PROG nn ENTR |
+| Settings | Key lights and panel brightness, as a percentage of the master's levels (the key lights stay under the 0.9 A cap of §5.2); the encoder's direction; the NOW column shown or hidden (the "layout" setting); tap on rows on or off; DEFAULTS. Kept in the Teensy's EEPROM |
+| Status | Firmware, the master and KSP links, keypad and touch present, the key light draw; LAMP TEST (every key white for 3 s); CLOSE |
+| On a page | A tap on a row moves the highlight there, as NOUN nn, never while PROG, NOUN or an entry is open |
+
+The FT5316 is read through the expansion's own local-bus driver, which also serves the TCA8418, so one driver owns pins 4 and 5; both run on the main thread and never overlap.
+
 ### 8.4 Information Display Changes
 
 The autopilot flight graphics are added to the main controller's Information Displays (D9). Each is drawn over or beside the current screen, and appears only while the autopilot concerned is armed or engaged; otherwise the screen looks as it does today. Every graphic keeps the tick marks of the indicator it sits on. The data comes from the autopilot status frames (§4.3) and Simpit. The firmware work is open item E-21.
@@ -571,7 +583,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0 (2026-12-24). Still to do: the touch menu | Firmware |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0, the touch menu of §8.3 in 0.4.0 (2026-12-24). Firmware done for the autopilot console; the expansion programs are E-15 | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |

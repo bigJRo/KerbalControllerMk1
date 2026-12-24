@@ -20,8 +20,9 @@
    (§7.6), with the page as text on the console.
    Milestone 2 (0.2.0): the 7" display pages (§8.2), screen.cpp.
    Milestone 3 (0.3.0): the Simpit link (§6), simpit_link.cpp: the status flags, the
-   pages' NOW column and the vessel on the status strip. Still to come: the touch menu
-   and the expansion programs (E-15).
+   pages' NOW column and the vessel on the status strip.
+   Milestone 4 (0.4.0): the touch menu (§8.3): touch.cpp, menu.cpp, settings.cpp.
+   Still to come: the expansion programs (E-15).
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Written for Jeb's Controller Works.
@@ -36,6 +37,9 @@
 #include "console.h"
 #include "screen.h"
 #include "simpit_link.h"
+#include "settings.h"
+#include "touch.h"
+#include "menu.h"
 
 static uint32_t g_lastLedMs;
 
@@ -52,10 +56,12 @@ void setup() {
   Serial.begin(115200);
   pinMode(PIN_RST, INPUT_PULLUP);
   pinMode(PIN_EXT_INT_2, INPUT_PULLUP);
+  settingsBegin();
   apfReset();
   dskyInit();
   ledsBegin();
   keypadBegin();
+  touchBegin();
   extTargetBegin();
   screenBegin();
   simpitInit();
@@ -75,11 +81,14 @@ void setup() {
 void loop() {
   extTargetService();
   serviceInputs();
+  touchService();
+  menuService();
   dskyService();
   publishStatus();
   uint32_t now = millis();
-  if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow(extBacklightPct()); }
+  if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow((uint8_t)(extBacklightPct() * settings().keyPct / 100)); }
   consoleService();
   simpitService();
+  settingsService();
   screenService();
 }
