@@ -30,7 +30,7 @@ design work is released and merged (`main`, PR #134); the manual is at **Revisio
 | Bench (first build) | Firmware of 2026-12-05 on hardware: RST restarts the 7in displays; current alarms 4.5 / 5.0 A under real load; LED brightness and DFPlayer volume caps acceptable; each display finds its standby screen and the Sys Info splash on the card; build with `KCM_I2C_100KHZ` only if the bus edges are poor | Bench | 5, 8.3 |
 | Bench (first build) | Internal labels: check one panel's addresses, slots and INT lines against the build | Bench | 8.4 |
 | Fit | 7in display gaskets KC-01-1016: order a sheet of 1.5 mm PORON 4790-92 (or equal, black, adhesive one side), cut four, fit them before the displays, then check for no gap and no pale patches at the picture edges; throttle handle 0.45 mm over the screw heads | Assembly | 10.1, 7.5.3 |
-| Next revisions | KC-01-1030 item 19 "DISPL"; KC-01-2700 and 2710 assembly views of the Rev B and Rev A boards (need Fusion exports) | Owner / next revision | 7.4.11, 15, 16 |
+| Next revisions | KC-01-1030 item 19 "DISPL"; KC-01-2710 assembly views done (Rev A, 2026-12-24); KC-01-2700 assembly drawing withdrawn, the 7" unit is built on the module's mechanical drawings | Owner / next revision | 7.4.11, 15, 16 |
 | Fusion model | The update list in section 14 (new rear jack and bezel, PL173 coupler, Extension Rev B, patch cord, display glass stand-in and gaskets, and the earlier leftovers) | Owner | 14 |
 | Repository | Upload `Documents/Graphics/Social/Social_Preview_1280x640.png` as the GitHub social preview (Settings → General) | Owner | 8.5 |
 

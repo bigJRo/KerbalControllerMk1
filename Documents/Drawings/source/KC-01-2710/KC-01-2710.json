@@ -240,7 +240,7 @@
     "dx": 14,
     "dy": 14
   },
-  "assy_pdf": "Fusion_KC-01-2710_Expansion_Keyboard_2026-11-24.pdf",
+  "assy_pdf": "Fusion_KC-01-2710_Expansion_Keyboard_2026-12-24.pdf",
   "doc_title": {
     "0": "Expansion Keyboard Complete"
   },
@@ -249,16 +249,16 @@
   },
   "assy_sheets": [
     {
-      "scale": 1.3333333333333333,
+      "scale": 1.25,
       "notes": true,
       "views": [
         {
           "page": 1,
           "src": [
-            110.3,
-            34.8,
-            133.6,
-            137.0
+            100.8,
+            36.4,
+            143.2,
+            138.3
           ],
           "at": [
             18.0,
@@ -269,13 +269,13 @@
         {
           "page": 1,
           "src": [
-            207.5,
-            34.8,
-            356.9,
-            137.1
+            213.1,
+            36.4,
+            362.2,
+            138.3
           ],
           "at": [
-            59.07,
+            74.0,
             38.6
           ],
           "label": "TOP VIEW"
@@ -283,64 +283,57 @@
         {
           "page": 1,
           "src": [
-            207.5,
-            173.0,
-            356.9,
-            196.6
+            213.1,
+            177.1,
+            362.2,
+            219.4
           ],
           "at": [
-            59.07,
-            182.0
+            74.0,
+            172.0
           ],
-          "label": "FRONT VIEW"
+          "label": "FRONT VIEW",
+          "label_y": 200.5
         },
         {
           "page": 1,
           "src": [
-            22.0,
-            136.6,
-            142.0,
-            284.0
+            27.0,
+            137.0,
+            141.0,
+            279.0
           ],
           "at": [
-            268.27,
-            45.0
+            266.0,
+            46.0
           ],
-          "k": 1.1311,
+          "k": 1.2,
           "label": "ISOMETRIC VIEW",
           "sublabel": "Not to scale",
           "clip": [
             [
-              22,
-              136.6
+              27,
+              137
             ],
             [
-              142,
-              136.6
+              124,
+              137
             ],
             [
-              142,
-              284
+              124,
+              138.6
             ],
             [
-              22,
-              284
+              141,
+              138.6
             ],
             [
-              22,
-              151
+              141,
+              279
             ],
             [
-              26.5,
-              151
-            ],
-            [
-              26.5,
-              146
-            ],
-            [
-              22,
-              146
+              27,
+              279
             ]
           ]
         }
@@ -353,14 +346,14 @@
         {
           "page": 2,
           "src": [
-            98.0,
-            84.0,
-            298.0,
-            224.0
+            77.0,
+            96.0,
+            321.0,
+            229.0
           ],
           "at": [
-            110.0,
-            86.0
+            88.0,
+            92.0
           ],
           "k": 1.0
         }
@@ -385,19 +378,27 @@
       "pn": "90000001",
       "name": "Keycap - MBK, custom legend",
       "desc": "MBK low-profile keycap for Kailh Choc V1 with a custom legend for its key position (FKcaps); legends per Expansion Module spec §7 and E-17"
+    },
+    {
+      "qty": 1,
+      "pn": "B0DTZ1ZWLK",
+      "name": "Knob - Rotary Encoder",
+      "desc": "Knob for the encoder SW26, 15 mm diameter × 15 mm high, 6 mm shaft (Amazon ASIN)"
     }
   ],
   "assy_notes": [
-    "1. Item 1 is the KC-01-2712 card as assembled by JLCPCB to KC-01-2711 to KC-01-2714.",
+    "1. Item 1 is the KC-01-2712 card as assembled by JLCPCB to KC-01-2711 to KC-01-2714, encoder SW26 included.",
     "2. Solder the key switches (item 2) into SW1–SW25 on the top of the card after delivery; the LEDs light them through the cutouts.",
     "3. Fit a keycap (item 3, 90000001) to each switch in its legend position. The views show a placeholder key top.",
-    "4. Orthographic views at 4:3 on A3; isometric views not to scale. Parts list on sheet 2."
+    "4. Push the knob (item 4) onto the shaft of SW26.",
+    "5. The card is mounted to the enclosure by its six holes; standoffs and screws are on the module's mechanical assembly drawing.",
+    "6. Orthographic views at 5:4 on A3; isometric views not to scale. Parts list on sheet 2."
   ],
   "doc_rev": {
-    "0": "-"
+    "0": "A"
   },
   "doc_date": {
-    "0": "2026-11-24"
+    "0": "2026-12-24"
   },
   "revisions": [
     [
@@ -419,6 +420,12 @@
         "-",
         "Initial release",
         "2026-11-24",
+        "J. Kerman"
+      ],
+      [
+        "A",
+        "Rev A card: encoder SW26 and knob (item 4) added; views from the 2026-12-24 model",
+        "2026-12-24",
         "J. Kerman"
       ]
     ]

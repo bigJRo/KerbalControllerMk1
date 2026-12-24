@@ -569,7 +569,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
 | E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0 (2026-12-24). Still to do: the display pages, touch menu and Simpit link | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
-| E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). The KC-01-2700 / 2710 assembly drawings follow from a Fusion export | — |
+| E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout | Bench check |
 | E-15 | The expansion program list | Design |

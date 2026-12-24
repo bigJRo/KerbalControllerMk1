@@ -2,14 +2,14 @@
 
 # KC-01-2710 Expansion Keyboard: drawing sources
 
-Source files for the Expansion Keyboard drawings (assembly KC-01-2710 Rev -, schematic KC-01-2711 and PCB KC-01-2712
-Rev A). The assembly drawing stays at Rev - until a Fusion export with the Rev A board.
+Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711 and PCB KC-01-2712,
+all Rev A).
 The released PDFs are in `Documents/Drawings`.
 
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-2710.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout and per-sheet scales, layer colours, extra BOM lines | all drawings |
-| `Fusion_KC-01-2710_..._2026-11-24.pdf` | Fusion 360 assembly drawing (views and parts list). Item 3 (90000001) is the MBK keycap; the model's key top is a placeholder shape | 2710 ASSY |
+| `Fusion_KC-01-2710_..._2026-12-24.pdf` | Fusion 360 assembly drawing of the Rev A card (views and parts list). Item 3 (90000001) is the MBK keycap; the model's key top is a placeholder shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
 | `SCH_KC-01-2711_..._2026-12-24.pdf` | EasyEDA Pro schematic export | 2711 SCH |
 | `Gerber_KC-01-2712_..._2026-12-24.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
 | `IPC-D-356A_KC-01-2712_..._2026-12-24.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
@@ -22,6 +22,9 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 
 ## Export history
 
+- **Assembly drawing Rev A, 2026-12-24:** views from the owner's Fusion export of the Rev A card with the encoder
+  and its knob (item 4, B0DTZ1ZWLK, 15 × 15 mm); orthographic views now at 5:4 so the knob fits. SW26 is fitted by
+  JLCPCB (it is in the BOM, C143797). Standoffs and screws are left to the module's mechanical assembly drawing.
 - **Rev A, 2026-12-24** (`Preorder_Review.md` 16): the encoder SW26 (PEC11R-4220F-S0024) on the board with its
   pull-ups, filters and push pull-down (R8–R12, C27, C28), run from 3V3 sent on CN1 pin 3; CN1 re-pinned (ENC_A,
   BTN_EN, 3V3, ENC_B on pins 1–4); the outline notch filled (147 × 100 mm, R3 corners) and a sixth mounting hole.
