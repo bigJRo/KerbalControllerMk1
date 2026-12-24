@@ -25,8 +25,10 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 - **Rev A, 2026-12-24** (`Preorder_Review.md` 16): the encoder SW26 (PEC11R-4220F-S0024) on the board with its
   pull-ups, filters and push pull-down (R8–R12, C27, C28), run from 3V3 sent on CN1 pin 3; CN1 re-pinned (ENC_A,
   BTN_EN, 3V3, ENC_B on pins 1–4); the outline notch filled (147 × 100 mm, R3 corners) and a sixth mounting hole.
-  The netlist matches the schematic; the outline is closed as in Rev -. No DRC report in the export (Rev -'s 50
-  accepted pad-to-cutout errors: PWB note 8).
+  The netlist matches the schematic; the outline is closed as in Rev -. DRC (owner, 2026-12-24; the report is not in the export): 100 errors, all
+  "SMD Pad to Slot Region" in the same footprint, each of the 4 pads of LED1–LED25 0.10 mm from its own cutout against
+  the 0.152 mm rule: the reverse-mount footprint by design, accepted as in Rev - (PWB note 8). Rev -'s report counted
+  50 of the same kind. No other errors.
 
 ## Review notes of Rev - (2026-11-24)
 

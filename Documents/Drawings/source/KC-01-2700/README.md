@@ -25,7 +25,7 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 - **Rev B, 2026-12-24** (board V2.0; `Preorder_Review.md` 16): the encoder moves to the keyboard PCB, so header H4
   is gone; CN2 is re-pinned with ENC_A, BTN_EN, 3V3 and ENC_B on pins 1–4 (3V3 from U1 for the encoder's pull-ups);
   ENC_A and ENC_B change places on H1 (Teensy pins 29, 30). Checked against the Rev A netlist: no other net changes;
-  outline unchanged. No DRC report in the export.
+  outline unchanged. DRC: no errors (owner, 2026-12-24; the report is not in the export).
 - **Rev A, 2026-12-21** (board V2.0; `Preorder_Review.md` 15): RJ45 link jack CN1 with ESD clamps D2, D3 in place of
   the GX16-10 terminal block; converter fix (EN 100 kΩ pull-ups, 10 µF in, 22 µF out); R19 47 Ω 0402 on EXT_INT_1.
   Parts renumbered. Checked against the Rev - netlist: the other nets are unchanged. The owner's DRC of this export shows
