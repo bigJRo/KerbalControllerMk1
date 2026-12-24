@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.17 (Draft)  
+**Version:** 0.18 (Draft)  
 **Date:** 2026-12-24  
 **Document type:** Developer — Hardware Design Specification
 
@@ -88,7 +88,7 @@ The link carries USB 2.0 High Speed from the main controller's Hub 2 Port 4 (USB
 
 **Main enclosure:** the rear USB-C is an **Adafruit 4218**, a USB-C round panel-mount extension (KC-01-1000 item 13): the socket is on the rear panel, and its own lead ends inside in a USB-C plug that goes straight into the Ctrl Module's USBC2. There is no feedthrough and no separate internal cable. The 4218's wire list does not show the socket's second USB 2.0 pair, so the link is tested with the external cable's plug both ways round (E-26).
 
-**Expansion enclosure (owner, 2026-12-24; E-27):** an **Adafruit 4261**, a USB-C jack to USB-C jack round panel mount (about Ø30 mm, for walls up to 16 mm, held by its plastic nut), in the back shell (§5.3). Inside, a USB-C to Micro-USB cable (Amazon ASIN B0BR3RXS7S, chosen by the owner) runs from the 4261's inner jack to the Teensy. Adafruit notes that the 4261 is a straight pass-through that works with a cable in one orientation only, so the expansion end has the same plug-both-ways check as the main end, now on two connectors in series (E-26).
+**Expansion enclosure (owner, 2026-12-24; E-27):** the same **Adafruit 4218** as the main enclosure, in the back shell (§5.3; hole 21.5 to 27 mm, panel up to 16 mm, about Ø29.5 mm over the nut). Its lead ends in a USB-C plug, which goes into a **USB-C socket to Micro-USB plug adapter** (KUXIYAN, Amazon ASIN B07VBV1PY5, chosen by the owner) plugged into the Teensy. The two ends of the link are therefore alike, and the 4218's missing second pair (above) applies at both: the external cable is tested both ways round at each end (E-26). The adapter must pass USB 2.0 data, not charge only; that is part of the same bench check.
 
 VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the expansion is powered by V_12 on the RJ45 link (§3.1). There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
 
@@ -195,7 +195,7 @@ As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; che
 | Encoder | Ø7.6 mm hole; no nut, the keyboard PCB's standoffs locate it (E-30); knob 4.3 mm off the panel face, 4.4 mm from the nearest keycap |
 | Keyboard PCB | On six 28 mm standoffs (94868A745) from the internal frame, screws 92000A116 and 92000A120 |
 | Expansion Main Board | 180 × 104 mm, behind the display on four 19 mm standoffs (94868A011), screws 92000A127 and 92871A303 |
-| Rear connectors | PENGLIN PL173 RJ45 coupler and Adafruit 4261 USB-C, both Ø28 mm round, one above the other 36 mm apart, in the back shell behind the keypad; about 40 mm free in front of their inner ends for the patch cord and the USB lead |
+| Rear connectors | PENGLIN PL173 RJ45 coupler and Adafruit 4218 USB-C (hole 21.5 to 27 mm), one above the other 36 mm apart, in the back shell behind the keypad; about 40 mm free in front of their inner ends for the patch cord and the 4218's lead. The 4218's plug and the Micro-USB adapter add about 20 to 25 mm at the Teensy, inside the 35 mm free there |
 | Internal clearances | Both 34-pin ribbon plugs clear; Teensy Micro-USB plug clear for 35 mm |
 
 The model's stand screw 91772A158:5 duplicates :1 (same position); there are four per stand.
@@ -583,8 +583,8 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
 | E-24 | Closed: the layouts are done (KC-01-2702 Rev B, KC-01-2712 Rev A); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
-| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the 4261 and its internal cable, which Adafruit says work in one orientation only); the Full Speed firmware fallback if it is marginal | Bench check |
-| E-27 | Closed (owner, 2026-12-24): Adafruit 4261 panel mount with a USB-C to Micro-USB cable inside (Amazon B0BR3RXS7S) (§3.2) | — |
+| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion's 4218 and its Micro-USB adapter, which must carry data); the Full Speed firmware fallback if it is marginal | Bench check |
+| E-27 | Closed (owner, 2026-12-24): Adafruit 4218 panel mount, as on the main enclosure, with a USB-C to Micro-USB adapter (Amazon B07VBV1PY5) at the Teensy (§3.2) | — |
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
@@ -622,3 +622,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.15 | 2026-12-23 | EXT frames (E-10, owner's choices): **§9.2** rewritten as a summary of the new I2C spec §15.5: the 14-byte status read with the program on screen, the full frame for that program only, 400 kHz with a 100 kHz build flag, 0x60 MARK reserved. **§4.3, §7.1, §7.6.1** point to it. E-10 and E-22 narrowed to the firmware still to write |
 | 0.16 | 2026-12-24 | The encoder moves to the keyboard PCB (owner's exports of 2026-12-24; drawings KC-01-2701 to 2704 Rev B, KC-01-2711 to 2714 Rev A). **§7.5:** SW26 with the Encoder board's circuit, its pull-ups on 3V3 from the main board; the Encoder board KC-01-1851 / 1852 and header H4 are no longer used. **§7.4:** CN1 re-pinned (encoder on pins 1–4, 3V3 on pin 3), BOM gains SW26, R8–R12, C27, C28; six mounting holes. **§4.1, §7.2:** encoder A and B on pins 29 and 30. **§5.1:** Rev B and Rev A rows. E-30 added and closed (no nut; the standoffs locate the encoder) |
 | 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
+| 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |
