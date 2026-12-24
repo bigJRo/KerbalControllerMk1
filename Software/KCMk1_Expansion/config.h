@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 4
+#define KCM_EXP_VERSION_MINOR 5
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -108,3 +108,4 @@ static const int16_t  MENU_ROW_Y0          = 180;    // the pages' rows, for a t
 static const int16_t  MENU_ROW_H           = 33;
 static const uint32_t SETTINGS_SAVE_MS     = 2000;   // after the last change
 static const int      SETTINGS_EEPROM_ADDR = 0;
+static const uint32_t PROG_REFRESH_MS      = 250;    // the expansion programs' values (programs.h)

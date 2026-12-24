@@ -17,6 +17,8 @@
 #include "settings.h"
 #include "touch.h"
 #include <EEPROM.h>
+#include "programs.h"
+#include "../../../Common/body_params.h"
 #include <KerbalSimpit.h>
 #include <string>
 
@@ -664,6 +666,106 @@ static void testTouch() {
   press(K_MENU); tick();
 }
 
+/*------------------------------------------------------------------------------------
+  The expansion programs: P20, P21, P40, P41 from Simpit data, HOLD, MARK, P40's inputs
+------------------------------------------------------------------------------------*/
+static std::string val(uint8_t prog, uint8_t row) { char b[32]; progValueText(prog, row, b, sizeof b); return b; }
+static bool near(const std::string &s, double want, double tol) {   // the number in a cell, commas dropped
+  std::string t; for (char c : s) if (c != ',') t += c;
+  return fabs(atof(t.c_str()) - want) <= tol;
+}
+
+static void testPrograms() {
+  printf("programs: P20, P21, P40, P41\n");
+  // the body table against the displays' (radius exact, mu as g R^2 within 1 %)
+  int bad = 0;
+  for (const char *n : { "Kerbol", "Moho", "Eve", "Gilly", "Kerbin", "Mun", "Minmus", "Duna", "Ike", "Dres", "Jool", "Laythe", "Vall", "Tylo", "Bop", "Pol", "Eeloo" }) {
+    const BodyInfo *b = progBody(n); BodyParams p = getBodyParams(n);
+    if (!b || !p.soiName[0] || fabs(b->radius - p.radius) > 1 || fabs(b->mu - (double)p.gravity * p.radius * p.radius) > 0.01 * b->mu) { bad++; printf("  body %s differs\n", n); }
+  }
+  CHECK(bad == 0, "the 17 bodies' radii and mu match Common/body_params.h");
+
+  ackAll(); press(K_KEYREL); press(K_RSET);
+  if (dskyView().menu) press(K_MENU);
+  if (dskyView().info) press(K_INFO);
+  flightStatusMessage fs{}; fs.flightStatusFlags = FLIGHT_IN_FLIGHT; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs);
+  stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ 80000, 100000 });
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 1500, 754 });
+  orbitInfoMessage oi{}; oi.eccentricity = 0.0145f; oi.semiMajorAxis = 690000; oi.inclination = 0.4f; oi.period = 1986;
+  stubSimpitDeliver(ORBIT_MESSAGE, oi);
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 2262, 2100, 0 });
+  keys({ K_PROG, K_2, K_0, K_ENTR });
+  tick(400);
+  CHECK(dskyProgram() == 20, "PROG 2 0: P20 ORBIT DATA");
+  CHECK(val(20, 0) == "100,000 m" && val(20, 1) == "80,000 m", "Ap, Pe (%s, %s)", val(20, 0).c_str(), val(20, 1).c_str());
+  CHECK(val(20, 2) == "T-12:34" && val(20, 4) == "33:06", "time to Ap, period (%s, %s)", val(20, 2).c_str(), val(20, 4).c_str());
+  CHECK(near(val(20, 9), 16.3, 0.1) && near(val(20, 10), -16.5, 0.1), "circularise at Ap +16.3, at Pe -16.5 m/s (%s, %s)", val(20, 9).c_str(), val(20, 10).c_str());
+  press(K_MARK);
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ 80000, 120000 });
+  tick(400);
+  { char m[24], c[24]; progMarkText(0, m, sizeof m); progChangeText(0, c, sizeof c);
+    CHECK(!strcmp(m, "100,000 m") && !strcmp(c, "+20,000 m"), "MARK keeps 100,000 m; CHANGE +20,000 m (%s, %s)", m, c); }
+  shot("P20");
+  press(K_HOLD);
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ 80000, 150000 });
+  tick(400);
+  CHECK(progHeld(20) && val(20, 0) == "120,000 m", "HOLD: frozen at 120,000 m (%s)", val(20, 0).c_str());
+  CHECK(lightOf(K_HOLD).g > 100 && lightOf(K_HOLD).r == 0, "HOLD lit green while held");
+  press(K_HOLD); tick(400);
+  CHECK(!progHeld(20) && val(20, 0) == "150,000 m", "HOLD again resumes");
+  press(K_PRO);
+  CHECK(dskyView().oprErr, "PRO on a computed row: OPR ERR");
+  press(K_RSET);
+
+  // P21: a node 12:34 away, 3:00 of burn, the stage short of it
+  maneuverMessage mn{}; mn.timeToNextManeuver = 754; mn.deltaVNextManeuver = 850; mn.durationNextManeuver = 180; mn.headingNextManeuver = -270; mn.pitchNextManeuver = 2;
+  stubSimpitDeliver(MANEUVER_MESSAGE, mn);
+  stubSimpitDeliver(DELTAV_MESSAGE, deltaVMessage{ 600, 2400 });
+  keys({ K_PROG, K_2, K_1, K_ENTR });
+  tick(400);
+  CHECK(val(21, 0) == "T-12:34" && val(21, 2) == "03:00" && val(21, 3) == "T-11:04", "node in, burn, start in (%s %s %s)", val(21, 0).c_str(), val(21, 2).c_str(), val(21, 3).c_str());
+  CHECK(val(21, 6) == "STAGING" && val(21, 7) == "90.0\xB0", "enough: STAGING; heading 90 (%s, %s)", val(21, 6).c_str(), val(21, 7).c_str());
+  shot("P21");
+
+  // P40: to 250 km, then the Mun, then Duna
+  keys({ K_PROG, K_4, K_0, K_ENTR });
+  keys({ K_NOUN, K_0, K_2, K_2, K_5, K_0, K_0, K_0, K_0, K_ENTR });
+  tick(400);
+  CHECK(extQueued() == 0, "an input is kept here, nothing queued for the master");
+  CHECK(near(val(40, 3), 114.6, 0.2) && near(val(40, 4), 108.8, 0.2) && val(40, 6) == "18:49", "to 250 km: +114.6, +108.8 m/s, 18:49 (%s %s %s)",
+        val(40, 3).c_str(), val(40, 4).c_str(), val(40, 6).c_str());
+  keys({ K_NOUN, K_0, K_1, K_PRO });                    // MODE: BODY, the first destination
+  tick(400);
+  CHECK(!strcmp(progBodyName(), "Mun"), "BODY: the Mun first (%s)", progBodyName());
+  CHECK(near(val(40, 3), 848.9, 0.5) && near(val(40, 7), 110.8, 0.1) && val(40, 6) == "1d 1:25:18", "Mun: +848.9 m/s, 110.8 deg, 1d 1:25:18 (%s %s %s)",
+        val(40, 3).c_str(), val(40, 7).c_str(), val(40, 6).c_str());
+  shot("P40_Mun");
+  keys({ K_NOUN, K_0, K_3 });
+  for (int i = 0; i < 8 && strcmp(progBodyName(), "Duna"); i++) { press(K_PRO); tick(); }
+  tick(400);
+  CHECK(!strcmp(progBodyName(), "Duna") && near(val(40, 3), 1066.3, 0.5) && near(val(40, 7), 44.4, 0.1) && val(40, 6) == "302d 0:13:22",
+        "Duna: ejection +1066.3 m/s, 44.4 deg, 302d (%s %s %s)", val(40, 3).c_str(), val(40, 7).c_str(), val(40, 6).c_str());
+  bool sawSelf = false, sawMinmus = false;
+  for (int i = 0; i < 12; i++) { press(K_PRO); tick(); sawSelf |= !strcmp(progBodyName(), "Kerbin"); sawMinmus |= !strcmp(progBodyName(), "Minmus"); }
+  CHECK(!sawSelf && sawMinmus, "the list: moons and planets, never Kerbin itself");
+  shot("P40_Duna");
+
+  // P41: 1.52 km, closing at 4 m/s
+  flightStatusMessage ft{}; ft.flightStatusFlags = FLIGHT_IN_FLIGHT | FLIGHT_HAS_TARGET; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, ft);
+  targetMessage tm{}; tm.distance = 1520; tm.velocity = 4.0f; tm.heading = 30; tm.pitch = 5; tm.velocityHeading = 30; tm.velocityPitch = 5;
+  stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+  keys({ K_PROG, K_4, K_1, K_ENTR });
+  tick(400);
+  CHECK(val(41, 0) == "1,520 m" && val(41, 1) == "-4.0 m/s" && val(41, 5) == "T-06:20" && val(41, 6) == "4.0 m/s",
+        "target: 1,520 m, -4.0 m/s, T-06:20, stop 4.0 (%s %s %s %s)", val(41, 0).c_str(), val(41, 1).c_str(), val(41, 5).c_str(), val(41, 6).c_str());
+  shot("P41");
+  keys({ K_PROG, K_ENTR });
+  tick(200);
+  shot("P00_Programs");
+  CHECK(dskyView().rowCount == 9, "P00 lists nine programs");
+}
+
 int main() {
   testBoot();
   testPages();
@@ -673,6 +775,7 @@ int main() {
   testScreens();
   testSimpit();
   testTouch();
+  testPrograms();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

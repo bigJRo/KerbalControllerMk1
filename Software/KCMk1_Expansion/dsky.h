@@ -7,7 +7,8 @@
 #pragma once
 #include <Arduino.h>
 
-enum RowKind : uint8_t { RK_MODE = 0, RK_ARM, RK_SETTING, RK_TOGGLE, RK_ACTION, RK_PROGRAM };
+enum RowKind : uint8_t { RK_MODE = 0, RK_ARM, RK_SETTING, RK_TOGGLE, RK_ACTION, RK_PROGRAM,
+                        RK_DATA };   // RK_DATA: an expansion program's computed value (programs.h)
 
 struct RowDef {
   const char *name;

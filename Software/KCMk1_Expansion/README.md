@@ -4,7 +4,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 
 | | |
 |---|---|
-| **Version** | 0.4.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
+| **Version** | 0.5.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` (keypad logic §7.6, pins §4.1) |
 | **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.14.0 `ext_link.cpp` |
 | **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
@@ -66,7 +66,20 @@ Touch is secondary (spec §8.3): nothing on the touch screen flies the vessel or
 | Settings | `settings.*` | Kept in EEPROM at address 0 (magic, layout, the fields, XOR); written 2 s after the last change; a bad record means the defaults |
 | Console | `console.cpp` | `tap X Y` taps at display pixels; `status` adds touch and the settings |
 
-**Not yet:** the expansion programs and VERB (E-15).
+## Milestone 5 (0.5.0): the expansion programs
+
+`programs.*` (spec §4.5, E-15; the list and the key model chosen by the owner on 2026-12-24). They compute and display from the expansion's Simpit data; none flies the vessel or sends anything to the master. They work as the autopilot pages: numbered rows, digits and ENTR set an input, PRO flips a toggle. VERB stays reserved (OPR ERR). **HOLD** freezes a program's values (lit green, the title HELD; HOLD again resumes). P00 lists them after the autopilots.
+
+| Program | Rows |
+|---|---|
+| **P20 ORBIT DATA** | Ap, Pe, time to each, period, inclination, eccentricity, SMA, orbital speed, the Δv to circularise at Ap and at Pe (vis-viva). **MARK** keeps a snapshot: the MARK and CHANGE columns show it and the difference |
+| **P21 MANEUVER** | Time to the node, its Δv, the burn time, when to start (the node less half the burn), the stage's and the vessel's Δv, ENOUGH (THIS STAGE, STAGING or NOT ENOUGH), the node's heading and pitch |
+| **P40 TRANSFER** | Hohmann from the current orbit (its SMA, taken as circular). MODE ALT: to TGT ALT, both burns, the total and the time. MODE BODY: PRO on BODY steps through this body's moons, then the other planets; the first burn (to a moon) or the ejection from this orbit (to a planet), the time and the ideal phase angle. Coplanar and circular: there is no live phase angle, as Simpit gives no body positions. The inputs stay on the expansion |
+| **P41 TARGET** | Distance, closure rate (negative closing), relative speed, bearing, elevation, the time to arrive at the current closure (OPENING if not closing), the Δv to stop |
+
+Times count in Kerbin days of 6 hours past a day (`302d 0:13:22`). The body table (μ, radius, parent, SMA) is the KSP wiki's; the selftest checks its radii and μ against `Software/Common/body_params.h`.
+
+**Not yet:** more programs as they are listed; PAGE views (none of these has a second view).
 
 One choice the spec leaves open: a value sent with ENTR that the master does not echo within 3 s reverts and lights REFUSED, as a PRO does (§7.6.3 gives the timeout for PRO only).
 
@@ -78,13 +91,13 @@ python3 tools/host_build.py --all
 
 - **Compile:** every file with `-Wall -Wextra -Werror` against the stand-ins in `tools/host/` (the master's, with I2C target mode, pin interrupts, WS2812Serial and the local bus). The displays' library is built with it, against the displays' framebuffer stand-in for the LT7683 (`Software/Displays/tools/host_stubs_fb`).
 - **Config check:** the EXT address, sync byte and status length, the BACKLIGHT frame, and every status frame's sync byte and length, against KCMk1_Master's `config.h` and `infodisp_link.*`.
-- **Selftest** (`tools/tests/selftest.cpp`), 132 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER); Simpit (no handshake while the port is closed, retries every 2 s, the channels, nothing sent, the flags, the flight scene from FLIGHT_STATUS, a wrong size dropped, the NOW values and their formats, one cell redrawn for one new value, a vessel switch, leaving flight, the re-handshake after 10 s of silence); touch (an FT5316 stand-in: a tap on a row, a held sliding finger as one tap, the 150 ms gap, no tap through an entry, the menu's program buttons, any key closing the menu, brightness scaling and its delayed EEPROM write, the encoder reversed, NOW hidden, tap rows off, the lamp test under the cap, the settings read back, a corrupt record, DEFAULTS). The Simpit stand-in in `tools/host/KerbalSimpit.h` is the master's, with a way for a test to play KSP.
+- **Selftest** (`tools/tests/selftest.cpp`), 152 checks: the boot hold; the status read; PROG, NOUN and OPR ERR; PRO with its command, checksum, EXT_INT_1, ACK and echo; entries (fixed decimals, too many digits, sign, range, CLR, KEY REL); the encoder (highlight, steps, HDG wrap, push, the quadrature decoder, push debounce); REFUSED, MASTER SILENT, a full queue; P30 arm and EXEC and BURNING, a setting's PRO, a toggle; P91 MARK; P00; the key lights (PRO cyan and green, RSET flashing, MARK), brightness and the cap; dropped frames; the summary; RST; the pages (the highlight, an entry in amber, nothing redrawn when nothing changes, a disconnect reason standing until RSET and not raised again, NO MASTER); Simpit (no handshake while the port is closed, retries every 2 s, the channels, nothing sent, the flags, the flight scene from FLIGHT_STATUS, a wrong size dropped, the NOW values and their formats, one cell redrawn for one new value, a vessel switch, leaving flight, the re-handshake after 10 s of silence); touch (an FT5316 stand-in: a tap on a row, a held sliding finger as one tap, the 150 ms gap, no tap through an entry, the menu's program buttons, any key closing the menu, brightness scaling and its delayed EEPROM write, the encoder reversed, NOW hidden, tap rows off, the lamp test under the cap, the settings read back, a corrupt record, DEFAULTS); the programs (the body table against the displays', P20's values and circularising Δv, MARK and CHANGE, HOLD, P21's times and ENOUGH, P40 to 250 km, the Mun and Duna against hand-checked figures, the destination list, nothing queued for an input, P41, P00's nine rows). The Simpit stand-in in `tools/host/KerbalSimpit.h` is the master's, with a way for a test to play KSP.
 
 ```
 python3 tools/host_build.py --test --shots <folder>
 ```
 
-writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER, P81 and P30 with live Simpit values, and the menu).
+writes each page the selftest draws as a PNG (boot, P00, P11, P30, P63 with a reason, P81 with an entry, pending, REFUSED and INFO, P91, PROG typed, MENU, NO MASTER, P81 and P30 with live Simpit values, the menu, P20, P21, P40 to the Mun and Duna, P41, and P00 with the programs).
 
 ## Bench checks
 

@@ -22,7 +22,8 @@
    Milestone 3 (0.3.0): the Simpit link (§6), simpit_link.cpp: the status flags, the
    pages' NOW column and the vessel on the status strip.
    Milestone 4 (0.4.0): the touch menu (§8.3): touch.cpp, menu.cpp, settings.cpp.
-   Still to come: the expansion programs (E-15).
+   Milestone 5 (0.5.0): the expansion programs (§4.5, E-15): P20 ORBIT DATA, P21
+   MANEUVER, P40 TRANSFER, P41 TARGET, programs.cpp.
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Written for Jeb's Controller Works.
@@ -40,6 +41,7 @@
 #include "settings.h"
 #include "touch.h"
 #include "menu.h"
+#include "programs.h"
 
 static uint32_t g_lastLedMs;
 
@@ -89,6 +91,7 @@ void loop() {
   if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow((uint8_t)(extBacklightPct() * settings().keyPct / 100)); }
   consoleService();
   simpitService();
+  progService();
   settingsService();
   screenService();
 }

@@ -5,8 +5,8 @@
 
    The expansion only listens: it sends nothing to KSP. The autopilots stay on the
    master; this link feeds the pages' NOW column, the vessel line of the status strip,
-   the status flags the master reads (bit 0 Simpit link, bit 1 flight scene), and later
-   the expansion programs (E-15).
+   the status flags the master reads (bit 0 Simpit link, bit 1 flight scene), and
+   the expansion programs (programs.h).
 
    As the master's simpit_link: never blocks the loop for long. A handshake is tried
    every SIMPIT_RETRY_MS while down (the library waits about 1 s for KSP), and only while
@@ -33,11 +33,13 @@ struct KspData {
   float    ias, mach, gForce;
   float    apoapsis, periapsis;                    // m
   int32_t  timeToAp, timeToPe;                     // s
-  float    inclination, eccentricity, period;
+  float    inclination, eccentricity, period, sma;
   float    heading, pitch, roll;                   // deg
   float    srfVelHeading, srfVelPitch;
   float    nodeTime, nodeDv, nodeDuration;         // s, m/s, s
+  float    nodeHeading, nodePitch;                 // deg
   float    tgtDistance, tgtHeading, tgtPitch, tgtClosure;   // m, deg, deg, m/s (negative = closing)
+  float    tgtSpeed;                               // m/s, the relative speed's magnitude
   float    stageDv, totalDv;
   uint32_t lastRxMs, rxCount, rxBad, attempts;
 };

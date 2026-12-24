@@ -28,6 +28,7 @@
 #include "ext_target.h"
 #include "simpit_link.h"
 #include "menu.h"
+#include "programs.h"
 #include "settings.h"
 #include "touch.h"
 #include "keypad.h"
@@ -324,6 +325,12 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
   col = TFT_GREY; snprintf(txt, n, "OFF");
   switch (v.program) {
     case 0:  snprintf(txt, n, "PROGRAMS"); break;
+    case 20: case 21: case 40: case 41:
+      if (progHeld(v.program)) { snprintf(txt, n, "HELD"); col = TFT_ORANGE; }
+      else if (v.program == 40) { snprintf(txt, n, progRowState(40, 0).engaged == 1 ? "TO %s" : "TO AN ALTITUDE", progBodyName()); col = TFT_GREEN; }
+      else if (progHasData(v.program)) { snprintf(txt, n, "LIVE"); col = TFT_GREEN; }
+      else snprintf(txt, n, "NO DATA");
+      break;
     case 11: if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; } break;
     case 30:
       if (f.orbital.flags & ORB_ARMED) { snprintf(txt, n, "%s %s", burnName(f.orbital.mode), dskyPhaseName(f.orbital.phase)); col = TFT_GREEN; }
@@ -383,8 +390,10 @@ static void drawHeader(const DskyView &v) {
   Body: the numbered rows
 -------------------------------------------------------------------------------------*/
 static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "Descent, hover, braking, entry",
-                                        "Hold modes", "Cruise, heading, target, follow" };
-static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91 };
+                                        "Hold modes", "Cruise, heading, target, follow",
+                                        "Apsides, period, circularising", "The node, the burn, the stage's dV",
+                                        "Hohmann to an altitude, a moon, a planet", "Distance, closure, time to" };
+static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 40, 41 };
 
 static void drawColHeader(const DskyView &v) {
   char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
@@ -394,6 +403,15 @@ static void drawColHeader(const DskyView &v) {
   tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
   tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PROGRAM" : "NAME", c, TFT_BLACK);
   tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
+  if (progIs(v.program)) {                             // an expansion program
+    tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "VALUE", c, TFT_BLACK);
+    if (!v.info && v.program == 20) {
+      tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "MARK", c, TFT_BLACK);
+      tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "CHANGE", c, TFT_BLACK);
+    }
+    if (!v.info && v.program == 40) tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "RANGE", c, TFT_BLACK);
+    return;
+  }
   if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "TARGET", c, TFT_BLACK);
   if (v.program && !v.info) {
     if (settings().showNow) tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
@@ -420,7 +438,13 @@ static void drawRow(const DskyView &v, uint8_t r) {
   char chip[16] = ""; uint16_t chipFg = TFT_GREY, chipBg = TFT_BLACK, chipLine = C_DIM;
   if (pending) { snprintf(chip, sizeof chip, "PENDING"); chipFg = C_PENDING; chipLine = C_PENDING; }
   else switch (d->kind) {
-    case RK_MODE: case RK_PROGRAM:
+    case RK_PROGRAM:
+      if (v.program == 0 && progIs(P00_PROG[r])) {     // an expansion program: HELD, else nothing
+        if (s.text) { snprintf(chip, sizeof chip, "%s", s.text); chipFg = TFT_ORANGE; chipLine = TFT_ORANGE; }
+        break;
+      }
+      /* fall through */
+    case RK_MODE:
       if (s.engaged == 1) { snprintf(chip, sizeof chip, v.program == 0 && P00_PROG[r] == 11 ? "ARMED" : "ON"); chipFg = TFT_BLACK; chipBg = TFT_DARK_GREEN; chipLine = TFT_DARK_GREEN; }
       else snprintf(chip, sizeof chip, "OFF");
       break;
@@ -443,6 +467,7 @@ static void drawRow(const DskyView &v, uint8_t r) {
   // value
   char val[40] = ""; uint16_t valFg = TFT_WHITE;
   if (v.program == 0) snprintf(val, sizeof val, "P%02u", P00_PROG[r]);
+  else if (d->kind == RK_DATA) { progValueText(v.program, r, val, sizeof val); valFg = progHeld(v.program) ? TFT_ORANGE : TFT_WHITE; }
   else if (entry) { char g[32]; groupDigits(v.entryText, g, sizeof g); snprintf(val, sizeof val, "%s%s%s", g, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d)); valFg = bad ? TFT_RED : C_ENTRY; }
   else if (sent) { valueText(d, v.sentValue, val, sizeof val); valFg = C_SENT; }
   else if (d->setOp && s.hasValue) { valueText(d, s.value, val, sizeof val); valFg = (d->kind == RK_MODE && s.engaged == 1) ? TFT_GREEN : TFT_LIGHT_GREY; }
@@ -452,6 +477,7 @@ static void drawRow(const DskyView &v, uint8_t r) {
 
   char range[64] = "";
   if (v.program == 0) snprintf(range, sizeof range, "%s", P00_TEXT[r]);
+  else if (v.program == 20) progChangeText(r, range, sizeof range);
   else rangeShort(d, range, sizeof range);
 
   char sig[128];
@@ -473,12 +499,12 @@ static void drawRow(const DskyView &v, uint8_t r) {
   }
   if (d->setOp || v.program == 0 || val[0]) {
     if (on && val[0]) (v.program == 0 ? tl : tr)(F_ROW, C_VAL, iy, C_VAL_W, ih, val, valFg, TFT_BLACK);
-    if (v.program != 0) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
+    if (v.program != 0 && d->kind != RK_DATA) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
   }
   g_sig[E_NOW0 + r][0] = 1;                            // the NOW cell is redrawn on the cleared row
   if (!v.info) {
     if (v.program == 0) tl(F_SMALL, C_NOW, iy, SW - 8 - C_NOW, ih, range, TFT_GREY, TFT_BLACK);   // P00: the description
-    else tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, TFT_GREY, TFT_BLACK);
+    else tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, v.program == 20 ? TFT_LIGHT_GREY : TFT_GREY, TFT_BLACK);
   }
   if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
 }
@@ -505,7 +531,9 @@ static void drawBody(const DskyView &v) {
   if (g_full || ms - g_nowMs >= NOW_REFRESH_MS || v.program != prog) {
     g_nowMs = ms; prog = v.program;
     for (uint8_t r = 0; r < MAX_ROWS; r++) {
-      if (settings().showNow) nowText(v.program, r, g_now[r], sizeof g_now[r]);
+      if (v.program == 20) progMarkText(r, g_now[r], sizeof g_now[r]);   // P20: the MARK column
+      else if (progIs(v.program)) g_now[r][0] = 0;
+      else if (settings().showNow) nowText(v.program, r, g_now[r], sizeof g_now[r]);
       else g_now[r][0] = 0;
     }
   }
@@ -530,14 +558,17 @@ static void drawInfo(const DskyView &v) {
   line("INFO", TFT_WHITE, F_ROW);
   if (d) {
     snprintf(b, sizeof b, "N%02u %s", v.highlight + 1, d->name); line(b, TFT_WHITE, F_LAMP);
-    static const char *const kinds[] = { "Mode", "Mode (arm)", "Setting", "Toggle", "Action", "Program" };
-    snprintf(b, sizeof b, "Kind: %s", d->kind < 6 ? kinds[d->kind] : "?"); line(b, TFT_LIGHT_GREY, F_SMALL);
+    static const char *const kinds[] = { "Mode", "Mode (arm)", "Setting", "Toggle", "Action", "Program", "Computed" };
+    snprintf(b, sizeof b, "Kind: %s", d->kind < 7 ? kinds[d->kind] : "?"); line(b, TFT_LIGHT_GREY, F_SMALL);
     if (d->setOp) {
       char r[64]; rangeText(d, r, sizeof r); snprintf(b, sizeof b, "Range: %s", r); line(b, TFT_LIGHT_GREY, F_SMALL);
       snprintf(b, sizeof b, "Decimals: %u%s", d->dec, d->sign ? ", signed" : ""); line(b, TFT_LIGHT_GREY, F_SMALL);
     }
-    if (d->proOp) { snprintf(b, sizeof b, "PRO sends 0x%02X", d->proOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
-    if (d->setOp) { snprintf(b, sizeof b, "ENTR sends 0x%02X", d->setOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
+    if (d->proOp == OP_LOCAL) line("PRO: kept here, not sent", TFT_LIGHT_GREY, F_SMALL);
+    else if (d->proOp) { snprintf(b, sizeof b, "PRO sends 0x%02X", d->proOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
+    if (d->setOp == OP_LOCAL) line("ENTR: kept here, not sent", TFT_LIGHT_GREY, F_SMALL);
+    else if (d->setOp) { snprintf(b, sizeof b, "ENTR sends 0x%02X", d->setOp); line(b, TFT_LIGHT_GREY, F_SMALL); }
+    if (v.program == 40) line("Coplanar, circular orbits", TFT_GREY, F_SMALL);
   }
   ly += 10;
   line("LAST MESSAGE", TFT_WHITE, F_LAMP);
@@ -634,6 +665,8 @@ static void hint(const DskyView &v, char *b, size_t n) {
   const char *pro = "";
   switch (d->kind) {
     case RK_PROGRAM: snprintf(b, n, "PRO or ENTR opens P%02u", P00_PROG[v.highlight]); return;
+    case RK_DATA:    snprintf(b, n, "%s%s", progHeld(v.program) ? "HOLD resumes" : "HOLD freezes the values",
+                              v.program == 20 ? ".  MARK takes a snapshot" : ""); return;
     case RK_MODE:    pro = s.engaged == 1 ? "PRO disengages" : "PRO engages"; break;
     case RK_ARM:     pro = s.engaged == 1 ? "PRO disarms" : "PRO arms"; break;
     case RK_TOGGLE:  pro = "PRO flips"; break;

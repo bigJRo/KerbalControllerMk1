@@ -146,7 +146,18 @@ The master keeps every autopilot: its control laws, the arbiter, the interlocks 
 
 ### 4.5 Expansion Programs
 
-Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. Examples: transfer and phase-angle planning, Δv and burn-time calculators, and orbit and target data pages. The program list is to be defined (E-15). Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
+Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
+
+**The first set (owner, 2026-12-24; E-15).** They work as the autopilot pages (§7.6): numbered rows, digits and ENTR to set an input, PRO to flip a toggle. VERB stays reserved. Inputs are kept on the expansion and never sent. HOLD freezes a program's values until HOLD again.
+
+| Program | Shows |
+|---|---|
+| P20 ORBIT DATA | Ap, Pe, the time to each, period, inclination, eccentricity, SMA, speed, the Δv to circularise at Ap and at Pe. MARK keeps a snapshot, shown beside the live values with the change |
+| P21 MANEUVER | The node's time, Δv and burn time, when to start the burn, the stage's and vessel's Δv against it, the node's heading and pitch |
+| P40 TRANSFER | A Hohmann transfer from the current orbit to an altitude (both burns and the time), or to a moon of the current body or another planet (the first burn or the ejection, the time, and the ideal phase angle). Orbits are taken as circular and coplanar; there is no live phase angle, as Simpit gives no body positions |
+| P41 TARGET | Distance, closure rate, relative speed, bearing, elevation, the time to arrive at the current closure, the Δv to stop |
+
+Built in expansion firmware 0.5.0 (`programs.cpp`).
 
 ---
 
@@ -342,7 +353,7 @@ Decided by the owner on 2026-12-23: the keys work an autopilot page by **highlig
 | **P81** | AIRCRAFT | 0xA6 | No Apollo use |
 | **P91** | ROVER | 0xA7 | No Apollo use |
 
-The free decades (P2x, P4x, P5x, P7x) take the expansion's own programs when they are listed (E-15).
+The free decades take the expansion's own programs: P20, P21, P40 and P41 so far (§4.5); P5x and P7x stay free.
 
 - **To change program:** PROG, two digits, ENTR. While the digits are being typed the PROG box shows them flashing; KEY REL abandons the change. PROG then ENTR with no digits goes to P00. An unknown number lights OPR ERR and the program does not change.
 - **On P00:** the encoder or NOUN picks a program row, and PRO or ENTR opens it.
@@ -588,11 +599,11 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
-| E-15 | The expansion program list | Design |
+| E-15 | The expansion program list. First set chosen and built (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET (§4.5). More as they are listed | Design |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
 | E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
-| E-19 | Closed for the autopilots (D13, §7.6.1); the expansion programs take the free decades when E-15 lists them | — |
+| E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
 | E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; TIM chapter 4 | Firmware / docs |
 | E-22 | The MARK path: command 0x60 reaches the master (I2C spec §15.5); still to do, the master forwarding the mark to Information Display 2 and the ROVER MAP drawing it | Firmware |

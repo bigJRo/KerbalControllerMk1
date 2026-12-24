@@ -28,6 +28,7 @@
 ****************************************************************************************/
 #include "dsky.h"
 #include "menu.h"
+#include "programs.h"
 #include "keys.h"
 #include "config.h"
 #include "ap_frames.h"
@@ -46,8 +47,35 @@ static const RowDef P00[] = {
   { "LANDING",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "AIRCRAFT", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "ROVER",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "ORBIT DATA", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "MANEUVER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "TRANSFER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "TARGET",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91 };
+static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 40, 41 };
+
+// The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
+// inputs, kept on the expansion (OP_LOCAL), never sent
+#define DATA(n, u) { n, RK_DATA, 0, 0, 0, false, 0, 0, 0, u, false }
+static const RowDef P20[] = {
+  DATA("Ap", "m"), DATA("Pe", "m"), DATA("TIME TO Ap", ""), DATA("TIME TO Pe", ""), DATA("PERIOD", ""), DATA("INC", "deg"),
+  DATA("ECC", ""), DATA("SMA", "m"), DATA("SPEED", "m/s"), DATA("CIRC AT Ap", "m/s"), DATA("CIRC AT Pe", "m/s"),
+};
+static const RowDef P21[] = {
+  DATA("NODE IN", ""), DATA("NODE dV", "m/s"), DATA("BURN TIME", ""), DATA("START IN", ""), DATA("STAGE dV", "m/s"),
+  DATA("TOTAL dV", "m/s"), DATA("ENOUGH", ""), DATA("HEADING", "deg"), DATA("PITCH", "deg"),
+};
+static const RowDef P40[] = {
+  { "MODE",    RK_TOGGLE,  0, 0,      0, false, 0,    OP_LOCAL, 0,        "",  false },
+  { "TGT ALT", RK_SETTING, 0, 2.0e9f, 0, false, 1000, 0,        OP_LOCAL, "m", false },
+  { "BODY",    RK_TOGGLE,  0, 0,      0, false, 0,    OP_LOCAL, 0,        "",  false },
+  DATA("BURN 1", "m/s"), DATA("BURN 2", "m/s"), DATA("TOTAL dV", "m/s"), DATA("TIME", ""), DATA("PHASE", "deg"), DATA("FROM ALT", "m"),
+};
+static const RowDef P41[] = {
+  DATA("DISTANCE", "m"), DATA("CLOSURE", "m/s"), DATA("REL SPEED", "m/s"), DATA("BEARING", "deg"), DATA("ELEVATION", "deg"),
+  DATA("TIME TO", ""), DATA("STOP dV", "m/s"),
+};
+#undef DATA
 
 static const RowDef P11[] = {
   { "TGT Ap", RK_SETTING, 0, 2.0e9f, 0, false, 1000, 0,    0x01, "m",  false },
@@ -105,8 +133,9 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 5 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, 9 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
+  { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
 };
 static const uint8_t PAGE_COUNT = sizeof PAGES / sizeof PAGES[0];
 static const uint8_t OP_MARK = 0x60;
@@ -199,8 +228,10 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       const SummaryFrame &s = f.summary;
       static const uint8_t mask[5] = { ASC_ARMED, 0x43, LND_ENGAGED, ACF_ANY, 0x47 };
       const uint8_t flags[5] = { s.ascent, s.orbital, s.landing, s.aircraft, s.rover };
-      return st(row < 5 ? ((flags[row] & mask[row]) ? 1 : 0) : -1);
+      if (row >= 5) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
+      return st((flags[row] & mask[row]) ? 1 : 0);
     }
+    case 20: case 21: case 40: case 41: return progRowState(program, row);
     case 11: {
       const AscentFrame &a = f.ascent;
       switch (row) {
@@ -354,6 +385,8 @@ static void doPro() {
   if (!d) return;
   if (g_v.entryOpen) { oprErr(); return; }
   if (d->kind == RK_PROGRAM) { setProgram(P00_PROGRAM[g_v.highlight]); return; }
+  if (d->kind == RK_DATA) { oprErr(); return; }
+  if (d->proOp == OP_LOCAL) { progPro(g_v.program, g_v.highlight); return; }
   RowState s = dskyRowState(g_v.program, g_v.highlight);
   switch (d->kind) {
     case RK_SETTING:
@@ -400,6 +433,14 @@ static void doEntr() {
   if (!d) return;
   if (!g_v.entryOpen) {
     if (d->kind == RK_PROGRAM) setProgram(P00_PROGRAM[g_v.highlight]);
+    return;
+  }
+  if (d->setOp == OP_LOCAL) {                           // an expansion program's input: kept here
+    float lv = entryValue(d);
+    float leps = 0.5f / pow10i(d->dec);
+    if (lv < d->lo - leps * 0.01f || lv > d->hi + leps * 0.01f) { g_v.entryBad = true; oprErr(); return; }
+    progSet(g_v.program, g_v.highlight, lv);
+    g_v.entryOpen = false; g_v.entryBad = false; g_v.entryText[0] = 0;
     return;
   }
   if (g_v.masterSilent) { oprErr(); return; }
@@ -498,12 +539,14 @@ void dskyKey(uint8_t k) {
                    break;
     case K_KEYREL: closeEntries(); break;
     case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; break;
-    case K_VERB:   oprErr(); break;                            // expansion programs only (E-15)
-    case K_MARK:   if (g_v.program == 91) send(OP_MARK, 0.0f); break;
+    case K_VERB:   oprErr(); break;                            // reserved (owner, 2026-12-24: rows, as the autopilots)
+    case K_MARK:   if (g_v.program == 91) send(OP_MARK, 0.0f);
+                   else if (g_v.program == 20) progMark(20);
+                   break;
     case K_INFO:   g_v.info = !g_v.info; break;
     case K_MENU:   g_v.menu = !g_v.menu; break;
     case K_PAGE:   break;                                      // autopilot pages have one view
-    case K_HOLD:   break;                                      // expansion programs only
+    case K_HOLD:   if (progIs(g_v.program)) progHold(g_v.program); break;   // freezes an expansion program's values
     case K_ENC_CW:  doEncoder(1); break;
     case K_ENC_CCW: doEncoder(-1); break;
     case K_ENC_PUSH: doEncPush(); break;
@@ -528,7 +571,7 @@ static void lights() {
   if (g_v.pendingRow == (int8_t)g_v.highlight && g_pendProg == g_v.program) pro = CYAN;
   else if (d && d->kind == RK_PROGRAM) pro = WHITE;
   else if (d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) pro = GREEN;
-  else if (d && d->kind != RK_SETTING) pro = WHITE;
+  else if (d && d->kind != RK_SETTING && d->kind != RK_DATA) pro = WHITE;
   ledsSet(K_PRO, pro);
   if (g_v.entryOpen) ledsSet(K_ENTR, AMBER);
   for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) if (val || typing) ledsSet(k, WHITE);
@@ -537,7 +580,8 @@ static void lights() {
   if ((g_v.oprErr || g_v.refused || g_v.reason) && flashOn) ledsSet(K_RSET, AMBER);
   if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
   if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
-  if (g_v.program == 91) ledsSet(K_MARK, WHITE);
+  if (g_v.program == 91 || g_v.program == 20) ledsSet(K_MARK, WHITE);
+  if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : WHITE);
   ledsSet(K_MENU, g_v.menu ? WHITE : DIM);
   ledsSet(K_INFO, DIM);
   if (menuLampTest()) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
@@ -592,11 +636,13 @@ void dskyDump(void (*line)(const char *)) {
     char val[24] = "";
     if (g_v.entryOpen && r == g_v.highlight) snprintf(val, sizeof val, "%s%s", g_v.entryText, g_v.entryBad ? " !" : "_");
     else if (g_v.sentRow == (int8_t)r && g_sentProg == p->id) { dskyFormatValue(d, g_v.sentValue, val, sizeof val); strncat(val, " (sent)", sizeof val - strlen(val) - 1); }
+    else if (d->kind == RK_DATA) progValueText(p->id, r, val, sizeof val);
     else if (s.text) snprintf(val, sizeof val, "%s", s.text);
     else if (s.hasValue && d->kind != RK_PROGRAM) dskyFormatValue(d, s.value, val, sizeof val);
     const char *mark = s.engaged == 1 ? "ON " : (s.engaged == 0 ? "off" : "   ");
     if (g_v.pendingRow == (int8_t)r && g_pendProg == p->id) mark = "...";
-    snprintf(b, sizeof b, "%c N%02u %-8s %s %s %s", r == g_v.highlight ? '>' : ' ', r + 1, d->name, mark, val, d->units);
+    snprintf(b, sizeof b, "%c N%02u %-10s %s %s %s", r == g_v.highlight ? '>' : ' ', r + 1, d->name, mark, val,
+             d->kind == RK_DATA ? "" : d->units);
     line(b);
   }
 }

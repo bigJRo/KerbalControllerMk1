@@ -66,7 +66,7 @@ static void onVel(const byte *m, byte) { velocityMessage v; memcpy(&v, m, sizeof
 static void onAir(const byte *m, byte) { airspeedMessage a; memcpy(&a, m, sizeof a); g_k.ias = a.IAS; g_k.mach = a.mach; g_k.gForce = a.gForces; g_k.airValid = true; }
 static void onAps(const byte *m, byte) { apsidesMessage a; memcpy(&a, m, sizeof a); g_k.apoapsis = a.apoapsis; g_k.periapsis = a.periapsis; g_k.apsValid = true; }
 static void onApsTime(const byte *m, byte) { apsidesTimeMessage a; memcpy(&a, m, sizeof a); g_k.timeToAp = a.apoapsis; g_k.timeToPe = a.periapsis; }
-static void onOrbit(const byte *m, byte) { orbitInfoMessage o; memcpy(&o, m, sizeof o); g_k.inclination = o.inclination; g_k.eccentricity = o.eccentricity; g_k.period = o.period; g_k.orbValid = true; }
+static void onOrbit(const byte *m, byte) { orbitInfoMessage o; memcpy(&o, m, sizeof o); g_k.inclination = o.inclination; g_k.eccentricity = o.eccentricity; g_k.period = o.period; g_k.sma = o.semiMajorAxis; g_k.orbValid = true; }
 static void onRot(const byte *m, byte) {
   vesselPointingMessage r; memcpy(&r, m, sizeof r);
   g_k.heading = r.heading; g_k.pitch = r.pitch; g_k.roll = r.roll;
@@ -75,11 +75,12 @@ static void onRot(const byte *m, byte) {
 static void onNode(const byte *m, byte) {
   maneuverMessage n; memcpy(&n, m, sizeof n);
   g_k.nodeTime = n.timeToNextManeuver; g_k.nodeDv = n.deltaVNextManeuver; g_k.nodeDuration = n.durationNextManeuver;
+  g_k.nodeHeading = n.headingNextManeuver; g_k.nodePitch = n.pitchNextManeuver;
   g_k.nodeValid = n.deltaVNextManeuver > 0.0f || n.timeToNextManeuver != 0.0f;
 }
 static void onTarget(const byte *m, byte) {
   targetMessage t; memcpy(&t, m, sizeof t);
-  g_k.tgtDistance = t.distance; g_k.tgtHeading = t.heading; g_k.tgtPitch = t.pitch;
+  g_k.tgtDistance = t.distance; g_k.tgtSpeed = t.velocity; g_k.tgtHeading = t.heading; g_k.tgtPitch = t.pitch;
   // Simpit sends the relative speed's magnitude: projected on the line of sight it is
   // the closure rate, negative while closing (the InfoDisp's rule, SimpitHandler.ino)
   float v[3], d[3];
