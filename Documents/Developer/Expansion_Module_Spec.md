@@ -303,7 +303,7 @@ The encoder is soldered to the keyboard PCB (SW26, at column 7 of row 0) with th
 | Shaft | 20 mm flatted, 2 mm bushing |
 | Detents | 24 per revolution, with push switch |
 | Panel | 3 mm cover |
-| Mounting | On the keyboard PCB; the bushing passes through the 3 mm panel. As modelled (2026-12-24), the encoder body sits against the back of the panel and about 1 mm of the bushing thread shows at the front, too little for the M7 nut: the keyboard standoffs hold it, or the panel is thinned around the hole (E-30) |
+| Mounting | On the keyboard PCB; the bushing passes through the 3 mm panel. As modelled (2026-12-24), the encoder body sits against the back of the panel and about 1 mm of the bushing thread shows at the front, too little for the M7 nut, so no nut is fitted: the keyboard PCB's standoffs locate the encoder (owner, 2026-12-24; E-30) |
 
 ### 7.6 Key Mapping (E-11)
 
@@ -567,7 +567,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-27 | Expansion enclosure USB-C panel mount: a USB-C socket whose internal lead ends in a Micro-USB plug for the Teensy (the main enclosure's 4218 ends in a USB-C plug) | Hardware |
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
-| E-30 | Encoder nut: about 1 mm of the SW26 bushing thread shows through the 3 mm panel in the model of 2026-12-24. Check the PEC11R bushing length; either rely on the keyboard standoffs or counterbore the panel from behind to about 1.5 mm around the hole | Enclosure |
+| E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
 
 ---
 
@@ -600,4 +600,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.13 | 2026-12-21 | Expansion Main Board Rev A (board V2.0; drawings KC-01-2701 to 2704 Rev A). **§3:** the RJ45 link at this end: jack CN1 (as the Extension's CN2), shell to GND, ESD clamps D2, D3, pin table with this board's parts; the GX16-10 and the terminal block are gone. **§5.1:** board description with the Rev A part numbers; the converter fix is made (EN pull-ups, 10 µF in, 22 µF out); R19 47 Ω on EXT_INT_1. **§5.2, §11:** power and scope text for the RJ45. Figure 4-1 updated. E-24, E-28 and E-29 closed; E-12 adds the RJ45 coupler (owner: a PL173 and patch cord, as the main enclosure); E-13 reworded for the Cat6 link. DRC of the Rev A export: no errors (owner) |
 | 0.14 | 2026-12-23 | Key mapping (owner's choices D11–D14). **§7.6:** programs P00, P11, P30, P63, P81, P91; numbered rows of four kinds (mode, setting, toggle, action); what each key does on an autopilot page; every row of the five autopilot pages with its range, units, decimals, sign, encoder step and console command; the key lights; the detailed rules confirmed by the owner. **§7.1:** key table to match. E-11 and E-20 closed; E-19 closed for the autopilots |
 | 0.15 | 2026-12-23 | EXT frames (E-10, owner's choices): **§9.2** rewritten as a summary of the new I2C spec §15.5: the 14-byte status read with the program on screen, the full frame for that program only, 400 kHz with a 100 kHz build flag, 0x60 MARK reserved. **§4.3, §7.1, §7.6.1** point to it. E-10 and E-22 narrowed to the firmware still to write |
-| 0.16 | 2026-12-24 | The encoder moves to the keyboard PCB (owner's exports of 2026-12-24; drawings KC-01-2701 to 2704 Rev B, KC-01-2711 to 2714 Rev A). **§7.5:** SW26 with the Encoder board's circuit, its pull-ups on 3V3 from the main board; the Encoder board KC-01-1851 / 1852 and header H4 are no longer used. **§7.4:** CN1 re-pinned (encoder on pins 1–4, 3V3 on pin 3), BOM gains SW26, R8–R12, C27, C28; six mounting holes. **§4.1, §7.2:** encoder A and B on pins 29 and 30. **§5.1:** Rev B and Rev A rows. E-30 added (encoder nut) |
+| 0.16 | 2026-12-24 | The encoder moves to the keyboard PCB (owner's exports of 2026-12-24; drawings KC-01-2701 to 2704 Rev B, KC-01-2711 to 2714 Rev A). **§7.5:** SW26 with the Encoder board's circuit, its pull-ups on 3V3 from the main board; the Encoder board KC-01-1851 / 1852 and header H4 are no longer used. **§7.4:** CN1 re-pinned (encoder on pins 1–4, 3V3 on pin 3), BOM gains SW26, R8–R12, C27, C28; six mounting holes. **§4.1, §7.2:** encoder A and B on pins 29 and 30. **§5.1:** Rev B and Rev A rows. E-30 added and closed (no nut; the standoffs locate the encoder) |
