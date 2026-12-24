@@ -1,0 +1,1994 @@
+{
+ "base": "KC-01-201",
+ "name": "Expansion Enclosure",
+ "title": "Expansion Enclosure",
+ "subtitle": "Kerbal Controller Mk1 · Expansion module",
+ "rev": "-",
+ "board_version": "Shell",
+ "version_label": "Unit",
+ "date": "2026-12-24",
+ "status": "DRAFT",
+ "created_by": "J. Rostoker",
+ "approved_by": "J. Kerman",
+ "package_docs": "123",
+ "doc_types": {
+  "1": [
+   "PART",
+   "Part Control Drawing",
+   ""
+  ],
+  "2": [
+   "PART",
+   "Part Control Drawing",
+   ""
+  ],
+  "3": [
+   "PART",
+   "Part Control Drawing",
+   ""
+  ]
+ },
+ "doc_title": {
+  "1": "Cover",
+  "2": "Base",
+  "3": "Back"
+ },
+ "doc_name": {
+  "1": "Cover",
+  "2": "Base",
+  "3": "Back"
+ },
+ "revisions": [
+  [
+   "-",
+   "Initial release (drawn from the STEP model)",
+   "2026-12-24",
+   "J. Kerman"
+  ]
+ ],
+ "view_docs": {
+  "1": {
+   "pdf": "KC-01-2011_Views.pdf",
+   "line_scale": 1.0,
+   "notes": [
+    "1. The model KC-01-2011_Cover.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
+    "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: grey, from the print service's range. Finish: colour vapor smoothed, all faces.",
+    "3. A: the nine enclosure screws, heads in the counterbores; B: the stand screws. Key holes and display window per the tables; the encoder hole C takes the encoder shaft (no nut).",
+    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+   ],
+   "parts": [],
+   "sheets": [
+    {
+     "scale": 0.5,
+     "views": [
+      {
+       "pdf": "KC-01-2011_Views.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          254.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "244.0"
+        },
+        {
+         "v": [
+          10.0,
+          255.0,
+          10.0
+         ],
+         "off": -8,
+         "text": "245.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2011_Views.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        324.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        175.0,
+        46
+       ],
+       "label": "RIGHT VIEW",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          321.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "42.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2011_Views.pdf",
+       "page": 1,
+       "src": [
+        343.0,
+        7.0,
+        593.0,
+        55.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        185.5
+       ],
+       "label": "BOTTOM VIEW"
+      },
+      {
+       "pdf": "KC-01-2011_Holes.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        470.8,
+        318.11
+       ],
+       "k": 0.45,
+       "at": [
+        229.0,
+        60
+       ],
+       "label": "ISOMETRIC VIEW",
+       "sublabel": "Not to scale"
+      }
+     ],
+     "notes": true
+    },
+    {
+     "scale": 0.6,
+     "views": [
+      {
+       "pdf": "KC-01-2011_Holes.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.6,
+       "at": [
+        22,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "sublabel": "Hole positions",
+       "tags": [
+        {
+         "at": [
+          32.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A1"
+        },
+        {
+         "at": [
+          132.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A2"
+        },
+        {
+         "at": [
+          232.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A3"
+        },
+        {
+         "at": [
+          32.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A4"
+        },
+        {
+         "at": [
+          132.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A5"
+        },
+        {
+         "at": [
+          232.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A6"
+        },
+        {
+         "at": [
+          32.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A7"
+        },
+        {
+         "at": [
+          132.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A8"
+        },
+        {
+         "at": [
+          232.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A9"
+        },
+        {
+         "at": [
+          18.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "B1"
+        },
+        {
+         "at": [
+          245.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "B2"
+        },
+        {
+         "at": [
+          18.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "B3"
+        },
+        {
+         "at": [
+          245.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "B4"
+        },
+        {
+         "at": [
+          18.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "B5"
+        },
+        {
+         "at": [
+          245.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "B6"
+        },
+        {
+         "at": [
+          18.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "B7"
+        },
+        {
+         "at": [
+          245.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "B8"
+        },
+        {
+         "at": [
+          195.0,
+          156.25
+         ],
+         "r": 3.8,
+         "text": "C1"
+        },
+        {
+         "at": [
+          69.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K1",
+         "size": 1.7
+        },
+        {
+         "at": [
+          90.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K2",
+         "size": 1.7
+        },
+        {
+         "at": [
+          111.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K3",
+         "size": 1.7
+        },
+        {
+         "at": [
+          132.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K4",
+         "size": 1.7
+        },
+        {
+         "at": [
+          153.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K5",
+         "size": 1.7
+        },
+        {
+         "at": [
+          174.0,
+          156.5
+         ],
+         "r": 0.0,
+         "text": "K6",
+         "size": 1.7
+        },
+        {
+         "at": [
+          90.0,
+          177.5
+         ],
+         "r": 0.0,
+         "text": "K7",
+         "size": 1.7
+        },
+        {
+         "at": [
+          111.0,
+          177.5
+         ],
+         "r": 0.0,
+         "text": "K8",
+         "size": 1.7
+        },
+        {
+         "at": [
+          132.0,
+          177.5
+         ],
+         "r": 0.0,
+         "text": "K9",
+         "size": 1.7
+        },
+        {
+         "at": [
+          153.0,
+          177.5
+         ],
+         "r": 0.0,
+         "text": "K10",
+         "size": 1.7
+        },
+        {
+         "at": [
+          174.0,
+          177.5
+         ],
+         "r": 0.0,
+         "text": "K11",
+         "size": 1.7
+        },
+        {
+         "at": [
+          69.0,
+          188.0
+         ],
+         "r": 0.0,
+         "text": "K12",
+         "size": 1.7
+        },
+        {
+         "at": [
+          195.0,
+          188.0
+         ],
+         "r": 0.0,
+         "text": "K13",
+         "size": 1.7
+        },
+        {
+         "at": [
+          90.0,
+          198.5
+         ],
+         "r": 0.0,
+         "text": "K14",
+         "size": 1.7
+        },
+        {
+         "at": [
+          111.0,
+          198.5
+         ],
+         "r": 0.0,
+         "text": "K15",
+         "size": 1.7
+        },
+        {
+         "at": [
+          132.0,
+          198.5
+         ],
+         "r": 0.0,
+         "text": "K16",
+         "size": 1.7
+        },
+        {
+         "at": [
+          153.0,
+          198.5
+         ],
+         "r": 0.0,
+         "text": "K17",
+         "size": 1.7
+        },
+        {
+         "at": [
+          174.0,
+          198.5
+         ],
+         "r": 0.0,
+         "text": "K18",
+         "size": 1.7
+        },
+        {
+         "at": [
+          69.0,
+          209.0
+         ],
+         "r": 0.0,
+         "text": "K19",
+         "size": 1.7
+        },
+        {
+         "at": [
+          195.0,
+          209.0
+         ],
+         "r": 0.0,
+         "text": "K20",
+         "size": 1.7
+        },
+        {
+         "at": [
+          90.0,
+          219.5
+         ],
+         "r": 0.0,
+         "text": "K21",
+         "size": 1.7
+        },
+        {
+         "at": [
+          111.0,
+          219.5
+         ],
+         "r": 0.0,
+         "text": "K22",
+         "size": 1.7
+        },
+        {
+         "at": [
+          132.0,
+          219.5
+         ],
+         "r": 0.0,
+         "text": "K23",
+         "size": 1.7
+        },
+        {
+         "at": [
+          153.0,
+          219.5
+         ],
+         "r": 0.0,
+         "text": "K24",
+         "size": 1.7
+        },
+        {
+         "at": [
+          174.0,
+          219.5
+         ],
+         "r": 0.0,
+         "text": "K25",
+         "size": 1.7
+        }
+       ],
+       "datum": {
+        "at": [
+         132.0,
+         132.5
+        ],
+        "len": 12
+       }
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        182,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         15,
+         "end"
+        ],
+        [
+         "Y",
+         15,
+         "end"
+        ],
+        [
+         "SIZE",
+         46,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "A1",
+         "-100.00",
+         "117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A2",
+         "0.00",
+         "117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A3",
+         "100.00",
+         "117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A4",
+         "-100.00",
+         "0.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A5",
+         "0.00",
+         "0.00",
+         "Ø3.80 THRU, CBORE Ø9.0 × 2.0"
+        ],
+        [
+         "A6",
+         "100.00",
+         "0.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A7",
+         "-100.00",
+         "-117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A8",
+         "0.00",
+         "-117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "A9",
+         "100.00",
+         "-117.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B1",
+         "-113.50",
+         "106.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B2",
+         "113.50",
+         "106.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B3",
+         "-113.50",
+         "16.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B4",
+         "113.50",
+         "16.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B5",
+         "-113.50",
+         "-16.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B6",
+         "113.50",
+         "-16.00",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B7",
+         "-113.50",
+         "-106.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "B8",
+         "113.50",
+         "-106.50",
+         "Ø3.80 THRU, CBORE Ø10.0 × 2.0"
+        ],
+        [
+         "C1",
+         "63.00",
+         "-23.75",
+         "Ø7.60 THRU (ENCODER)"
+        ]
+       ],
+       "size": 2.3,
+       "title": "HOLE TABLE"
+      },
+      {
+       "at": [
+        276,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         16,
+         "end"
+        ],
+        [
+         "Y",
+         16,
+         "end"
+        ]
+       ],
+       "rows": [
+        [
+         "K1",
+         "-63.00",
+         "-24.00"
+        ],
+        [
+         "K2",
+         "-42.00",
+         "-24.00"
+        ],
+        [
+         "K3",
+         "-21.00",
+         "-24.00"
+        ],
+        [
+         "K4",
+         "0.00",
+         "-24.00"
+        ],
+        [
+         "K5",
+         "21.00",
+         "-24.00"
+        ],
+        [
+         "K6",
+         "42.00",
+         "-24.00"
+        ],
+        [
+         "K7",
+         "-42.00",
+         "-45.00"
+        ],
+        [
+         "K8",
+         "-21.00",
+         "-45.00"
+        ],
+        [
+         "K9",
+         "0.00",
+         "-45.00"
+        ],
+        [
+         "K10",
+         "21.00",
+         "-45.00"
+        ],
+        [
+         "K11",
+         "42.00",
+         "-45.00"
+        ],
+        [
+         "K12",
+         "-63.00",
+         "-55.50"
+        ],
+        [
+         "K13",
+         "63.00",
+         "-55.50"
+        ]
+       ],
+       "size": 2.3,
+       "title": "KEY HOLES K1–K25: 18.50 × 17.50, R1.50 CORNERS, THRU"
+      },
+      {
+       "at": [
+        322,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         16,
+         "end"
+        ],
+        [
+         "Y",
+         16,
+         "end"
+        ]
+       ],
+       "rows": [
+        [
+         "K14",
+         "-42.00",
+         "-66.00"
+        ],
+        [
+         "K15",
+         "-21.00",
+         "-66.00"
+        ],
+        [
+         "K16",
+         "0.00",
+         "-66.00"
+        ],
+        [
+         "K17",
+         "21.00",
+         "-66.00"
+        ],
+        [
+         "K18",
+         "42.00",
+         "-66.00"
+        ],
+        [
+         "K19",
+         "-63.00",
+         "-76.50"
+        ],
+        [
+         "K20",
+         "63.00",
+         "-76.50"
+        ],
+        [
+         "K21",
+         "-42.00",
+         "-87.00"
+        ],
+        [
+         "K22",
+         "-21.00",
+         "-87.00"
+        ],
+        [
+         "K23",
+         "0.00",
+         "-87.00"
+        ],
+        [
+         "K24",
+         "21.00",
+         "-87.00"
+        ],
+        [
+         "K25",
+         "42.00",
+         "-87.00"
+        ]
+       ],
+       "size": 2.3
+      },
+      {
+       "at": [
+        276,
+        122
+       ],
+       "title": "DISPLAY WINDOW (CENTRE X 0.00, Y 55.50)",
+       "cols": [
+        [
+         "FEATURE",
+         42,
+         "start"
+        ],
+        [
+         "SIZE",
+         28,
+         "middle"
+        ],
+        [
+         "DEPTH",
+         18,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "Bezel, raised from the face",
+         "168.30 × 100.00",
+         "2.0 high"
+        ],
+        [
+         "Recess in the bezel",
+         "160.30 × 92.00",
+         "2.0 deep"
+        ],
+        [
+         "Opening through the plate",
+         "154.30 × 86.00",
+         "THRU"
+        ]
+       ],
+       "size": 2.3
+      },
+      {
+       "at": [
+        276,
+        150
+       ],
+       "title": "PANEL",
+       "cols": [
+        [
+         "FEATURE",
+         42,
+         "start"
+        ],
+        [
+         "SIZE",
+         46,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "Face plate",
+         "3.0 thick (Z 37 to 40)"
+        ],
+        [
+         "Side flanges",
+         "8.0 thick, X ±100.00 to ±122.00"
+        ]
+       ],
+       "size": 2.3
+      }
+     ]
+    }
+   ]
+  },
+  "2": {
+   "pdf": "KC-01-2012_Views.pdf",
+   "line_scale": 1.0,
+   "notes": [
+    "1. The model KC-01-2012_Base.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
+    "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
+    "3. A: the nine enclosure screws and the eight stand screws pass through; B: the board standoff screws, through the 6.0 mm tabs, heads from the back.",
+    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+   ],
+   "parts": [],
+   "sheets": [
+    {
+     "scale": 0.5,
+     "views": [
+      {
+       "pdf": "KC-01-2012_Views.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          254.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "244.0"
+        },
+        {
+         "v": [
+          10.0,
+          255.0,
+          10.0
+         ],
+         "off": -8,
+         "text": "245.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2012_Views.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        302.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        175.0,
+        46
+       ],
+       "label": "RIGHT VIEW",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          299.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "20.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2012_Views.pdf",
+       "page": 1,
+       "src": [
+        321.0,
+        7.0,
+        571.0,
+        33.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        185.5
+       ],
+       "label": "BOTTOM VIEW"
+      },
+      {
+       "pdf": "KC-01-2012_Holes.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        468.68,
+        317.7
+       ],
+       "k": 0.451,
+       "at": [
+        218.0,
+        60
+       ],
+       "label": "ISOMETRIC VIEW",
+       "sublabel": "Not to scale"
+      }
+     ],
+     "notes": true
+    },
+    {
+     "scale": 0.6,
+     "views": [
+      {
+       "pdf": "KC-01-2012_Holes.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.6,
+       "at": [
+        22,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "sublabel": "Hole positions",
+       "tags": [
+        {
+         "at": [
+          32.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A1"
+        },
+        {
+         "at": [
+          132.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A2"
+        },
+        {
+         "at": [
+          232.0,
+          15.0
+         ],
+         "r": 1.9,
+         "text": "A3"
+        },
+        {
+         "at": [
+          18.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "A4"
+        },
+        {
+         "at": [
+          245.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "A5"
+        },
+        {
+         "at": [
+          18.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "A6"
+        },
+        {
+         "at": [
+          245.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "A7"
+        },
+        {
+         "at": [
+          32.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A8"
+        },
+        {
+         "at": [
+          132.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A9"
+        },
+        {
+         "at": [
+          232.0,
+          132.5
+         ],
+         "r": 1.9,
+         "text": "A10"
+        },
+        {
+         "at": [
+          18.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "A11"
+        },
+        {
+         "at": [
+          245.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "A12"
+        },
+        {
+         "at": [
+          18.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "A13"
+        },
+        {
+         "at": [
+          245.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "A14"
+        },
+        {
+         "at": [
+          32.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A15"
+        },
+        {
+         "at": [
+          132.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A16"
+        },
+        {
+         "at": [
+          232.0,
+          250.0
+         ],
+         "r": 1.9,
+         "text": "A17"
+        },
+        {
+         "at": [
+          43.397,
+          25.69
+         ],
+         "r": 1.8,
+         "text": "B1"
+        },
+        {
+         "at": [
+          217.397,
+          25.69
+         ],
+         "r": 1.8,
+         "text": "B2"
+        },
+        {
+         "at": [
+          43.397,
+          123.69
+         ],
+         "r": 1.8,
+         "text": "B3"
+        },
+        {
+         "at": [
+          217.397,
+          123.69
+         ],
+         "r": 1.8,
+         "text": "B4"
+        },
+        {
+         "at": [
+          62.5,
+          142.0
+         ],
+         "r": 1.8,
+         "text": "B5"
+        },
+        {
+         "at": [
+          132.0,
+          142.0
+         ],
+         "r": 1.8,
+         "text": "B6"
+        },
+        {
+         "at": [
+          201.5,
+          142.0
+         ],
+         "r": 1.8,
+         "text": "B7"
+        },
+        {
+         "at": [
+          62.5,
+          234.0
+         ],
+         "r": 1.8,
+         "text": "B8"
+        },
+        {
+         "at": [
+          132.0,
+          234.0
+         ],
+         "r": 1.8,
+         "text": "B9"
+        },
+        {
+         "at": [
+          201.5,
+          234.0
+         ],
+         "r": 1.8,
+         "text": "B10"
+        }
+       ],
+       "datum": {
+        "at": [
+         132.0,
+         132.5
+        ],
+        "len": 12
+       }
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        182,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         15,
+         "end"
+        ],
+        [
+         "Y",
+         15,
+         "end"
+        ],
+        [
+         "SIZE",
+         36,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "A1",
+         "-100.00",
+         "117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A2",
+         "0.00",
+         "117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A3",
+         "100.00",
+         "117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A4",
+         "-113.50",
+         "106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A5",
+         "113.50",
+         "106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A6",
+         "-113.50",
+         "16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A7",
+         "113.50",
+         "16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A8",
+         "-100.00",
+         "0.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A9",
+         "0.00",
+         "0.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A10",
+         "100.00",
+         "0.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A11",
+         "-113.50",
+         "-16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A12",
+         "113.50",
+         "-16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A13",
+         "-113.50",
+         "-106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A14",
+         "113.50",
+         "-106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A15",
+         "-100.00",
+         "-117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A16",
+         "0.00",
+         "-117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A17",
+         "100.00",
+         "-117.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B1",
+         "-88.60",
+         "106.81",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B2",
+         "85.40",
+         "106.81",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B3",
+         "-88.60",
+         "8.81",
+         "Ø3.60 THRU"
+        ]
+       ],
+       "size": 2.3,
+       "title": "HOLE TABLE"
+      },
+      {
+       "at": [
+        262,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         15,
+         "end"
+        ],
+        [
+         "Y",
+         15,
+         "end"
+        ],
+        [
+         "SIZE",
+         36,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "B4",
+         "85.40",
+         "8.81",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B5",
+         "-69.50",
+         "-9.50",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B6",
+         "0.00",
+         "-9.50",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B7",
+         "69.50",
+         "-9.50",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B8",
+         "-69.50",
+         "-101.50",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B9",
+         "0.00",
+         "-101.50",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B10",
+         "69.50",
+         "-101.50",
+         "Ø3.60 THRU"
+        ]
+       ],
+       "size": 2.3
+      }
+     ]
+    }
+   ]
+  },
+  "3": {
+   "pdf": "KC-01-2013_Views.pdf",
+   "line_scale": 1.0,
+   "notes": [
+    "1. The model KC-01-2013_Back.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
+    "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
+    "3. Inserts: nine McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the print service, one in each hole A1 to A9: square to the mating face, flush to 0.2 mm below it. They take the nine enclosure screws (KC-01-2000).",
+    "4. C and D are the rear connector holes: C the USB-C panel mount (Adafruit 4218), D the RJ45 coupler (PENGLIN PL173), each through the 6.0 mm wall with two flats parallel to Y.",
+    "5. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+   ],
+   "parts": [],
+   "sheets": [
+    {
+     "scale": 0.5,
+     "views": [
+      {
+       "pdf": "KC-01-2013_Views.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          254.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "244.0"
+        },
+        {
+         "v": [
+          10.0,
+          255.0,
+          10.0
+         ],
+         "off": -8,
+         "text": "245.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2013_Views.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        330.0,
+        258.0
+       ],
+       "k": 0.5,
+       "at": [
+        175.0,
+        46
+       ],
+       "label": "RIGHT VIEW",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          327.0,
+          255.0
+         ],
+         "off": 8,
+         "text": "48.0"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2013_Views.pdf",
+       "page": 1,
+       "src": [
+        349.0,
+        7.0,
+        599.0,
+        61.0
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        185.5
+       ],
+       "label": "BOTTOM VIEW"
+      },
+      {
+       "pdf": "KC-01-2013_Holes.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        476.45,
+        322.19
+       ],
+       "k": 0.444,
+       "at": [
+        232.0,
+        60
+       ],
+       "label": "ISOMETRIC VIEW",
+       "sublabel": "Not to scale"
+      }
+     ],
+     "notes": true
+    },
+    {
+     "scale": 0.6,
+     "views": [
+      {
+       "pdf": "KC-01-2013_Holes.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        258.0
+       ],
+       "k": 0.6,
+       "at": [
+        22,
+        46
+       ],
+       "label": "FRONT VIEW",
+       "sublabel": "Hole positions",
+       "tags": [
+        {
+         "at": [
+          32.0,
+          15.0
+         ],
+         "r": 2.35,
+         "text": "A1"
+        },
+        {
+         "at": [
+          132.0,
+          15.0
+         ],
+         "r": 2.35,
+         "text": "A2"
+        },
+        {
+         "at": [
+          232.0,
+          15.0
+         ],
+         "r": 2.35,
+         "text": "A3"
+        },
+        {
+         "at": [
+          32.0,
+          132.5
+         ],
+         "r": 2.35,
+         "text": "A4"
+        },
+        {
+         "at": [
+          132.0,
+          132.5
+         ],
+         "r": 2.35,
+         "text": "A5"
+        },
+        {
+         "at": [
+          232.0,
+          132.5
+         ],
+         "r": 2.35,
+         "text": "A6"
+        },
+        {
+         "at": [
+          32.0,
+          250.0
+         ],
+         "r": 2.35,
+         "text": "A7"
+        },
+        {
+         "at": [
+          132.0,
+          250.0
+         ],
+         "r": 2.35,
+         "text": "A8"
+        },
+        {
+         "at": [
+          232.0,
+          250.0
+         ],
+         "r": 2.35,
+         "text": "A9"
+        },
+        {
+         "at": [
+          18.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "B1"
+        },
+        {
+         "at": [
+          245.5,
+          26.0
+         ],
+         "r": 1.9,
+         "text": "B2"
+        },
+        {
+         "at": [
+          18.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "B3"
+        },
+        {
+         "at": [
+          245.5,
+          116.5
+         ],
+         "r": 1.9,
+         "text": "B4"
+        },
+        {
+         "at": [
+          18.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "B5"
+        },
+        {
+         "at": [
+          245.5,
+          148.5
+         ],
+         "r": 1.9,
+         "text": "B6"
+        },
+        {
+         "at": [
+          18.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "B7"
+        },
+        {
+         "at": [
+          245.5,
+          239.0
+         ],
+         "r": 1.9,
+         "text": "B8"
+        },
+        {
+         "at": [
+          207.0,
+          179.0
+         ],
+         "r": 12.5,
+         "text": "C1"
+        },
+        {
+         "at": [
+          207.0,
+          215.0
+         ],
+         "r": 11.0,
+         "text": "D1"
+        }
+       ],
+       "datum": {
+        "at": [
+         132.0,
+         132.5
+        ],
+        "len": 12
+       }
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        182,
+        48
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         15,
+         "end"
+        ],
+        [
+         "Y",
+         15,
+         "end"
+        ],
+        [
+         "SIZE",
+         36,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "A1",
+         "-100.00",
+         "117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A2",
+         "0.00",
+         "117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A3",
+         "100.00",
+         "117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A4",
+         "-100.00",
+         "0.00",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A5",
+         "0.00",
+         "0.00",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A6",
+         "100.00",
+         "0.00",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A7",
+         "-100.00",
+         "-117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A8",
+         "0.00",
+         "-117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "A9",
+         "100.00",
+         "-117.50",
+         "Ø4.70 × 10.0, INSERT"
+        ],
+        [
+         "B1",
+         "-113.50",
+         "106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B2",
+         "113.50",
+         "106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B3",
+         "-113.50",
+         "16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B4",
+         "113.50",
+         "16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B5",
+         "-113.50",
+         "-16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B6",
+         "113.50",
+         "-16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B7",
+         "-113.50",
+         "-106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "B8",
+         "113.50",
+         "-106.50",
+         "Ø3.80 THRU"
+        ],
+        [
+         "C1",
+         "75.00",
+         "-46.50",
+         "Ø25.0, FLATS 24.0, THRU"
+        ],
+        [
+         "D1",
+         "75.00",
+         "-82.50",
+         "Ø22.0, FLATS 21.2, THRU"
+        ]
+       ],
+       "size": 2.3,
+       "title": "HOLE TABLE"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

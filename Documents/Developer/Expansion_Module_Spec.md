@@ -211,6 +211,8 @@ As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; che
 
 The model's stand screw 91772A158:5 duplicates :1 (same position); there are four per stand.
 
+**Printed parts and drawings (owner, 2026-12-24):** the shells and stands are printed by a service in HP MJF PA12 (nylon 12). Mechanical drawings are numbered KC-01-20xx, beside the electronics' 27xx: KC-01-2011 Cover (grey, colour vapor smoothed), KC-01-2012 Base and KC-01-2013 Back (dyed black, standard finish), KC-01-2020 Stand (two per unit, identical; dyed black, standard finish). The heat-set inserts (93365A132: nine in the Back, four in each stand) are on the part drawings so the service can fit them. The final assembly will be KC-01-2000. Drafts issued 2026-12-24 (`Documents/Drawings/source/KC-01-2010`, `KC-01-2020`).
+
 ---
 
 ## 6. USB and Simpit

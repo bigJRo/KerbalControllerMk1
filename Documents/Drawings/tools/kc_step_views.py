@@ -4,13 +4,16 @@ kc_step_views.py -- project a part (STEP) into orthographic views on one 1:1 PDF
 view source for kc_package.py (the part drawings of printed parts have no Fusion drawing).
 
     python3 kc_step_views.py PART.step OUT.pdf VIEW[@X,Y] [VIEW[@X,Y] ...] [--hidden]
-                             [--solid N] [--json OUT.json]
+                             [--solid N] [--json OUT.json] [--export SOLID.step]
 
-VIEW is one of top, bottom, front, back, right, left, iso. @X,Y places the view's model origin
+VIEW is one of top, bottom, front, back, right, left, rside, lside, iso, iso:DX,DY,DZ (an
+isometric-style view from that direction, model Z up), or v:NX,NY,NZ:HX,HY,HZ (towards the
+viewer N, horizontal H). frame() and uv() give any view's axes, for placing dims and tags. @X,Y places the view's model origin
 at page position X, Y (mm, top-down); without it the views go left to right. Each view is drawn
 by OpenCascade's exact hidden-line removal: visible edges and outlines solid, hidden edges dashed
 (--hidden). Smooth (tangent) edges are left out, as a drawing does. --solid N picks one solid of
 a file that holds several (a part exported with its inserts); by default the largest.
+--export writes that solid alone as a STEP file (the print model, without the inserts).
 
 The page is the views' extent plus MARGIN. It prints, and with --json writes, each view's
 mapping from model to page: page_x = ox + u, page_y = oy - v, where (u, v) are the view's
@@ -19,6 +22,8 @@ horizontal and vertical model coordinates:
     top     u = X,  v = Y          bottom  u = -X, v = Y
     front   u = X,  v = Z          back    u = -X, v = Z
     right   u = Y,  v = Z          left    u = -Y, v = Z
+    rside   u = -Z, v = Y          lside   u = Z,  v = Y   (side views beside a top view,
+                                                        third-angle)
 
 so kc_package.py's dims, callouts and tags can be placed from model coordinates.
 """
@@ -52,7 +57,9 @@ VIEWS = {
     "back": ((0, 1, 0), (-1, 0, 0)),
     "right": ((1, 0, 0), (0, 1, 0)),
     "left": ((-1, 0, 0), (0, -1, 0)),
-    "iso": ((1, -1, 1), (1, 1, 0)),
+    "rside": ((1, 0, 0), (0, 0, -1)),
+    "lside": ((-1, 0, 0), (0, 0, 1)),
+    "iso": ((1, -1, 1), None),
 }
 
 
@@ -95,13 +102,34 @@ def polylines(compound, defl=0.02):
     return out
 
 
-def project(shape, view, hidden):
-    n, x = VIEWS[view]
+def frame(view):
+    """(n, h, v): unit vectors towards the viewer, along the view's horizontal and its vertical.
+    view: a name of VIEWS, "iso:DX,DY,DZ" or "v:NX,NY,NZ:HX,HY,HZ" (any direction and horizontal)."""
+    if view.startswith("iso:"):
+        n, x = tuple(float(t) for t in view[4:].split(",")), None
+    elif view.startswith("v:"):
+        a, b = view[2:].split(":")
+        n, x = tuple(float(t) for t in a.split(",")), tuple(float(t) for t in b.split(","))
+    else:
+        n, x = VIEWS[view]
     nn = math.sqrt(sum(a * a for a in n))
     n = tuple(a / nn for a in n)
-    if view == "iso":                       # horizontal axis perpendicular to the view direction
-        x = (n[1] * 0 - n[2] * 1, n[2] * 1 - n[0] * 0, 0)
-        x = (1 / math.sqrt(2), 1 / math.sqrt(2), 0)
+    if x is None:                           # horizontal: Z x n, so model Z points up the sheet
+        x = (-n[1], n[0], 0.0)
+    xl = math.sqrt(sum(a * a for a in x))
+    x = tuple(a / xl for a in x)
+    v = (n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0])
+    return n, x, v
+
+
+def uv(view, p):
+    """A model point's (u, v) in a view."""
+    _, h, v = frame(view)
+    return sum(a * b for a, b in zip(p, h)), sum(a * b for a, b in zip(p, v))
+
+
+def project(shape, view, hidden):
+    n, x, _ = frame(view)
     algo = HLRBRep_Algo()
     algo.Add(shape)
     algo.Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(*n), gp_Dir(*x))))
@@ -113,39 +141,35 @@ def project(shape, view, hidden):
     return vis, hid
 
 
-def main():
-    args = [a for a in sys.argv[1:]]
-    hidden = "--hidden" in args
-    jout = None
-    pick = None
-    if "--json" in args:
-        i = args.index("--json"); jout = args[i + 1]; del args[i:i + 2]
-    if "--solid" in args:
-        i = args.index("--solid"); pick = int(args[i + 1]); del args[i:i + 2]
-    args = [a for a in args if a != "--hidden"]
-    src, out, views = args[0], args[1], args[2:]
-    shape = load(src, pick)
+def export(shape, path):
+    """Write one solid as a STEP file (the print model, without the inserts)."""
+    from OCP.STEPControl import STEPControl_Writer, STEPControl_AsIs
+    w = STEPControl_Writer()
+    w.Transfer(shape, STEPControl_AsIs)
+    w.Write(path)
+
+
+def render(shape, out, specs, hidden=False):
+    """specs: [(key, view, (ox, oy) or None)]. Writes the page; returns {"page_mm", "views":
+    {key: {"view", "ox", "oy", "page_box"}}}."""
     drawn = []
-    for spec in views:
-        name, _, at = spec.partition("@")
-        vis, hid = project(shape, name, hidden)
+    for key, view, at in specs:
+        vis, hid = project(shape, view, hidden)
         pts = [p for pl in vis + hid for p in pl]
         u0, u1 = min(p[0] for p in pts), max(p[0] for p in pts)
         v0, v1 = min(p[1] for p in pts), max(p[1] for p in pts)
-        drawn.append([name, at, vis, hid, (u0, v0, u1, v1)])
-    # layout: given positions, else left to right on one row
-    x = MARGIN
-    top = MARGIN + max(d[4][3] - d[4][1] for d in drawn)
+        drawn.append([key, view, at, vis, hid, (u0, v0, u1, v1)])
+    x = MARGIN                              # layout: given positions, else left to right on one row
     for d in drawn:
-        u0, v0, u1, v1 = d[4]
-        if d[1]:
-            ox, oy = (float(t) for t in d[1].split(","))
+        u0, v0, u1, v1 = d[5]
+        if d[2]:
+            ox, oy = d[2]
         else:
             ox, oy = x - u0, MARGIN + v1
             x += (u1 - u0) + GAP
         d.append((ox, oy))
-    W = max(d[5][0] + d[4][2] for d in drawn) + MARGIN
-    H = max(d[5][1] - d[4][1] for d in drawn) + MARGIN
+    W = max(d[6][0] + d[5][2] for d in drawn) + MARGIN
+    H = max(d[6][1] - d[5][1] for d in drawn) + MARGIN
     W, H = math.ceil(W * PT) / PT, math.ceil(H * PT) / PT
 
     ops = []
@@ -159,11 +183,11 @@ def main():
                 ops.append(b"%.3f %.3f l" % ((ox + u) * PT, (H - oy + v) * PT))
             ops.append(b"S")
     maps = {}
-    for name, at, vis, hid, bb, (ox, oy) in drawn:
+    for key, view, at, vis, hid, bb, (ox, oy) in drawn:
         emit(hid, ox, oy, 0.25, b"[%.2f %.2f]" % (2.0 * PT, 1.0 * PT), 0.35)
         emit(vis, ox, oy, 0.5, b"[]", 0.0)
-        maps[name] = {"ox": round(ox, 3), "oy": round(oy, 3),
-                      "page_box": [round(ox + bb[0], 2), round(oy - bb[3], 2), round(ox + bb[2], 2), round(oy - bb[1], 2)]}
+        maps[key] = {"view": view, "ox": round(ox, 3), "oy": round(oy, 3),
+                     "page_box": [round(ox + bb[0], 2), round(oy - bb[3], 2), round(ox + bb[2], 2), round(oy - bb[1], 2)]}
     content = b"\n".join(ops)
     objs = [b"<< /Type /Catalog /Pages 2 0 R >>",
             b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -179,7 +203,29 @@ def main():
     pdf += b"".join(b"%010d 00000 n \n" % o for o in offs)
     pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objs) + 1, xref)
     open(out, "wb").write(pdf)
-    res = {"page_mm": [round(W, 3), round(H, 3)], "views": maps}
+    return {"page_mm": [round(W, 3), round(H, 3)], "views": maps}
+
+
+def main():
+    args = [a for a in sys.argv[1:]]
+    hidden = "--hidden" in args
+    jout = pick = step_out = None
+    if "--json" in args:
+        i = args.index("--json"); jout = args[i + 1]; del args[i:i + 2]
+    if "--solid" in args:
+        i = args.index("--solid"); pick = int(args[i + 1]); del args[i:i + 2]
+    if "--export" in args:
+        i = args.index("--export"); step_out = args[i + 1]; del args[i:i + 2]
+    args = [a for a in args if a != "--hidden"]
+    src, out, views = args[0], args[1], args[2:]
+    shape = load(src, pick)
+    if step_out:
+        export(shape, step_out)
+    specs = []
+    for spec in views:
+        name, _, at = spec.partition("@")
+        specs.append((name, name, tuple(float(t) for t in at.split(",")) if at else None))
+    res = render(shape, out, specs, hidden)
     print(json.dumps(res, indent=1))
     if jout:
         json.dump(res, open(jout, "w"), indent=1)

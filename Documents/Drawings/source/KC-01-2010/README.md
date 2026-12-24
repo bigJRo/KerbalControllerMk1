@@ -1,0 +1,59 @@
+![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
+
+# KC-01-2010 Expansion Enclosure: drawing sources
+
+Part control drawings for the expansion module's three printed shells (owner's Fusion models,
+2026-12-24):
+
+| Drawing | Part | Size (mm) | Colour and finish |
+|---|---|---|---|
+| KC-01-2011 | Cover: the front shell, with the panel face, key holes, display window and encoder hole | 244 × 245 × 42 | Grey, colour vapor smoothed |
+| KC-01-2012 | Base: the frame between Cover and Back that carries the board standoffs | 244 × 245 × 20 | Dyed black, standard finish |
+| KC-01-2013 | Back: the rear shell, with the nine enclosure-screw inserts and the rear connector holes | 244 × 245 × 48 | Dyed black, standard finish |
+
+All three are HP Multi Jet Fusion (MJF) PA12 (nylon 12) from a print service (owner,
+2026-12-24; Xometry being considered). The Back's nine heat-set inserts (McMaster 93365A132,
+6-32) are on its own drawing so that the service can fit them. There is no separate enclosure
+assembly drawing: the shells, the nine enclosure screws (91772A161) and the rest go on the
+final assembly, KC-01-2000 (to come). The stands are KC-01-2020.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `KC-01-2011_Cover.step`, `KC-01-2012_Base.step`, `KC-01-2013_Back.step` | The print models, the masters for all geometry. Each is the part's solid alone, taken from the owner's export (the Back's export also held its nine inserts, which are left out here). Send these to the print service |
+| `make_drawings.py` | Projects the views, finds the holes and writes `KC-01-2010.json`: view crops, hole tags, hole tables, key-hole and display tables, overall sizes and notes, all from the models' coordinates |
+| `KC-01-201x_Views.pdf` | Front, right and bottom views with hidden lines (1:1), made by `make_drawings.py` |
+| `KC-01-201x_Holes.pdf` | Front view without hidden lines (the hole view) and the isometric view (1:1), made by `make_drawings.py` |
+| `KC-01-2010.json` | Package config for `kc_package.py` (written by `make_drawings.py`; edit the script, not this) |
+
+## Regenerate
+
+```
+python3 make_drawings.py
+python3 ../../tools/kc_package.py KC-01-2010.json --out ../..
+```
+
+`make_drawings.py` needs the OpenCascade bindings (`pip install cadquery-ocp`). It checks the
+hole counts it expects (Cover 9 + 8 + 1 and 25 keys, Base 17 + 10, Back 9 + 8) and stops if a
+changed model gives others.
+
+## Conventions
+
+- **Front** is the side towards the panel face: the Cover's face, the Base's top and the
+  Back's mating face. Each drawing's FRONT VIEW looks at that side, Y up; the other views are
+  third-angle from it.
+- **Hole positions** are from the model origin, at the centre of each part, with X right and Y
+  up as the sheet 2 FRONT VIEW shows them. For the Back that view looks at the mating face, so
+  its X runs opposite to the model's.
+- **Rear connector holes** (Back, C and D): Ø25.0 with flats 24.0 apart for the USB-C panel
+  mount (Adafruit 4218; the model's part 4259 was a placeholder, owner 2026-12-24) and Ø22.0
+  with flats 21.2 apart for the PL173 RJ45 coupler.
+- **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
+  front view at 3:5 with the hole tags and tables.
+
+## Observations from the models (not changed)
+
+- The Cover's enclosure-screw counterbores are 2.0 deep, shallower than the 91772A161's pan
+  head: in the owner's assembly the heads reach Z 40.5 with the panel face at Z 40.0, so they
+  stand about 0.5 mm proud of the face.

@@ -7,6 +7,12 @@
 block and title block. Each source folder's README gives the command that regenerates its
 drawings.
 
+Printed parts have a STEP model as their master and no Fusion drawing. `kc_step_views.py`
+projects a model into views on a 1:1 PDF page (exact hidden-line removal; any view direction),
+and `kc_printed.py` finds the model's holes and places crops, tags, tables and dimensions from
+model coordinates. A printed part's source folder has a `make_drawings.py` that uses them to
+write its config (KC-01-2010, KC-01-2020).
+
 ## Re-issues
 
 - **2026-12-21:** `parts.json` gains C25118 (47 Ω 0402), C386757 (RJ45 jack) and C138714 (TPD4E05U06 ESD clamp) for
