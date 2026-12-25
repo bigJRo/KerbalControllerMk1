@@ -41,13 +41,19 @@ maps, for layout work (balloons, tables, text) only.
 - **Assembly paths:** dashed lines along each small part's explode axis to where it seats
   (`explode_paths`), cut where parts in front hide them (rays from the viewer). Balloons go on a
   visible point of each item, their leaders kept from crossing (`place_balloons`).
-- **Step 3** has a second view, from the back, of the Teensy going into H1 and H2 of the main CCA.
+- **Steps 1 and 3** each have a second view from the back: the M3 x 10 screws into the standoffs
+  (step 1) and the Teensy going into H1 and H2 of the main CCA (step 3).
+- **Leaders** that cross no other part are preferred; leaders cross neither each other nor labels.
 - **Views:** the polygon hidden-line algorithm (`kc_step_views.render(..., poly=0.05)`); solids
   under 3 mm (SMD parts) are left out.
 - **Overall size on the stands:** 244.0 wide, 205.7 deep, 274.3 high (desk to the stands' tops).
 
 ## Open items
 
-- Item 20, the 34-pin ribbon: 10 cm, part number not chosen. The keyboard's CN1 and the main CCA's
-  CN2 are at the same X, 23 mm apart in Y and 9 mm in Z (from the boards' pick-and-place files), so
-  10 cm leaves room for the plugs and a fold; 20 cm would also do.
+- **Item 17, RJ45 panel mount:** Adafruit 4215 (owner, 2026-12-25) in place of the PENGLIN PL173.
+  The views still show the PL173 from the owner's model. The 4215 sits in the Back's hole C
+  (Ø25.0, flats 24.0), the size made for the Adafruit round panel mounts.
+- **Item 19, patch cord:** the 4215's own lead plugs into CN1 of the main CCA, so the patch cord is
+  not needed. It stays listed until the owner decides.
+- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø22.0 with flats 21.2 in the released
+  Back, below the 21.5 mm least hole Adafruit gives for the 4218.

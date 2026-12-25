@@ -67,10 +67,10 @@ ITEMS = [
     ("92000A127", "Screw - M3 - 18mm", "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 18 mm long", 4),
     ("91772A161", "Screw - 6-32 - 2-1/2in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 2-1/2\" long", 9),
     ("91772A158", "Screw - 6-32 - 1-3/4in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 1-3/4\" long", 8),
-    ("B09WM84YRF", "Panel Mount - RJ45 Coupler", "PENGLIN PL173 round Cat6A RJ45 jack-to-jack panel coupler, Ø28 mm flange (Amazon B09WM84YRF); in the Back's hole C", 1),
+    ("4215", "Panel Mount - RJ45 Extension", "RJ-45 Ethernet round panel mount extension cable, 30 cm, socket to plug; Adafruit; in the Back's hole C", 1),
     ("4218", "Panel Mount - USB-C Extension", "USB Type-C round panel mount extension cable, socket to plug; Adafruit; in the Back's hole D", 1),
-    ("B0CBHM34ZL", "Patch Cord - Cat6A Shielded - 1ft", "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP), 5-pack; one used: item 17 to CN1 of item 6", 1),
-    ("TBD", "Ribbon Cable - IDC 34-pin - 10cm", "2.54 mm IDC ribbon cable, 2 x 17, female-female, straight (plugs on the same side), 10 cm: CN1 of item 5 to CN2 of item 6 (the headers are 23 mm apart in Y and 9 mm in Z); part number to be chosen", 1),
+    ("B0CBHM34ZL", "Patch Cord - Cat6A Shielded - 1ft", "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP), 5-pack: not needed with item 17 (its own lead plugs into CN1 of item 6); listed until the owner decides", 1),
+    ("B0GJ6C4DTS", "Ribbon Cable - IDC 34-pin - 10cm", "2.54 mm IDC ribbon cable, 2 x 17, female-female, straight (plugs on the same side), 10 cm (Amazon): CN1 of item 5 to CN2 of item 6", 1),
     ("757818460778", "Adapter - USB-C to Micro-B", "KUXIYAN USB-C socket to Micro-B plug adapter: item 18's USB-C plug into the Teensy's Micro-USB", 1),
 ]
 N = {pn: i for i, (pn, *_rest) in enumerate(ITEMS, 1)}      # part number -> item number
@@ -194,7 +194,7 @@ def build():
             continue
         pn = {"Expansion Keyboard Complete": "KC-01-2710", '7" TFT Expansion Unit': "KC-01-2702",
               "Teensy 4.1 (With Headers)": "TEENSY41_NE_PINS", "ER-TFT070A2-6": "ER-TFT070A2-6-5633",
-              "Panel Mount - Ethernet": "B09WM84YRF", "Panel Mount - USB-C Connector": "4218"}.get(part, part)
+              "Panel Mount - Ethernet": "4215", "Panel Mount - USB-C Connector": "4218"}.get(part, part)
         s = read(os.path.join(CACHE, f"{i:02d}.brep"))
         if pn == "91772A161":                               # 3.0 counterbores in the released Cover
             a161 = a161 or (s, bbox(s))
@@ -385,15 +385,33 @@ def place_balloons(sh, items, ex, desk, view, pg, k, shape, fixed=None, dist=22.
                 if any(r[0] <= px_ <= r[2] and r[1] <= py_ <= r[3] for r in avoid):
                     return False
             return True
+        mine = [placed(it, s) for s in sh[it]]
+
+        def leader_free(ddx, ddy):
+            """The leader crosses no other part: rays along it hit nothing, or only this item."""
+            for i in range(2, 20):
+                f = i / 20
+                p = tuple(q[j] + f * ddx / k * hh[j] - f * ddy / k * vv[j] for j in range(3))
+                h = first_hit(p)
+                if h is None:
+                    continue
+                v_ = BRepBuilderAPI_MakeVertex(gp_Pnt(*h)).Shape()
+                if all(BRepExtrema_DistShapeShape(v_, m_).Value() > 0.5 for m_ in mine):
+                    return False
+            return True
         found = None
-        for L in (L0, L0 * 1.4, L0 * 1.9, L0 * 2.5):
-            for t in range(24):
-                ang = ang0 + math.radians(15) * ((t + 1) // 2) * (1 if t % 2 else -1)
-                ddx, ddy = L * math.cos(ang), L * math.sin(ang)
-                c = (x * k + ddx, y * k + ddy)
-                if (all(math.hypot(c[0] - e[0], c[1] - e[1]) > 9.0 for e in centres)
-                        and leader_clear((x * k, y * k), c) and on_sheet(ddx, ddy) and empty(ddx, ddy)):
-                    found = (L, ang, c)
+        for strict in (True, False):
+            for L in (L0, L0 * 1.4, L0 * 1.9, L0 * 2.5):
+                for t in range(24):
+                    ang = ang0 + math.radians(15) * ((t + 1) // 2) * (1 if t % 2 else -1)
+                    ddx, ddy = L * math.cos(ang), L * math.sin(ang)
+                    c = (x * k + ddx, y * k + ddy)
+                    if (all(math.hypot(c[0] - e[0], c[1] - e[1]) > 9.0 for e in centres)
+                            and leader_clear((x * k, y * k), c) and on_sheet(ddx, ddy) and empty(ddx, ddy)
+                            and (not strict or leader_free(ddx, ddy))):
+                        found = (L, ang, c)
+                        break
+                if found:
                     break
             if found:
                 break
@@ -512,6 +530,9 @@ STEPS = [
     {"title": "STEP 1: STANDOFFS ON THE BASE",
      "items": [(2, None), (9, None), (10, None), (12, None)],
      "show": [2, 9, 10, 12], "explode": {9: (0, 0, 55), 10: (0, 0, 55), 12: (0, 0, -45)}, "view": LOW_ISO,
+     "detail": {"name": "Step1_Back", "items": [2, 9, 10, 12], "explode": {12: (0, 0, -45)},
+                "view": look(0.62, 0.3, -0.72), "label": "VIEW FROM THE BACK",
+                "sublabel": "M3 x 10 screws (12) through the tabs into the standoffs", "balloons": [12]},
      "text": ["Fit the six 28 mm standoffs (9) on the Base's lower tabs (B5 to B10) and the four",
               "19 mm standoffs (10) on its upper tabs (B1 to B4), each with an M3 x 10 screw (12) from",
               "the back. Hand tight: the tabs are printed PA12."]},
@@ -534,12 +555,12 @@ STEPS = [
               "Plug the display (8) into H3, an 11 mm spacer (11) under each of its corners, and fix",
               "display, spacers and CCA to the standoffs with four M3 x 18 screws (14)."]},
     {"title": "STEP 4: BACK CONNECTORS",
-     "items": [(3, None), (17, None), (18, None), (19, None), (21, None)],
+     "items": [(3, None), (17, None), (18, None), (21, None)],
      "show": [3, 17, 18], "explode": {17: (0, 0, -60), 18: (0, 0, -60)}, "view": look(0.75, 0.3, -0.6),
-     "text": ["Fit the RJ45 coupler (17) in the Back's hole C and the USB-C panel mount (18) in hole D,",
-              "flanges outside, nuts inside. Connect the patch cord (19) from the coupler to the main CCA's",
-              "CN1, and the panel mount's lead through the adapter (21) to the Teensy's Micro-USB, when",
-              "the Back is offered up in step 5."]},
+     "text": ["Fit the RJ45 panel mount (17) in the Back's hole C and the USB-C panel mount (18) in hole D,",
+              "flanges outside, nuts inside. Plug the RJ45 panel mount's lead into the main CCA's CN1, and",
+              "the USB-C panel mount's lead through the adapter (21) into the Teensy's Micro-USB, when the",
+              "Back is offered up in step 5."]},
     {"title": "STEP 5: CLOSE THE ENCLOSURE",
      "items": [(1, None), (15, None)],
      "show": [1, 2, 9, 10, 12, 5, 13, 7, 6, 8, 11, 14, 3, 17, 18, 15],
@@ -599,7 +620,7 @@ def sheet_step(sh, n, st):
         dat = (288 + (box[0] - dw * dk) / 2, top + 6)
         dv = kp.view(dpdf, dm, dk, dat, label=dt["label"], sublabel=dt["sublabel"])
         dpg = kp.Page(dm)
-        dv["balloons"] = place_balloons(sh, dt["items"], dt["explode"], False, dt["view"], dpg, dk, dshape,
+        dv["balloons"] = place_balloons(sh, dt.get("balloons", dt["items"]), dt["explode"], False, dt["view"], dpg, dk, dshape,
                                         dist=12.0, vdict=dv, avoid=[(22.0, 40.0, 286.0, 280.0), (286.0, 40.0, 410.0, top),
                                                (dat[0] - 4, dat[1] + dh * dk - 2, dat[0] + box[0], dat[1] + dh * dk + 12)])
         dv["paths"] = explode_paths(sh, dt["explode"], False, dt["view"], dpg, dshape, dt["items"])
