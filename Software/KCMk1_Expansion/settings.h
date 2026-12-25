@@ -1,0 +1,24 @@
+/***************************************************************************************
+   settings.h — the pilot's settings from the touch menu (spec §8.3), kept in the
+   Teensy's EEPROM. A change is written SETTINGS_SAVE_MS after the last one, so a run
+   of + presses programs the flash once.
+****************************************************************************************/
+#pragma once
+#include <Arduino.h>
+
+struct Settings {
+  uint8_t keyPct;        // key lights, % of the master's level (then the 0.9 A cap), 10–100
+  uint8_t panelPct;      // the panel, % of the master's level, 20–100
+  bool    encReverse;    // the encoder's direction flipped (with the ENC_REVERSE build flag)
+  bool    showNow;       // the pages' NOW column
+  bool    tapRows;       // a tap on a page row moves the highlight
+};
+
+void            settingsBegin();          // load, or the defaults if the EEPROM holds none
+void            settingsService();        // the delayed write
+const Settings &settings();
+Settings       &settingsEdit();           // change, then settingsChanged()
+void            settingsChanged();
+void            settingsDefaults();       // back to the defaults (saved)
+bool            settingsLoadedFromEeprom();  // the EEPROM holds a good record (read at boot, or written since)
+bool            settingsDirty();             // a change not yet written

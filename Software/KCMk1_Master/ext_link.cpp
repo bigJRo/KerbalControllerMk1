@@ -1,0 +1,228 @@
+/***************************************************************************************
+   ext_link.cpp — the Expansion Module (0x15), the controller's second autopilot console,
+   on its own bus: EXT, Wire1 (SDA 17 / SCL 16), through the Ctrl Module's second
+   LTC4311, the Extension board and the RJ45 link. Byte-level contract: I2C Protocol
+   Specification §15.5; the expansion itself: Expansion_Module_Spec.md.
+
+     Read   (every EXT_CYCLE_MS, and at once while EXT_INT_1 is low, at most every
+             EXT_INT_READ_MS): the 14-byte status [0xA4, flags, program, queued, cmdSeq,
+             cmdOp, float32, xsum, fw x3]. Bytes 4–10 are Information Display 2's command
+             frame; a new cmdSeq with a good XOR goes through idlApply (the same engage
+             rules) once, and is ACKed at once. A bad XOR is dropped: the expansion keeps
+             the command until it is ACKed, so the next read gets it again.
+     CONTROL [controlByte, ackSeq] every cycle and for each ACK; requestType PROCEED,
+             bit 2 reserved (0).
+     Frames  every cycle, after the read: the 0xAA summary and one full frame, chosen by
+             the program on screen (P11 ascent, P30 orbital, P63 landing, P81 aircraft,
+             P91 rover; any other program: the frame of the autopilot that is flying). On
+             an autopilot program while a different autopilot flies, every fifth cycle
+             carries the flying one's frame instead, for the status strip. None while the
+             expansion reports demo.
+     BACKLIGHT with the 7" displays' (carriers.cpp), at once on a change and every 2 s.
+
+   Two opcodes differ from Information Display 2: 0x12 HOLD_AP_OFF is ACKed and ignored
+   (the expansion has no A/P OFF, expansion spec D8), and 0x60 MARK is ACKed and does
+   nothing more until the ROVER MAP takes marks (expansion spec E-22).
+
+   The expansion is optional. No answer at boot is information (EXPANSION NONE), not an
+   error. EXT_FAILS_ABSENT bad reads in a row make it absent: nothing more is written,
+   and it is re-probed every EXT_REPROBE_MS, with a stuck-bus recovery on EXT first. When
+   it answers again its sequence number is reset and CONTROL and BACKLIGHT go out at
+   once. Nothing here touches the main bus.
+****************************************************************************************/
+#include "ext_link.h"
+#include "config.h"
+#include "state.h"
+#include "debug.h"
+#include "i2c_bus.h"
+#include "carriers.h"
+#include "infodisp_link.h"
+#include <string.h>
+
+static const uint8_t EXT_REQ_PROCEED  = 0x2;      // requestType (I2C spec §15.3)
+static const uint8_t EXT_OP_AP_OFF    = 0x12;
+static const uint8_t EXT_OP_MARK      = 0x60;
+static const uint8_t EXT_ALT_EVERY    = 5;        // every fifth cycle: the flying autopilot's frame
+
+static ExtStatus g_ext;
+static uint8_t   g_lastSeq;
+static uint8_t   g_fails;
+static uint8_t   g_cycle;
+static uint32_t  g_lastCycleMs, g_lastIntReadMs, g_lastProbeMs;
+static uint8_t   g_bl[BACKLIGHT_LEN];
+static bool      g_haveBl;
+
+const ExtStatus &extStatus() { return g_ext; }
+
+// The expansion's control byte: the Info Displays' with bit 2 (their trim bit) clear.
+static uint8_t controlByte() { return (uint8_t)(carrierInfoDispControl(EXT_REQ_PROCEED) & ~0x04); }
+
+static void sendControl(uint8_t ackSeq) {
+  uint8_t c[2] = { controlByte(), ackSeq };
+  extBusWrite(ADDR_EXPANSION, c, 2);
+}
+
+// Status read. True when the sync is right; the fields are stored.
+static bool readStatus(uint8_t *b) {
+  if (extBusRead(ADDR_EXPANSION, b, EXP_STATUS_LEN) != BUS_OK || b[0] != SYNC_EXPANSION) return false;
+  g_ext.flags   = b[1];
+  g_ext.program = b[2];
+  g_ext.queued  = b[3];
+  memcpy(g_ext.fw, b + 11, 3);
+  return true;
+}
+
+static void becomePresent(const char *how) {
+  g_ext.present = true;
+  g_master.expansionPresent = true;
+  g_fails = 0;
+  g_lastSeq = 0;                                   // a restarted expansion counts from 1 again
+  g_cycle = 0;
+  dbg(DBG_DISPLAY, "expansion %s, fw %u.%u.%u", how, g_ext.fw[0], g_ext.fw[1], g_ext.fw[2]);
+  sendControl(0);
+  if (g_haveBl) extBusWrite(ADDR_EXPANSION, g_bl, BACKLIGHT_LEN);
+}
+
+static void becomeAbsent() {
+  g_ext.present = false;
+  g_master.expansionPresent = false;
+  g_ext.program = 0xFF;
+  g_lastProbeMs = millis();
+  dbgErr(DBG_DISPLAY, "expansion stopped answering (%u bad reads): re-probing every %lu s",
+         g_fails, (unsigned long)(EXT_REPROBE_MS / 1000));
+}
+
+static void applyCommand(uint8_t op, float v) {
+  g_ext.commands++;
+  switch (op) {
+    case EXT_OP_AP_OFF:
+      dbg(DBG_AP, "expansion: HOLD_AP_OFF ignored (no A/P OFF on the expansion)");
+      return;
+    case EXT_OP_MARK:
+      dbg(DBG_AP, "expansion: MARK (no ROVER MAP marks yet, E-22)");
+      return;
+  }
+  idlApply(op, v);
+}
+
+// One status read, and the command in it. False on a bad read.
+static bool poll() {
+  uint8_t b[EXP_STATUS_LEN];
+  if (!readStatus(b)) {
+    g_ext.badReads++;
+    if (++g_fails >= EXT_FAILS_ABSENT) becomeAbsent();
+    return false;
+  }
+  g_fails = 0;
+  uint8_t seq = b[4];
+  if (seq != 0 && seq != g_lastSeq) {
+    uint8_t xs = 0;
+    for (uint8_t i = 4; i < 10; i++) xs ^= b[i];
+    if (xs != b[10]) {
+      g_ext.badXsum++;
+      dbg(DBG_I2C, "EXT command %u: bad checksum, dropped", seq);
+      return true;
+    }
+    float v;
+    memcpy(&v, b + 6, 4);
+    applyCommand(b[5], v);
+    g_lastSeq = seq;
+    sendControl(seq);                              // the ACK, at once
+  }
+  return true;
+}
+
+// The full frame for the program on screen (I2C spec §15.5), 0 = none.
+static uint8_t frameFor(uint8_t program, uint8_t engaged) {
+  uint8_t own = 0;
+  switch (program) {
+    case 11: own = IDL_SYNC_ASCENT;   break;
+    case 30: own = IDL_SYNC_ORBITAL;  break;
+    case 63: own = IDL_SYNC_LANDING;  break;
+    case 81: own = IDL_SYNC_AIRCRAFT; break;
+    case 91: own = IDL_SYNC_ROVER;    break;
+    default: return engaged;
+  }
+  if (engaged && engaged != own && g_cycle % EXT_ALT_EVERY == EXT_ALT_EVERY - 1) return engaged;
+  return own;
+}
+
+static void pushFrames() {
+  if (g_ext.flags & EXT_FLAG_DEMO) return;          // it drives its own status in demo
+  uint8_t buf[IDL_FRAME_MAX];
+  uint8_t n = idlBuildFrame(IDL_SYNC_SUMMARY, buf);
+  extBusWrite(ADDR_EXPANSION, buf, n);
+  uint8_t sync = frameFor(g_ext.program, idlEngagedSync());
+  if (sync && (n = idlBuildFrame(sync, buf)) != 0) extBusWrite(ADDR_EXPANSION, buf, n);
+}
+
+void extSendBacklight(const uint8_t *frame, uint8_t n) {
+  if (n > BACKLIGHT_LEN) n = BACKLIGHT_LEN;
+  memcpy(g_bl, frame, n);
+  g_haveBl = true;
+  if (g_ext.present) extBusWrite(ADDR_EXPANSION, frame, n);
+}
+
+void extService() {
+  uint32_t now = millis();
+  if (!g_ext.present) {
+    if (now - g_lastProbeMs < EXT_REPROBE_MS) return;
+    g_lastProbeMs = now;
+    extBusRecover();                               // a stuck EXT is freed before the probe
+    uint8_t b[EXP_STATUS_LEN];
+    if (readStatus(b)) becomePresent("answered");
+    return;
+  }
+  if (now - g_lastCycleMs >= EXT_CYCLE_MS) {
+    g_lastCycleMs = g_lastIntReadMs = now;
+    if (!poll()) return;
+    sendControl(0);
+    pushFrames();
+    g_cycle++;
+    return;
+  }
+  if (digitalRead(PIN_EXT_INT_1) == LOW && now - g_lastIntReadMs >= EXT_INT_READ_MS) {
+    g_lastIntReadMs = now;
+    poll();
+  }
+}
+
+bool extBoot(uint32_t waitMs) {
+  uint32_t t0 = millis();
+  uint8_t b[EXP_STATUS_LEN];
+  for (;;) {
+    sendControl(0);                                // PROCEED: releases it from its boot hold
+    if (readStatus(b)) { becomePresent("found at boot"); g_lastCycleMs = millis(); return true; }
+    if (millis() - t0 >= waitMs) break;
+    delay(20);
+  }
+  g_ext.badReads = 0;                              // an absent expansion at boot is not an error
+  g_lastProbeMs = millis();
+  return false;
+}
+
+static void cmdExt(const char *) {
+  const ExtStatus &e = g_ext;
+  const BusStats &b = extBusStats();
+  if (!e.present) conPrintf("expansion: absent (re-probe every %lu s)", (unsigned long)(EXT_REPROBE_MS / 1000));
+  else conPrintf("expansion: fw %u.%u.%u, program P%02u, flags %02X%s%s, queued %u",
+                 e.fw[0], e.fw[1], e.fw[2], e.program, e.flags,
+                 (e.flags & EXT_FLAG_DEMO) ? " (demo)" : "", (e.flags & EXT_FLAG_RELEASED) ? "" : " (in boot hold)", e.queued);
+  conPrintf("  commands %lu, bad checksum %lu, bad reads %lu", (unsigned long)e.commands,
+            (unsigned long)e.badXsum, (unsigned long)e.badReads);
+  conPrintf("  EXT %lu kHz: %lu writes, %lu reads, %lu no answer, %lu NACK, %lu short, %lu other, %lu recoveries",
+            (unsigned long)(EXT_I2C_CLOCK_HZ / 1000), (unsigned long)b.writes, (unsigned long)b.reads,
+            (unsigned long)b.nackAddr, (unsigned long)b.nackData, (unsigned long)b.shortReads,
+            (unsigned long)b.other, (unsigned long)b.recoveries);
+}
+
+void extInit() {
+  memset(&g_ext, 0, sizeof g_ext);
+  g_ext.program = 0xFF;
+  g_master.expansionPresent = false;
+  g_lastSeq = g_fails = g_cycle = 0;
+  g_haveBl = false;
+  g_lastCycleMs = g_lastIntReadMs = g_lastProbeMs = millis();
+  extBusInit();
+  consoleRegister("ext", "the expansion: status, commands, EXT bus counts", cmdExt);
+}

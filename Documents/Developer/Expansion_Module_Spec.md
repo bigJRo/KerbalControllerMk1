@@ -2,15 +2,15 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.12 (Draft)  
-**Date:** 2026-11-29  
+**Version:** 0.18 (Draft)  
+**Date:** 2026-12-24  
 **Document type:** Developer — Hardware Design Specification
 
 ---
 
 ## 1. Purpose and Scope
 
-This document specifies the KCMk1 Expansion Module: a separate enclosure with a DSKY-style keypad and one 7" touch display in landscape. It becomes the controller's autopilot interface and also runs programs of its own. It connects to the main controller through the GX16-10 signal connector and the USB-C panel mount that are already fitted, but reserved, on the main enclosure (Hardware Reference §10).
+This document specifies the KCMk1 Expansion Module: a separate enclosure with a DSKY-style keypad and one 7" touch display in landscape. It becomes the controller's autopilot interface and also runs programs of its own. It connects to the main controller through the RJ45 link (shielded Cat6) and the USB-C panel mount that are already fitted, but reserved, on the main enclosure (Hardware Reference §10).
 
 Version 0.4 brings the May 2026 draft in line with the controller as built. The master firmware (`Software/KCMk1_Master`) now runs every autopilot, and the 7" display driver (KC-01-1911) is a proven board. §2.1 lists the decisions this revision rests on.
 
@@ -43,10 +43,14 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 | D4 | **The expansion has its own Kerbal Simpit link** for the flight data its pages and programs show. About 210–240 bytes per update (≈ 2–2.5 kB/s at the 125 ms refresh rate) is not forwarded over EXT | One link for the expansion Teensy and one for the display driver (v0.4, v0.5) |
 | D5 | **The autopilot interface moves entirely to the expansion.** The Information Display 2 consoles stay until the expansion's autopilot pages pass their bench checks, and are then removed from Information Display 2 and the manual | Not covered |
 | D6 | **Autopilots are operated with keys plus console pages.** The display shows the selected autopilot's page (modes, setpoints, status), like today's consoles. The keys do the work; touch is secondary | Verb / noun entry |
-| D7 | **One landscape screen over the keypad.** A single 7" display (1024 × 600) stands above the keypad. The panel is about 205 × 240 mm | Layout A: two 7" displays in portrait, about 260 × 305 mm (v0.4 draft) |
+| D7 | **One landscape screen over the keypad.** A single 7" display (1024 × 600) stands above the keypad. The panel is 244 × 245 mm as modelled (§5.3; the concept said about 205 × 240) | Layout A: two 7" displays in portrait, about 260 × 305 mm (v0.4 draft) |
 | D8 | **No A/P OFF on the expansion.** Autopilots are switched off from the main controller: the A/P switch, or the RHC stick button. The expansion engages, sets and disengages individual modes only | The consoles' A/P OFF button |
 | D9 | **Autopilot flight graphics go on the Information Displays.** The expansion screen shows the page you work with: the program, its modes, setpoints and registers. What the autopilot is doing to the flight (targets, predicted paths, bugs) is drawn on the existing Information Display screens (§8.4) | A graphical left display on the expansion (v0.4 draft) |
-| D10 | **One microcontroller and one main board.** The Expansion Main Board (KC-01-2701 / 2702) carries the Teensy 4.1, the display circuit, a TCA8418 keypad scanner, the encoder and LED connections, the GX16-10 signal protection and the power supplies. The keyboard PCB has only switches, diodes and LEDs | An expansion Teensy on a carrier board (EX23), a separate display driver, a routing board (EX10) and a USB hub (v0.5) |
+| D10 | **One microcontroller and one main board.** The Expansion Main Board (KC-01-2701 / 2702) carries the Teensy 4.1, the display circuit, a TCA8418 keypad scanner, the encoder and LED connections, the RJ45 link with its signal protection, and the power supplies. The keyboard PCB has only switches, diodes and LEDs | An expansion Teensy on a carrier board (EX23), a separate display driver, a routing board (EX10) and a USB hub (v0.5) |
+| D11 | **Keys work an autopilot page by highlight and PRO.** Each page is a numbered list of rows; the encoder or NOUN picks a row, digits and ENTR set its value, PRO engages, arms, flips or acts (§7.6) | Apollo verb / noun codes |
+| D12 | **The encoder stays** (E-20): turn moves the highlight or steps an open entry; push is ENTR | A 26th key in its place |
+| D13 | **Apollo-flavoured program numbers** (E-19): P00 index, P11 ASCENT, P30 ORBITAL, P63 LANDING, P81 AIRCRAFT, P91 ROVER | A plain sequence P01–P05 |
+| D14 | **Fixed decimals per row.** The keypad has no decimal point; digits fill from the right with the row's decimals | Whole units by key, fractions by encoder |
 
 ---
 
@@ -54,41 +58,27 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 
 The expansion unit has two connectors on its enclosure panel, matching the main enclosure (Hardware Reference §10).
 
-> **Superseded (2026-12-06):** the link to the main console is now an RJ45 over shielded Cat6 carrying 12 V and all five signals (Hardware Reference 2.24 §10.2; `Preorder_Review.md` 13). The main side is built (Ctrl Module Extension KC-01-1712 Rev B, CN2). §3.1 below, the terminal CN1 and the GX16-10 on this board stay as drafted until the expansion design is revised (E-29).
+The link to the main console is an RJ45 over shielded Cat6 carrying 12 V and all five signals (Hardware Reference §10.2; `Preorder_Review.md` 13). The main side is built (Ctrl Module Extension KC-01-1712 Rev B, CN2); the expansion side is the Expansion Main Board's CN1 from Rev A (2026-12-21).
 
-### 3.1 GX16-10 Signal Connector
+### 3.1 RJ45 Link
 
-Both enclosure panels mount a **female socket with male pins**. The cable has **female sockets at both ends**.
+**CN1** on the Expansion Main Board is the same jack as the main side's CN2: Ckmtw R-RJ45R08P-C000 (LCSC C386757), 8P8C, right angle, shielded, no magnetics, 1.5 A per contact. The cable is shielded Cat6, straight through, so both ends use the same pin numbers and no harness is wired by hand.
 
-| Pin | Signal | Direction | Notes |
-|-----|--------|-----------|-------|
-| 1 | V_12 | Main → Expansion | 12 V power |
-| 2 | V_12 | Main → Expansion | Parallel, for current capacity |
-| 3 | GND | — | Power return |
-| 4 | GND | — | Power return, parallel |
-| 5 | SDA_EXT | Bidirectional | I2C data. The master is bus master (D2). LTC4311 and pull-ups on the Ctrl Module only; passive at the expansion end |
-| 6 | SCL_EXT | Master → Expansion | I2C clock, driven by the master. As pin 5 |
-| 7 | EXT_INT_1 | Expansion → Main | Active-low, "poll me" (§9.2). 47 Ω series at the expansion end; 47 Ω series and 4.7 kΩ pull-up at the Ctrl Module. Master pin 33 |
-| 8 | EXT_INT_2 | Main → Expansion | Spare in v0.6 (§9.2). 4.7 kΩ pull-up at the expansion end, wired to Teensy pin 11 so a later use needs firmware only; no source resistor on the V2.0 Ctrl Module (Hardware Reference §8.4, §15). Master pin 32 |
-| 9 | RST | Main → Expansion | Active-low. 47 Ω series at the Ctrl Module; 10 kΩ pull-up and 100 Ω + 100 nF RC filter at the expansion end |
-| 10 | SPARE | — | Reserved |
+| Pin | Pair | Signal | Direction | At the expansion end (KC-01-2702 Rev B) |
+|:-:|:-:|---|---|---|
+| 1 | 1/2 | SDA_EXT | Bidirectional | I2C data. The master is bus master (D2). LTC4311 and pull-ups on the Ctrl Module only; at this end an ESD clamp (D2) only. Teensy pin 25 (Wire2) |
+| 2 | 1/2 | GND | — | SDA return and power return |
+| 3 | 3/6 | SCL_EXT | Master → Expansion | I2C clock, driven by the master. As pin 1 (D2). Teensy pin 24 |
+| 4 | 4/5 | V_12 | Main → Expansion | 12 V through F1 on the Extension; here D1 (SS34) and F1 (1.5 A hold) to the converters |
+| 5 | 4/5 | GND | — | Power return, twisted with the 12 V |
+| 6 | 3/6 | RST | Main → Expansion | Active-low. 47 Ω series at the Ctrl Module; here 10 kΩ pull-up (R17), then 100 Ω (R18) and 100 nF (C12) to the Teensy's RST; ESD clamp D3 |
+| 7 | 7/8 | EXT_INT_1 | Expansion → Main | Active-low, "poll me" (§9.2). Here 47 Ω series (R19) from Teensy pin 0; 47 Ω series and 4.7 kΩ pull-up at the Ctrl Module (master pin 33); ESD clamp D3 |
+| 8 | 7/8 | EXT_INT_2 | Main → Expansion | Spare (§9.2). 47 Ω source (R29) at the Ctrl Module; here 4.7 kΩ pull-up (R16) to Teensy pin 11, so a later use needs firmware only; ESD clamp D3. Master pin 32 |
+| Shell | — | GND | — | Shell pins 13, 14 straight to GND, as at the main end. Neither enclosure has a chassis ground to keep apart from, and the ground already runs in pins 2 and 5 |
 
-**Expansion terminal CN1** (on the Expansion Main Board, 10-pin DB125-3.81). Its order differs from both the GX16-10 and the Ctrl Module Extension's CN2, so the expansion-side harness is wired by signal name:
+**ESD.** Two TI TPD4E05U06DQAR (LCSC C138714) clamp the five signals to ground right behind the jack, wired as on the Extension: D2 on SDA_EXT and SCL_EXT, D3 on RST, EXT_INT_1 and EXT_INT_2. The jack's LED pins are not connected.
 
-| CN1 pin | Signal | GX16-10 pin |
-|:-:|---|:-:|
-| 10 | V_12 | 1 |
-| 9 | V_12 | 2 |
-| 8 | GND | 3 |
-| 7 | GND | 4 |
-| 6 | EXT_INT_2 | 8 |
-| 5 | EXT_INT_1 (through 47 Ω on the board) | 7 |
-| 4 | RST (RST_EXT) | 9 |
-| 3 | SDA_EXT | 5 |
-| 2 | SCL_EXT | 6 |
-| 1 | Not connected | 10 (SPARE) |
-
-All signal protection components are on the boards, not in the cable. The Ctrl Module Extension's CN2 terminal order differs from the GX16-10 order from pin 5 on, so the main-side harness cross-maps them (Hardware Reference §10.4).
+**Panel (owner, 2026-12-21).** As on the main enclosure: a PENGLIN PL173 RJ45 coupler in the expansion enclosure's panel (Ø28 mm flange outside, a Ø22.7 mm hole with two flats 21.2 mm apart, as the main back panel; file the flats if its thread is larger than M22), and a short shielded Cat6 patch cord inside from the coupler to CN1 (Cable Matters 160012, 1 ft, as KC-01-1000 item 44, unless the enclosure needs another length). CN1 can then sit anywhere on the board edge. **Superseded (owner, 2026-12-25):** the Adafruit 4215 RJ-45 round panel mount extension cable (30 cm) in place of the PL173, in the Back's hole C (Ø25, flats 24); its own lead plugs into CN1, so there is no patch cord.
 
 **RST** is the master's display reset line (master pin 2): asserting it reboots the four main displays and the expansion together. At the expansion it reaches the Teensy's RST input (pin 1), as on the 7" display drivers.
 
@@ -98,9 +88,9 @@ The link carries USB 2.0 High Speed from the main controller's Hub 2 Port 4 (USB
 
 **Main enclosure:** the rear USB-C is an **Adafruit 4218**, a USB-C round panel-mount extension (KC-01-1000 item 13): the socket is on the rear panel, and its own lead ends inside in a USB-C plug that goes straight into the Ctrl Module's USBC2. There is no feedthrough and no separate internal cable. The 4218's wire list does not show the socket's second USB 2.0 pair, so the link is tested with the external cable's plug both ways round (E-26).
 
-**Expansion enclosure:** the panel mount is not chosen yet (E-27). Its internal lead goes straight to the Teensy's Micro-USB, so it must end in a Micro-USB plug; the 4218's USB-C plug does not fit.
+**Expansion enclosure (owner, 2026-12-24; E-27):** the same **Adafruit 4218** as the main enclosure, in the back shell (§5.3; hole 21.5 to 27 mm, panel up to 16 mm, about Ø29.5 mm over the nut). Its lead ends in a USB-C plug, which goes into a **USB-C socket to Micro-USB plug adapter** (KUXIYAN, Amazon ASIN B07VBV1PY5, chosen by the owner) plugged into the Teensy. The two ends of the link are therefore alike, and the 4218's missing second pair (above) applies at both: the external cable is tested both ways round at each end (E-26). The adapter must pass USB 2.0 data, not charge only; that is part of the same bench check.
 
-VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the expansion is powered from V_12 on the GX16-10. There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
+VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the expansion is powered by V_12 on the RJ45 link (§3.1). There is no signal conditioner: the link starts at a hub port on the Ctrl Module, and the ≈ 2 m from there to the Teensy is well inside USB 2.0's 5 m (§6, Hardware Reference §8.4).
 
 ---
 
@@ -119,11 +109,11 @@ VBUS carries no power: the Ctrl Module's USBC2 leaves it unconnected, and the ex
 | 14–23, 26, 27, 38–41; 31–37; 9 | LT7683 8080 16-bit bus and control; backlight | Same |
 | 3, 4, 5, 6 | Touch reset, software I2C (SCL_LOCAL, SDA_LOCAL), touch INT. The TCA8418 shares this bus | Same, touch only |
 | 24, 25 (Wire2) | EXT bus, target at 0x15 | Module bus |
-| 0, 1 | INT_BUS → EXT_INT_1 through 47 Ω; RST from the master through the 100 Ω + 100 nF filter | Same |
+| 0, 1 | INT_BUS → EXT_INT_1 through 47 Ω (R19); RST from the master through the 100 Ω + 100 nF filter (R18, C12) | Same |
 | 2 | Keypad INT from the TCA8418 | Not connected |
 | 7 | TCA8418 RESET (KEY_RST) | DFPlayer serial RX |
 | 10 | Encoder push (BTN_EN, active high) | Not connected |
-| 30, 29 | Encoder A, B | Tone amplifier |
+| 29, 30 | Encoder A, B (Rev B; Rev A had them the other way round) | Tone amplifier |
 | 28 | LED data, through the SN74AHCT1G125 | Not connected |
 | 11 | EXT_INT_2 input (spare) | DFPlayer BUSY |
 | 8, 12, 13 | Spare | DFPlayer serial TX; not connected |
@@ -143,7 +133,7 @@ The local bus stays on the Expansion Main Board and the panel cable; it never le
 The master keeps every autopilot: its control laws, the arbiter, the interlocks (A/P INHIB, ENGINE SAFE, the A/P disconnect) and the disconnect reasons. The expansion is a remote console:
 
 - **Commands up.** A key action becomes the same command the Information Display 2 consoles send today: engage or disengage a mode, set a setpoint, A/P OFF, ARM / DISARM. It reaches the master as a short command frame on EXT. The master applies the same rules as for the consoles: refusals are printed on the KSP screen, and a refused command is never echoed.
-- **State down.** The master sends the expansion the status frames it sends Information Display 2 today: ascent 0xA5, aircraft 0xA6, rover 0xA7, orbital 0xA8, landing 0xA9 and the 8-byte summary 0xAA. The expansion Teensy draws the page from them.
+- **State down.** The master sends the expansion the status frames it sends Information Display 2 today: ascent 0xA5, aircraft 0xA6, rover 0xA7, orbital 0xA8, landing 0xA9 and the 9-byte summary 0xAA (I2C spec §15.5). The expansion Teensy draws the page from them.
 - **Interlocks and HOLD are unchanged.** The panel switches and the HOLD button work as they do now, with or without the expansion.
 - **Flight graphics on the Information Displays (D9).** The master keeps sending the status frames to Information Display 2, which draws the autopilot graphics of §8.4 from them. Information Display 1 does not receive autopilot frames today; for its aircraft targets the master also sends it the aircraft frame, or a short targets frame (E-23).
 - **No A/P OFF on the expansion (D8).** Switching every autopilot off stays on the main controller: the A/P switch to INHIB, or the RHC stick button. The expansion disengages one mode at a time (PRO on an engaged mode).
@@ -156,7 +146,18 @@ The master keeps every autopilot: its control laws, the arbiter, the interlocks 
 
 ### 4.5 Expansion Programs
 
-Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. Examples: transfer and phase-angle planning, Δv and burn-time calculators, and orbit and target data pages. The program list is to be defined (E-15). Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
+Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
+
+**The first set (owner, 2026-12-24; E-15).** They work as the autopilot pages (§7.6): numbered rows, digits and ENTR to set an input, PRO to flip a toggle. VERB stays reserved. Inputs are kept on the expansion and never sent. HOLD freezes a program's values until HOLD again.
+
+| Program | Shows |
+|---|---|
+| P20 ORBIT DATA | Ap, Pe, the time to each, period, inclination, eccentricity, SMA, speed, the Δv to circularise at Ap and at Pe. MARK keeps a snapshot, shown beside the live values with the change |
+| P21 MANEUVER | The node's time, Δv and burn time, when to start the burn, the stage's and vessel's Δv against it, the node's heading and pitch |
+| P40 TRANSFER | A Hohmann transfer from the current orbit to an altitude (both burns and the time), or to a moon of the current body or another planet (the first burn or the ejection, the time, and the ideal phase angle). Orbits are taken as circular and coplanar; there is no live phase angle, as Simpit gives no body positions |
+| P41 TARGET | Distance, closure rate, relative speed, bearing, elevation, the time to arrive at the current closure, the Δv to stop |
+
+Built in expansion firmware 0.5.0 (`programs.cpp`).
 
 ---
 
@@ -166,18 +167,19 @@ Programs that compute or display but do not fly the vessel run on the expansion 
 
 | Board | Designator | Description |
 |-------|------------|-------------|
-| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **New; schematic complete (2026-11-23).** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up on /RESET; 10 kΩ local I2C pull-ups); TCA8418 keypad scanner with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the seven unused keypad pins; SN74AHCT1G125 LED data level shifter on 5V_LED with a 470 Ω series resistor; 34-pin keyboard connector CN2; 5-pin encoder header H4. GX16-10 wiring terminal CN1 (10-pin DB125-3.81; its pin order differs from the Ctrl Module Extension's CN2, so each harness is wired by signal name, §3.1); 47 Ω series on EXT_INT_1; 4.7 kΩ pull-up on EXT_INT_2; RST through a 10 kΩ pull-up, then 100 Ω in series with 100 nF to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 + polyfuse input protection, MPM3610 A (5 V for the panel and Teensy), MPM3610 B (5V_LED for the key LEDs and the level shifter), AP2112K (3.3 V). The Rev - board (2026-11-23) still has the converter circuit from before the main controller's pre-order review; it is corrected when the board is revised (below, E-28) |
-| Keyboard Matrix PCB | KC-01-2711 (schematic) / 2712 (board) | Switches, diodes and LEDs only, plus the bulk capacitor (§7.4) |
-| Encoder | KC-01-1851 / 1852 | The main controller's existing encoder board (§7.5), on header H4 |
+| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **Rev B, board V2.0 (2026-12-24); drawings released, not built.** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up R20 on /RESET; 10 kΩ local I2C pull-ups R22, R23); TCA8418 keypad scanner U4 with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the seven unused keypad pins; SN74AHCT1G125 LED data level shifter U5 on 5V_LED with a 470 Ω series resistor (R21); 34-pin keyboard connector CN2, which also carries the encoder and its 3.3 V supply (§7.4). RJ45 link jack CN1 with ESD clamps D2, D3 (§3.1); 47 Ω series on EXT_INT_1 (R19); 4.7 kΩ pull-up on EXT_INT_2 (R16); RST through a 10 kΩ pull-up (R17), then 100 Ω (R18) in series with 100 nF (C12) to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 (D1) + polyfuse (F1) input protection, MPM3610 U2 (5 V for the panel and Teensy), MPM3610 U3 (5V_LED for the key LEDs and the level shifter), AP2112K U1 (3.3 V); each MPM3610 has EN pulled up from its input through 100 kΩ (R3, R6), 10 µF input (C5, C7) and 22 µF output (C4, C6), as the main controller's boards |
+| Keyboard Matrix PCB | KC-01-2711 (schematic) / 2712 (board) | **Rev A (2026-12-24); drawings released, not built.** Switches, diodes and LEDs, the bulk capacitor, and the encoder with its pull-ups and filters (§7.4, §7.5) |
 | 7" panel | ER-TFT070A2-6-5633 | The main displays' panel and capacitive touch, on the main board's panel header |
 
-**Converter fix for the next revision (E-28).** On the KC-01-2702 Rev - draft, both MPM3610s (U2, U3) have EN (pin 17) tied straight to the 12 V input, 4.7 µF input capacitors (C4, C6; CL21B475KAFNNNE, C98195) and 10 µF output capacitors (C5 on 5V, C7 on 5V_LED). The main controller's boards were changed in the pre-order review (`Preorder_Review.md` 1.1, 1.2, 1.2a, 7.4.14), and the 7" display driver that D3 copies (KC-01-1910 Rev C, board V2.1) already has it. When the board is revised, each converter takes the same fix: EN pulled up from IN through 100 kΩ 0402 (UNI-ROYAL 0402WGF1003TCE, C25741) close to pin 17, in place of the EN–IN link (the EN pin's internal clamp needs at least 55 kΩ at 12 V); 10 µF input (Samsung CL21B106KAYQNNE, C3039694); 22 µF output (Samsung CL21A226MAQNNNE, C45783).
+**Rev A (2026-12-21).** The board was revised from the Rev - draft of 2026-11-23 in three ways, and is otherwise unchanged net for net (checked against both IPC netlists): (1) the 10-way terminal block CN1 for the GX16-10 is replaced by the RJ45 jack CN1 with ESD clamps D2, D3 (E-29); (2) both converters take the pre-order review fix that the main controller's boards and the 7" display driver already have (`Preorder_Review.md` 1.1, 1.2, 1.2a, 7.4.14; E-28): EN pulled up from IN through 100 kΩ 0402 (UNI-ROYAL 0402WGF1003TCE, C25741) close to pin 17 in place of the EN–IN link (the EN pin's internal clamp needs at least 55 kΩ at 12 V), 10 µF input (Samsung CL21B106KAYQNNE, C3039694) and 22 µF output (Samsung CL21A226MAQNNNE, C45783); (3) the EXT_INT_1 resistor R19 is a 47 Ω 0402 (UNI-ROYAL 0402WGF470JTCE, C25118) in place of the 0603 (C23182). Parts were renumbered. 5V and 5V_LED are separate nets in both netlists, and the resistor values match this section (E-24).
 
-**Retired:** the Expansion Routing Board (KC-01-EX10) and the Expansion Teensy Carrier (KC-01-EX23), merged into the main board in v0.6; KC-01-EX30 and EX31 (v0.3 display boards); KC-01-EX22 (v0.3 encoder board), replaced by the existing Encoder Carrier in v0.8. No KC-01-1911 is used in the expansion.
+**Rev B (2026-12-24).** The encoder moves from its own board on header H4 to the keyboard PCB (§7.5), so the encoder board is not used and H4 is gone. CN2 is re-pinned to bring the encoder over the ribbon: ENC_A, BTN_EN, 3V3 and ENC_B on pins 1–4, and the keypad lines, 5V_LED and grounds moved to suit (§7.4); 3V3 comes from U1, so the encoder's pull-ups never put more than 3.3 V on a Teensy pin. ENC_A and ENC_B change places on the Teensy (pins 29 and 30, §4.1). Everything else is unchanged net for net (checked against the Rev A IPC netlist); the outline is unchanged.
+
+**Retired:** the Expansion Routing Board (KC-01-EX10) and the Expansion Teensy Carrier (KC-01-EX23), merged into the main board in v0.6; KC-01-EX30 and EX31 (v0.3 display boards); KC-01-EX22 (v0.3 encoder board), replaced by the existing Encoder Carrier in v0.8, which in turn gave way to the encoder on the keyboard PCB in v0.16. No KC-01-1911 is used in the expansion.
 
 ### 5.2 Power
 
-All power comes from V_12 on the GX16-10, which is the main controller's 12 V supply.
+All power comes from V_12 on the RJ45 link (pin 4), which is the main controller's 12 V supply through the Extension's 1.5 A fuse.
 
 | Consumer | 12 V typical | 12 V peak | Notes |
 |----------|-------------|-----------|-------|
@@ -187,7 +189,29 @@ All power comes from V_12 on the GX16-10, which is the main controller's 12 V su
 
 The 12 V supply (10 A) has about 2.9 A peak headroom with panels A and B, and about 1.6 A with the planned Panel C growth (Power Budget 1.4 §3, interim figures). The expansion fits within either.
 
-The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not share a converter with the display. It is still close to that converter's 1.2 A rating, so the firmware caps the backlight brightness, or the board uses a larger converter for the LEDs (E-02).
+The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not share a converter with the display. It is still close to that converter's 1.2 A rating, so **the firmware caps the backlight (owner, 2026-12-24; E-02)**: the LED driver scales every colour so that the estimated draw of the whole chain stays at or below 0.9 A at 5 V (about 80 % of full white on all 25 keys). The menu's brightness setting works within that cap.
+
+### 5.3 Enclosure
+
+As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; checked for interference, `Preorder_Review.md` 16.3):
+
+| Item | Value |
+|------|-------|
+| Front panel | 244 × 245 mm, face tilted back 15° on two printed stands (each 16 × 140 mm, four heat-set inserts) |
+| Depth | 110 mm from the panel face to the back of the shell (128 mm to the knob's face); front shell 62 mm, back shell 48 mm |
+| Height on the stands | 274.3 mm from the desk to the stands' tops; footprint 244.0 wide × 205.7 deep (KC-01-2000, 2026-12-25; was given as about 282 from a loose bounding box) |
+| Shell fixing | Nine screws (McMaster 91772A161) through the front shell into nine heat-set inserts (93365A132) in the back shell, on a 3 × 3 grid |
+| Display | Window 160.3 × 92 mm, centred on the active area (154.22 × 85.92) with a 3 mm border; the glass (164.9 × 100) sits about 2 mm behind the window lip |
+| Keypad | 25 key holes 18.5 × 17.5 mm on the 21 mm grid (about 0.5 mm round each MBK cap); the cap tops sit 2.3 mm behind the panel face; 3 mm plate |
+| Encoder | Ø7.6 mm hole; no nut, the keyboard PCB's standoffs locate it (E-30); knob 4.3 mm off the panel face, 4.4 mm from the nearest keycap |
+| Keyboard PCB | On six 28 mm standoffs (94868A745) from the internal frame, screws 92000A116 and 92000A120 |
+| Expansion Main Board | 180 × 104 mm, behind the display on four 19 mm standoffs (94868A011), screws 92000A127 and 92871A303 |
+| Rear connectors | Adafruit 4215 RJ45 round panel mount (was the PENGLIN PL173 coupler; owner, 2026-12-25) and Adafruit 4218 USB-C (hole 21.5 to 27 mm), one above the other 36 mm apart, in the back shell behind the keypad; about 40 mm free in front of their inner ends for the patch cord and the 4218's lead. The 4218's plug and the Micro-USB adapter add about 20 to 25 mm at the Teensy, inside the 35 mm free there |
+| Internal clearances | Both 34-pin ribbon plugs clear; Teensy Micro-USB plug clear for 35 mm |
+
+The model's stand screw 91772A158:5 duplicates :1 (same position); there are four per stand.
+
+**Printed parts and drawings (owner, 2026-12-24):** the shells and stands are printed by a service in HP MJF PA12 (nylon 12). Mechanical drawings are numbered KC-01-20xx, beside the electronics' 27xx: KC-01-2011 Cover (grey, colour vapor smoothed), KC-01-2012 Base and KC-01-2013 Back (dyed black, standard finish), KC-01-2020 Stand (two per unit, identical; natural grey, standard finish; owner, 2026-12-25). Mechanical titles carry the name KerbSKY (for example "KerbSKY Cover"). The heat-set inserts (93365A132: nine in the Back, four in each stand) are on the part drawings so the service can fit them. The final assembly will be KC-01-2000. Released at Rev A on 2026-12-25 (`Documents/Drawings/source/KC-01-2010`, `KC-01-2020`); the Back is at Rev B (hole D's flats 21.5 apart, for the Adafruit 4218; owner, 2026-12-25). The RJ45 panel mount is the Adafruit 4215, whose own lead plugs into CN1; no patch cord (owner, 2026-12-25). The final assembly drawing, KC-01-2000 KerbSKY Final Assembly (the unit on its stands, parts list, six assembly steps), is released at Rev A on 2026-12-25 (`Documents/Drawings/source/KC-01-2000`). The electronics drawings are titled KerbSKY too: 7" TFT KerbSKY Unit (KC-01-2701 to 2704 Rev C) and KerbSKY Keyboard (KC-01-2710 to 2714 Rev B).
 
 ---
 
@@ -208,6 +232,8 @@ The key LEDs have their own MPM3610, so their peak (≈ 1.1 A at 5 V) does not s
 
 **Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual's setup section is updated when the expansion is built.
 
+The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It only listens: nothing goes to KSP from the expansion. It sets the status flags the master reads (bit 0 link, bit 1 flight scene), puts the vessel and its SOI on the status strip, and gives each autopilot row a **NOW** value beside its target (§8.2), such as the altitude beside ALT's target. The handshake is tried only while the PC has the port open, so a closed KSP does not stall the keys. Data for the expansion programs (E-15) will come the same way.
+
 ---
 
 ## 7. Keyboard Subsystem
@@ -224,24 +250,24 @@ The keyboard follows the Apollo DSKY layout, with a function row added at the to
 
 **DSKY arrangement:** as on the Apollo DSKY keyboard, VERB and NOUN (column 1) and ENTR and RSET (column 7) sit half a key pitch (10.5 mm) lower than the digit rows, so VERB and ENTR fall between the + and − rows, and NOUN and RSET between the − and 0 rows. In the matrix they stay on ROW_1 and ROW_2; only their position on the board moves.
 
-**Key functions.** The functions below follow D6. The detailed mapping, including which keys select a mode and how a setpoint is chosen, is open item E-11.
+**Key functions.** The functions below follow D6. The detailed mapping for the autopilot pages, with the rows of each page, is §7.6.
 
 | Key | Function |
 |-----|----------|
 | PROG | Select a program: an autopilot (ascent, aircraft, rover, orbital, landing) or an expansion program |
-| VERB / NOUN | Verb and noun entry for the expansion programs, and shortcuts to autopilot actions |
+| VERB / NOUN | VERB: verb entry for the expansion programs. NOUN: NOUN and two digits highlight that row of the page |
 | 0–9, +, − | Numeric and sign entry |
 | CLR | Clear the current entry |
 | ENTR | Enter: confirm a value |
-| PRO | Proceed: engage or disengage the highlighted mode, ARM / DISARM, EXEC a planned burn, or execute the current verb |
+| PRO | Proceed: engage or disengage the highlighted mode, arm or disarm a burn, flip a toggle, EXEC a planned burn, or execute the current verb (§7.6.2) |
 | KEY REL | Key release: dismiss the current prompt |
 | RSET | Reset: clear a fault or alarm shown on the expansion |
 | HOLD | Pause an expansion program and keep its state. Not the panel HOLD button |
 | MENU | Open the touch menu: brightness, layout, settings |
 | INFO | Show the extended parameters behind the current page |
-| MARK | Capture the current state: an orbit snapshot, a reference for a maneuver, or a rover waypoint. A rover mark reaches Information Display 2's ROVER MAP through the master (E-22) |
-| PAGE | Cycle the views the current program offers, for example a split page's graphic |
-| ENC | Turn: move the highlight, or adjust the highlighted value. Press: confirm. Whether the encoder stays now that the screen has touch is open (E-20) |
+| MARK | Capture the current state: an orbit snapshot, a reference for a maneuver, or a rover waypoint. A rover mark goes to the master as command 0x60 (I2C spec §15.5) and on to Information Display 2's ROVER MAP (E-22) |
+| PAGE | Cycle the views the current program offers, for example a split page's graphic. Autopilot pages have one view |
+| ENC | Turn: move the highlight, or step the value of an open entry. Push: as ENTR; on a value row with no entry open, opens one holding the current value (D12, §7.6.3) |
 
 ### 7.2 Matrix Wiring
 
@@ -254,36 +280,39 @@ The 25 switches are wired as a 4-row × 7-column matrix with one diode per key (
 | Row lines | 4 (ROW_0–ROW_3), to TCA8418 ROW0–ROW3 |
 | Column lines | 7 (COLUMN_0–COLUMN_6), to TCA8418 COL0–COL6 |
 | Keypad scanner | TCA8418RTWR, I2C 0x34, on the local bus; INT to Teensy pin 2, RESET from pin 7 |
-| Teensy GPIO for the encoder | 3 (A, B, push: pins 30, 29, 10) |
+| Teensy GPIO for the encoder | 3 (A, B, push: pins 29, 30, 10) |
 | Teensy GPIO for the key LEDs | 1 (pin 28, through an SN74AHCT1G125 to 5 V levels) |
 
 ### 7.3 Per-Key RGB Backlight
 
-One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of the keyboard PCB and shines through a cutout into the Choc V1 housing. The LEDs are daisy-chained DOUT → DIN from LED_0 (PROG), left to right and top to bottom. LED_DIN comes in from the Expansion Main Board on the keyboard connector (pin 33), from the SN74AHCT1G125 level shifter through 470 Ω (the LEDs run at 5 V and need a 5 V data level); LED_DOUT returns on pin 2 and is not used. A 100 µF capacitor at the connector holds up the 5 V rail against the LEDs' switching current. Each LED has a 100 nF decoupling capacitor (C1525) placed close to VDD.
+One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of the keyboard PCB and shines through a cutout into the Choc V1 housing. The LEDs are daisy-chained DOUT → DIN from LED_0 (PROG), left to right and top to bottom. LED_DIN comes in from the Expansion Main Board on the keyboard connector (pin 33), from the SN74AHCT1G125 level shifter through 470 Ω (the LEDs run at 5 V and need a 5 V data level); LED_DOUT returns on pin 6 and is not used. A 100 µF capacitor at the connector holds up the 5 V rail against the LEDs' switching current. Each LED has a 100 nF decoupling capacitor (C1525) placed close to VDD.
 
 ### 7.4 Keyboard PCB (KC-01-2711 / 2712)
 
 | Parameter | Value |
 |-----------|-------|
-| Board dimensions | 147 mm × 100 mm |
+| Board dimensions | 147 mm × 100 mm, R3 corners, six M3 mounting holes (M1–M6) |
 | Key grid | 21 mm × 21 mm |
 | Switch footprint | Kailh Choc V1, direct solder (hand solder after JLCPCB assembly) |
 | LED placement | SK6812MINI-EA reverse mount on the back, cutout per key |
 | Finish | Black solder mask, white silkscreen (the board can show between the keys) |
-| Connector | CN1: 34-pin IDC box header (2 × 17, 2.54 mm), ribbon to the Expansion Main Board's CN2; the two connectors have the same pinout |
+| Connector | CN1: 34-pin IDC box header (2 × 17, 2.54 mm), ribbon to the Expansion Main Board's CN2; the two connectors have the same pinout (checked net for net, Rev A against KC-01-2702 Rev B) |
 | Matrix | 4 rows × 7 columns, 25 positions populated |
 
-**CN1 (34-pin keyboard connector):**
+**CN1 (34-pin keyboard connector, Rev A):**
 
 | Pins | Signal |
 |------|--------|
-| 1, 3, 4 | COLUMN_6, COLUMN_4, COLUMN_5 |
+| 1, 4 | ENC_A, ENC_B |
+| 2 | BTN_EN (encoder push, active high) |
+| 3 | 3V3 from the main board's U1, for the encoder's pull-ups and push switch |
+| 5, 7, 8 | COLUMN_6, COLUMN_4, COLUMN_5 |
 | 29, 30, 31, 32 | COLUMN_2, COLUMN_3, COLUMN_0, COLUMN_1 |
 | 21, 22, 19, 20 | ROW_0, ROW_1, ROW_2, ROW_3 |
 | 33 | LED_DIN |
-| 2 | LED_DOUT (not used) |
-| 7–14 | 5 V (5V_LED from MPM3610 B) |
-| 5, 6, 15–18, 23–28, 34 | GND |
+| 6 | LED_DOUT (not used; no connection on the main board) |
+| 11–16 | 5 V (5V_LED from MPM3610 B) |
+| 9, 10, 17, 18, 23–28, 34 | GND |
 
 **BOM:**
 
@@ -295,10 +324,13 @@ One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of th
 | C1 | 100 µF 10 V electrolytic (RVT1A101M0505) | C3347 | 1 | SMT (JLCPCB) |
 | C2–C26 | 100 nF 16 V X7R 0402 | C1525 | 25 | SMT (JLCPCB) |
 | CN1 | 2 × 17 IDC box header, 2.54 mm | C20920 | 1 | THT (JLCPCB) |
+| SW26 | Bourns PEC11R-4220F-S0024 rotary encoder with push | C143797 | 1 | THT (JLCPCB) |
+| R8–R12 | 10 kΩ 0402 (A / B pull-ups, A / B series, push pull-down) | C25744 | 5 | SMT (JLCPCB) |
+| C27, C28 | 10 nF 50 V X7R 0402 (A / B filters) | C15195 | 2 | SMT (JLCPCB) |
 
-### 7.5 Encoder (KC-01-1851 / 1852)
+### 7.5 Encoder (SW26 on the keyboard PCB)
 
-The expansion uses the main controller's existing Encoder board. Its outputs are RC-filtered, and the push switch is active high (a pull-down on BTN_EN, the switch to VCC). It connects to the main board's header H4: 1 3V3, 2 ENC_A, 3 ENC_B, 4 BTN_EN, 5 GND.
+The encoder is soldered to the keyboard PCB (SW26, at column 7 of row 0) with the same circuit as the main controller's Encoder board KC-01-1851, which the expansion no longer uses: A and B pulled up through 10 kΩ (R8, R9) and filtered by 10 kΩ and 10 nF (R10 / C27, R11 / C28); the push switch active high, from 3V3 to BTN_EN with a 10 kΩ pull-down (R12). The pull-ups and the switch run from **3V3, sent from the main board on CN1 pin 3**, not from the keyboard's 5 V, because the signals go straight to Teensy pins that are not 5 V tolerant. The encoder adds about 1 mA to U1.
 
 | Parameter | Value |
 |-----------|-------|
@@ -306,7 +338,155 @@ The expansion uses the main controller's existing Encoder board. Its outputs are
 | Shaft | 20 mm flatted, 2 mm bushing |
 | Detents | 24 per revolution, with push switch |
 | Panel | 3 mm cover |
-| Mounting | Height adjustable independently of the keyboard PCB |
+| Mounting | On the keyboard PCB; the bushing passes through the 3 mm panel. As modelled (2026-12-24), the encoder body sits against the back of the panel and about 1 mm of the bushing thread shows at the front, too little for the M7 nut, so no nut is fitted: the keyboard PCB's standoffs locate the encoder (owner, 2026-12-24; E-30) |
+
+### 7.6 Key Mapping (E-11)
+
+Decided by the owner on 2026-12-23: the keys work an autopilot page by **highlight and PRO** (D11), the encoder stays (D12, E-20), the programs take **Apollo-flavoured numbers** (D13, E-19), and decimal values are typed with **fixed decimals** (D14). The owner also confirmed the detailed rules below (same day): an out-of-range entry is refused rather than clamped, PRO is refused while an entry is open, arming a P30 burn moves the highlight to EXEC, the encoder steps of §7.6.4, and the key lights of §7.6.5. The commands are those the Information Display 2 consoles send today (§4.3), so the master needs no new autopilot command; only the transport changes (E-10).
+
+#### 7.6.1 Programs
+
+| Program | Page | Status frame | Notes |
+|:-:|---|:-:|---|
+| **P00** | Index: the program list, and every engaged autopilot mode | 0xAA | Shown at power-up |
+| **P11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
+| **P30** | ORBITAL (NODE, Ap, Pe, INC burns; APPR) | 0xA8 | Apollo P30: external ΔV |
+| **P63** | LANDING (DESC, HOVR, BRAKE, ENTRY) | 0xA9 | Apollo P63: braking phase |
+| **P81** | AIRCRAFT | 0xA6 | No Apollo use |
+| **P91** | ROVER | 0xA7 | No Apollo use |
+
+The free decades take the expansion's own programs: P20, P21, P40 and P41 so far (§4.5); P5x and P7x stay free.
+
+- **To change program:** PROG, two digits, ENTR. While the digits are being typed the PROG box shows them flashing; KEY REL abandons the change. PROG then ENTR with no digits goes to P00. An unknown number lights OPR ERR and the program does not change.
+- **On P00:** the encoder or NOUN picks a program row, and PRO or ENTR opens it.
+- **The expansion never changes program by itself.** Engaged modes of other programs stay visible in the status strip across the top of every page (from the summary frame 0xAA and the flying autopilot's frame, I2C spec §15.5), so leaving P81 does not hide an engaged ALT.
+
+#### 7.6.2 Rows
+
+Every autopilot page is a numbered list of rows, N01 upwards; the NOUN box always shows the highlighted row. A row is one of four kinds:
+
+| Kind | Example | PRO | A value |
+|---|---|---|---|
+| **Mode** | P81 ALT | Engages the mode, capturing the current value, or disengages it | Optional: the setpoint |
+| **Setting** | P91 SLOPE | Nothing (OPR ERR) | Yes |
+| **Toggle** | P30 WARP | Flips it (AUTO / OFF, N / S, RETR / VERT) | No |
+| **Action** | P81 LVL | Does it | No |
+
+Setting a value never engages a mode, and a value may be set whether or not its mode is engaged: an engaged mode retargets, an off mode keeps the value for later. This is the consoles' rule (Hold-Mode Autopilot §4.3).
+
+#### 7.6.3 Keys on an autopilot page
+
+| Key | Action |
+|---|---|
+| **ENC turn** | Moves the highlight up or down a row (it stops at the ends). While an entry is open, steps the value by the row's step instead |
+| **ENC push** | As ENTR. On a value row with no entry open, opens an entry holding the current value, so a value can be changed by push, turn, push without typing |
+| **NOUN** | NOUN and two digits highlight that row (the NOUN box flashes until the second digit). KEY REL abandons it |
+| **0–9** | Open an entry on the highlighted row, or add a digit to it. Digits fill from the right with the row's fixed decimals: on MACH (2 decimals) 5 shows 0.05, and a second 5 makes it 0.55. Digits beyond the row's length are refused (OPR ERR) |
+| **+ / −** | Set the sign of the entry, before or during the digits. Refused on unsigned rows |
+| **CLR** | Clears the entry's digits; the entry stays open |
+| **ENTR** | Sends the entry as the row's SET command. A value outside the row's range is not sent: it flashes and OPR ERR lights until CLR or KEY REL. The box shows the sent value in sky blue until the master echoes it, as on the consoles |
+| **PRO** | The row's PRO action (§7.6.2). Refused (OPR ERR) while an entry is open: ENTR first. A mode engage shows pending (cyan outline) until echoed; no echo within 3 s reverts it and the banner reads REFUSED, as on the consoles |
+| **KEY REL** | Abandons the open entry (the box returns to the echoed value), or an unfinished PROG or NOUN |
+| **RSET** | Clears OPR ERR, and the banner's disconnect reason or REFUSED |
+| **VERB** | Reserved for the expansion programs; OPR ERR on an autopilot page |
+| **PAGE** | Cycles the page's views. Autopilot pages have one view; PAGE does nothing there |
+| **INFO** | Shows the highlighted row's range, step, units and command, and the full text of the last refusal or disconnect |
+| **MARK** | P91: marks a rover waypoint for the ROVER MAP (E-22). Other autopilot pages: nothing |
+| **HOLD** | Expansion programs only. It never acts on the panel HOLD or on an autopilot |
+| **MENU** | The touch menu (§8.3) |
+
+There is still no A/P OFF on the expansion (D8). A mode is switched off with PRO on its row; P30's armed burn is aborted with PRO on its row (disarm), which is what the console's A/P OFF does on that page.
+
+#### 7.6.4 Rows of each page
+
+Ranges, signs and decimals are the consoles' (InfoDisp `Screen_*_AP.ino`); the step is the encoder's per detent while an entry is open. Command codes are the consoles' opcodes (Hold-Mode Autopilot §8.1, Mission Autopilot §8, Ascent Autopilot Interface §4).
+
+**P11 ASCENT**
+
+| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| N01 | TGT Ap | Setting | 0 – 2 000 000 000 | m | 0 | — | 1 000 | — / 0x01 |
+| N02 | INC | Setting | 0 – 180 | ° | 1 | — | 0.5 | — / 0x02 |
+| N03 | LAUNCH | Toggle | N / S | — | — | — | — | 0x03 / — |
+| N04 | LOFT | Setting | 0.50 – 2.00 | — | 2 | — | 0.05 | — / 0x04 |
+| N05 | ROLL | Mode | −180 – 180 | ° | 0 | yes | 5 | 0x05 on at the set angle / off (1e9); ENTR sets the angle and turns roll hold on, as the console |
+| N06 | MAX-G | Setting | 0 – 20 (0 = off) | g | 1 | — | 0.1 | — / 0x06 |
+| N07 | ARM | Action | — | — | — | — | — | 0x10 arm / 0x11 disarm |
+
+**P30 ORBITAL**
+
+| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| N01 | NODE | Mode (arm) | — (shows the node ΔV) | — | — | — | — | 0x40 / — |
+| N02 | Ap | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x41 / 0x48 |
+| N03 | Pe | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x42 / 0x49 |
+| N04 | INC | Mode (arm) | 0 – 180 | ° | 1 | — | 0.1 | 0x43 / 0x4A |
+| N05 | APPR | Mode | −20 – 5 (negative closes) | m/s | 1 | yes | 0.1 | 0x44 / 0x4B |
+| N06 | HOLD AT | Setting | 5 – 5 000 | m | 0 | — | 5 | — / 0x4C |
+| N07 | WARP | Toggle | AUTO / OFF | — | — | — | — | 0x4D / — |
+| N08 | STAGE | Toggle | AUTO / OFF | — | — | — | — | 0x4E / — |
+| N09 | EXEC | Action | — | — | — | — | — | 0x4F; reads WARP when a warp is ready, and a second PRO warps |
+
+Arming is the first step and EXEC the second, as on the console (Mission Autopilot §4.2): PRO on NODE, Ap, Pe or INC arms that burn and fills the plan, and the highlight then moves to N09 EXEC, so the second PRO is on the row that commits. PRO on an armed burn row disarms it. Values cannot be changed during BURNING (OPR ERR).
+
+**P63 LANDING**
+
+| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| N01 | DESC | Mode | −50 – 20 | m/s | 1 | yes | 0.5 | 0x50 / 0x58 |
+| N02 | HOVR | Mode | 2 – 5 000 (radar) | m | 0 | — | 5 | 0x51 / 0x59 |
+| N03 | BRAKE | Mode (arm) | — (shows the ignition altitude) | — | — | — | — | 0x52 / — |
+| N04 | ENTRY | Mode | −30 – 40 (angle of attack) | ° | 0 | yes | 1 | 0x53 / 0x5C |
+| N05 | ATT REF | Toggle | RETR / VERT | — | — | — | — | 0x5E / — |
+| N06 | TWR | Setting | 0 – 20 (0 = measured) | — | 2 | — | 0.05 | — / 0x5A |
+| N07 | MARGIN | Setting | 0 – 5 000 | m | 0 | — | 10 | — / 0x5B |
+| N08 | ROLL | Setting | −180 – 180 (ENTRY roll) | ° | 0 | yes | 5 | — / 0x5D |
+
+**P81 AIRCRAFT**
+
+| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| N01 | ATT | Mode | −45 – 45 | ° | 1 | yes | 0.5 | 0x20 / 0x28 |
+| N02 | AOA | Mode | −10 – 25 | ° | 1 | yes | 0.5 | 0x21 / 0x29 |
+| N03 | V/S | Mode | −100 – 100 | m/s | 0 | yes | 1 | 0x22 / 0x2A |
+| N04 | ALT | Mode | 0 – 70 000 | m | 0 | — | 100 | 0x23 / 0x2B |
+| N05 | GS | Mode | 1 – 10 | ° | 1 | — | 0.1 | 0x15 / 0x16 |
+| N06 | ROLL | Mode | −60 – 60 | ° | 1 | yes | 1 | 0x24 / 0x2C |
+| N07 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x25 / 0x2D |
+| N08 | NAV | Mode | — (shows the target bearing) | — | — | — | — | 0x14 / — |
+| N09 | IAS | Mode | 20 – 1 500 | m/s | 0 | — | 5 | 0x26 / 0x2E |
+| N10 | MACH | Mode | 0.10 – 6.00 | — | 2 | — | 0.01 | 0x27 / 0x2F |
+| N11 | LVL | Action | — | — | — | — | — | 0x13 |
+
+HDG wraps on the encoder (359 → 0). Modes in a group stay exclusive on the master (ATT, AOA, V/S, ALT, GS; ROLL, HDG, NAV; IAS, MACH).
+
+**P91 ROVER**
+
+| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| N01 | CRUISE | Mode | −10 – 60 | m/s | 1 | yes | 0.5 | 0x30 / 0x33 |
+| N02 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x31 / 0x34 |
+| N03 | TGT | Mode | — (shows the target bearing) | — | — | — | — | 0x32 / — |
+| N04 | FOLLOW | Mode | 5 – 500 (range) | m | 0 | — | 5 | 0x38 / 0x39 |
+| N05 | SPEED | Setting | 1 – 60 (cruise cap) | m/s | 1 | — | 0.5 | — / 0x35 |
+| N06 | SLOPE | Setting | 5 – 45 | ° | 0 | — | 1 | — / 0x36 |
+| N07 | ROLL | Setting | 5 – 60 | ° | 0 | — | 1 | — / 0x37 |
+| N08 | STOP | Setting | 2 – 200 | m | 0 | — | 1 | — / 0x3A |
+
+#### 7.6.5 Key lights
+
+The per-key RGB (§7.3) shows which keys do something now, within the brightness cap (E-02).
+
+| Key | Lit |
+|---|---|
+| PRO | Green: the highlighted row's mode is engaged (PRO disengages). White: PRO would engage, arm, flip or act. Cyan: a PRO is awaiting its echo. Off: no PRO action on this row |
+| ENTR | Amber while an entry is open |
+| 0–9, +, − | White while the highlighted row takes a value; the sign keys only on signed rows |
+| CLR, KEY REL | White while an entry, PROG or NOUN is open |
+| RSET | Amber, flashing, while OPR ERR, REFUSED or a disconnect reason stands |
+| PROG, NOUN | Flashing while their digits are being typed |
+| VERB, HOLD, PAGE, MARK | Off on the autopilot pages, except MARK on P91 |
+| MENU, INFO | Dim white |
 
 ---
 
@@ -320,7 +500,7 @@ The display runs in landscape (D7), the panel's native orientation, as on the ma
 
 ### 8.2 Pages
 
-The one screen shows the page you work with. Every page has the same frame: the PROG / VERB / NOUN indicators and the status lamps across the top, and the page body below.
+The one screen shows the page you work with. Every page has the same frame: the PROG / VERB / NOUN indicators, the status lamps (OPR ERR among them, §7.6.3) and the status strip of every engaged autopilot mode across the top, and the page body below.
 
 | Page | Body |
 |------|------|
@@ -328,11 +508,25 @@ The one screen shows the page you work with. Every page has the same frame: the 
 | **Autopilot pages** | The selected autopilot's modes, setpoints and status, and the disconnect reason, like today's consoles. Every mode and setpoint is numbered (N01, N02, …) so that NOUN plus two digits jumps to it |
 | **Expansion program pages** | The program's data registers. A program with a graphic of its own (a transfer planner, for example) splits the page: registers on the left, graphic on the right. PAGE cycles its views |
 
-A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps) is available to the expansion programs that ask for it. Program numbers are open item E-19.
+A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps) is available to the expansion programs that ask for it. Program numbers: §7.6.1.
+
+**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
 
 ### 8.3 Touch
 
 Touch is secondary: settings (brightness, layout), the MENU key's menus, and soft buttons for functions that do not warrant a hard key. Flight-critical actions always have a key.
+
+**Built (expansion firmware 0.4.0, 2026-12-24).** Nothing on the touch screen flies the vessel or sends a command to the master.
+
+| | |
+|---|---|
+| MENU | Opens and closes the menu, which covers the page body. Any other key closes it and then does its own work, so a key never goes unseen behind it |
+| Programs | Six buttons, P00 to P91: open that page, as PROG nn ENTR |
+| Settings | Key lights and panel brightness, as a percentage of the master's levels (the key lights stay under the 0.9 A cap of §5.2); the encoder's direction; the NOW column shown or hidden (the "layout" setting); tap on rows on or off; DEFAULTS. Kept in the Teensy's EEPROM |
+| Status | Firmware, the master and KSP links, keypad and touch present, the key light draw; LAMP TEST (every key white for 3 s); CLOSE |
+| On a page | A tap on a row moves the highlight there, as NOUN nn, never while PROG, NOUN or an entry is open |
+
+The FT5316 is read through the expansion's own local-bus driver, which also serves the TCA8418, so one driver owns pins 4 and 5; both run on the main thread and never overlap.
 
 ### 8.4 Information Display Changes
 
@@ -375,20 +569,21 @@ Still to build for §8.4: the marks on the ROVER MAP (E-22). AIRCRAFT on Informa
 
 The encoder and the key LEDs are wired to the Teensy's pins and have no I2C address.
 
-### 9.2 EXT Protocol (outline)
+### 9.2 EXT Protocol
 
-The protocol follows the display-carrier pattern (I2C spec §15). The frames are defined in a new I2C spec section when the firmware is designed (E-10).
+Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-23). In short:
 
 | Direction | Frame | When |
 |---|---|---|
-| Master → expansion | Control (debug, demo, flight scene), as for the carriers | Every 500 ms, as a heartbeat |
-| Master → expansion | Autopilot status 0xA5–0xA9 and summary 0xAA, as sent to Information Display 2 today | On change, at the console rates |
-| Master reads expansion | Status: ready, Simpit link, and the number of commands queued | Every poll |
-| Master reads expansion | Command frame: the console command format, one per read | While EXT_INT_1 is low |
+| Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the program on screen, commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
+| Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
+| Master → expansion | Summary 0xAA and the full status frame for the program on screen (P11 0xA5, P30 0xA8, P63 0xA9, P81 0xA6, P91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
+| Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 
-- **EXT_INT_1** (expansion → master): the expansion pulls it low while it has commands queued, and the master reads them at once instead of waiting for the next poll.
-- **EXT_INT_2** (master → expansion): spare. The frames arrive by write anyway, so nothing needs it; it is wired to Teensy pin 11 with its pull-up, so a later use needs firmware only.
-- **If the expansion stops answering,** the master treats it as absent. It stops sending frames and re-probes every 5 s, as it does for the Sys Info Display (`SYSINFO_REPROBE_MS`). The expansion is optional, so its absence is not an error at boot.
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and holds for E-22.
+- **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
+- **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
+- **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
 
 ---
 
@@ -396,37 +591,38 @@ The protocol follows the display-carrier pattern (I2C spec §15). The frames are
 
 | # | Item | Type |
 |---|------|------|
-| E-02 | 5 V budget for the key LEDs on MPM3610 B: ≈ 1.1 A peak against its 1.2 A rating; a firmware brightness cap or a larger converter | Power |
+| E-02 | Closed (owner, 2026-12-24): a firmware cap holds the key LEDs at or below 0.9 A at 5 V (§5.2); no larger converter | — |
 | E-05 | Closed by D3: 7" ER-TFT070A2-6-5633 panel on the KC-01-1911 driver | — |
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | EXT frame definitions and the master-side EXT service (`Wire1`, EXT_INT_1 / 2); a new I2C spec section | Firmware |
-| E-11 | Key mapping for the autopilots: PROG numbers, mode selection, setpoint entry and engage (D6) | Firmware / UI |
-| E-12 | Enclosure (D7): one landscape 7" display over the keypad, about 205 × 240 mm; depth; the Expansion Main Board's outline and mounting behind the panel | Mechanical |
-| E-13 | EXT bus speed over the ≈ 1 m GX16-10 cable: confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
-| E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout | Bench check |
-| E-15 | The expansion program list | Design |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0, the touch menu of §8.3 in 0.4.0 (2026-12-24). Firmware done for the autopilot console; the expansion programs are E-15 | Firmware |
+| E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
+| E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
+| E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable plus the patch cords): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
+| E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
+| E-15 | The expansion program list. First set chosen and built (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET (§4.5). More as they are listed | Design |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
-| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard): legend method and whether a legend can shine through for the per-key RGB; key spacing (MBK caps are sized for 18 × 17 mm Choc spacing; the keyboard PCB uses a 21 mm grid) | Hardware |
+| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
-| E-19 | Program numbers for the autopilots and the expansion programs | Design |
-| E-20 | The encoder's role now that the screen has touch: keep it to move the highlight and adjust the selected value, or drop it for a 26th key | Design |
+| E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
+| E-20 | Closed: the encoder stays (D12) | — |
 | E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; TIM chapter 4 | Firmware / docs |
-| E-22 | The MARK path: a short command from the expansion to the master, forwarded to Information Display 2 for the ROVER MAP | Firmware |
+| E-22 | The MARK path: command 0x60 reaches the master (I2C spec §15.5); still to do, the master forwarding the mark to Information Display 2 and the ROVER MAP drawing it | Firmware |
 | E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
-| E-24 | Expansion Main Board (KC-01-2702) and keyboard PCB (KC-01-2712) layout. Schematics complete and reviewed (2026-11-23). At layout: check that 5V and 5V_LED stay separate nets (both converter sub-sheets name their output port "+5V"); confirm the resistor values in the BOM | Hardware |
+| E-24 | Closed: the layouts are done (KC-01-2702 Rev B, KC-01-2712 Rev A); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
-| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion lead); the Full Speed firmware fallback if it is marginal | Bench check |
-| E-27 | Expansion enclosure USB-C panel mount: a USB-C socket whose internal lead ends in a Micro-USB plug for the Teensy (the main enclosure's 4218 ends in a USB-C plug) | Hardware |
-| E-28 | KC-01-2702 converters (U2, U3) at the next revision: EN 100 kΩ pull-up from IN, 10 µF input, 22 µF output, as the main controller's boards (§5.1; `Preorder_Review.md` 7.4.14) | Hardware |
-| E-29 | Expansion link: replace the GX16-10 and terminal CN1 with an RJ45 (8P8C, shielded, no magnetics) wired to Hardware Reference §10.2 (1 SDA_EXT, 2 GND, 3 SCL_EXT, 4 +12 V, 5 GND, 6 RST, 7 EXT_INT_1, 8 EXT_INT_2), at the board edge or through a panel coupler; decide the shield termination at this end (the main end grounds it); input fuse and ESD as on the main side. Update §3.1 and the harness text | Design (next expansion revision) |
+| E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion's 4218 and its Micro-USB adapter, which must carry data); the Full Speed firmware fallback if it is marginal | Bench check |
+| E-27 | Closed (owner, 2026-12-24): Adafruit 4218 panel mount, as on the main enclosure, with a USB-C to Micro-USB adapter (Amazon B07VBV1PY5) at the Teensy (§3.2) | — |
+| E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
+| E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
+| E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
 
 ---
 
 ## 11. Not in Scope
 
-- The main controller's hardware. The GX16-10, USBC2, EXT bus and EXT_INT lines are already allocated.
+- The main controller's hardware. The RJ45 link, USBC2, EXT bus and EXT_INT lines are already allocated.
 - Panel C, the planned button and display growth panel, which is separate from this unit.
 - The Kerbal Simpit plugin: extra serial ports need no plugin changes.
 
@@ -450,3 +646,9 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.10 | 2026-11-24 | Keyboard BOM (§7.4) matches the layout export of 2026-11-23: C1 is the 100 µF bulk capacitor, C2–C26 the 100 nF LED decoupling, and CN1 (C20920) is fitted by JLCPCB. The switches are the Choc V1 White (clicky); the text said tactile. The keycaps are part number 90000001, and the keyboard PCB is black with white silkscreen (§7.4) |
 | 0.11 | 2026-11-29 | Pre-order review 2. **§3.2, §6:** the main enclosure's rear USB-C is the Adafruit 4218 (socket on the panel, its own lead with a USB-C plug into the Ctrl Module's USBC2), not a feedthrough with a separate cable; VBUS is left unconnected at USBC2; the expansion's own panel mount is open (E-27); E-26 tests the plug both ways round. **§5.1:** the KC-01-2702 Rev - draft still has MPM3610 EN tied to 12 V and 4.7 / 10 µF; it takes the review-1 converter fix (EN 100 kΩ pull-up from IN, 10 µF in, 22 µF out) when revised (E-28). **§5.2:** display power from Power Budget 1.4 (660 / 760 mA at 5 V per driver); total ≈ 0.38 A typical, ≈ 0.87 A peak at 12 V; supply headroom updated |
 | 0.12 | 2026-12-06 | **§3:** the link to the main console is now an RJ45 over shielded Cat6 (Hardware Reference 2.24 §10.2); the main side is built (Extension KC-01-1712 Rev B). This document's GX16-10 text and the draft board's CN1 wait for the next expansion revision (E-29) |
+| 0.13 | 2026-12-21 | Expansion Main Board Rev A (board V2.0; drawings KC-01-2701 to 2704 Rev A). **§3:** the RJ45 link at this end: jack CN1 (as the Extension's CN2), shell to GND, ESD clamps D2, D3, pin table with this board's parts; the GX16-10 and the terminal block are gone. **§5.1:** board description with the Rev A part numbers; the converter fix is made (EN pull-ups, 10 µF in, 22 µF out); R19 47 Ω on EXT_INT_1. **§5.2, §11:** power and scope text for the RJ45. Figure 4-1 updated. E-24, E-28 and E-29 closed; E-12 adds the RJ45 coupler (owner: a PL173 and patch cord, as the main enclosure); E-13 reworded for the Cat6 link. DRC of the Rev A export: no errors (owner) |
+| 0.14 | 2026-12-23 | Key mapping (owner's choices D11–D14). **§7.6:** programs P00, P11, P30, P63, P81, P91; numbered rows of four kinds (mode, setting, toggle, action); what each key does on an autopilot page; every row of the five autopilot pages with its range, units, decimals, sign, encoder step and console command; the key lights; the detailed rules confirmed by the owner. **§7.1:** key table to match. E-11 and E-20 closed; E-19 closed for the autopilots |
+| 0.15 | 2026-12-23 | EXT frames (E-10, owner's choices): **§9.2** rewritten as a summary of the new I2C spec §15.5: the 14-byte status read with the program on screen, the full frame for that program only, 400 kHz with a 100 kHz build flag, 0x60 MARK reserved. **§4.3, §7.1, §7.6.1** point to it. E-10 and E-22 narrowed to the firmware still to write |
+| 0.16 | 2026-12-24 | The encoder moves to the keyboard PCB (owner's exports of 2026-12-24; drawings KC-01-2701 to 2704 Rev B, KC-01-2711 to 2714 Rev A). **§7.5:** SW26 with the Encoder board's circuit, its pull-ups on 3V3 from the main board; the Encoder board KC-01-1851 / 1852 and header H4 are no longer used. **§7.4:** CN1 re-pinned (encoder on pins 1–4, 3V3 on pin 3), BOM gains SW26, R8–R12, C27, C28; six mounting holes. **§4.1, §7.2:** encoder A and B on pins 29 and 30. **§5.1:** Rev B and Rev A rows. E-30 added and closed (no nut; the standoffs locate the encoder) |
+| 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
+| 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |

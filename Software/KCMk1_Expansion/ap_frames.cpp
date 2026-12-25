@@ -1,0 +1,90 @@
+/***************************************************************************************
+   ap_frames.cpp — decode the master's status frames (I2C spec §15.5). The summary
+   (every cycle) refreshes the flag bytes of all five; a full frame refreshes its own
+   autopilot. A frame of the wrong length for its sync byte is a framing error and is
+   dropped whole.
+****************************************************************************************/
+#include "ap_frames.h"
+#include "config.h"
+#include <string.h>
+
+static ApFrames g_f;
+
+const ApFrames &apFrames() { return g_f; }
+void apfReset() { memset(&g_f, 0, sizeof g_f); }
+
+static void floats(float *dst, const uint8_t *src, int count) { memcpy(dst, src, 4 * count); }
+
+bool apfIngest(const uint8_t *b, uint8_t n) {
+  float f[11];
+  switch (b[0]) {
+    case SYNC_ASCENT: {
+      if (n != LEN_ASCENT) return false;
+      AscentFrame &a = g_f.ascent;
+      a.flags = b[1]; a.phase = b[2];
+      floats(f, b + 4, 9);
+      a.targetAp = f[0]; a.inc = f[1]; a.loft = f[2]; a.roll = f[3]; a.maxG = f[4];
+      a.cmdPitch = f[5]; a.cmdHeading = f[6]; a.cmdThrottle = f[7]; a.dynPressure = f[8];
+      a.valid = true;
+      break;
+    }
+    case SYNC_AIRCRAFT: {
+      if (n != LEN_AIRCRAFT) return false;
+      AircraftFrame &a = g_f.aircraft;
+      a.flags = b[1]; a.pitchMode = b[2]; a.latMode = b[3]; a.thrMode = b[4]; a.reason = b[5]; a.reasonAge = b[6];
+      floats(f, b + 8, 10);
+      a.att = f[0]; a.aoa = f[1]; a.vs = f[2]; a.alt = f[3]; a.roll = f[4];
+      a.hdg = f[5]; a.ias = f[6]; a.mach = f[7]; a.gs = f[8]; a.cmdThrottle = f[9];
+      a.valid = true;
+      break;
+    }
+    case SYNC_ROVER: {
+      if (n != LEN_ROVER) return false;
+      RoverFrame &r = g_f.rover;
+      r.flags = b[1]; r.reason = b[2]; r.reasonAge = b[3];
+      floats(f, b + 4, 8);
+      r.cruise = f[0]; r.hdg = f[1]; r.maxSpeed = f[2]; r.maxSlope = f[3];
+      r.maxRoll = f[4]; r.followRange = f[5]; r.stopDist = f[6]; r.cmdWheel = f[7];
+      r.valid = true;
+      break;
+    }
+    case SYNC_ORBITAL: {
+      if (n != LEN_ORBITAL) return false;
+      OrbitalFrame &o = g_f.orbital;
+      o.flags = b[1]; o.mode = b[2]; o.phase = b[3]; o.reason = b[4]; o.reasonAge = b[5];
+      floats(f, b + 8, 11);
+      o.targetAp = f[0]; o.targetPe = f[1]; o.targetInc = f[2]; o.apprRate = f[3]; o.apprDist = f[4];
+      o.dvTotal = f[5]; o.dvRemaining = f[6]; o.tIgnition = f[7]; o.burnDuration = f[8];
+      o.accelEst = f[9]; o.cmdThrottle = f[10];
+      o.valid = true;
+      break;
+    }
+    case SYNC_LANDING: {
+      if (n != LEN_LANDING) return false;
+      LandingFrame &l = g_f.landing;
+      l.flags = b[1]; l.mode = b[2]; l.entry = b[3]; l.reason = b[4]; l.reasonAge = b[5]; l.accelSource = b[6];
+      floats(f, b + 8, 9);
+      l.descRate = f[0]; l.hovrAlt = f[1]; l.twr = f[2]; l.margin = f[3]; l.entryAoa = f[4];
+      l.entryRoll = f[5]; l.ignitionAlt = f[6]; l.accelEst = f[7]; l.cmdThrottle = f[8];
+      l.valid = true;
+      break;
+    }
+    case SYNC_SUMMARY: {
+      if (n != LEN_SUMMARY) return false;
+      SummaryFrame &s = g_f.summary;
+      s.ascent = b[1]; s.aircraft = b[2]; s.rover = b[3]; s.orbital = b[4]; s.landing = b[5];
+      s.landingMode = b[6]; s.landingEntry = b[7]; s.ctrlGroup = b[8];
+      s.valid = true;
+      // The summary's flag bytes are packed by the same helpers as the full frames, so
+      // they keep each autopilot's flags live while its full frame is not being sent.
+      g_f.ascent.flags = s.ascent; g_f.aircraft.flags = s.aircraft; g_f.rover.flags = s.rover;
+      g_f.orbital.flags = s.orbital; g_f.landing.flags = s.landing;
+      g_f.landing.mode = s.landingMode; g_f.landing.entry = s.landingEntry;
+      break;
+    }
+    default:
+      return false;
+  }
+  g_f.lastMs[b[0] - SYNC_ASCENT] = millis();
+  return true;
+}

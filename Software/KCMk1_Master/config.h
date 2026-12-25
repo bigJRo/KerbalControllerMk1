@@ -15,7 +15,7 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 13
+#define KCM_MASTER_VERSION_MINOR 14
 #define KCM_MASTER_VERSION_PATCH 0
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
@@ -58,8 +58,10 @@ static const uint8_t PIN_SAFE_B1     = 34;   // B_INT_SAFE2 (B1)            — 
 static const uint8_t PIN_RST         = 2;    // global reset to the 7" displays: open drain (see RST_PULSE_MS)
 static const uint8_t PIN_SDA_BUS     = 18;   // Wire  (BUS)
 static const uint8_t PIN_SCL_BUS     = 19;
-static const uint8_t PIN_EXT_INT_1   = 33;   // expansion — reserved, left as input
-static const uint8_t PIN_EXT_INT_2   = 32;   // expansion — reserved, input with pull-up
+static const uint8_t PIN_SDA_EXT     = 17;   // Wire1 (EXT, the expansion; I2C spec §15.5)
+static const uint8_t PIN_SCL_EXT     = 16;
+static const uint8_t PIN_EXT_INT_1   = 33;   // expansion → master, active low: a command is queued
+static const uint8_t PIN_EXT_INT_2   = 32;   // master → expansion: spare, left high (input with pull-up)
 
 /***************************************************************************************
    I2C addresses and display sync bytes. The display values mirror
@@ -70,6 +72,7 @@ static const uint8_t ADDR_RESDISP     = 0x11;
 static const uint8_t ADDR_INFODISP_1  = 0x12;
 static const uint8_t ADDR_INFODISP_2  = 0x13;
 static const uint8_t ADDR_SYSINFO     = 0x14;
+static const uint8_t ADDR_EXPANSION   = 0x15;   // on EXT (Wire1), the only device there
 static const uint8_t ADDR_INA228      = 0x40;
 static const uint8_t ADDR_EMC2101     = 0x4C;
 
@@ -77,6 +80,8 @@ static const uint8_t SYNC_ANNUNCIATOR = 0xAC;
 static const uint8_t SYNC_RESDISP     = 0xAD;
 static const uint8_t SYNC_INFODISP    = 0xAE;
 static const uint8_t SYNC_SYSINFO     = 0xAF;
+static const uint8_t SYNC_EXPANSION   = 0xA4;   // its 14-byte status read (I2C spec §15.5)
+static const uint8_t EXP_STATUS_LEN   = 14;
 static const uint8_t SYNC_BACKLIGHT   = 0xB8;   // BACKLIGHT frame to each 7" display (I2C spec §15.3)
 static const uint8_t BACKLIGHT_LEN    = 4;      // [0xB8, flight %, standby %, 0]
 
@@ -108,6 +113,13 @@ static const uint8_t BL_STANDBY_PCT   = 20;
 #endif
 static const uint32_t I2C_CLOCK_HZ    = KCM_I2C_100KHZ ? 100000 : 400000;
 
+// The EXT clock, on its own flag: the Cat6 link to the expansion (expansion spec E-13)
+// is a different path from the BUS's ribbons. Build with -DKCM_EXT_100KHZ=1 to drop it.
+#ifndef KCM_EXT_100KHZ
+#define KCM_EXT_100KHZ 0
+#endif
+static const uint32_t EXT_I2C_CLOCK_HZ = KCM_EXT_100KHZ ? 100000 : 400000;
+
 /***************************************************************************************
    Timings
 ****************************************************************************************/
@@ -126,6 +138,10 @@ static const uint32_t SYSINFO_PROBE_MS       = 3000;   // boot: wait this long f
 static const uint32_t SYSINFO_STATUS_MS      = 500;    // status frame / heartbeat
 static const uint32_t SYSINFO_REPROBE_MS     = 5000;   // re-check an absent Sys Info Display
 static const uint32_t CARRIER_BOOT_WAIT_MS   = 500;    // boot: wait for each display's status
+static const uint32_t EXT_CYCLE_MS           = 100;    // expansion: status read, CONTROL, summary, one frame
+static const uint32_t EXT_INT_READ_MS        = 10;     // expansion: read at once on EXT_INT_1, at most this often
+static const uint32_t EXT_REPROBE_MS         = 5000;   // re-check an absent expansion
+static const uint8_t  EXT_FAILS_ABSENT       = 3;      // failed reads in a row that make it absent
 static const uint32_t BOOT_KSP_HINT_MS       = 60000;  // add the "KSP running?" hint
 static const uint32_t BOOT_WAIT_UPDATE_MS    = 1000;   // refresh the WAITING FOR KSP line
 

@@ -1,0 +1,359 @@
+{
+ "base": "KC-01-202",
+ "name": "KerbSKY Stand",
+ "title": "KerbSKY Stand",
+ "subtitle": "Kerbal Controller Mk1 · KerbSKY",
+ "rev": "A",
+ "board_version": "Stand",
+ "version_label": "Unit",
+ "date": "2026-12-25",
+ "status": "RELEASED",
+ "created_by": "J. Rostoker",
+ "approved_by": "J. Kerman",
+ "package_docs": "0",
+ "doc_types": {
+  "0": [
+   "PART",
+   "Part Control Drawing",
+   ""
+  ]
+ },
+ "doc_title": {
+  "0": "KerbSKY Stand"
+ },
+ "doc_name": {
+  "0": "KerbSKY Stand"
+ },
+ "revisions": [
+  [
+   "A",
+   "Initial release (drawn from the STEP model)",
+   "2026-12-25",
+   "J. Kerman"
+  ]
+ ],
+ "view_docs": {
+  "0": {
+   "pdf": "KC-01-2020_Views.pdf",
+   "line_scale": 1.0,
+   "notes": [
+    "1. The model KC-01-2020_Stand.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
+    "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: natural grey (not dyed). Finish: standard (bead blasted).",
+    "3. Inserts: four McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the print service, one in each hole A1 to A4: square to the leg's front face, flush to 0.2 mm below it.",
+    "4. Holes A1 to A4: Ø4.70 for the inserts, square to the leg's front face; Y in the table is along that face from the foot's top face. A1 is 36.0 deep (it runs into the foot), A2 to A4 20.0.",
+    "5. Two per unit, identical (KC-01-2000). Sheet at 1:2 on A3; isometric view not to scale."
+   ],
+   "parts": [],
+   "sheets": [
+    {
+     "scale": 0.5,
+     "views": [
+      {
+       "pdf": "KC-01-2020_Views.pdf",
+       "page": 1,
+       "src": [
+        172.0,
+        7.0,
+        194.0,
+        276.87
+       ],
+       "k": 0.5,
+       "at": [
+        88.75,
+        65.95
+       ],
+       "label": "VIEW A",
+       "sublabel": "Square to the leg's front face",
+       "tags": [
+        {
+         "at": [
+          183.0,
+          239.0
+         ],
+         "r": 2.35,
+         "text": "A1"
+        },
+        {
+         "at": [
+          183.0,
+          148.5
+         ],
+         "r": 2.35,
+         "text": "A2"
+        },
+        {
+         "at": [
+          183.0,
+          116.5
+         ],
+         "r": 2.35,
+         "text": "A3"
+        },
+        {
+         "at": [
+          183.0,
+          26.0
+         ],
+         "r": 2.35,
+         "text": "A4"
+        }
+       ],
+       "dims": [
+        {
+         "v": [
+          239.0,
+          255.0,
+          175.0
+         ],
+         "off": -7,
+         "text": "16.0"
+        },
+        {
+         "v": [
+          148.5,
+          239.0,
+          175.0
+         ],
+         "off": -7,
+         "text": "90.5"
+        },
+        {
+         "v": [
+          116.5,
+          148.5,
+          175.0
+         ],
+         "off": -7,
+         "text": "32.0"
+        },
+        {
+         "v": [
+          26.0,
+          116.5,
+          175.0
+         ],
+         "off": -7,
+         "text": "90.5"
+        },
+        {
+         "v": [
+          10.0,
+          255.0,
+          191.0
+         ],
+         "off": 9,
+         "text": "245.0"
+        },
+        {
+         "h": [
+          175.0,
+          191.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "16.0"
+        },
+        {
+         "h": [
+          175.0,
+          183.0,
+          10.0
+         ],
+         "off": -15,
+         "text": "8.0"
+        }
+       ],
+       "label_y": 281.87
+      },
+      {
+       "pdf": "KC-01-2020_Views.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        153.0,
+        269.2
+       ],
+       "k": 0.5,
+       "at": [
+        144.75,
+        65.95
+       ],
+       "label": "SIDE VIEW",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          150.0,
+          266.202
+         ],
+         "off": 16,
+         "text": "140.0"
+        },
+        {
+         "v": [
+          10.002,
+          266.202,
+          150.0
+         ],
+         "off": 10,
+         "text": "256.2"
+        },
+        {
+         "v": [
+          246.202,
+          266.202,
+          150.0
+         ],
+         "off": 4,
+         "text": "20.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          45.009,
+          239.173
+         ],
+         "to": [
+          22,
+          -18
+         ],
+         "text": "R24.0"
+        },
+        {
+         "at": [
+          40.0,
+          126.202
+         ],
+         "to": [
+          16,
+          -10
+         ],
+         "text": [
+          "LEG 20.0 THICK,",
+          "15° FROM VERTICAL"
+         ]
+        },
+        {
+         "at": [
+          91.6,
+          14.602
+         ],
+         "to": [
+          10,
+          -8
+         ],
+         "text": "R2.0 TYP, PROFILE CORNERS"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2020_Views.pdf",
+       "page": 1,
+       "src": [
+        213.0,
+        7.0,
+        329.31,
+        265.47
+       ],
+       "k": 0.4,
+       "at": [
+        272.75,
+        99.95
+       ],
+       "label": "ISOMETRIC VIEW",
+       "sublabel": "Not to scale"
+      }
+     ],
+     "notes": true,
+     "tables": [
+      {
+       "at": [
+        262.75,
+        69.95
+       ],
+       "title": "INSERT HOLES (VIEW A)",
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         14,
+         "end"
+        ],
+        [
+         "ALONG LEG",
+         20,
+         "end"
+        ],
+        [
+         "SIZE",
+         34,
+         "middle"
+        ]
+       ],
+       "rows": [
+        [
+         "A1",
+         "8.00",
+         "16.00",
+         "Ø4.70 × 36.0 deep"
+        ],
+        [
+         "A2",
+         "8.00",
+         "106.50",
+         "Ø4.70 × 20.0 deep"
+        ],
+        [
+         "A3",
+         "8.00",
+         "138.50",
+         "Ø4.70 × 20.0 deep"
+        ],
+        [
+         "A4",
+         "8.00",
+         "229.00",
+         "Ø4.70 × 20.0 deep"
+        ]
+       ],
+       "size": 2.3
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "package_list": [
+  [
+   "KC-01-2000",
+   "ASSY",
+   "Assembly Drawing"
+  ],
+  [
+   "KC-01-2011",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2012",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2013",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2020",
+   "PART",
+   "Part Control Drawing"
+  ]
+ ]
+}

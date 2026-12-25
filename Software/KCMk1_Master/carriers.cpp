@@ -1,6 +1,7 @@
 /***************************************************************************************
    carriers.cpp — display carrier commands and status reads.
 ****************************************************************************************/
+#include "ext_link.h"
 #include "carriers.h"
 #include "config.h"
 #include "state.h"
@@ -172,6 +173,7 @@ static void pushBacklight(uint32_t now) {
   uint8_t f[BACKLIGHT_LEN] = { SYNC_BACKLIGHT, g_blFlight, g_blStandby, 0 };
   for (uint8_t c = 0; c < CAR_COUNT; c++) busWrite(kCar[c].addr, f, BACKLIGHT_LEN);
   siSendBacklight(f, BACKLIGHT_LEN);             // and the Sys Info Display (a no-op while absent)
+  extSendBacklight(f, BACKLIGHT_LEN);            // and the expansion, on EXT (likewise)
   if (g_blChanged) dbg(DBG_DISPLAY, "backlight: flight %u %%, standby %u %%", g_blFlight, g_blStandby);
   g_blChanged = false;
   g_lastBlMs = now;

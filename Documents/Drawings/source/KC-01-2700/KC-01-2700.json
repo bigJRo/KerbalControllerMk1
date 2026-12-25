@@ -1,17 +1,38 @@
 {
   "base": "KC-01-270",
-  "name": "7in TFT Expansion Unit",
-  "title": "7\" TFT Expansion Unit",
-  "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "-",
-  "board_version": "V1.0",
-  "date": "2026-11-23",
+  "name": "7in TFT KerbSKY Unit",
+  "title": "7\" TFT KerbSKY Unit",
+  "subtitle": "Kerbal Controller Mk1 · KerbSKY",
+  "rev": "C",
+  "board_version": "V2.0",
+  "date": "2026-12-25",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
-  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-11-23.pdf",
-  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.csv",
+  "package_docs": "1234",
+  "revisions": [
+    [
+      "A",
+      "Board V2.0: RJ45 link CN1, ESD D2/D3, R19; converter fix",
+      "2026-12-21",
+      "J. Kerman"
+    ],
+    [
+      "B",
+      "Encoder on the keyboard: H4 removed; CN2 re-pinned, 3V3 on pin 3",
+      "2026-12-24",
+      "J. Kerman"
+    ],
+    [
+      "C",
+      "Renamed 7\" TFT KerbSKY Unit (was Expansion Unit); no design change",
+      "2026-12-25",
+      "J. Kerman"
+    ]
+  ],
+  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-24.pdf",
+  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
   "sch_sheets": [
     {
       "rows": [
@@ -78,7 +99,7 @@
           ],
           [
             {
-              "page": 5,
+              "page": 3,
               "crop": [
                 111.0,
                 116.0,
@@ -98,34 +119,24 @@
             {
               "page": 1,
               "crop": [
-                17.1,
-                291.0,
-                179.1,
-                450.5
+                12.6,
+                275.0,
+                368.0,
+                452.0
               ],
-              "label": "Expansion connector (CN1)"
+              "label": "Expansion link: RJ45 (CN1), ESD clamps (D2, D3), EXT_INT_1 resistor (R19), EXT_INT_2 pull-up (R16)"
             }
-          ],
+          ]
+        ],
+        [
           [
             {
               "page": 1,
               "crop": [
-                196.1,
-                313.0,
-                319.6,
-                400.5
-              ],
-              "label": "Local I2C pull-ups"
-            }
-          ],
-          [
-            {
-              "page": 1,
-              "crop": [
-                362.7,
-                284.0,
-                827.2,
-                444.0
+                372.0,
+                280.0,
+                836.0,
+                445.0
               ],
               "label": "Keypad scanner (TCA8418)"
             }
@@ -157,19 +168,19 @@
                 633.0,
                 311.1
               ],
-              "label": "Keyboard connector and LED data buffer"
+              "label": "Keyboard connector (CN2) and LED data buffer"
             }
           ],
           [
             {
               "page": 6,
               "crop": [
-                705.4,
-                183.1,
-                786.9,
-                271.1
+                680.0,
+                318.0,
+                805.0,
+                402.0
               ],
-              "label": "Encoder header (H4)"
+              "label": "Local I2C pull-ups (R22, R23)"
             }
           ]
         ]
@@ -180,7 +191,7 @@
         [
           [
             {
-              "page": 3,
+              "page": 4,
               "crop": [
                 82.0,
                 80.0,
@@ -194,7 +205,7 @@
         [
           [
             {
-              "page": 4,
+              "page": 5,
               "crop": [
                 82.0,
                 80.0,
@@ -233,7 +244,7 @@
     {
       "layer": "",
       "name": "Core",
-      "material": "FR-4 TG155",
+      "material": "FR-4",
       "thickness": "1.065",
       "use": ""
     },
@@ -307,9 +318,9 @@
     "Plane connections to through-hole pads use thermal reliefs; vias of other nets pass through clearances."
   ],
   "fab_notes": [
-    "1. Material: FR-4 TG155, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 1 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
-    "3. Solder mask green, silkscreen white, both sides. Vias tented.",
+    "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 1 table).",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: ENIG (for the 0.5 mm-pitch TCA8418 and the MPM3610s).",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
@@ -320,7 +331,7 @@
   "bom_notes": [
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
-    "3. U4 (Teensy 4.1, on H1 / H2) and the 7\" display panel (on H3) are not on this list; they are fitted at module level, see KC-01-2700.",
+    "3. The Teensy 4.1 (on H1 / H2) and the 7\" display panel (on H3) are not on this list; they are fitted at module level, see KC-01-2700.",
     "4. Substitutes need the approval of the design authority."
   ],
   "place_notes": [
@@ -334,8 +345,7 @@
     "1": "RELEASED",
     "2": "RELEASED",
     "3": "RELEASED",
-    "4": "RELEASED",
-    "0": "RELEASED"
+    "4": "RELEASED"
   },
   "mount_hole_note": "Ø5.20 pads, no net (isolated)",
   "bom_parts": {},
@@ -344,196 +354,5 @@
   "place_polarised": [
     "D1"
   ],
-  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-11-23.zip",
-  "assy_pdf": "Fusion_KC-01-2700_7in_TFT_Expansion_Unit_2026-11-24.pdf",
-  "doc_title": {
-    "0": "7\" TFT Expansion Unit Complete"
-  },
-  "doc_name": {
-    "0": "7in TFT Expansion Unit Complete"
-  },
-  "assy_sheets": [
-    {
-      "scale": 1.25,
-      "notes": true,
-      "views": [
-        {
-          "page": 1,
-          "src": [
-            98.8,
-            30.2,
-            134.9,
-            136.6
-          ],
-          "at": [
-            18.0,
-            38.6
-          ],
-          "label": "LEFT VIEW"
-        },
-        {
-          "page": 1,
-          "src": [
-            184.2,
-            30.2,
-            366.3,
-            136.6
-          ],
-          "at": [
-            73.13,
-            38.6
-          ],
-          "label": "TOP VIEW"
-        },
-        {
-          "page": 1,
-          "src": [
-            184.2,
-            162.1,
-            366.3,
-            197.8
-          ],
-          "at": [
-            73.13,
-            178.6
-          ],
-          "label": "FRONT VIEW"
-        },
-        {
-          "page": 1,
-          "src": [
-            21.0,
-            110.0,
-            167.0,
-            284.0
-          ],
-          "at": [
-            310.0,
-            48.0
-          ],
-          "k": 0.6438,
-          "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale",
-          "clip": [
-            [
-              21,
-              110
-            ],
-            [
-              97.5,
-              110
-            ],
-            [
-              97.5,
-              137.5
-            ],
-            [
-              136.5,
-              137.5
-            ],
-            [
-              136.5,
-              110
-            ],
-            [
-              167,
-              110
-            ],
-            [
-              167,
-              284
-            ],
-            [
-              21,
-              284
-            ]
-          ]
-        }
-      ]
-    },
-    {
-      "scale": null,
-      "parts_list": true,
-      "views": [
-        {
-          "page": 2,
-          "src": [
-            65.0,
-            98.0,
-            340.0,
-            263.0
-          ],
-          "at": [
-            40.0,
-            92.0
-          ],
-          "k": 1.0,
-          "clip": [
-            [
-              65,
-              98
-            ],
-            [
-              340,
-              98
-            ],
-            [
-              340,
-              235
-            ],
-            [
-              226,
-              235
-            ],
-            [
-              226,
-              263
-            ],
-            [
-              65,
-              263
-            ]
-          ]
-        }
-      ]
-    }
-  ],
-  "assy_parts": [
-    {
-      "qty": 1,
-      "pn": "KC-01-2702",
-      "name": "7\" TFT Expansion Unit",
-      "desc": "Custom PWB; Mfr: JLCPCB"
-    },
-    {
-      "qty": 4,
-      "pn": "94868A720",
-      "name": "Standoff - M3 - 11mm x 4.5mm",
-      "desc": "Female Threaded Hex Standoff, 18-8 Stainless Steel, 4.5mm Hex, 11mm Long, M3 x 0.5mm Thread"
-    },
-    {
-      "qty": 8,
-      "pn": "92000A114",
-      "name": "Screw - M3 - 5mm",
-      "desc": "Passivated 18-8 Stainless Steel Pan Head Phillips Screws, M3 x 0.5mm Thread, 5mm Long"
-    },
-    {
-      "qty": 1,
-      "pn": "ER-TFT070A2-6-5633",
-      "name": "ER-TFT070A2-6",
-      "desc": "7 inch 1024x600 IPS TFT Touch Display Module with I2C SPI for Arduino; Pin Header-8080; 5V; Capacitive Touch Panel"
-    },
-    {
-      "qty": 1,
-      "pn": "TEENSY41_NE_PINS",
-      "name": "Teensy 4.1 (With Headers)",
-      "desc": "Teensy USB Board, Version 4.1, Without Ethernet Chip, ARM Cortex-M7 at 600 MHz Microcontroller, 7936K Flash, 1024K RAM (512K tightly coupled), 4K EEPROM (emulated), Native SDIO SD Card port"
-    }
-  ],
-  "assy_notes": [
-    "1. Item 1 is the KC-01-2702 card as assembled by JLCPCB to KC-01-2701 to KC-01-2704.",
-    "2. The Teensy 4.1 (item 5) plugs into H1 and H2 on the bottom of the card; the display (item 4) plugs into H3 on the top.",
-    "3. Four standoffs (item 2) join the card and the display, with an M3 screw (item 3) at each end.",
-    "4. Orthographic views at 5:4 on A3; isometric views not to scale. Parts list on sheet 2."
-  ]
+  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.zip"
 }
