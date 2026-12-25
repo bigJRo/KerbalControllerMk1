@@ -156,3 +156,72 @@ def split_table(rows, at, cols, per_col, gap=4.0, size=2.3, title="HOLE TABLE"):
 
 
 HOLE_COLS = [["TAG", 10, "middle"], ["X", 16, "end"], ["Y", 16, "end"], ["SIZE", 30, "middle"]]
+
+
+# --------------------------------------------------------------------------- sheet layout
+
+AREA = (18.0, 44.0, 402.0, 226.0)       # free drawing area of an A3 KC sheet: below the revision
+                                        # block, above the notes and title block
+
+
+def _view_box(v):
+    """Rough sheet extent of a view with its dims, callouts, cuts and label."""
+    x0, y0, x1, y1 = v["src"]
+    k = v["k"]
+    X, Y = v["at"]
+    bx0, by0, bx1, by1 = X, Y, X + (x1 - x0) * k, Y + (y1 - y0) * k
+
+    def to_sheet(px, py):
+        return X + (px - x0) * k, Y + (py - y0) * k
+    for dm in v.get("dims", []):
+        off = dm.get("off", -6)
+        if "h" in dm:
+            _, yy = to_sheet(0, dm["h"][2])
+            by0, by1 = min(by0, yy + off - 4), max(by1, yy + off + 4)
+        else:
+            xx, _ = to_sheet(dm["v"][2], 0)
+            bx0, bx1 = min(bx0, xx + off - 4), max(bx1, xx + off + 4)
+    for co in v.get("callouts", []):
+        px, py = to_sheet(*co["at"])
+        dx, dy = co["to"]
+        lines = co["text"] if isinstance(co["text"], list) else [co["text"]]
+        w = max(len(t) for t in lines) * co.get("size", 2.5) * 0.52
+        ex, ey = px + dx, py + dy
+        bx0, bx1 = min(bx0, ex - (w if dx < 0 else 0)), max(bx1, ex + (w if dx >= 0 else 0))
+        by0, by1 = min(by0, ey - 3), max(by1, ey + 3.3 * len(lines))
+    if v.get("cuts"):
+        bx0, by0, bx1, by1 = bx0 - 12, by0 - 12, bx1 + 12, by1 + 12
+    if v.get("label"):
+        ly = (to_sheet(x0, v["label_y"])[1] if "label_y" in v else by1) + 5
+        by1 = max(by1, ly + (4.5 if v.get("sublabel") else 1.0))
+    return bx0, by0, bx1, by1
+
+
+def _table_box(t):
+    w = sum(c[1] for c in t["cols"])
+    h = 5.2 + len(t["rows"]) * t.get("size", 2.3) * 1.9
+    x, y = t["at"]
+    return x, y - (5 if t.get("title") else 0), x + w, y + h
+
+
+def centre(sheet, area=AREA, move_tables=True):
+    """Move a sheet's views, tables and free texts together so that their joint extent is
+    centred in the free drawing area. Returns the shift (dx, dy)."""
+    boxes = [_view_box(v) for v in sheet["views"]]
+    if move_tables:
+        boxes += [_table_box(t) for t in sheet.get("tables", [])]
+    x0 = min(b[0] for b in boxes)
+    y0 = min(b[1] for b in boxes)
+    x1 = max(b[2] for b in boxes)
+    y1 = max(b[3] for b in boxes)
+    dx = round((area[0] + area[2]) / 2 - (x0 + x1) / 2, 2)
+    dy = round((area[1] + area[3]) / 2 - (y0 + y1) / 2, 2)
+    for v in sheet["views"]:
+        v["at"] = [round(v["at"][0] + dx, 2), round(v["at"][1] + dy, 2)]
+    for t in sheet.get("tables", []) if move_tables else []:
+        t["at"] = [round(t["at"][0] + dx, 2), round(t["at"][1] + dy, 2)]
+    for t in sheet.get("texts", []):
+        t["at"] = [round(t["at"][0] + dx, 2), round(t["at"][1] + dy, 2)]
+    if x1 - x0 > area[2] - area[0] or y1 - y0 > area[3] - area[1]:
+        print(f"warning: sheet content {x1 - x0:.0f} x {y1 - y0:.0f} mm is larger than the free area")
+    return dx, dy

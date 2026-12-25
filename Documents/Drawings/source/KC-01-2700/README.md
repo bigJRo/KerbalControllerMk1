@@ -1,8 +1,8 @@
 ![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
 
+# KC-01-2700 7in TFT KerbSKY Unit: drawing sources
 
-**Renamed (owner, 2026-12-25):** the unit is now titled "7\" TFT KerbSKY Unit" (KC-01-2701 to 2704 Rev C), no design change. The source exports (schematic PDF, Gerbers, BOM and placement CSVs) keep their file names and their own "Expansion" text until they are next exported.
-# KC-01-2700 7in TFT Expansion Unit: drawing sources
+**Renamed (owner, 2026-12-25):** the unit is now titled 7" TFT KerbSKY Unit (KC-01-2701 to 2704 Rev C), no design change. The source exports (schematic PDF, Gerbers, BOM and placement CSVs) keep their file names and their own "Expansion" text until they are next exported.
 
 Source files for the released Rev B board drawings of the Expansion Main Board
 (schematic KC-01-2701, PCB KC-01-2702, BOM 2703, placement 2704; board V2.0). The package has no assembly

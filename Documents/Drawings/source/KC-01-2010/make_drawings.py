@@ -90,7 +90,9 @@ def sheet1(d, P, m, vpdf, hpdf):
         kp.view(vpdf, m["bottom"], K1, b_at, label="BOTTOM VIEW"),
         kp.view(hpdf, m["iso"], ik, iso_at, label="ISOMETRIC VIEW", sublabel="Not to scale"),
     ]
-    return {"scale": K1, "views": views, "notes": True}
+    sh = {"scale": K1, "views": views, "notes": True}
+    kp.centre(sh)
+    return sh
 
 
 def sheet2(d, P, shape, m, hpdf):
@@ -160,7 +162,9 @@ def sheet2(d, P, shape, m, hpdf):
     v = kp.view(hpdf, m["front"], K2, (22, 46), label="FRONT VIEW", sublabel="Hole positions; sections on sheet 3",
                 tags=tags, datum={"at": list(pg((0.0, 0.0, 0.0))), "len": 12}, cuts=cuts,
                 label_y=m["front"]["page_box"][3] + 10)
-    return {"scale": K2, "views": [v], "tables": tables}
+    sh = {"scale": K2, "views": [v], "tables": tables}
+    kp.centre(sh)
+    return sh
 
 
 K3 = 1.0                   # sheet 3 (sections) scale
@@ -189,7 +193,7 @@ SECTIONS = {
         {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 0.0), (0.0, -122.5, 0.0)), "look": [1, 0],
          "dims": [("h", (0, 122.5, 0), (0, 112.5, 0), -6, "10.0"), ("h", (0, 5, 0), (0, -5, 0), -6, "10.0"),
                   ("h", (0, -5, -6), (0, -17, -6), 6, "12.0"), ("h", (0, -94, -6), (0, -112.5, -6), 6, "18.5")],
-         "callouts": [((0, -11, -3), [6, 12], "TAB 6.0 THICK")]},
+         "callouts": [((0, -11, -3), [14, -12], "TAB 6.0 THICK")]},
     ],
     "3": [
         {"key": "A", "cut": (1, 0.0, 1), "view": "v:0,-1,0:-1,0,0", "line": ((122.0, 0.0, 0.0), (-122.0, 0.0, 0.0)), "look": [0, -1],
@@ -245,7 +249,9 @@ def sheet3(d, m, spdf):
         y += h + 30
     table = {"at": [20, 214], "title": "FEATURES (X, Y AS THE SHEET 2 FRONT VIEW SHOWS THEM)",
              "cols": [["FEATURE", 44, "start"], ["SIZE", 150, "start"]], "rows": FEATURES[d], "size": 2.3}
-    return {"scale": K3, "views": views, "tables": [table]}
+    sh = {"scale": K3, "views": views, "tables": [table]}
+    kp.centre(sh, area=(18.0, 40.0, 402.0, 208.0), move_tables=False)
+    return sh
 
 
 def key_centres(shape):

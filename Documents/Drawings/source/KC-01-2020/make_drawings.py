@@ -68,7 +68,7 @@ def main():
     top_end = (0.0, LEG[1] * 245.0, LEG[2] * 245.0)
     a_dims.append({"v": [a(top_end)[1], a(foot)[1], a((16.0, 0, 0))[0]], "off": 9, "text": "245.0"})
     a_dims.append({"h": [a((0, 0, 0))[0], a((16.0, 0, 0))[0], a(top_end)[1]], "off": -6, "text": "16.0"})
-    a_dims.append({"h": [a((0, 0, 0))[0], a(mouths[0])[0], a(foot)[1]], "off": 12, "text": "8.0"})
+    a_dims.append({"h": [a((0, 0, 0))[0], a(mouths[-1])[0], a(top_end)[1]], "off": -15, "text": "8.0"})
 
     # ---- side view: overall sizes
     p0, p1 = side((0, 0, -20.0)), side((0, 140.0, -20.0))
@@ -87,7 +87,7 @@ def main():
 
     views = [
         kp.view(VIEWS, m["a"], K, a_at, label="VIEW A", sublabel="Square to the leg's front face",
-                tags=tags, dims=a_dims),
+                tags=tags, dims=a_dims, label_y=m["a"]["page_box"][3] + 8),
         kp.view(VIEWS, m["side"], K, side_at, label="SIDE VIEW", dims=s_dims, callouts=s_callouts),
         kp.view(VIEWS, m["iso"], iso_k, iso_at, label="ISOMETRIC VIEW", sublabel="Not to scale"),
     ]
@@ -95,6 +95,8 @@ def main():
              "cols": [["TAG", 10, "middle"], ["X", 14, "end"], ["ALONG LEG", 20, "end"], ["SIZE", 34, "middle"]],
              "rows": rows, "size": 2.3}
 
+    sheet = {"scale": K, "views": views, "notes": True, "tables": [table]}
+    kp.centre(sheet)
     notes = [
         "1. The model KC-01-2020_Stand.step is the master for all geometry; dimensions here are for inspection. "
         "General tolerance: the print service's standard for MJF (about ±0.3 mm).",
@@ -123,7 +125,7 @@ def main():
         "doc_name": {"0": "KerbSKY Stand"},
         "revisions": [["-", "Initial release (drawn from the STEP model)", "2026-12-24", "J. Kerman"]],
         "view_docs": {"0": {"pdf": VIEWS, "line_scale": 1.0, "notes": notes, "parts": [],
-                            "sheets": [{"scale": K, "views": views, "notes": True, "tables": [table]}]}},
+                            "sheets": [sheet]}},
     }
     json.dump(cfg, open(os.path.join(HERE, "KC-01-2020.json"), "w"), indent=1, ensure_ascii=False)
     print("views page", res["page_mm"], "holes along the leg", [round(t, 2) for t in along])

@@ -59,8 +59,8 @@
        ],
        "k": 0.5,
        "at": [
-        40,
-        48
+        88.75,
+        65.95
        ],
        "label": "VIEW A",
        "sublabel": "Square to the leg's front face",
@@ -157,12 +157,13 @@
          "h": [
           175.0,
           183.0,
-          255.0
+          10.0
          ],
-         "off": 12,
+         "off": -15,
          "text": "8.0"
         }
-       ]
+       ],
+       "label_y": 281.87
       },
       {
        "pdf": "KC-01-2020_Views.pdf",
@@ -175,8 +176,8 @@
        ],
        "k": 0.5,
        "at": [
-        96.0,
-        48
+        144.75,
+        65.95
        ],
        "label": "SIDE VIEW",
        "dims": [
@@ -258,8 +259,8 @@
        ],
        "k": 0.4,
        "at": [
-        224.0,
-        82
+        272.75,
+        99.95
        ],
        "label": "ISOMETRIC VIEW",
        "sublabel": "Not to scale"
@@ -269,8 +270,8 @@
      "tables": [
       {
        "at": [
-        214.0,
-        52
+        262.75,
+        69.95
        ],
        "title": "INSERT HOLES (VIEW A)",
        "cols": [

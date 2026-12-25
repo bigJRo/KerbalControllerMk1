@@ -1,8 +1,8 @@
 ![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
 
+# KC-01-2710 KerbSKY Keyboard: drawing sources
 
 **Renamed (owner, 2026-12-25):** the keyboard is now titled "KerbSKY Keyboard" (KC-01-2710 to 2714 Rev B), no design change. The source exports (schematic PDF, Gerbers, BOM and placement CSVs, Fusion assembly drawing) keep their file names and their own "Expansion" text until they are next exported.
-# KC-01-2710 Expansion Keyboard: drawing sources
 
 Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711 and PCB KC-01-2712,
 all Rev A).
