@@ -48,12 +48,16 @@ maps, for layout work (balloons, tables, text) only.
   under 3 mm (SMD parts) are left out.
 - **Overall size on the stands:** 244.0 wide, 205.7 deep, 274.3 high (desk to the stands' tops).
 
-## Open items
+## Changes
+
+- **2026-12-25:** released at Rev A (owner).
+
+## Notes
 
 - **Item 17, RJ45 panel mount:** Adafruit 4215 (owner, 2026-12-25) in place of the PENGLIN PL173.
   The views still show the PL173 from the owner's model. The 4215 sits in the Back's hole C
   (Ø25.0, flats 24.0), the size made for the Adafruit round panel mounts.
 - **Patch cord dropped** (owner, 2026-12-25): the 4215's own lead plugs into CN1 of the main CCA.
-  The ribbon cable and the adapter are now items 19 and 20.
-- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø22.0 with flats 21.2 in the released
-  Back, below the 21.5 mm least hole Adafruit gives for the 4218.
+  The ribbon cable and the adapter are items 19 and 20.
+- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø22.0 with flats 21.5 from the Back's
+  Rev B, exactly the least hole Adafruit gives for the 4218 (21.2 at Rev A).
