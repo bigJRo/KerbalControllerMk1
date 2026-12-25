@@ -59,6 +59,7 @@ changed model gives others.
 
 ## Changes
 
+- **2026-12-25:** released at Rev A (owner).
 - **2026-12-25:** all views draw tangent edges (fillet boundaries such as the Back's centre
   post R5.0 and the cavity corners), which were missing.
 - **2026-12-25:** sections hatched to ISO 128-50 (thin 45° lines, 2.0 apart) on all section

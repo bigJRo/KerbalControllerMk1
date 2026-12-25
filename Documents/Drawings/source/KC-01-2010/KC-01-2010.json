@@ -3,11 +3,11 @@
  "name": "KerbSKY Enclosure",
  "title": "KerbSKY Enclosure",
  "subtitle": "Kerbal Controller Mk1 · KerbSKY",
- "rev": "-",
+ "rev": "A",
  "board_version": "Shell",
  "version_label": "Unit",
- "date": "2026-12-24",
- "status": "DRAFT",
+ "date": "2026-12-25",
+ "status": "RELEASED",
  "created_by": "J. Rostoker",
  "approved_by": "J. Kerman",
  "package_docs": "123",
@@ -40,9 +40,9 @@
  },
  "revisions": [
   [
-   "-",
+   "A",
    "Initial release (drawn from the STEP model)",
-   "2026-12-24",
+   "2026-12-25",
    "J. Kerman"
   ]
  ],

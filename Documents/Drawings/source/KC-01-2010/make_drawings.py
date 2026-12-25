@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tools"))
 import kc_printed as kp                                            # noqa: E402
 
 K1, K2 = 0.5, 0.6          # sheet 1 (all views) and sheet 2 (holes) scales
-DATE = "2026-12-24"
+DATE = "2026-12-25"
 
 COMMON_NOTE = ("The model {step} is the master for all geometry; dimensions here are for inspection. "
                "General tolerance: the print service's standard for MJF (about ±0.3 mm).")
@@ -306,18 +306,18 @@ def main():
         "name": "KerbSKY Enclosure",
         "title": "KerbSKY Enclosure",
         "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-        "rev": "-",
+        "rev": "A",
         "board_version": "Shell",
         "version_label": "Unit",
         "date": DATE,
-        "status": "DRAFT",
+        "status": "RELEASED",
         "created_by": "J. Rostoker",
         "approved_by": "J. Kerman",
         "package_docs": "123",
         "doc_types": {d: ["PART", "Part Control Drawing", ""] for d in "123"},
         "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
-        "revisions": [["-", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
+        "revisions": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
         "view_docs": {},
     }
     for d, P in PARTS.items():

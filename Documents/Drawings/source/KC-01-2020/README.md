@@ -36,5 +36,6 @@ the flanges' screw holes at Y ±16.0 and ±106.5. A1 is 36.0 deep, the others 20
 
 ## Changes
 
+- **2026-12-25:** released at Rev A (owner).
 - **2026-12-25:** natural grey; title KerbSKY Stand; View A dims and label moved clear; views
   centred; tangent edges (the R24 bend, R2 corners) now drawn.
