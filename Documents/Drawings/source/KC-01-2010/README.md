@@ -60,6 +60,8 @@ changed model gives others.
 
 ## Changes
 
+- **2026-12-25:** the title block's package row lists all the KerbSKY mechanical drawings, the
+  assembly KC-01-2000 included (owner). Re-issued at the same revisions; nothing else changed.
 - **2026-12-25:** KC-01-2013 Back to Rev B from the owner's new model: hole D's flats 21.5 apart
   (were 21.2), for the Adafruit 4218 USB-C panel mount. Nothing else in the model changed (same
   faces and holes; 9.5 mm³ less material). The Cover and the Base stay at Rev A.

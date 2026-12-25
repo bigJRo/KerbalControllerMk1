@@ -314,6 +314,9 @@ def main():
         "created_by": "J. Rostoker",
         "approved_by": "J. Kerman",
         "package_docs": "123",
+        "package_list": [["KC-01-2000", "ASSY", "Assembly Drawing"], ["KC-01-2011", "PART", "Part Control Drawing"],
+                         ["KC-01-2012", "PART", "Part Control Drawing"], ["KC-01-2013", "PART", "Part Control Drawing"],
+                         ["KC-01-2020", "PART", "Part Control Drawing"]],      # the KerbSKY mechanical drawings (owner, 2026-12-25)
         "doc_types": {d: ["PART", "Part Control Drawing", ""] for d in "123"},
         "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},

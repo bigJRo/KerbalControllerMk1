@@ -36,6 +36,8 @@ the flanges' screw holes at Y ±16.0 and ±106.5. A1 is 36.0 deep, the others 20
 
 ## Changes
 
+- **2026-12-25:** the title block's package row lists all the KerbSKY mechanical drawings, the
+  assembly KC-01-2000 included (owner). Re-issued at the same revisions; nothing else changed.
 - **2026-12-25:** released at Rev A (owner).
 - **2026-12-25:** natural grey; title KerbSKY Stand; View A dims and label moved clear; views
   centred; tangent edges (the R24 bend, R2 corners) now drawn.

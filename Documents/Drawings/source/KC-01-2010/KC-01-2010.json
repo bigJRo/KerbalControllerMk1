@@ -2823,5 +2823,32 @@
     }
    ]
   }
- }
+ },
+ "package_list": [
+  [
+   "KC-01-2000",
+   "ASSY",
+   "Assembly Drawing"
+  ],
+  [
+   "KC-01-2011",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2012",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2013",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2020",
+   "PART",
+   "Part Control Drawing"
+  ]
+ ]
 }

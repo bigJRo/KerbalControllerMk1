@@ -120,6 +120,9 @@ def main():
         "created_by": "J. Rostoker",
         "approved_by": "J. Kerman",
         "package_docs": "0",
+        "package_list": [["KC-01-2000", "ASSY", "Assembly Drawing"], ["KC-01-2011", "PART", "Part Control Drawing"],
+                         ["KC-01-2012", "PART", "Part Control Drawing"], ["KC-01-2013", "PART", "Part Control Drawing"],
+                         ["KC-01-2020", "PART", "Part Control Drawing"]],      # the KerbSKY mechanical drawings (owner, 2026-12-25)
         "doc_types": {"0": ["PART", "Part Control Drawing", ""]},
         "doc_title": {"0": "KerbSKY Stand"},
         "doc_name": {"0": "KerbSKY Stand"},
