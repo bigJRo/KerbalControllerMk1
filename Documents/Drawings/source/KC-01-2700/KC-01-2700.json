@@ -1,11 +1,11 @@
 {
   "base": "KC-01-270",
-  "name": "7in TFT Expansion Unit",
-  "title": "7\" TFT Expansion Unit",
-  "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "B",
+  "name": "7in TFT KerbSKY Unit",
+  "title": "7\" TFT KerbSKY Unit",
+  "subtitle": "Kerbal Controller Mk1 · KerbSKY",
+  "rev": "C",
   "board_version": "V2.0",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -21,6 +21,12 @@
       "B",
       "Encoder on the keyboard: H4 removed; CN2 re-pinned, 3V3 on pin 3",
       "2026-12-24",
+      "J. Kerman"
+    ],
+    [
+      "C",
+      "Renamed 7\" TFT KerbSKY Unit (was Expansion Unit); no design change",
+      "2026-12-25",
       "J. Kerman"
     ]
   ],

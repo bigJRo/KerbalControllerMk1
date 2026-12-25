@@ -1,11 +1,11 @@
 {
   "base": "KC-01-271",
-  "name": "Expansion Keyboard",
-  "title": "Expansion Keyboard",
-  "subtitle": "Kerbal Controller Mk1 · Expansion Module",
-  "rev": "A",
+  "name": "KerbSKY Keyboard",
+  "title": "KerbSKY Keyboard",
+  "subtitle": "Kerbal Controller Mk1 · KerbSKY",
+  "rev": "B",
   "board_version": "V1.0",
-  "date": "2026-12-24",
+  "date": "2026-12-25",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -242,10 +242,10 @@
   },
   "assy_pdf": "Fusion_KC-01-2710_Expansion_Keyboard_2026-12-24.pdf",
   "doc_title": {
-    "0": "Expansion Keyboard Complete"
+    "0": "KerbSKY Keyboard Complete"
   },
   "doc_name": {
-    "0": "Expansion Keyboard Complete"
+    "0": "KerbSKY Keyboard Complete"
   },
   "assy_sheets": [
     {
@@ -364,7 +364,7 @@
     {
       "qty": 1,
       "pn": "KC-01-2712",
-      "name": "Expansion Keyboard",
+      "name": "KerbSKY Keyboard",
       "desc": "Custom PWB; Mfr: JLCPCB"
     },
     {
@@ -395,10 +395,10 @@
     "6. Orthographic views at 5:4 on A3; isometric views not to scale. Parts list on sheet 2."
   ],
   "doc_rev": {
-    "0": "A"
+    "0": "B"
   },
   "doc_date": {
-    "0": "2026-12-24"
+    "0": "2026-12-25"
   },
   "revisions": [
     [
@@ -411,6 +411,12 @@
       "A",
       "Encoder SW26 added (R8–R12, C27, C28); CN1 re-pinned",
       "2026-12-24",
+      "J. Kerman"
+    ],
+    [
+      "B",
+      "Renamed KerbSKY Keyboard (was Expansion Keyboard); no design change",
+      "2026-12-25",
       "J. Kerman"
     ]
   ],
@@ -426,6 +432,12 @@
         "A",
         "Rev A card: encoder SW26 and knob (item 4) added; views from the 2026-12-24 model",
         "2026-12-24",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Renamed KerbSKY Keyboard Complete; item 1 renamed",
+        "2026-12-25",
         "J. Kerman"
       ]
     ]
