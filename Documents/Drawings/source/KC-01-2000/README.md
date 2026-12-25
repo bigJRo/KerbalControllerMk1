@@ -53,7 +53,7 @@ maps, for layout work (balloons, tables, text) only.
 - **Item 17, RJ45 panel mount:** Adafruit 4215 (owner, 2026-12-25) in place of the PENGLIN PL173.
   The views still show the PL173 from the owner's model. The 4215 sits in the Back's hole C
   (Ø25.0, flats 24.0), the size made for the Adafruit round panel mounts.
-- **Item 19, patch cord:** the 4215's own lead plugs into CN1 of the main CCA, so the patch cord is
-  not needed. It stays listed until the owner decides.
+- **Patch cord dropped** (owner, 2026-12-25): the 4215's own lead plugs into CN1 of the main CCA.
+  The ribbon cable and the adapter are now items 19 and 20.
 - **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø22.0 with flats 21.2 in the released
   Back, below the 21.5 mm least hole Adafruit gives for the 4218.

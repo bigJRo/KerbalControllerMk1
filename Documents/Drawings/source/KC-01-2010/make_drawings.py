@@ -145,7 +145,7 @@ def sheet2(d, P, shape, m, hpdf):
         groups = [("A", [ends(h, 0.0) for h in a], lambda p: "Ø4.70 × 10.0, INSERT", 2.35),
                   ("B", [ends(h, 0.0) for h in bb], lambda p: "Ø3.80 THRU", 1.9),
                   ("C", [(-75.0, -46.5, 22.0)], lambda p: "Ø25.0, FLATS 24.0, THRU", 12.5),
-                  ("D", [(-75.0, -82.5, 22.0)], lambda p: "Ø22.0, FLATS 21.2, THRU", 11.0)]
+                  ("D", [(-75.0, -82.5, 22.0)], lambda p: "Ø22.0, FLATS 21.5, THRU", 11.0)]
         extra = {}
     tags, rows = [], []
     for letter, pts, size_of, r in groups:
@@ -318,6 +318,9 @@ def main():
         "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "revisions": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
+        "doc_rev": {"3": "B"},
+        "doc_revisions": {"3": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
+                                ["B", "Hole D flats 21.2 to 21.5 apart, for the USB-C panel mount", DATE, "J. Kerman"]]},
         "view_docs": {},
     }
     for d, P in PARTS.items():

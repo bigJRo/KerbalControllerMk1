@@ -46,6 +46,25 @@
    "J. Kerman"
   ]
  ],
+ "doc_rev": {
+  "3": "B"
+ },
+ "doc_revisions": {
+  "3": [
+   [
+    "A",
+    "Initial release (drawn from the STEP model)",
+    "2026-12-25",
+    "J. Kerman"
+   ],
+   [
+    "B",
+    "Hole D flats 21.2 to 21.5 apart, for the USB-C panel mount",
+    "2026-12-25",
+    "J. Kerman"
+   ]
+  ]
+ },
  "view_docs": {
   "1": {
    "pdf": "KC-01-2011_Views.pdf",
@@ -2589,7 +2608,7 @@
          "D1",
          "75.00",
          "-82.50",
-         "Ø22.0, FLATS 21.2, THRU"
+         "Ø22.0, FLATS 21.5, THRU"
         ]
        ],
        "size": 2.3,

@@ -53,7 +53,7 @@ ITEMS = [
     # (pn, name, desc, qty)
     ("KC-01-2011", "KerbSKY Cover", "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev A", 1),
     ("KC-01-2012", "KerbSKY Base", "Printed internal frame, MJF PA12, dyed black; to KC-01-2012 Rev A", 1),
-    ("KC-01-2013", "KerbSKY Back", "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev A", 1),
+    ("KC-01-2013", "KerbSKY Back", "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev B", 1),
     ("KC-01-2020", "KerbSKY Stand", "Printed stand, MJF PA12, natural grey, four heat-set inserts fitted by the print service; to KC-01-2020 Rev A", 2),
     ("KC-01-2710", "KerbSKY Keyboard Complete", "Keyboard CCA with its 25 key switches, keycaps and the encoder knob, to its own drawing package; knob fitted in step 5", 1),
     ("KC-01-2702", "7in TFT KerbSKY Unit", "Assembled main CCA (JLCPCB), to its drawings KC-01-2701 to KC-01-2704", 1),
@@ -69,7 +69,6 @@ ITEMS = [
     ("91772A158", "Screw - 6-32 - 1-3/4in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 1-3/4\" long", 8),
     ("4215", "Panel Mount - RJ45 Extension", "RJ-45 Ethernet round panel mount extension cable, 30 cm, socket to plug; Adafruit; in the Back's hole C", 1),
     ("4218", "Panel Mount - USB-C Extension", "USB Type-C round panel mount extension cable, socket to plug; Adafruit; in the Back's hole D", 1),
-    ("B0CBHM34ZL", "Patch Cord - Cat6A Shielded - 1ft", "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP), 5-pack: not needed with item 17 (its own lead plugs into CN1 of item 6); listed until the owner decides", 1),
     ("B0GJ6C4DTS", "Ribbon Cable - IDC 34-pin - 10cm", "2.54 mm IDC ribbon cable, 2 x 17, female-female, straight (plugs on the same side), 10 cm (Amazon): CN1 of item 5 to CN2 of item 6", 1),
     ("757818460778", "Adapter - USB-C to Micro-B", "KUXIYAN USB-C socket to Micro-B plug adapter: item 18's USB-C plug into the Teensy's Micro-USB", 1),
 ]
@@ -352,7 +351,10 @@ def place_balloons(sh, items, ex, desk, view, pg, k, shape, fixed=None, dist=22.
                 if not d.IsDone() or d.Value() > 0.3:
                     continue
                 x, y = pg(q)
-                score = math.hypot(x - mx, y - my)
+                if it in fixed:                 # the point farthest along the set direction
+                    score = x * fixed[it][0] + y * fixed[it][1]
+                else:
+                    score = math.hypot(x - mx, y - my)
                 if best is None or score > best[0]:
                     best = (score, q, x, y)
         if best is None:
@@ -400,7 +402,9 @@ def place_balloons(sh, items, ex, desk, view, pg, k, shape, fixed=None, dist=22.
                     return False
             return True
         found = None
-        for strict in (True, False):
+        if it in fixed:                         # set by hand: no search
+            found = (L0, ang0, (x * k + fixed[it][0], y * k + fixed[it][1]))
+        for strict in (() if found else (True, False)):
             for L in (L0, L0 * 1.4, L0 * 1.9, L0 * 2.5):
                 for t in range(24):
                     ang = ang0 + math.radians(15) * ((t + 1) // 2) * (1 if t % 2 else -1)
@@ -537,10 +541,10 @@ STEPS = [
               "19 mm standoffs (10) on its upper tabs (B1 to B4), each with an M3 x 10 screw (12) from",
               "the back. Hand tight: the tabs are printed PA12."]},
     {"title": "STEP 2: KEYBOARD",
-     "items": [(5, None), (13, None), (20, None)],
+     "items": [(5, None), (13, None), (19, None)],
      "show": [2, 9, 10, 12, 5, 13], "explode": {5: (0, 0, 50), 13: (0, 0, 100)}, "view": SIDE_ISO,
      "text": ["Take the encoder knob off the keyboard (5) if it is fitted: it goes on after the Cover (step 5).",
-              "Plug the ribbon cable (20) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
+              "Plug the ribbon cable (19) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
               "standoffs with six M3 x 6 screws (13)."]},
     {"title": "STEP 3: MAIN CCA AND DISPLAY",
      "items": [(7, None), (6, None), (8, None), (11, None), (14, None)],
@@ -551,15 +555,16 @@ STEPS = [
                 "view": look(0.8, 0.3, -0.52), "label": "VIEW FROM THE BACK",
                 "sublabel": "Teensy (7) into H1 and H2 of the main CCA (6)"},
      "text": ["Plug the Teensy (7) into H1 and H2 on the back of the main CCA (6): view from the back.",
-              "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (20) into its CN2.",
+              "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (19) into its CN2.",
               "Plug the display (8) into H3, an 11 mm spacer (11) under each of its corners, and fix",
               "display, spacers and CCA to the standoffs with four M3 x 18 screws (14)."]},
     {"title": "STEP 4: BACK CONNECTORS",
-     "items": [(3, None), (17, None), (18, None), (21, None)],
+     "items": [(3, None), (17, None), (18, None), (20, None)],
      "show": [3, 17, 18], "explode": {17: (0, 0, -60), 18: (0, 0, -60)}, "view": look(0.75, 0.3, -0.6),
+     "balloon_dir": {17: (24.0, -6.0), 18: (16.0, 15.0)},
      "text": ["Fit the RJ45 panel mount (17) in the Back's hole C and the USB-C panel mount (18) in hole D,",
               "flanges outside, nuts inside. Plug the RJ45 panel mount's lead into the main CCA's CN1, and",
-              "the USB-C panel mount's lead through the adapter (21) into the Teensy's Micro-USB, when the",
+              "the USB-C panel mount's lead through the adapter (20) into the Teensy's Micro-USB, when the",
               "Back is offered up in step 5."]},
     {"title": "STEP 5: CLOSE THE ENCLOSURE",
      "items": [(1, None), (15, None)],
@@ -636,7 +641,7 @@ def main():
     expect = {it: ITEMS[it - 1][3] for it in counts}
     assert counts == expect, (counts, expect)
     sheets = [sheet_overall(sh),
-              {"scale": None, "views": [], "parts_list": {"items": [1, 21]}, "notes": True}]
+              {"scale": None, "views": [], "parts_list": {"items": [1, 20]}, "notes": True}]
     for n, st in enumerate(STEPS, 1):
         sheets.append(sheet_step(sh, n, st))
         print("step", n, "done", flush=True)
@@ -647,7 +652,7 @@ def main():
         "2. Items 1 to 6 are made to their own drawing packages; the heat-set inserts in items 3 and 4 are fitted "
         "by the print service (their part drawings).",
         "3. Screws into the printed parts and their inserts: hand tight, snug; do not over-tighten into PA12.",
-        "4. Cables (items 19 to 21) are not modelled; route them clear of the standoffs and the display's header.",
+        "4. The ribbon cable, the panel mounts' leads and the adapter (items 19 and 20) are not modelled; route them clear of the standoffs and the display's header.",
         "5. Not to scale, on A3.",
     ]
     cfg = {

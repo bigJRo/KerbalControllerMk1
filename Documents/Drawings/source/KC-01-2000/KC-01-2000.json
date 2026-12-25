@@ -66,7 +66,7 @@
     "1. KerbSKY (the expansion module) final assembly, drawn from the owner's Fusion model (KerbSKY Main, 2026-12-24) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list and notes; sheets 3 to 8: assembly steps 1 to 6 in order, each listing the items it fits.",
     "2. Items 1 to 6 are made to their own drawing packages; the heat-set inserts in items 3 and 4 are fitted by the print service (their part drawings).",
     "3. Screws into the printed parts and their inserts: hand tight, snug; do not over-tighten into PA12.",
-    "4. Cables (items 19 to 21) are not modelled; route them clear of the standoffs and the display's header.",
+    "4. The ribbon cable, the panel mounts' leads and the adapter (items 19 and 20) are not modelled; route them clear of the standoffs and the display's header.",
     "5. Not to scale, on A3."
    ],
    "parts": [
@@ -86,7 +86,7 @@
      "qty": 1,
      "pn": "KC-01-2013",
      "name": "KerbSKY Back",
-     "desc": "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev A"
+     "desc": "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev B"
     },
     {
      "qty": 2,
@@ -177,12 +177,6 @@
      "pn": "4218",
      "name": "Panel Mount - USB-C Extension",
      "desc": "USB Type-C round panel mount extension cable, socket to plug; Adafruit; in the Back's hole D"
-    },
-    {
-     "qty": 1,
-     "pn": "B0CBHM34ZL",
-     "name": "Patch Cord - Cat6A Shielded - 1ft",
-     "desc": "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP), 5-pack: not needed with item 17 (its own lead plugs into CN1 of item 6); listed until the owner decides"
     },
     {
      "qty": 1,
@@ -354,7 +348,7 @@
      "parts_list": {
       "items": [
        1,
-       21
+       20
       ]
      },
      "notes": true
@@ -12210,7 +12204,7 @@
          "Screw - M3 - 6mm"
         ],
         [
-         "20",
+         "19",
          "1",
          "B0GJ6C4DTS",
          "Ribbon Cable - IDC 34-pin - 10cm"
@@ -12234,7 +12228,7 @@
         288,
         92.06
        ],
-       "text": "Plug the ribbon cable (20) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
+       "text": "Plug the ribbon cable (19) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
        "size": 2.5,
        "anchor": "start",
        "weight": "normal"
@@ -17699,7 +17693,7 @@
         288,
         100.8
        ],
-       "text": "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (20) into its CN2.",
+       "text": "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (19) into its CN2.",
        "size": 2.5,
        "anchor": "start",
        "weight": "normal"
@@ -17761,12 +17755,12 @@
         },
         {
          "at": [
-          109.302,
-          245.392
+          117.523,
+          229.766
          ],
          "c": [
-          114.36,
-          289.61
+          152.21,
+          221.1
          ],
          "text": "17",
          "r": 4.913,
@@ -17778,8 +17772,8 @@
           279.718
          ],
          "c": [
-          53.93,
-          304.2
+          132.27,
+          301.39
          ],
          "text": "18",
          "r": 4.913,
@@ -18324,7 +18318,7 @@
          "Panel Mount - USB-C Extension"
         ],
         [
-         "21",
+         "20",
          "1",
          "757818460778",
          "Adapter - USB-C to Micro-B"
@@ -18358,7 +18352,7 @@
         288,
         100.18
        ],
-       "text": "the USB-C panel mount's lead through the adapter (21) into the Teensy's Micro-USB, when the",
+       "text": "the USB-C panel mount's lead through the adapter (20) into the Teensy's Micro-USB, when the",
        "size": 2.5,
        "anchor": "start",
        "weight": "normal"

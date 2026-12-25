@@ -48,9 +48,10 @@ changed model gives others.
 - **Hole positions** are from the model origin, at the centre of each part, with X right and Y
   up as the sheet 2 FRONT VIEW shows them. For the Back that view looks at the mating face, so
   its X runs opposite to the model's.
-- **Rear connector holes** (Back, C and D): Ø25.0 with flats 24.0 apart for the USB-C panel
-  mount (Adafruit 4218; the model's part 4259 was a placeholder, owner 2026-12-24) and Ø22.0
-  with flats 21.2 apart for the PL173 RJ45 coupler.
+- **Rear connector holes** (Back): C, Ø25.0 with flats 24.0 apart, for the RJ45 panel mount
+  (Adafruit 4215, in place of the PL173 coupler, owner 2026-12-25); D, Ø22.0 with flats 21.5 apart
+  (21.2 at Rev A), for the USB-C panel mount (Adafruit 4218, which asks for a hole of 21.5 mm at
+  least).
 - **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
   front view at 3:5 with the hole tags and tables and the cutting planes; sheet 3 the two
   sections at 1:1 (three on the Base), sized and called out (walls, plates, flanges, bosses, tabs, the connector
@@ -59,6 +60,9 @@ changed model gives others.
 
 ## Changes
 
+- **2026-12-25:** KC-01-2013 Back to Rev B from the owner's new model: hole D's flats 21.5 apart
+  (were 21.2), for the Adafruit 4218 USB-C panel mount. Nothing else in the model changed (same
+  faces and holes; 9.5 mm³ less material). The Cover and the Base stay at Rev A.
 - **2026-12-25:** released at Rev A (owner).
 - **2026-12-25:** all views draw tangent edges (fillet boundaries such as the Back's centre
   post R5.0 and the cavity corners), which were missing.
