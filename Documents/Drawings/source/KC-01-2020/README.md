@@ -1,15 +1,15 @@
 ![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
 
-# KC-01-2020 Stand: drawing sources
+# KC-01-2020 KerbSKY Stand: drawing sources
 
-Part control drawing for the expansion module's printed stand (owner's Fusion model,
+Part control drawing "KerbSKY Stand", the KerbSKY (expansion module) printed stand (owner's Fusion model,
 2026-12-24). Two per unit, identical (owner, 2026-12-24). Each is an L, 16 mm thick: a foot
 140 × 20 mm and a leg 20 mm thick leaning back 15°, so the panel face sits at 15° from
 vertical. The leg's front face, 245 mm long, takes the enclosure's side flanges; four stand
 screws pass through the Cover, Base and Back flanges into four heat-set inserts in the leg.
 
-Material HP Multi Jet Fusion (MJF) PA12 (nylon 12), dyed black, standard finish (owner,
-2026-12-24). The four inserts (McMaster 93365A132, 6-32) are on the drawing so that the print
+Material HP Multi Jet Fusion (MJF) PA12 (nylon 12), natural grey (not dyed), standard finish
+(owner, 2026-12-25; was dyed black). The four inserts (McMaster 93365A132, 6-32) are on the drawing so that the print
 service can fit them.
 
 ## Files

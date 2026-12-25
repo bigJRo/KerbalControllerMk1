@@ -1,9 +1,10 @@
 ![Kerbal Controller Mk1](../../../Graphics/Social/README_Banner_1280x320.png)
 
-# KC-01-2010 Expansion Enclosure: drawing sources
+# KC-01-2010 KerbSKY Enclosure: drawing sources
 
-Part control drawings for the expansion module's three printed shells (owner's Fusion models,
-2026-12-24):
+Part control drawings for the KerbSKY (expansion module) printed shells, titled "KerbSKY
+Cover", "KerbSKY Base" and "KerbSKY Back" (owner, 2026-12-25). Drawn from the owner's Fusion
+models (2026-12-24):
 
 | Drawing | Part | Size (mm) | Colour and finish |
 |---|---|---|---|
@@ -15,7 +16,7 @@ All three are HP Multi Jet Fusion (MJF) PA12 (nylon 12) from a print service (ow
 2026-12-24; Xometry being considered). The Back's nine heat-set inserts (McMaster 93365A132,
 6-32) are on its own drawing so that the service can fit them. There is no separate enclosure
 assembly drawing: the shells, the nine enclosure screws (91772A161) and the rest go on the
-final assembly, KC-01-2000 (to come). The stands are KC-01-2020.
+final assembly, KC-01-2000 (to come). The stands are KC-01-2020 (natural grey).
 
 ## Files
 
@@ -25,6 +26,7 @@ final assembly, KC-01-2000 (to come). The stands are KC-01-2020.
 | `make_drawings.py` | Projects the views, finds the holes and writes `KC-01-2010.json`: view crops, hole tags, hole tables, key-hole and display tables, overall sizes and notes, all from the models' coordinates |
 | `KC-01-201x_Views.pdf` | Front, right and bottom views with hidden lines (1:1), made by `make_drawings.py` |
 | `KC-01-201x_Holes.pdf` | Front view without hidden lines (the hole view) and the isometric view (1:1), made by `make_drawings.py` |
+| `KC-01-201x_Sections.pdf` | Sections A–A and B–B (1:1, cut faces shaded), made by `make_drawings.py` |
 | `KC-01-2010.json` | Package config for `kc_package.py` (written by `make_drawings.py`; edit the script, not this) |
 
 ## Regenerate
@@ -50,10 +52,15 @@ changed model gives others.
   mount (Adafruit 4218; the model's part 4259 was a placeholder, owner 2026-12-24) and Ø22.0
   with flats 21.2 apart for the PL173 RJ45 coupler.
 - **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
-  front view at 3:5 with the hole tags and tables.
+  front view at 3:5 with the hole tags and tables and the cutting planes; sheet 3 the two
+  sections at 1:1, sized and called out (walls, plates, flanges, bosses, tabs, the connector
+  step), with a features table that gives every internal feature and the fillet and corner
+  radii (owner, 2026-12-25). The model stays the master (note 1).
 
 ## Changes
 
+- **2026-12-25:** sheet 3 (sections and features) added to all three drawings; titles prefixed
+  "KerbSKY" (file names follow); subtitle "Kerbal Controller Mk1 · KerbSKY".
 - **2026-12-25:** the Cover's 17 counterbores (A1 to A9 on the face, B1 to B8 on the flanges)
   are 3.0 deep, were 2.0 (owner's re-exported model). At 2.0 the 91772A161's pan heads (about
   2.5 mm) stood about 0.5 mm proud of the panel face; at 3.0 they sit about 0.5 mm below it.

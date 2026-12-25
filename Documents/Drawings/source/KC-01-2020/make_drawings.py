@@ -98,7 +98,7 @@ def main():
     notes = [
         "1. The model KC-01-2020_Stand.step is the master for all geometry; dimensions here are for inspection. "
         "General tolerance: the print service's standard for MJF (about ±0.3 mm).",
-        "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
+        "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: natural grey (not dyed). Finish: standard (bead blasted).",
         "3. Inserts: four McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the "
         "print service, one in each hole A1 to A4: square to the leg's front face, flush to 0.2 mm below it.",
         "4. Holes A1 to A4: Ø4.70 for the inserts, square to the leg's front face; Y in the table is along that face "
@@ -107,9 +107,9 @@ def main():
     ]
     cfg = {
         "base": "KC-01-202",
-        "name": "Stand",
-        "title": "Stand",
-        "subtitle": "Kerbal Controller Mk1 · Expansion module",
+        "name": "KerbSKY Stand",
+        "title": "KerbSKY Stand",
+        "subtitle": "Kerbal Controller Mk1 · KerbSKY",
         "rev": "-",
         "board_version": "Stand",
         "version_label": "Unit",
@@ -119,8 +119,8 @@ def main():
         "approved_by": "J. Kerman",
         "package_docs": "0",
         "doc_types": {"0": ["PART", "Part Control Drawing", ""]},
-        "doc_title": {"0": "Stand"},
-        "doc_name": {"0": "Stand"},
+        "doc_title": {"0": "KerbSKY Stand"},
+        "doc_name": {"0": "KerbSKY Stand"},
         "revisions": [["-", "Initial release (drawn from the STEP model)", "2026-12-24", "J. Kerman"]],
         "view_docs": {"0": {"pdf": VIEWS, "line_scale": 1.0, "notes": notes, "parts": [],
                             "sheets": [{"scale": K, "views": views, "notes": True, "tables": [table]}]}},

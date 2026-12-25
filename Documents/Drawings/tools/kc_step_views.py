@@ -8,7 +8,8 @@ view source for kc_package.py (the part drawings of printed parts have no Fusion
 
 VIEW is one of top, bottom, front, back, right, left, rside, lside, iso, iso:DX,DY,DZ (an
 isometric-style view from that direction, model Z up), or v:NX,NY,NZ:HX,HY,HZ (towards the
-viewer N, horizontal H). frame() and uv() give any view's axes, for placing dims and tags. @X,Y places the view's model origin
+viewer N, horizontal H). frame() and uv() give any view's axes, for placing dims and tags.
+render() also draws section views (a cutting plane per view, cut faces shaded). @X,Y places the view's model origin
 at page position X, Y (mm, top-down); without it the views go left to right. Each view is drawn
 by OpenCascade's exact hidden-line removal: visible edges and outlines solid, hidden edges dashed
 (--hidden). Smooth (tangent) edges are left out, as a drawing does. --solid N picks one solid of
@@ -149,16 +150,88 @@ def export(shape, path):
     w.Write(path)
 
 
+def section(shape, cut):
+    """The part cut by a plane: cut = (axis 0/1/2, value, keep +1 or -1), keeping the side where
+    the coordinate is >= value (+1) or <= value (-1). Returns (solid, cut faces)."""
+    from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
+    from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox
+    from OCP.BRepAdaptor import BRepAdaptor_Surface
+    from OCP.GeomAbs import GeomAbs_Plane
+    from OCP.TopAbs import TopAbs_FACE
+    ax, val, keep = cut
+    big = 1e4
+    lo = [-big] * 3
+    size = [2 * big] * 3
+    if keep > 0:                            # remove the side below the plane
+        size[ax] = big + val
+    else:                                   # remove the side above it
+        lo[ax] = val
+        size[ax] = big
+    box = BRepPrimAPI_MakeBox(gp_Pnt(*lo), size[0], size[1], size[2]).Shape()
+    cs = BRepAlgoAPI_Cut(shape, box).Shape()
+    faces = []
+    ex = TopExp_Explorer(cs, TopAbs_FACE)
+    while ex.More():
+        f = TopoDS.Face(ex.Current())
+        a = BRepAdaptor_Surface(f)
+        if a.GetType() == GeomAbs_Plane:
+            pl = a.Plane()
+            d = pl.Axis().Direction().Coord()
+            if abs(abs(d[ax]) - 1) < 1e-6 and abs(pl.Location().Coord()[ax] - val) < 1e-6:
+                faces.append(f)
+            elif abs(abs(d[ax]) - 1) < 1e-6:
+                bb = Bnd_Box()
+                BRepBndLib.Add_s(f, bb)
+                if abs(bb.CornerMin().Coord()[ax] - val) < 1e-6 and abs(bb.CornerMax().Coord()[ax] - val) < 1e-6:
+                    faces.append(f)
+        ex.Next()
+    return cs, faces
+
+
+def face_loops(face, view, defl=0.02):
+    """A face's wires as closed (u, v) loops in a view, for filling."""
+    from OCP.BRepTools import BRepTools_WireExplorer
+    from OCP.TopAbs import TopAbs_WIRE
+    loops = []
+    we = TopExp_Explorer(face, TopAbs_WIRE)
+    while we.More():
+        w = TopoDS.Wire(we.Current())
+        pts = []
+        e = BRepTools_WireExplorer(w, face)
+        while e.More():
+            edge = e.Current()
+            c = BRepAdaptor_Curve(edge)
+            d = GCPnts_QuasiUniformDeflection(c, defl)
+            seg = [d.Value(i).Coord() for i in range(1, d.NbPoints() + 1)] if d.IsDone() else []
+            if edge.Orientation() == 1:     # TopAbs_REVERSED: walk the edge backwards
+                seg.reverse()
+            pts += seg
+            e.Next()
+        if len(pts) > 2:
+            loops.append([uv(view, p) for p in pts])
+        we.Next()
+    return loops
+
+
 def render(shape, out, specs, hidden=False):
-    """specs: [(key, view, (ox, oy) or None)]. Writes the page; returns {"page_mm", "views":
-    {key: {"view", "ox", "oy", "page_box"}}}."""
+    """specs: [(key, view, (ox, oy) or None[, cut])]. A cut (see section()) draws a section
+    view: the part beyond the plane, its cut faces shaded, no hidden lines. Writes the page;
+    returns {"page_mm", "views": {key: {"view", "ox", "oy", "page_box"}}}."""
     drawn = []
-    for key, view, at in specs:
-        vis, hid = project(shape, view, hidden)
+    for spec in specs:
+        key, view, at = spec[:3]
+        cut = spec[3] if len(spec) > 3 else None
+        fills = []
+        if cut:
+            cs, faces = section(shape, cut)
+            vis, hid = project(cs, view, False)
+            fills = [face_loops(f, view) for f in faces]
+        else:
+            vis, hid = project(shape, view, hidden)
         pts = [p for pl in vis + hid for p in pl]
         u0, u1 = min(p[0] for p in pts), max(p[0] for p in pts)
         v0, v1 = min(p[1] for p in pts), max(p[1] for p in pts)
-        drawn.append([key, view, at, vis, hid, (u0, v0, u1, v1)])
+        drawn.append([key, view, at, vis, hid, (u0, v0, u1, v1), fills])
     x = MARGIN                              # layout: given positions, else left to right on one row
     for d in drawn:
         u0, v0, u1, v1 = d[5]
@@ -168,8 +241,8 @@ def render(shape, out, specs, hidden=False):
             ox, oy = x - u0, MARGIN + v1
             x += (u1 - u0) + GAP
         d.append((ox, oy))
-    W = max(d[6][0] + d[5][2] for d in drawn) + MARGIN
-    H = max(d[6][1] - d[5][1] for d in drawn) + MARGIN
+    W = max(d[7][0] + d[5][2] for d in drawn) + MARGIN
+    H = max(d[7][1] - d[5][1] for d in drawn) + MARGIN
     W, H = math.ceil(W * PT) / PT, math.ceil(H * PT) / PT
 
     ops = []
@@ -183,7 +256,16 @@ def render(shape, out, specs, hidden=False):
                 ops.append(b"%.3f %.3f l" % ((ox + u) * PT, (H - oy + v) * PT))
             ops.append(b"S")
     maps = {}
-    for key, view, at, vis, hid, bb, (ox, oy) in drawn:
+    for key, view, at, vis, hid, bb, fills, (ox, oy) in drawn:
+        for loops in fills:                 # cut faces: light grey, holes left open (even-odd)
+            ops.append(b"0.82 0.82 0.82 rg")
+            for lp in loops:
+                u, v = lp[0]
+                ops.append(b"%.3f %.3f m" % ((ox + u) * PT, (H - oy + v) * PT))
+                for u, v in lp[1:]:
+                    ops.append(b"%.3f %.3f l" % ((ox + u) * PT, (H - oy + v) * PT))
+                ops.append(b"h")
+            ops.append(b"f*")
         emit(hid, ox, oy, 0.25, b"[%.2f %.2f]" % (2.0 * PT, 1.0 * PT), 0.35)
         emit(vis, ox, oy, 0.5, b"[]", 0.0)
         maps[key] = {"view": view, "ox": round(ox, 3), "oy": round(oy, 3),

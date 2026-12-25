@@ -956,6 +956,25 @@ def doc_assy(cfg, work, d="0", vd=None):
                 o = tg.get("r", 1.5) * vk + 0.5
                 s.add(f'<text x="{cx + o:.3f}" y="{cy - o:.3f}" font-size="{tg.get("size", 1.9)}" fill="{INK}" '
                       f'stroke="#ffffff" stroke-width="0.6" paint-order="stroke" font-weight="bold">{esc(tg["text"])}</text>')
+            for cl in v.get("cuts", []):
+                # a cutting plane: {"a": [x, y], "b": [x, y] (source mm), "text": "A", "look": [dx, dy]
+                # (sheet direction the section is viewed in)}; chain line, thick ends, arrows, letters
+                ax_, ay_ = to_sheet(*cl["a"])
+                bx_, by_ = to_sheet(*cl["b"])
+                s.line(ax_, ay_, bx_, by_, 0.25, dash="6 1.2 1 1.2")
+                ln = math.hypot(bx_ - ax_, by_ - ay_) or 1.0
+                ux, uy = (bx_ - ax_) / ln, (by_ - ay_) / ln
+                lx, ly = cl.get("look", [0, -1])
+                for px, py, sgn in ((ax_, ay_, -1), (bx_, by_, 1)):
+                    ex_, ey_ = px + sgn * ux * 4, py + sgn * uy * 4      # thick end beyond the part
+                    s.line(px, py, ex_, ey_, 0.7)
+                    tx_, ty_ = ex_ + lx * 5, ey_ + ly * 5
+                    s.line(ex_, ey_, tx_, ty_, 0.3)
+                    ang = math.degrees(math.atan2(ly, lx))
+                    s.add(f'<polygon points="0,0 -2.2,-0.8 -2.2,0.8" fill="{INK}" '
+                          f'transform="translate({tx_:.3f} {ty_:.3f}) rotate({ang:.2f})"/>')
+                    s.text(tx_ + lx * 3.2 + sgn * ux * 1.5, ty_ + ly * 3.2 + sgn * uy * 1.5 + 1.2, cl["text"],
+                           size=3.4, anchor="middle", weight="bold")
             if v.get("datum"):                  # X/Y datum arrows at a source point: {"at": [x, y], "len": mm}
                 cx, cy = to_sheet(*v["datum"]["at"])
                 ln = v["datum"].get("len", 10)

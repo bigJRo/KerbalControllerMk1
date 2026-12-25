@@ -1,8 +1,8 @@
 {
  "base": "KC-01-201",
- "name": "Expansion Enclosure",
- "title": "Expansion Enclosure",
- "subtitle": "Kerbal Controller Mk1 · Expansion module",
+ "name": "KerbSKY Enclosure",
+ "title": "KerbSKY Enclosure",
+ "subtitle": "Kerbal Controller Mk1 · KerbSKY",
  "rev": "-",
  "board_version": "Shell",
  "version_label": "Unit",
@@ -29,14 +29,14 @@
   ]
  },
  "doc_title": {
-  "1": "Cover",
-  "2": "Base",
-  "3": "Back"
+  "1": "KerbSKY Cover",
+  "2": "KerbSKY Base",
+  "3": "KerbSKY Back"
  },
  "doc_name": {
-  "1": "Cover",
-  "2": "Base",
-  "3": "Back"
+  "1": "KerbSKY Cover",
+  "2": "KerbSKY Base",
+  "3": "KerbSKY Back"
  },
  "revisions": [
   [
@@ -54,7 +54,7 @@
     "1. The model KC-01-2011_Cover.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: grey, from the print service's range. Finish: colour vapor smoothed, all faces.",
     "3. A: the nine enclosure screws, heads in the counterbores; B: the stand screws. Key holes and display window per the tables; the encoder hole C takes the encoder shaft (no nut).",
-    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
    "parts": [],
    "sheets": [
@@ -178,7 +178,7 @@
         46
        ],
        "label": "FRONT VIEW",
-       "sublabel": "Hole positions",
+       "sublabel": "Hole positions; sections on sheet 3",
        "tags": [
         {
          "at": [
@@ -556,7 +556,40 @@
          132.5
         ],
         "len": 12
-       }
+       },
+       "cuts": [
+        {
+         "a": [
+          10.0,
+          132.5
+         ],
+         "b": [
+          254.0,
+          132.5
+         ],
+         "text": "A",
+         "look": [
+          0,
+          -1
+         ]
+        },
+        {
+         "a": [
+          132.0,
+          10.0
+         ],
+         "b": [
+          132.0,
+          255.0
+         ],
+         "text": "B",
+         "look": [
+          1,
+          0
+         ]
+        }
+       ],
+       "label_y": 265.0
       }
      ],
      "tables": [
@@ -951,6 +984,245 @@
        "size": 2.3
       }
      ]
+    },
+    {
+     "scale": 1.0,
+     "views": [
+      {
+       "pdf": "KC-01-2011_Sections.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        55.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        54.0
+       ],
+       "label": "SECTION A–A",
+       "dims": [
+        {
+         "h": [
+          27.0,
+          37.0,
+          12.0
+         ],
+         "off": -6,
+         "text": "10.0"
+        },
+        {
+         "h": [
+          10.0,
+          27.0,
+          52.0
+         ],
+         "off": 6,
+         "text": "17.0"
+        },
+        {
+         "v": [
+          52.0,
+          44.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "8.0"
+        },
+        {
+         "v": [
+          52.0,
+          12.0,
+          254.0
+         ],
+         "off": 8,
+         "text": "40.0"
+        },
+        {
+         "v": [
+          52.0,
+          10.0,
+          254.0
+         ],
+         "off": 18,
+         "text": "42.0"
+        },
+        {
+         "v": [
+          52.0,
+          15.0,
+          82.0
+         ],
+         "off": 0,
+         "text": "37.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          62.0,
+          13.5
+         ],
+         "to": [
+          8,
+          -10
+         ],
+         "text": "FACE PLATE 3.0"
+        },
+        {
+         "at": [
+          136.5,
+          34.0
+         ],
+         "to": [
+          14,
+          -6
+         ],
+         "text": [
+          "CENTRE BOSS Ø9.0, Z 0 TO 35.0,",
+          "R2.0 FILLET TO THE PLATE"
+         ]
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2011_Sections.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        527.0,
+        55.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        132.0
+       ],
+       "label": "SECTION B–B",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          289.0,
+          12.0
+         ],
+         "off": -6,
+         "text": "10.0"
+        },
+        {
+         "v": [
+          52.0,
+          12.0,
+          524.0
+         ],
+         "off": 8,
+         "text": "40.0"
+        },
+        {
+         "h": [
+          514.0,
+          524.0,
+          52.0
+         ],
+         "off": 6,
+         "text": "10.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          297.0,
+          11.0
+         ],
+         "to": [
+          6,
+          -14
+         ],
+         "text": "BEZEL 2.0 HIGH, 4.0 WIDE"
+        },
+        {
+         "at": [
+          303.0,
+          12.0
+         ],
+         "to": [
+          40,
+          -10
+         ],
+         "text": [
+          "RECESS 2.0 DEEP,",
+          "LIP 3.0 ROUND THE OPENING"
+         ]
+        },
+        {
+         "at": [
+          446.5,
+          13.5
+         ],
+         "to": [
+          8,
+          -10
+         ],
+         "text": "KEY PLATE 3.0"
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        20,
+        214
+       ],
+       "title": "FEATURES (X, Y AS THE SHEET 2 FRONT VIEW SHOWS THEM)",
+       "cols": [
+        [
+         "FEATURE",
+         44,
+         "start"
+        ],
+        [
+         "SIZE",
+         150,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "Walls",
+         "10.0 all round; cavity 190.0 × 225.0 (X ±95.00, Y ±112.50), 37.0 deep (Z 0 to 37)"
+        ],
+        [
+         "Face plate",
+         "3.0 (Z 37 to 40)"
+        ],
+        [
+         "Side flanges",
+         "8.0 thick, 17.0 wide (X ±105.00 to ±122.00), Z 0 to 8"
+        ],
+        [
+         "Centre boss",
+         "Ø9.0, Z 0 to 35.0, R2.0 fillet to the plate; hole A5 through it"
+        ],
+        [
+         "Display bezel",
+         "168.30 × 100.00, 2.0 high (4.0 wide round the recess), corners R2.0"
+        ],
+        [
+         "Display recess, opening",
+         "Recess 160.30 × 92.00 × 2.0 deep; opening 154.30 × 86.00 (3.0 lip); corners R2.0"
+        ],
+        [
+         "Corners",
+         "Outer vertical edges and flange corners R5.0; cavity corners R2.0; key holes R1.5"
+        ]
+       ],
+       "size": 2.3
+      }
+     ]
     }
    ]
   },
@@ -961,7 +1233,7 @@
     "1. The model KC-01-2012_Base.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
     "3. A: the nine enclosure screws and the eight stand screws pass through; B: the board standoff screws, through the 6.0 mm tabs, heads from the back.",
-    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+    "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
    "parts": [],
    "sheets": [
@@ -1085,7 +1357,7 @@
         46
        ],
        "label": "FRONT VIEW",
-       "sublabel": "Hole positions",
+       "sublabel": "Hole positions; sections on sheet 3",
        "tags": [
         {
          "at": [
@@ -1310,7 +1582,40 @@
          132.5
         ],
         "len": 12
-       }
+       },
+       "cuts": [
+        {
+         "a": [
+          10.0,
+          234.0
+         ],
+         "b": [
+          254.0,
+          234.0
+         ],
+         "text": "A",
+         "look": [
+          0,
+          -1
+         ]
+        },
+        {
+         "a": [
+          132.0,
+          10.0
+         ],
+         "b": [
+          132.0,
+          255.0
+         ],
+         "text": "B",
+         "look": [
+          1,
+          0
+         ]
+        }
+       ],
+       "label_y": 265.0
       }
      ],
      "tables": [
@@ -1540,6 +1845,175 @@
        "size": 2.3
       }
      ]
+    },
+    {
+     "scale": 1.0,
+     "views": [
+      {
+       "pdf": "KC-01-2012_Sections.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        33.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        54.0
+       ],
+       "label": "SECTION A–A",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          37.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "27.0"
+        },
+        {
+         "v": [
+          30.0,
+          10.0,
+          254.0
+         ],
+         "off": 8,
+         "text": "20.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          202.0,
+          13.0
+         ],
+         "to": [
+          10,
+          10
+         ],
+         "text": "TAB 6.0 THICK"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2012_Sections.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        527.0,
+        33.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        110.0
+       ],
+       "label": "SECTION B–B",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          289.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "10.0"
+        },
+        {
+         "h": [
+          396.5,
+          406.5,
+          10.0
+         ],
+         "off": -6,
+         "text": "10.0"
+        },
+        {
+         "h": [
+          406.5,
+          418.5,
+          16.0
+         ],
+         "off": 6,
+         "text": "12.0"
+        },
+        {
+         "h": [
+          495.5,
+          514.0,
+          16.0
+         ],
+         "off": 6,
+         "text": "18.5"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          412.5,
+          13.0
+         ],
+         "to": [
+          6,
+          12
+         ],
+         "text": "TAB 6.0 THICK"
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        20,
+        214
+       ],
+       "title": "FEATURES (X, Y AS THE SHEET 2 FRONT VIEW SHOWS THEM)",
+       "cols": [
+        [
+         "FEATURE",
+         44,
+         "start"
+        ],
+        [
+         "SIZE",
+         150,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "Outline",
+         "244.0 × 245.0 × 20.0; outer corners R5.0"
+        ],
+        [
+         "Walls",
+         "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50); centre bar 10.0 (Y −5.00 to 5.00)"
+        ],
+        [
+         "Openings",
+         "Two, 190.0 × 107.5: Y 5.00 to 112.50 and −112.50 to −5.00; corners R2.0"
+        ],
+        [
+         "Tabs",
+         "Ten, 6.0 thick (Z −6 to 0), corners R2.0; holes B1 to B10 through them"
+        ],
+        [
+         "Upper tabs",
+         "Left X −95.00 to −81.10, right X 75.79 to 95.00; Y 5.00 to 16.31 and 99.31 to 112.50"
+        ],
+        [
+         "Lower tabs",
+         "15.0 wide at X 0.00 and ±69.50; Y −17.00 to −5.00 and −112.50 to −94.00"
+        ]
+       ],
+       "size": 2.3
+      }
+     ]
     }
    ]
   },
@@ -1551,7 +2025,7 @@
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
     "3. Inserts: nine McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the print service, one in each hole A1 to A9: square to the mating face, flush to 0.2 mm below it. They take the nine enclosure screws (KC-01-2000).",
     "4. C and D are the rear connector holes: C the USB-C panel mount (Adafruit 4218), D the RJ45 coupler (PENGLIN PL173), each through the 6.0 mm wall with two flats parallel to Y.",
-    "5. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale."
+    "5. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
    "parts": [],
    "sheets": [
@@ -1675,7 +2149,7 @@
         46
        ],
        "label": "FRONT VIEW",
-       "sublabel": "Hole positions",
+       "sublabel": "Hole positions; sections on sheet 3",
        "tags": [
         {
          "at": [
@@ -1836,7 +2310,40 @@
          132.5
         ],
         "len": 12
-       }
+       },
+       "cuts": [
+        {
+         "a": [
+          10.0,
+          132.5
+         ],
+         "b": [
+          254.0,
+          132.5
+         ],
+         "text": "A",
+         "look": [
+          0,
+          -1
+         ]
+        },
+        {
+         "a": [
+          207.0,
+          10.0
+         ],
+         "b": [
+          207.0,
+          255.0
+         ],
+         "text": "B",
+         "look": [
+          1,
+          0
+         ]
+        }
+       ],
+       "label_y": 265.0
       }
      ],
      "tables": [
@@ -1985,6 +2492,211 @@
        ],
        "size": 2.3,
        "title": "HOLE TABLE"
+      }
+     ]
+    },
+    {
+     "scale": 1.0,
+     "views": [
+      {
+       "pdf": "KC-01-2013_Sections.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        61.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        54.0
+       ],
+       "label": "SECTION A–A",
+       "dims": [
+        {
+         "h": [
+          27.0,
+          37.0,
+          58.0
+         ],
+         "off": 6,
+         "text": "10.0"
+        },
+        {
+         "v": [
+          10.0,
+          18.0,
+          254.0
+         ],
+         "off": 6,
+         "text": "8.0"
+        },
+        {
+         "v": [
+          10.0,
+          58.0,
+          237.0
+         ],
+         "off": 14,
+         "text": "48.0"
+        },
+        {
+         "h": [
+          10.0,
+          27.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "17.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          182.0,
+          55.0
+         ],
+         "to": [
+          8,
+          10
+         ],
+         "text": "BACK WALL 6.0"
+        },
+        {
+         "at": [
+          142.0,
+          25.0
+         ],
+         "to": [
+          128,
+          -14
+         ],
+         "text": [
+          "CENTRE BOSS Ø20.0, Z 0 TO 37.0,",
+          "R5.0 FILLET TO THE BACK WALL, INSERT A5"
+         ]
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2013_Sections.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        527.0,
+        61.0
+       ],
+       "k": 1.0,
+       "at": [
+        40,
+        138.0
+       ],
+       "label": "SECTION B–B",
+       "dims": [
+        {
+         "v": [
+          10.0,
+          38.0,
+          524.0
+         ],
+         "off": 8,
+         "text": "28.0"
+        },
+        {
+         "v": [
+          10.0,
+          58.0,
+          279.0
+         ],
+         "off": -8,
+         "text": "48.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          506.5,
+          35.0
+         ],
+         "to": [
+          10,
+          10
+         ],
+         "text": "CONNECTOR WALL 6.0 (Z 22 TO 28)"
+        },
+        {
+         "at": [
+          448.0,
+          35.0
+         ],
+         "to": [
+          6,
+          12
+         ],
+         "text": "C1"
+        },
+        {
+         "at": [
+          484.0,
+          35.0
+         ],
+         "to": [
+          6,
+          12
+         ],
+         "text": "D1"
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        20,
+        214
+       ],
+       "title": "FEATURES (X, Y AS THE SHEET 2 FRONT VIEW SHOWS THEM)",
+       "cols": [
+        [
+         "FEATURE",
+         44,
+         "start"
+        ],
+        [
+         "SIZE",
+         150,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "Flange",
+         "244.0 × 245.0, 8.0 thick (Z 0 to 8)"
+        ],
+        [
+         "Shell",
+         "210.0 × 245.0 (X ±105.00) to Z 48.0; walls 10.0, cavity 190.0 × 225.0, 42.0 deep; back wall 6.0"
+        ],
+        [
+         "Centre boss",
+         "Ø20.0, Z 0 to 37.0, R5.0 fillet to the back wall; insert hole A5 in it"
+        ],
+        [
+         "Connector step (outside)",
+         "Recessed to Z 28.0 over X 45.00 to 105.00, Y −122.50 to −22.50"
+        ],
+        [
+         "Connector step (inside)",
+         "Floor at Z 22.0 over X 35.00 to 95.00, Y −112.50 to −12.50; wall 6.0"
+        ],
+        [
+         "Corners",
+         "Outer vertical edges and flange corners R5.0; cavity corners R2.0"
+        ]
+       ],
+       "size": 2.3
       }
      ]
     }

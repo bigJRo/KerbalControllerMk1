@@ -32,7 +32,7 @@ COVER_FINISH = ("Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: gr
                 "Finish: colour vapor smoothed, all faces.")
 VIEWS_NOTE = ("Front is the side towards the panel face; views third-angle. Hole positions from the model "
               "origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. "
-              "Sheet 1 at 1:2, sheet 2 at 3:5, on A3; isometric view not to scale.")
+              "Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale.")
 
 # Per shell: the view directions (front, right, bottom, iso) in the model's axes.
 PARTS = {
@@ -155,9 +155,97 @@ def sheet2(d, P, shape, m, hpdf):
     cols = [["TAG", 10, "middle"], ["X", 15, "end"], ["Y", 15, "end"], ["SIZE", 46 if d == "1" else 36, "middle"]]
     tables = kp.split_table(rows, (182, 48), cols, per, gap=4)
     tables += extra_tables
-    v = kp.view(hpdf, m["front"], K2, (22, 46), label="FRONT VIEW", sublabel="Hole positions",
-                tags=tags, datum={"at": list(pg((0.0, 0.0, 0.0))), "len": 12})
+    cuts = [{"a": list(pg(sec["line"][0])), "b": list(pg(sec["line"][1])), "text": sec["key"], "look": sec["look"]}
+            for sec in SECTIONS[d]]
+    v = kp.view(hpdf, m["front"], K2, (22, 46), label="FRONT VIEW", sublabel="Hole positions; sections on sheet 3",
+                tags=tags, datum={"at": list(pg((0.0, 0.0, 0.0))), "len": 12}, cuts=cuts,
+                label_y=m["front"]["page_box"][3] + 10)
     return {"scale": K2, "views": [v], "tables": tables}
+
+
+K3 = 1.0                   # sheet 3 (sections) scale
+
+# Per shell: two sections (cut = (axis, value, keep side)), the view each is seen in, the
+# direction it is viewed in on the sheet 2 front view, and its sizes and callouts (model points).
+SECTIONS = {
+    "1": [
+        {"key": "A", "cut": (1, 0.0, 1), "view": "front", "line": ((-122.0, 0.0, 40.0), (122.0, 0.0, 40.0)), "look": [0, -1],
+         "dims": [("h", (-105, 0, 40), (-95, 0, 40), -6, "10.0"), ("h", (-122, 0, 0), (-105, 0, 0), 6, "17.0"),
+                  ("v", (-122, 0, 0), (-122, 0, 8), -6, "8.0"), ("v", (122, 0, 0), (122, 0, 40), 8, "40.0"),
+                  ("v", (122, 0, 0), (122, 0, 42), 18, "42.0"), ("v", (-50, 0, 0), (-50, 0, 37), 0, "37.0")],
+         "callouts": [((-70, 0, 38.5), [8, -10], "FACE PLATE 3.0"),
+                      ((4.5, 0, 18), [14, -6], ["CENTRE BOSS Ø9.0, Z 0 TO 35.0,", "R2.0 FILLET TO THE PLATE"])]},
+        {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 40.0), (0.0, -122.5, 40.0)), "look": [1, 0],
+         "dims": [("h", (0, 122.5, 40), (0, 112.5, 40), -6, "10.0"), ("v", (0, -122.5, 0), (0, -122.5, 40), 8, "40.0"),
+                  ("h", (0, -112.5, 0), (0, -122.5, 0), 6, "10.0")],
+         "callouts": [((0, 104.5, 41), [6, -14], "BEZEL 2.0 HIGH, 4.0 WIDE"),
+                      ((0, 98.5, 40), [40, -10], ["RECESS 2.0 DEEP,", "LIP 3.0 ROUND THE OPENING"]),
+                      ((0, -45, 38.5), [8, -10], "KEY PLATE 3.0")]},
+    ],
+    "2": [
+        {"key": "A", "cut": (1, -101.5, 1), "view": "front", "line": ((-122.0, -101.5, 0.0), (122.0, -101.5, 0.0)), "look": [0, -1],
+         "dims": [("h", (-122, -101.5, 0), (-95, -101.5, 0), -6, "27.0"), ("v", (122, -101.5, -20), (122, -101.5, 0), 8, "20.0")],
+         "callouts": [((70, -101.5, -3), [10, 10], "TAB 6.0 THICK")]},
+        {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 0.0), (0.0, -122.5, 0.0)), "look": [1, 0],
+         "dims": [("h", (0, 122.5, 0), (0, 112.5, 0), -6, "10.0"), ("h", (0, 5, 0), (0, -5, 0), -6, "10.0"),
+                  ("h", (0, -5, -6), (0, -17, -6), 6, "12.0"), ("h", (0, -94, -6), (0, -112.5, -6), 6, "18.5")],
+         "callouts": [((0, -11, -3), [6, 12], "TAB 6.0 THICK")]},
+    ],
+    "3": [
+        {"key": "A", "cut": (1, 0.0, 1), "view": "v:0,-1,0:-1,0,0", "line": ((122.0, 0.0, 0.0), (-122.0, 0.0, 0.0)), "look": [0, -1],
+         "dims": [("h", (105, 0, 48), (95, 0, 48), 6, "10.0"), ("v", (-122, 0, 0), (-122, 0, 8), 6, "8.0"),
+                  ("v", (-105, 0, 0), (-105, 0, 48), 14, "48.0"), ("h", (122, 0, 0), (105, 0, 0), -6, "17.0")],
+         "callouts": [((-50, 0, 45), [8, 10], "BACK WALL 6.0"),
+                      ((-10, 0, 15), [128, -14], ["CENTRE BOSS Ø20.0, Z 0 TO 37.0,", "R5.0 FILLET TO THE BACK WALL, INSERT A5"])]},
+        {"key": "B", "cut": (0, -75.0, -1), "view": "v:1,0,0:0,-1,0", "line": ((-75.0, 122.5, 0.0), (-75.0, -122.5, 0.0)), "look": [1, 0],
+         "dims": [("v", (-75, -122.5, 0), (-75, -122.5, 28), 8, "28.0"), ("v", (-75, 122.5, 0), (-75, 122.5, 48), -8, "48.0")],
+         "callouts": [((-75, -105, 25), [10, 10], "CONNECTOR WALL 6.0 (Z 22 TO 28)"),
+                      ((-75, -46.5, 25), [6, 12], "C1"), ((-75, -82.5, 25), [6, 12], "D1")]},
+    ],
+}
+
+FEATURES = {
+    "1": [["Walls", "10.0 all round; cavity 190.0 × 225.0 (X ±95.00, Y ±112.50), 37.0 deep (Z 0 to 37)"],
+          ["Face plate", "3.0 (Z 37 to 40)"],
+          ["Side flanges", "8.0 thick, 17.0 wide (X ±105.00 to ±122.00), Z 0 to 8"],
+          ["Centre boss", "Ø9.0, Z 0 to 35.0, R2.0 fillet to the plate; hole A5 through it"],
+          ["Display bezel", "168.30 × 100.00, 2.0 high (4.0 wide round the recess), corners R2.0"],
+          ["Display recess, opening", "Recess 160.30 × 92.00 × 2.0 deep; opening 154.30 × 86.00 (3.0 lip); corners R2.0"],
+          ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0; key holes R1.5"]],
+    "2": [["Outline", "244.0 × 245.0 × 20.0; outer corners R5.0"],
+          ["Walls", "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50); centre bar 10.0 (Y −5.00 to 5.00)"],
+          ["Openings", "Two, 190.0 × 107.5: Y 5.00 to 112.50 and −112.50 to −5.00; corners R2.0"],
+          ["Tabs", "Ten, 6.0 thick (Z −6 to 0), corners R2.0; holes B1 to B10 through them"],
+          ["Upper tabs", "Left X −95.00 to −81.10, right X 75.79 to 95.00; Y 5.00 to 16.31 and 99.31 to 112.50"],
+          ["Lower tabs", "15.0 wide at X 0.00 and ±69.50; Y −17.00 to −5.00 and −112.50 to −94.00"]],
+    "3": [["Flange", "244.0 × 245.0, 8.0 thick (Z 0 to 8)"],
+          ["Shell", "210.0 × 245.0 (X ±105.00) to Z 48.0; walls 10.0, cavity 190.0 × 225.0, 42.0 deep; back wall 6.0"],
+          ["Centre boss", "Ø20.0, Z 0 to 37.0, R5.0 fillet to the back wall; insert hole A5 in it"],
+          ["Connector step (outside)", "Recessed to Z 28.0 over X 45.00 to 105.00, Y −122.50 to −22.50"],
+          ["Connector step (inside)", "Floor at Z 22.0 over X 35.00 to 95.00, Y −112.50 to −12.50; wall 6.0"],
+          ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0"]],
+}
+
+
+def sheet3(d, m, spdf):
+    views = []
+    y = 54.0
+    for sec in SECTIONS[d]:
+        mm = m["sec" + sec["key"]]
+        pg = kp.Page(mm)
+        dims, cos = [], []
+        for kind, a, b, off, text in sec["dims"]:
+            pa, pb = pg(a), pg(b)
+            dims.append({"h": [pa[0], pb[0], pa[1]], "off": off, "text": text} if kind == "h"
+                        else {"v": [pa[1], pb[1], pa[0]], "off": off, "text": text})
+        for at, to, text in sec["callouts"]:
+            cos.append({"at": list(pg(at)), "to": to, "text": text})
+        w, h = kp.view_size(mm, K3)
+        views.append(kp.view(spdf, mm, K3, (40, y), label=f"SECTION {sec['key']}–{sec['key']}", dims=dims, callouts=cos))
+        y += h + 30
+    table = {"at": [20, 214], "title": "FEATURES (X, Y AS THE SHEET 2 FRONT VIEW SHOWS THEM)",
+             "cols": [["FEATURE", 44, "start"], ["SIZE", 150, "start"]], "rows": FEATURES[d], "size": 2.3}
+    return {"scale": K3, "views": views, "tables": [table]}
 
 
 def key_centres(shape):
@@ -203,9 +291,9 @@ def main():
     global KEY_CENTRES
     cfg = {
         "base": "KC-01-201",
-        "name": "Expansion Enclosure",
-        "title": "Expansion Enclosure",
-        "subtitle": "Kerbal Controller Mk1 · Expansion module",
+        "name": "KerbSKY Enclosure",
+        "title": "KerbSKY Enclosure",
+        "subtitle": "Kerbal Controller Mk1 · KerbSKY",
         "rev": "-",
         "board_version": "Shell",
         "version_label": "Unit",
@@ -215,8 +303,8 @@ def main():
         "approved_by": "J. Kerman",
         "package_docs": "123",
         "doc_types": {d: ["PART", "Part Control Drawing", ""] for d in "123"},
-        "doc_title": {d: PARTS[d]["name"] for d in "123"},
-        "doc_name": {d: PARTS[d]["name"] for d in "123"},
+        "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
+        "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "revisions": [["-", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
         "view_docs": {},
     }
@@ -233,6 +321,9 @@ def main():
         m2 = kp.render(shape, os.path.join(HERE, hpdf), [("front", P["front"], None), ("iso", P["iso"], None)],
                        hidden=False)["views"]
         m1["iso"] = m2["iso"]
+        spdf = f"{base}_Sections.pdf"
+        m3 = kp.render(shape, os.path.join(HERE, spdf),
+                       [("sec" + sec["key"], sec["view"], None, sec["cut"]) for sec in SECTIONS[d]])["views"]
         notes = [COMMON_NOTE.format(step=P["step"]), COVER_FINISH if d == "1" else BLACK]
         if d == "3":
             notes.append("Inserts: nine McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), "
@@ -249,7 +340,7 @@ def main():
         notes.append(VIEWS_NOTE)
         notes = [f"{i}. {n}" for i, n in enumerate(notes, 1)]
         cfg["view_docs"][d] = {"pdf": vpdf, "line_scale": 1.0, "notes": notes, "parts": [],
-                               "sheets": [sheet1(d, P, m1, vpdf, hpdf), sheet2(d, P, shape, m2, hpdf)]}
+                               "sheets": [sheet1(d, P, m1, vpdf, hpdf), sheet2(d, P, shape, m2, hpdf), sheet3(d, m3, spdf)]}
         print(P["name"], "done")
     json.dump(cfg, open(os.path.join(HERE, "KC-01-2010.json"), "w"), indent=1, ensure_ascii=False)
 
