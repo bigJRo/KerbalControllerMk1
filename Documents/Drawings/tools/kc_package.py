@@ -931,6 +931,10 @@ def doc_assy(cfg, work, d="0", vd=None):
                     poly = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]]
                 pts = " ".join(f"{qx:.3f},{qy:.3f}" for qx, qy in (to_sheet(px, py) for px, py in poly))
                 s.add(f'<polygon points="{pts}" fill="#ffffff" stroke="none"/>')
+            for pl in v.get("paths", []):      # assembly paths of an exploded view: dashed polylines, source mm
+                pts = " ".join(f"{qx:.3f},{qy:.3f}" for qx, qy in (to_sheet(px, py) for px, py in pl))
+                s.add(f'<polyline points="{pts}" fill="none" stroke="{INK}" stroke-width="0.18" '
+                      f'stroke-dasharray="2.4 1.2"/>')
             for rl in v.get("relabel", []):     # re-number a balloon: {"at": [x, y], "r": mm, "text", "size"}
                 cx, cy = to_sheet(*rl["at"])
                 s.add(f'<circle cx="{cx:.3f}" cy="{cy:.3f}" r="{rl.get("r", 3.0) * vk:.3f}" fill="#ffffff" stroke="none"/>')

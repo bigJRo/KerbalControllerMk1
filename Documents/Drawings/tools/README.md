@@ -21,6 +21,11 @@ callouts included, sits centred in the free drawing area.
 - **2026-12-25:** `kc_package.py` gains the optional view key `cuts` (cutting-plane lines). No
   released drawing uses it; none needs rebuilding.
 
+- **2026-12-25:** `kc_package.py` gains the optional view key `paths` (dashed assembly paths of
+  exploded views, polylines in source mm) and the config key `package_list` (a package row that
+  spans drawing families); `kc_step_views.render` gains `poly` (polygon hidden-line removal, for
+  large assemblies). Without them the output is unchanged; no released drawing needs rebuilding.
+
 - **2026-12-21:** `parts.json` gains C25118 (47 Ω 0402), C386757 (RJ45 jack) and C138714 (TPD4E05U06 ESD clamp) for
   KC-01-2703 Rev A. KC-01-1713 Rev B uses the last two and was released with the supplier's category text for them;
   rebuilt now, its BOM rows 7 and 10 read the new descriptions. It takes them at its next revision.

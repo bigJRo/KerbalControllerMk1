@@ -38,11 +38,16 @@ maps, for layout work (balloons, tables, text) only.
   counterbore floor (Z = 5): 11.5 mm into each stand.
 - **Quantities:** `make_drawings.py` checks every parts-list quantity against the instances in
   the model.
+- **Assembly paths:** dashed lines along each small part's explode axis to where it seats
+  (`explode_paths`), cut where parts in front hide them (rays from the viewer). Balloons go on a
+  visible point of each item, their leaders kept from crossing (`place_balloons`).
+- **Step 3** has a second view, from the back, of the Teensy going into H1 and H2 of the main CCA.
 - **Views:** the polygon hidden-line algorithm (`kc_step_views.render(..., poly=0.05)`); solids
   under 3 mm (SMD parts) are left out.
 - **Overall size on the stands:** 244.0 wide, 205.7 deep, 274.3 high (desk to the stands' tops).
 
 ## Open items
 
-- Item 21, the USB-C socket to Micro-B plug adapter: part not chosen (TBD).
-- Item 20, the 34-pin ribbon: the 30 cm cable of the main controller is listed; a shorter one may suit.
+- Item 20, the 34-pin ribbon: 10 cm, part number not chosen. The keyboard's CN1 and the main CCA's
+  CN2 are at the same X, 23 mm apart in Y and 9 mm in Z (from the boards' pick-and-place files), so
+  10 cm leaves room for the plugs and a fold; 20 cm would also do.
