@@ -26,7 +26,7 @@ final assembly, KC-01-2000 (to come). The stands are KC-01-2020 (natural grey).
 | `make_drawings.py` | Projects the views, finds the holes and writes `KC-01-2010.json`: view crops, hole tags, hole tables, key-hole and display tables, overall sizes and notes, all from the models' coordinates |
 | `KC-01-201x_Views.pdf` | Front, right and bottom views with hidden lines (1:1), made by `make_drawings.py` |
 | `KC-01-201x_Holes.pdf` | Front view without hidden lines (the hole view) and the isometric view (1:1), made by `make_drawings.py` |
-| `KC-01-201x_Sections.pdf` | Sections A–A and B–B (1:1, cut faces shaded), made by `make_drawings.py` |
+| `KC-01-201x_Sections.pdf` | Sections A–A and B–B (1:1, cut faces hatched to ISO 128-50), made by `make_drawings.py` |
 | `KC-01-2010.json` | Package config for `kc_package.py` (written by `make_drawings.py`; edit the script, not this) |
 
 ## Regenerate
@@ -53,12 +53,14 @@ changed model gives others.
   with flats 21.2 apart for the PL173 RJ45 coupler.
 - **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
   front view at 3:5 with the hole tags and tables and the cutting planes; sheet 3 the two
-  sections at 1:1, sized and called out (walls, plates, flanges, bosses, tabs, the connector
+  sections at 1:1 (three on the Base), sized and called out (walls, plates, flanges, bosses, tabs, the connector
   step), with a features table that gives every internal feature and the fillet and corner
   radii (owner, 2026-12-25). The model stays the master (note 1).
 
 ## Changes
 
+- **2026-12-25:** sections hatched to ISO 128-50 (thin 45° lines, 2.0 apart) on all section
+  views; Base gains section C–C through the upper tabs (holes B1 and B3).
 - **2026-12-25:** sheet 3 (sections and features) added to all three drawings; titles prefixed
   "KerbSKY" (file names follow); subtitle "Kerbal Controller Mk1 · KerbSKY".
 - **2026-12-25:** the Cover's 17 counterbores (A1 to A9 on the face, B1 to B8 on the flanges)

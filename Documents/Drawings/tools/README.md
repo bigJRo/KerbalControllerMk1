@@ -12,7 +12,7 @@ projects a model into views on a 1:1 PDF page (exact hidden-line removal; any vi
 and `kc_printed.py` finds the model's holes and places crops, tags, tables and dimensions from
 model coordinates. A printed part's source folder has a `make_drawings.py` that uses them to
 write its config (KC-01-2010, KC-01-2020). `render()` also draws section views (cut faces
-shaded), and `kc_package.py` views take `cuts` (cutting-plane lines with arrows and letters).
+hatched to ISO 128-50), and `kc_package.py` views take `cuts` (cutting-plane lines with arrows and letters).
 `kc_printed.centre(sheet)` moves a sheet's views (and tables) so their joint extent, dims and
 callouts included, sits centred in the free drawing area.
 

@@ -213,9 +213,13 @@ def face_loops(face, view, defl=0.02):
     return loops
 
 
+HATCH = 2.0                 # section hatch spacing, mm (ISO 128-50)
+HATCH_W = 0.18              # hatch line width, mm (thin line)
+
+
 def render(shape, out, specs, hidden=False):
     """specs: [(key, view, (ox, oy) or None[, cut])]. A cut (see section()) draws a section
-    view: the part beyond the plane, its cut faces shaded, no hidden lines. Writes the page;
+    view: the part beyond the plane, its cut faces hatched (ISO 128-50), no hidden lines. Writes the page;
     returns {"page_mm", "views": {key: {"view", "ox", "oy", "page_box"}}}."""
     drawn = []
     for spec in specs:
@@ -257,15 +261,24 @@ def render(shape, out, specs, hidden=False):
             ops.append(b"S")
     maps = {}
     for key, view, at, vis, hid, bb, fills, (ox, oy) in drawn:
-        for loops in fills:                 # cut faces: light grey, holes left open (even-odd)
-            ops.append(b"0.82 0.82 0.82 rg")
+        for loops in fills:                 # cut faces: ISO 128-50 hatching, thin lines at 45°,
+            ops.append(b"q")                # clipped to the face (even-odd keeps holes open)
+            xs, ys = [], []
             for lp in loops:
-                u, v = lp[0]
-                ops.append(b"%.3f %.3f m" % ((ox + u) * PT, (H - oy + v) * PT))
-                for u, v in lp[1:]:
-                    ops.append(b"%.3f %.3f l" % ((ox + u) * PT, (H - oy + v) * PT))
+                pts = [((ox + u) * PT, (H - oy + v) * PT) for u, v in lp]
+                xs += [p[0] for p in pts]
+                ys += [p[1] for p in pts]
+                ops.append(b"%.3f %.3f m" % pts[0])
+                ops += [b"%.3f %.3f l" % p for p in pts[1:]]
                 ops.append(b"h")
-            ops.append(b"f*")
+            ops.append(b"W* n 0 0 0 RG %.3f w [] 0 d" % (HATCH_W * PT))
+            step = HATCH * PT * math.sqrt(2.0)          # line spacing HATCH mm, measured square
+            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+            c = math.floor((x0 - y1) / step) * step
+            while c <= x1 - y0:             # line y = x - c
+                ops.append(b"%.3f %.3f m %.3f %.3f l S" % (x0, x0 - c, x1, x1 - c))
+                c += step
+            ops.append(b"Q")
         emit(hid, ox, oy, 0.25, b"[%.2f %.2f]" % (2.0 * PT, 1.0 * PT), 0.35)
         emit(vis, ox, oy, 0.5, b"[]", 0.0)
         maps[key] = {"view": view, "ox": round(ox, 3), "oy": round(oy, 3),
