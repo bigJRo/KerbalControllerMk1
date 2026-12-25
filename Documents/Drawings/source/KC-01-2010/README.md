@@ -52,8 +52,11 @@ changed model gives others.
 - **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
   front view at 3:5 with the hole tags and tables.
 
-## Observations from the models (not changed)
+## Changes
 
-- The Cover's enclosure-screw counterbores are 2.0 deep, shallower than the 91772A161's pan
-  head: in the owner's assembly the heads reach Z 40.5 with the panel face at Z 40.0, so they
-  stand about 0.5 mm proud of the face.
+- **2026-12-25:** the Cover's 17 counterbores (A1 to A9 on the face, B1 to B8 on the flanges)
+  are 3.0 deep, were 2.0 (owner's re-exported model). At 2.0 the 91772A161's pan heads (about
+  2.5 mm) stood about 0.5 mm proud of the panel face; at 3.0 they sit about 0.5 mm below it.
+  The enclosure screws' tips go 1 mm further into the Back: they end about 0.5 mm past the
+  inserts' inner ends, with about 3 mm of the 10 mm holes still free. No other change to the
+  model (its volume changed by the counterbores' alone).

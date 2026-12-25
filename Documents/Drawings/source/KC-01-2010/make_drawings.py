@@ -99,14 +99,14 @@ def sheet2(d, P, shape, m, hpdf):
     hs = kp.holes(shape)
     groups, extra_tables, extra_dims, callouts = [], [], [], []
     if d == "1":                                        # Cover
-        screws = kp.pick(hs, 3.8, depth=38.0)
-        flange = kp.pick(hs, 3.8, depth=6.0)
+        screws = kp.pick(hs, 3.8, depth=37.0)
+        flange = kp.pick(hs, 3.8, depth=5.0)
         enc = kp.pick(hs, 7.6)
         assert (len(screws), len(flange), len(enc)) == (9, 8, 1)
         groups = [
-            ("A", [ends(h, 38.0) for h in screws],
-             lambda p: "Ø3.80 THRU, CBORE Ø9.0 × 2.0" if abs(p[0]) + abs(p[1]) < 1 else "Ø3.80 THRU, CBORE Ø10.0 × 2.0", 1.9),
-            ("B", [ends(h, 6.0) for h in flange], lambda p: "Ø3.80 THRU, CBORE Ø10.0 × 2.0", 1.9),
+            ("A", [ends(h, 37.0) for h in screws],
+             lambda p: "Ø3.80 THRU, CBORE Ø9.0 × 3.0" if abs(p[0]) + abs(p[1]) < 1 else "Ø3.80 THRU, CBORE Ø10.0 × 3.0", 1.9),
+            ("B", [ends(h, 5.0) for h in flange], lambda p: "Ø3.80 THRU, CBORE Ø10.0 × 3.0", 1.9),
             ("C", [ends(h, 40.0) for h in enc], lambda p: "Ø7.60 THRU (ENCODER)", 3.8),
         ]
         keys = KEY_CENTRES
