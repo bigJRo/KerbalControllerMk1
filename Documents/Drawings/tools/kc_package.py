@@ -263,7 +263,7 @@ def fields(cfg, d, sheet, sheets, scale):
                 doc_type=doc_types(cfg)[d][1], status=cfg.get("doc_status", {}).get(d, cfg.get("status", "DRAFT")), created_by=cfg["created_by"],
                 approved_by=cfg["approved_by"], date=cfg.get("doc_date", {}).get(d, cfg["date"]), board_version=cfg["board_version"],
                 scale=scale, sheet=sheet, sheets=sheets, revisions=cfg.get("doc_revisions", {}).get(d, cfg.get("revisions")),
-                package_docs=cfg.get("package_docs"), doc_types=cfg.get("doc_types"),
+                package_docs=cfg.get("package_docs"), doc_types=cfg.get("doc_types"), package_list=cfg.get("package_list"),
                 version_label=cfg.get("version_label"))
 
 

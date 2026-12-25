@@ -1,0 +1,1298 @@
+{
+ "base": "KC-01-200",
+ "name": "KerbSKY Final Assembly",
+ "title": "KerbSKY Final Assembly",
+ "subtitle": "Kerbal Controller Mk1 · KerbSKY",
+ "rev": "-",
+ "board_version": "KerbSKY",
+ "version_label": "Unit",
+ "date": "2026-12-25",
+ "status": "DRAFT",
+ "created_by": "J. Rostoker",
+ "approved_by": "J. Kerman",
+ "package_docs": "0",
+ "package_list": [
+  [
+   "KC-01-2000",
+   "ASSY",
+   "Assembly Drawing"
+  ],
+  [
+   "KC-01-2011",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2012",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2013",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2020",
+   "PART",
+   "Part Control Drawing"
+  ]
+ ],
+ "doc_types": {
+  "0": [
+   "ASSY",
+   "Assembly Drawing"
+  ]
+ },
+ "doc_title": {
+  "0": "KerbSKY Final Assembly"
+ },
+ "doc_name": {
+  "0": "KerbSKY Final Assembly"
+ },
+ "revisions": [
+  [
+   "-",
+   "Initial issue (drawn from the models)",
+   "2026-12-25",
+   "J. Kerman"
+  ]
+ ],
+ "view_docs": {
+  "0": {
+   "pdf": "KC-01-2000_Overall.pdf",
+   "line_scale": 1.0,
+   "notes": [
+    "1. KerbSKY (the expansion module) final assembly, drawn from the owner's Fusion model (KerbSKY Main, 2026-12-24) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list and notes; sheets 3 to 8: assembly steps 1 to 6 in order, each listing the items it fits.",
+    "2. Items 1 to 6 are made to their own drawing packages; the heat-set inserts in items 3 and 4 are fitted by the print service (their part drawings).",
+    "3. Screws into the printed parts and their inserts: hand tight, snug; do not over-tighten into PA12.",
+    "4. Cables (items 19 to 21) are not modelled; route them clear of the standoffs and the display's header.",
+    "5. Not to scale, on A3."
+   ],
+   "parts": [
+    {
+     "qty": 1,
+     "pn": "KC-01-2011",
+     "name": "KerbSKY Cover",
+     "desc": "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev A"
+    },
+    {
+     "qty": 1,
+     "pn": "KC-01-2012",
+     "name": "KerbSKY Base",
+     "desc": "Printed internal frame, MJF PA12, dyed black; to KC-01-2012 Rev A"
+    },
+    {
+     "qty": 1,
+     "pn": "KC-01-2013",
+     "name": "KerbSKY Back",
+     "desc": "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev A"
+    },
+    {
+     "qty": 2,
+     "pn": "KC-01-2020",
+     "name": "KerbSKY Stand",
+     "desc": "Printed stand, MJF PA12, natural grey, four heat-set inserts fitted by the print service; to KC-01-2020 Rev A"
+    },
+    {
+     "qty": 1,
+     "pn": "KC-01-2710",
+     "name": "KerbSKY Keyboard Complete",
+     "desc": "Keyboard CCA with its 25 key switches, keycaps and the encoder knob, to its own drawing package; knob fitted in step 5"
+    },
+    {
+     "qty": 1,
+     "pn": "KC-01-2702",
+     "name": "7in TFT KerbSKY Unit",
+     "desc": "Assembled main CCA (JLCPCB), to its drawings KC-01-2701 to KC-01-2704"
+    },
+    {
+     "qty": 1,
+     "pn": "TEENSY41_NE_PINS",
+     "name": "Teensy 4.1 (With Headers)",
+     "desc": "Teensy USB Board, Version 4.1, without Ethernet chip, with pins (PJRC); plugs into H1 and H2 of item 6"
+    },
+    {
+     "qty": 1,
+     "pn": "ER-TFT070A2-6-5633",
+     "name": "ER-TFT070A2-6",
+     "desc": "7 inch 1024x600 IPS TFT display with capacitive touch, pin header 8080, 5 V (BuyDisplay); its 2 x 20 header plugs into H3 of item 6"
+    },
+    {
+     "qty": 6,
+     "pn": "94868A745",
+     "name": "Standoff - M3 - 28mm",
+     "desc": "Female threaded hex standoff, M3 x 0.5 mm thread, 28 mm long (McMaster)"
+    },
+    {
+     "qty": 4,
+     "pn": "94868A011",
+     "name": "Standoff - M3 - 19mm",
+     "desc": "Female threaded hex standoff, M3 x 0.5 mm thread, 19 mm long (McMaster)"
+    },
+    {
+     "qty": 4,
+     "pn": "92871A303",
+     "name": "Spacer - M3 - 11mm",
+     "desc": "Round unthreaded spacer for M3 screws, 4.6 mm OD, 3.3 mm ID, 11 mm long (McMaster)"
+    },
+    {
+     "qty": 10,
+     "pn": "92000A120",
+     "name": "Screw - M3 - 10mm",
+     "desc": "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 10 mm long"
+    },
+    {
+     "qty": 6,
+     "pn": "92000A116",
+     "name": "Screw - M3 - 6mm",
+     "desc": "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 6 mm long"
+    },
+    {
+     "qty": 4,
+     "pn": "92000A127",
+     "name": "Screw - M3 - 18mm",
+     "desc": "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 18 mm long"
+    },
+    {
+     "qty": 9,
+     "pn": "91772A161",
+     "name": "Screw - 6-32 - 2-1/2in",
+     "desc": "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 2-1/2\" long"
+    },
+    {
+     "qty": 8,
+     "pn": "91772A158",
+     "name": "Screw - 6-32 - 1-3/4in",
+     "desc": "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 1-3/4\" long"
+    },
+    {
+     "qty": 1,
+     "pn": "B09WM84YRF",
+     "name": "Panel Mount - RJ45 Coupler",
+     "desc": "PENGLIN PL173 round Cat6A RJ45 jack-to-jack panel coupler, Ø28 mm flange (Amazon B09WM84YRF); in the Back's hole C"
+    },
+    {
+     "qty": 1,
+     "pn": "4218",
+     "name": "Panel Mount - USB-C Extension",
+     "desc": "USB Type-C round panel mount extension cable, socket to plug; Adafruit; in the Back's hole D"
+    },
+    {
+     "qty": 1,
+     "pn": "B0CBHM34ZL",
+     "name": "Patch Cord - Cat6A Shielded - 1ft",
+     "desc": "Cable Matters 160012, 1 ft snagless shielded Cat6A (S/FTP), 5-pack; one used: item 17 to CN1 of item 6"
+    },
+    {
+     "qty": 1,
+     "pn": "B0817MJL55",
+     "name": "Ribbon Cable - IDC 34-pin - 30cm",
+     "desc": "2.54 mm IDC ribbon cable, 2 x 17, female-female, straight, 30 cm; Fielect (Amazon): CN1 of item 5 to CN2 of item 6"
+    },
+    {
+     "qty": 1,
+     "pn": "TBD",
+     "name": "Adapter - USB-C to Micro-B",
+     "desc": "USB-C socket to Micro-B plug adapter: item 18's USB-C plug into the Teensy's Micro-USB (part to be chosen)"
+    }
+   ],
+   "sheets": [
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Overall.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        257.0,
+        287.25
+       ],
+       "k": 0.5,
+       "at": [
+        34,
+        52
+       ],
+       "label": "FRONT VIEW",
+       "sublabel": "1:2",
+       "dims": [
+        {
+         "h": [
+          10.0,
+          254.0,
+          284.252
+         ],
+         "off": 10,
+         "text": "244.0"
+        },
+        {
+         "v": [
+          284.252,
+          10.0,
+          10.0
+         ],
+         "off": -10,
+         "text": "274.3"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2000_Overall.pdf",
+       "page": 1,
+       "src": [
+        276.0,
+        7.0,
+        487.68,
+        287.25
+       ],
+       "k": 0.5,
+       "at": [
+        182,
+        52
+       ],
+       "label": "RIGHT VIEW",
+       "sublabel": "1:2",
+       "dims": [
+        {
+         "h": [
+          279.0,
+          484.683,
+          284.252
+         ],
+         "off": 10,
+         "text": "205.7"
+        },
+        {
+         "h": [
+          344.683,
+          484.683,
+          284.252
+         ],
+         "off": 18,
+         "text": "140.0"
+        }
+       ],
+       "callouts": [
+        {
+         "at": [
+          342.411,
+          10.0
+         ],
+         "to": [
+          -14,
+          -10
+         ],
+         "text": "PANEL FACE 15° FROM VERTICAL"
+        }
+       ]
+      },
+      {
+       "pdf": "KC-01-2000_Overall.pdf",
+       "page": 1,
+       "src": [
+        506.68,
+        7.0,
+        816.45,
+        344.51
+       ],
+       "k": 0.36,
+       "at": [
+        285,
+        72
+       ],
+       "label": "ISOMETRIC VIEW",
+       "sublabel": "Not to scale",
+       "balloons": [
+        {
+         "at": [
+          786.048,
+          234.788
+         ],
+         "c": [
+          824.63,
+          256.85
+         ],
+         "text": "1",
+         "r": 9.444,
+         "size": 11.667
+        },
+        {
+         "at": [
+          512.992,
+          287.94
+         ],
+         "c": [
+          519.02,
+          331.97
+         ],
+         "text": "4",
+         "r": 9.444,
+         "size": 11.667
+        },
+        {
+         "at": [
+          721.479,
+          266.156
+         ],
+         "c": [
+          742.56,
+          305.28
+         ],
+         "text": "5",
+         "r": 9.444,
+         "size": 11.667
+        },
+        {
+         "at": [
+          766.212,
+          28.992
+         ],
+         "c": [
+          791.87,
+          -7.3
+         ],
+         "text": "15",
+         "r": 9.444,
+         "size": 11.667
+        },
+        {
+         "at": [
+          632.767,
+          309.513
+         ],
+         "c": [
+          621.98,
+          352.63
+         ],
+         "text": "16",
+         "r": 9.444,
+         "size": 11.667
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [],
+     "parts_list": {
+      "items": [
+       1,
+       21
+      ]
+     },
+     "notes": true
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step1.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        235.05,
+        302.28
+       ],
+       "k": 0.694,
+       "at": [
+        45.87,
+        50
+       ],
+       "label": "STEP 1",
+       "sublabel": "Standoffs on the base",
+       "balloons": [
+        {
+         "at": [
+          225.789,
+          25.946
+         ],
+         "c": [
+          247.11,
+          2.49
+         ],
+         "text": "2",
+         "r": 4.899,
+         "size": 6.052
+        },
+        {
+         "at": [
+          20.565,
+          238.606
+         ],
+         "c": [
+          -2.3,
+          260.57
+         ],
+         "text": "9",
+         "r": 4.899,
+         "size": 6.052
+        },
+        {
+         "at": [
+          153.192,
+          10.613
+         ],
+         "c": [
+          183.91,
+          2.77
+         ],
+         "text": "10",
+         "r": 4.899,
+         "size": 6.052
+        },
+        {
+         "at": [
+          71.898,
+          88.656
+         ],
+         "c": [
+          101.57,
+          77.51
+         ],
+         "text": "12",
+         "r": 4.899,
+         "size": 6.052
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "2",
+         "1",
+         "KC-01-2012",
+         "KerbSKY Base"
+        ],
+        [
+         "9",
+         "6",
+         "94868A745",
+         "Standoff - M3 - 28mm"
+        ],
+        [
+         "10",
+         "4",
+         "94868A011",
+         "Standoff - M3 - 19mm"
+        ],
+        [
+         "12",
+         "10",
+         "92000A120",
+         "Screw - M3 - 10mm"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        92.68
+       ],
+       "text": "Fit the six 28 mm standoffs (9) on the Base's lower tabs (B5 to B10) and the four",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        96.43
+       ],
+       "text": "19 mm standoffs (10) on its upper tabs (B1 to B4), each with an M3 x 10 screw (12) from",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        100.18
+       ],
+       "text": "the back. Hand tight: the tabs are printed PA12.",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step2.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        244.33,
+        307.31
+       ],
+       "k": 0.683,
+       "at": [
+        43.95,
+        50
+       ],
+       "label": "STEP 2",
+       "sublabel": "Keyboard",
+       "balloons": [
+        {
+         "at": [
+          39.75,
+          253.525
+         ],
+         "c": [
+          19.65,
+          278.69
+         ],
+         "text": "5",
+         "r": 4.978,
+         "size": 6.149
+        },
+        {
+         "at": [
+          11.994,
+          268.515
+         ],
+         "c": [
+          -10.33,
+          291.74
+         ],
+         "text": "13",
+         "r": 4.978,
+         "size": 6.149
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "5",
+         "1",
+         "KC-01-2710",
+         "KerbSKY Keyboard Complete"
+        ],
+        [
+         "13",
+         "6",
+         "92000A116",
+         "Screw - M3 - 6mm"
+        ],
+        [
+         "20",
+         "1",
+         "B0817MJL55",
+         "Ribbon Cable - IDC 34-pin - 30cm"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        88.31
+       ],
+       "text": "Take the encoder knob off the keyboard (5) if it is fitted: it goes on after the Cover (step 5).",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        92.06
+       ],
+       "text": "Plug the ribbon cable (20) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        95.81
+       ],
+       "text": "standoffs with six M3 x 6 screws (13).",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step3.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        282.69,
+        300.19
+       ],
+       "k": 0.646,
+       "at": [
+        35.95,
+        50
+       ],
+       "label": "STEP 3",
+       "sublabel": "Main cca and display",
+       "balloons": [
+        {
+         "at": [
+          71.93,
+          54.453
+         ],
+         "c": [
+          56.97,
+          23.86
+         ],
+         "text": "6",
+         "r": 5.263,
+         "size": 6.502
+        },
+        {
+         "at": [
+          34.074,
+          75.68
+         ],
+         "c": [
+          10.47,
+          51.13
+         ],
+         "text": "8",
+         "r": 5.263,
+         "size": 6.502
+        },
+        {
+         "at": [
+          46.997,
+          64.72
+         ],
+         "c": [
+          26.49,
+          37.53
+         ],
+         "text": "11",
+         "r": 5.263,
+         "size": 6.502
+        },
+        {
+         "at": [
+          12.128,
+          83.647
+         ],
+         "c": [
+          -8.33,
+          56.42
+         ],
+         "text": "14",
+         "r": 5.263,
+         "size": 6.502
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "7",
+         "1",
+         "TEENSY41_NE_PINS",
+         "Teensy 4.1 (With Headers)"
+        ],
+        [
+         "6",
+         "1",
+         "KC-01-2702",
+         "7in TFT KerbSKY Unit"
+        ],
+        [
+         "8",
+         "1",
+         "ER-TFT070A2-6-5633",
+         "ER-TFT070A2-6"
+        ],
+        [
+         "11",
+         "4",
+         "92871A303",
+         "Spacer - M3 - 11mm"
+        ],
+        [
+         "14",
+         "4",
+         "92000A127",
+         "Screw - M3 - 18mm"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        97.05
+       ],
+       "text": "Plug the Teensy (7) into H1 and H2 on the back of the main CCA (6). Set the CCA on the four",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        100.8
+       ],
+       "text": "19 mm standoffs and plug the ribbon cable (20) into its CN2. Plug the display (8) into H3,",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        104.55
+       ],
+       "text": "an 11 mm spacer (11) under each of its corners, and fix display, spacers and CCA to the",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        108.3
+       ],
+       "text": "standoffs with four M3 x 18 screws (14).",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step4.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        224.44,
+        298.71
+       ],
+       "k": 0.703,
+       "at": [
+        48.57,
+        50
+       ],
+       "label": "STEP 4",
+       "sublabel": "Back connectors",
+       "balloons": [
+        {
+         "at": [
+          16.754,
+          283.614
+         ],
+         "c": [
+          -4.73,
+          306.37
+         ],
+         "text": "3",
+         "r": 4.836,
+         "size": 5.974
+        },
+        {
+         "at": [
+          91.998,
+          247.654
+         ],
+         "c": [
+          84.72,
+          290.86
+         ],
+         "text": "17",
+         "r": 4.836,
+         "size": 5.974
+        },
+        {
+         "at": [
+          91.884,
+          280.4
+         ],
+         "c": [
+          74.7,
+          306.56
+         ],
+         "text": "18",
+         "r": 4.836,
+         "size": 5.974
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "3",
+         "1",
+         "KC-01-2013",
+         "KerbSKY Back"
+        ],
+        [
+         "17",
+         "1",
+         "B09WM84YRF",
+         "Panel Mount - RJ45 Coupler"
+        ],
+        [
+         "18",
+         "1",
+         "4218",
+         "Panel Mount - USB-C Extension"
+        ],
+        [
+         "19",
+         "1",
+         "B0CBHM34ZL",
+         "Patch Cord - Cat6A Shielded - 1ft"
+        ],
+        [
+         "21",
+         "1",
+         "TBD",
+         "Adapter - USB-C to Micro-B"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        97.05
+       ],
+       "text": "Fit the RJ45 coupler (17) in the Back's hole C and the USB-C panel mount (18) in hole D,",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        100.8
+       ],
+       "text": "flanges outside, nuts inside. Connect the patch cord (19) from the coupler to the main CCA's",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        104.55
+       ],
+       "text": "CN1, and the panel mount's lead through the adapter (21) to the Teensy's Micro-USB, when",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        108.3
+       ],
+       "text": "the Back is offered up in step 5.",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step5.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        373.99,
+        392.06
+       ],
+       "k": 0.485,
+       "at": [
+        36.0,
+        50
+       ],
+       "label": "STEP 5",
+       "sublabel": "Close the enclosure",
+       "balloons": [
+        {
+         "at": [
+          70.092,
+          82.736
+         ],
+         "c": [
+          37.79,
+          50.89
+         ],
+         "text": "1",
+         "r": 7.01,
+         "size": 8.66
+        },
+        {
+         "at": [
+          13.248,
+          339.825
+         ],
+         "c": [
+          -3.5,
+          381.98
+         ],
+         "text": "15",
+         "r": 7.01,
+         "size": 8.66
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "1",
+         "1",
+         "KC-01-2011",
+         "KerbSKY Cover"
+        ],
+        [
+         "15",
+         "9",
+         "91772A161",
+         "Screw - 6-32 - 2-1/2in"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        83.94
+       ],
+       "text": "Set the Cover (1) over the Base assembly, the keycaps through the key holes and the encoder",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        87.69
+       ],
+       "text": "shaft through its hole. Offer up the Back (3) with the cables connected (step 4). Fix with",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        91.44
+       ],
+       "text": "nine 6-32 x 2-1/2 in screws (15) through the Cover and the Base into the Back's inserts.",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        95.19
+       ],
+       "text": "Fit the encoder knob.",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    },
+    {
+     "scale": null,
+     "views": [
+      {
+       "pdf": "KC-01-2000_Step6.pdf",
+       "page": 1,
+       "src": [
+        7.0,
+        7.0,
+        397.02,
+        344.51
+       ],
+       "k": 0.474,
+       "at": [
+        32.57,
+        50
+       ],
+       "label": "STEP 6",
+       "sublabel": "Stands",
+       "balloons": [
+        {
+         "at": [
+          390.709,
+          287.94
+         ],
+         "c": [
+          430.94,
+          311.08
+         ],
+         "text": "4",
+         "r": 7.173,
+         "size": 8.861
+        },
+        {
+         "at": [
+          12.52,
+          244.903
+         ],
+         "c": [
+          4.13,
+          290.55
+         ],
+         "text": "16",
+         "r": 7.173,
+         "size": 8.861
+        }
+       ]
+      }
+     ],
+     "tables": [
+      {
+       "at": [
+        288,
+        56
+       ],
+       "title": "ITEMS FITTED",
+       "size": 2.3,
+       "cols": [
+        [
+         "ITEM",
+         10,
+         "middle"
+        ],
+        [
+         "QTY",
+         9,
+         "middle"
+        ],
+        [
+         "PART NUMBER",
+         30,
+         "start"
+        ],
+        [
+         "PART NAME",
+         52,
+         "start"
+        ]
+       ],
+       "rows": [
+        [
+         "4",
+         "2",
+         "KC-01-2020",
+         "KerbSKY Stand"
+        ],
+        [
+         "16",
+         "8",
+         "91772A158",
+         "Screw - 6-32 - 1-3/4in"
+        ]
+       ]
+      }
+     ],
+     "texts": [
+      {
+       "at": [
+        288,
+        83.94
+       ],
+       "text": "Fix the two stands (4) to the back of the enclosure, each with four 6-32 x 1-3/4 in screws (16)",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      },
+      {
+       "at": [
+        288,
+        87.69
+       ],
+       "text": "through the Cover's flange, the Base and the Back's flange into the stand's inserts.",
+       "size": 2.5,
+       "anchor": "start",
+       "weight": "normal"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

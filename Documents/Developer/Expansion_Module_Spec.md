@@ -199,7 +199,7 @@ As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; che
 |------|-------|
 | Front panel | 244 × 245 mm, face tilted back 15° on two printed stands (each 16 × 140 mm, four heat-set inserts) |
 | Depth | 110 mm from the panel face to the back of the shell (128 mm to the knob's face); front shell 62 mm, back shell 48 mm |
-| Height on the stands | about 282 mm |
+| Height on the stands | 274.3 mm from the desk to the stands' tops; footprint 244.0 wide × 205.7 deep (KC-01-2000, 2026-12-25; was given as about 282 from a loose bounding box) |
 | Shell fixing | Nine screws (McMaster 91772A161) through the front shell into nine heat-set inserts (93365A132) in the back shell, on a 3 × 3 grid |
 | Display | Window 160.3 × 92 mm, centred on the active area (154.22 × 85.92) with a 3 mm border; the glass (164.9 × 100) sits about 2 mm behind the window lip |
 | Keypad | 25 key holes 18.5 × 17.5 mm on the 21 mm grid (about 0.5 mm round each MBK cap); the cap tops sit 2.3 mm behind the panel face; 3 mm plate |

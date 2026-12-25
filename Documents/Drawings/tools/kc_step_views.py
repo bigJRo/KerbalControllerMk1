@@ -129,8 +129,22 @@ def uv(view, p):
     return sum(a * b for a, b in zip(p, h)), sum(a * b for a, b in zip(p, v))
 
 
-def project(shape, view, hidden):
+def project(shape, view, hidden, poly=None):
+    """Hidden-line projection. poly: a mesh deflection (mm) to use the faster polygon algorithm,
+    for large assemblies; None for the exact one."""
     n, x, _ = frame(view)
+    if poly:
+        from OCP.BRepMesh import BRepMesh_IncrementalMesh
+        from OCP.HLRBRep import HLRBRep_PolyAlgo, HLRBRep_PolyHLRToShape
+        BRepMesh_IncrementalMesh(shape, poly, False, 0.3, True)
+        pa = HLRBRep_PolyAlgo(shape)
+        pa.Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(*n), gp_Dir(*x))))
+        pa.Update()
+        h = HLRBRep_PolyHLRToShape()
+        h.Update(pa)
+        vis = polylines(h.VCompound()) + polylines(h.OutLineVCompound()) + polylines(h.Rg1LineVCompound())
+        hid = (polylines(h.HCompound()) + polylines(h.OutLineHCompound())) if hidden else []
+        return vis, hid
     algo = HLRBRep_Algo()
     algo.Add(shape)
     algo.Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(*n), gp_Dir(*x))))
@@ -218,7 +232,7 @@ HATCH = 2.0                 # section hatch spacing, mm (ISO 128-50)
 HATCH_W = 0.18              # hatch line width, mm (thin line)
 
 
-def render(shape, out, specs, hidden=False):
+def render(shape, out, specs, hidden=False, poly=None):
     """specs: [(key, view, (ox, oy) or None[, cut])]. A cut (see section()) draws a section
     view: the part beyond the plane, its cut faces hatched (ISO 128-50), no hidden lines. Writes the page;
     returns {"page_mm", "views": {key: {"view", "ox", "oy", "page_box"}}}."""
@@ -232,7 +246,7 @@ def render(shape, out, specs, hidden=False):
             vis, hid = project(cs, view, False)
             fills = [face_loops(f, view) for f in faces]
         else:
-            vis, hid = project(shape, view, hidden)
+            vis, hid = project(shape, view, hidden, poly)
         pts = [p for pl in vis + hid for p in pl]
         u0, u1 = min(p[0] for p in pts), max(p[0] for p in pts)
         v0, v1 = min(p[1] for p in pts), max(p[1] for p in pts)
