@@ -33,3 +33,8 @@ python3 ../../tools/kc_package.py KC-01-2020.json --out ../..
 Ø4.70, square to the leg's front face, at 16.0, 106.5, 138.5 and 229.0 mm along it from the
 foot's top face: 213.0 apart end to end and centred on the face's 122.5 mm mid-point, matching
 the flanges' screw holes at Y ±16.0 and ±106.5. A1 is 36.0 deep, the others 20.0.
+
+## Changes
+
+- **2026-12-25:** natural grey; title KerbSKY Stand; View A dims and label moved clear; views
+  centred; tangent edges (the R24 bend, R2 corners) now drawn.

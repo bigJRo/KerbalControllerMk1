@@ -137,7 +137,8 @@ def project(shape, view, hidden):
     algo.Update()
     algo.Hide()
     h = HLRBRep_HLRToShape(algo)
-    vis = polylines(h.VCompound()) + polylines(h.OutLineVCompound())
+    # sharp edges, silhouettes, and smooth (tangent) edges such as fillet boundaries
+    vis = polylines(h.VCompound()) + polylines(h.OutLineVCompound()) + polylines(h.Rg1LineVCompound())
     hid = (polylines(h.HCompound()) + polylines(h.OutLineHCompound())) if hidden else []
     return vis, hid
 
