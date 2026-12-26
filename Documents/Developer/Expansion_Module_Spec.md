@@ -196,7 +196,7 @@ Chosen by the owner on 2026-12-26 (E-31 to E-40). Each flies the vessel, so each
 
 ### 4.7 Under Study
 
-The owner wants these explored further before they are chosen (2026-12-26): E-42 checklists and E-43 the flight recorder. VTOL (E-41) was dropped the same day.
+Explored at the owner's request (2026-12-26): E-42 checklists and E-43 the flight recorder, both now designed. VTOL (E-41) was dropped the same day.
 
 **Checklists (E-42), study notes.** A checklist page on the expansion (proposed P01 CHECKLIST) steps through a list for a phase of flight. Each item is one of:
 
@@ -230,6 +230,8 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 - **Cautions on the expansion only:** a few items that matter for the phase in progress are watched whatever page is up, and while one is open the status strip shows it in amber (for example `CHECK CHUTE` on entering the atmosphere with CHUTE on SAFE, `CHECK GEAR` below 500 m radar altitude descending with the gear up) and a key light turns amber. Nothing on the Annunciator, nothing refused. Which items are watched, and which key, are set in the design.
 
 **Design:** `Expansion_Checklists.md` (0.1, 2026-12-26, for the owner's review): the P01 page, the item catalogue, the nine lists, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR`, on the PROG key) and the panel-state frame 0xA3.
+
+**Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS and GRAPHS on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.1, 2026-12-26, for the owner's review).
 
 ---
 
@@ -704,7 +706,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-40 | The event sequencer (§4.6) | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design written (`Expansion_Checklists.md` 0.1), in the owner's review | Design |
-| E-43 | Under study: a flight recorder (peaks, events, phase times) | Study |
+| E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.1), in the owner's review | Design |
 
 ---
 
@@ -741,4 +743,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
 | 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |
 | 0.19 | 2026-12-26 | **§3.1, §5.3, E-13:** the expansion's RJ45 panel connector is the Adafruit 4215 round panel mount extension cable (30 cm), in place of the PENGLIN PL173; its own lead plugs into CN1, so the expansion enclosure has no patch cord (owner, 2026-12-25). **§3.2, E-27:** the USB-C to Micro-USB adapter's model number, 757818460778 (KUXIYAN, the same adapter as ASIN B07VBV1PY5). **§5.3:** the drawings: KC-01-2011, 2012, 2020 Rev A and KC-01-2013 Rev B (hole D's flats 21.5 apart), and the final assembly KC-01-2000 Rev A, all released 2026-12-25; then KC-01-2013 Rev C (hole D Ø24.0, flats 22.0) and KC-01-2000 Rev B on 2026-12-26 |
-| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** checklists (study notes and the owner's four decisions) and a flight recorder under study; VTOL dropped |
+| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** VTOL dropped; checklists and the flight recorder, the owner's decisions and their designs (`Expansion_Checklists.md`, `Expansion_Flight_Recorder.md`) |
