@@ -196,7 +196,33 @@ Chosen by the owner on 2026-12-26 (E-31 to E-40). Each flies the vessel, so each
 
 ### 4.7 Under Study
 
-The owner wants these explored further before they are chosen (2026-12-26): E-41 VTOL, E-42 checklists, E-43 flight recorder (§10).
+The owner wants these explored further before they are chosen (2026-12-26): E-42 checklists and E-43 the flight recorder. VTOL (E-41) was dropped the same day.
+
+**Checklists (E-42), study notes.** A checklist page on the expansion (proposed P01 CHECKLIST) steps through a list for a phase of flight. Each item is one of:
+
+- **Sensed:** ticked by itself from what the controller knows, and unticked again if it stops being true (gear raised after being lowered). Shown green when done, white when open.
+- **Manual:** something no sensor sees (heat shield facing, crew aboard, science done), ticked with PRO and kept until the list is reset.
+- **Not applicable:** PRO on an open sensed item marks it N/A for this list (a rocket with no gear); remembered for the vessel.
+
+Nothing is refused because a list is open: a checklist informs, it never blocks a command.
+
+*What can be sensed.* From the master: the panel switches (A/P, ENGINE, THRTL, CHUTE, GEAR, BRAKE, EXT LT, SAS, RCS, PREC, AUDIO), the mode selector (SPC / PLN / RVR), the control group, the throttle lever's position, the ABORT and STAGE covers, SWITCH ERR, and the vessel's action groups, custom groups and SAS mode as the master reads them. From the expansion's own Simpit link: situation, altitudes, speeds, apsides against the atmosphere's top, target set and distance, Δv, resources, and the autopilots' armed states from the status frames. The panel state reaches the expansion in a new EXT frame from the master (proposed: a few bytes, sync 0xA3, unused so far, every 100 ms with CONTROL), since the expansion has no other view of the panel.
+
+*Candidate lists.* (S sensed, M manual.)
+
+| List | Items |
+|---|---|
+| PRE-LAUNCH | Throttle lever at 0 (S); ENGINE ARM (S); SAS on, switch and vessel (S); RCS as wanted (M); CHUTE SAFE (S); STAGE cover open (S); A/P ENAB and ascent armed, if flying the ascent (S); target set, for a launch window (S); Δv enough for orbit (S, from P24); crew and science (M) |
+| TAKEOFF (plane) | Mode PLN (S); brakes set (S); throttle idle (S); SAS on (S); gear down (S); ENGINE ARM (S); flaps / control surfaces (M); lights (S); TOGA armed, if used (S) |
+| ORBIT (after insertion) | Pe above the atmosphere (S); throttle 0 (S); antennas and panels deployed (M, or a custom group, S); fairings gone (M) |
+| DE-ORBIT / ENTRY | Pe inside the atmosphere (S); SAS retrograde (S); heat shield facing (M); spent stages dropped (M); antennas and panels stowed (M, or a custom group, S); CHUTE ARM (S); chutes staged / armed in KSP (M) |
+| POWERED LANDING | Gear down (S); lights (S); ENGINE ARM (S); SAS retrograde or the landing autopilot armed (S); Δv for the landing (S); target set, for landing TGT (S) |
+| PLANE LANDING | Gear down (S); brakes off (S); lights (S); speed under the gear limit (S); NAV / GS or LAND armed, if used (S) |
+| DOCKING | Target set (S); within range (S); mode SPC (S); RCS on (S); PREC on (S); SAS on (S); port selected as target (M) |
+| ROVER | Mode RVR (S); brakes released (S); lights (S); SAS on (S) |
+| SECURE (after landing) | Throttle 0 (S); ENGINE SAFE (S); brakes set (S); landed or splashed (S) |
+
+*Questions for the owner.* Fixed lists in the firmware, or lists edited on the expansion from a catalogue of items (the keypad has no letters, so a manual item's text comes from a fixed catalogue either way); whether the expansion suggests a list from the flight phase (a cue on the status strip, never a page change), or only shows one when asked; whether finishing a list can arm an event sequencer list (E-40); and whether an open list for the current phase (entering the atmosphere with CHUTE SAFE) lights a caution.
 
 ---
 
@@ -669,8 +695,8 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6) | Design |
 | E-40 | The event sequencer (§4.6) | Design |
-| E-41 | Under study: VTOL hover and transition | Study |
-| E-42 | Under study: checklists that tick themselves off from telemetry and panel switches | Study |
+| E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
+| E-42 | Under study: checklists that tick themselves off from telemetry and panel switches (§4.7 study notes; questions for the owner there) | Study |
 | E-43 | Under study: a flight recorder (peaks, events, phase times) | Study |
 
 ---
@@ -708,4 +734,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
 | 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |
 | 0.19 | 2026-12-26 | **§3.1, §5.3, E-13:** the expansion's RJ45 panel connector is the Adafruit 4215 round panel mount extension cable (30 cm), in place of the PENGLIN PL173; its own lead plugs into CN1, so the expansion enclosure has no patch cord (owner, 2026-12-25). **§3.2, E-27:** the USB-C to Micro-USB adapter's model number, 757818460778 (KUXIYAN, the same adapter as ASIN B07VBV1PY5). **§5.3:** the drawings: KC-01-2011, 2012, 2020 Rev A and KC-01-2013 Rev B (hole D's flats 21.5 apart), and the final assembly KC-01-2000 Rev A, all released 2026-12-25; then KC-01-2013 Rev C (hole D Ø24.0, flats 22.0) and KC-01-2000 Rev B on 2026-12-26 |
-| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** VTOL, checklists and a flight recorder under study |
+| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** checklists (study notes) and a flight recorder under study; VTOL dropped |
