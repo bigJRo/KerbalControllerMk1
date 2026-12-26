@@ -229,7 +229,7 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 - **No link to the event sequencer:** finishing a list arms nothing.
 - **Cautions on the expansion only:** a few items that matter for the phase in progress are watched whatever page is up, and while one is open the status strip shows it in amber (for example `CHECK CHUTE` on entering the atmosphere with CHUTE on SAFE, `CHECK GEAR` below 500 m radar altitude descending with the gear up) and a key light turns amber. Nothing on the Annunciator, nothing refused. Which items are watched, and which key, are set in the design.
 
-**Design:** `Expansion_Checklists.md` (0.1, 2026-12-26, for the owner's review): the P01 page, the item catalogue, the nine lists, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR`, on the PROG key) and the panel-state frame 0xA3.
+**Design:** `Expansion_Checklists.md` (0.2, 2026-12-26, for the owner's review). The lists are the Technical Information Manual's chapter 9, the Craft Configuration Checklists, 35 lists as written (owner, 2026-12-26: the manual is the reference point), generated from the manual into the firmware; the candidate lists above are superseded. Also the P01 page, how each control is sensed, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR` at 200 m as the manual, on the PROG key) and the 17-byte panel-state frame 0xA3.
 
 **Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS and GRAPHS on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.1, 2026-12-26, for the owner's review).
 
@@ -705,7 +705,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6) | Design |
 | E-40 | The event sequencer (§4.6) | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
-| E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design written (`Expansion_Checklists.md` 0.1), in the owner's review | Design |
+| E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design written (`Expansion_Checklists.md` 0.2: the manual's chapter 9 lists), in the owner's review | Design |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.1), in the owner's review | Design |
 
 ---
