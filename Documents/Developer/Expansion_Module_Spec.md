@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.21 (Draft)  
+**Version:** 0.22 (Draft)  
 **Date:** 2026-12-26  
 **Document type:** Developer — Hardware Design Specification
 
@@ -231,7 +231,7 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 
 **Design:** `Expansion_Checklists.md` (0.3, 2026-12-26, for the owner's review; the owner's answers of the same day folded in: the Information Displays report AUTO and the Resource Display its preset, through the master, so their rows are sensed; N/A marks on the microSD; the cautions as designed). The lists are the Technical Information Manual's chapter 9, the Craft Configuration Checklists, 35 lists as written (owner, 2026-12-26: the manual is the reference point), generated from the manual into the firmware; the candidate lists above are superseded. Also the P01 page, how each control is sensed, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR` at 200 m as the manual, on the PROG key) and the 17-byte panel-state frame 0xA3.
 
-**Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS and GRAPHS on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.2, 2026-12-26: the owner's answers in: 5 Hz track throughout, VERT SPEED and HEAT graphs, oldest flights deleted to keep 64 MB free).
+**Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS, GRAPHS and PROFILES on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.3, 2026-12-26: the owner's answers in: 5 Hz track throughout, VERT SPEED and HEAT graphs, oldest flights deleted to keep 64 MB free; then MACH, PITCH and FUEL graphs and a PROFILES view: ASCENT, ALT / SPEED, LANDING, RE-ENTRY, TOUCHDOWN).
 
 ---
 
@@ -706,7 +706,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-40 | The event sequencer (§4.6) | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
-| E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.1), in the owner's review | Design |
+| E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles) | Design |
 
 ---
 
@@ -745,3 +745,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.19 | 2026-12-26 | **§3.1, §5.3, E-13:** the expansion's RJ45 panel connector is the Adafruit 4215 round panel mount extension cable (30 cm), in place of the PENGLIN PL173; its own lead plugs into CN1, so the expansion enclosure has no patch cord (owner, 2026-12-25). **§3.2, E-27:** the USB-C to Micro-USB adapter's model number, 757818460778 (KUXIYAN, the same adapter as ASIN B07VBV1PY5). **§5.3:** the drawings: KC-01-2011, 2012, 2020 Rev A and KC-01-2013 Rev B (hole D's flats 21.5 apart), and the final assembly KC-01-2000 Rev A, all released 2026-12-25; then KC-01-2013 Rev C (hole D Ø24.0, flats 22.0) and KC-01-2000 Rev B on 2026-12-26 |
 | 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** VTOL dropped; checklists and the flight recorder, the owner's decisions and their designs (`Expansion_Checklists.md`, `Expansion_Flight_Recorder.md`) |
 | 0.21 | 2026-12-26 | **§4.7, E-42:** the checklists built: P01 CHECKLIST (expansion 0.7.0), the 35 lists generated from the manual's chapter 9; the panel-state frame 0xA3 (master 0.16.0, I2C spec 2.28); InfoDisp 1.29.0 reports AUTO and ResourceDisp 3.18.0 its preset. The flight recorder's design 0.2 (5 Hz, eight graphs, oldest flights deleted) |
+| 0.22 | 2026-12-26 | **§4.7, E-43:** the flight recorder's design 0.3: MACH, PITCH (with the ascent autopilot's commanded pitch) and FUEL graphs, and a PROFILES view (ASCENT, ALT / SPEED, LANDING, RE-ENTRY, TOUCHDOWN) (owner, 2026-12-26) |
