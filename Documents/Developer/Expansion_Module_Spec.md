@@ -231,7 +231,7 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 
 **Design:** `Expansion_Checklists.md` (0.3, 2026-12-26, for the owner's review; the owner's answers of the same day folded in: the Information Displays report AUTO and the Resource Display its preset, through the master, so their rows are sensed; N/A marks on the microSD; the cautions as designed). The lists are the Technical Information Manual's chapter 9, the Craft Configuration Checklists, 35 lists as written (owner, 2026-12-26: the manual is the reference point), generated from the manual into the firmware; the candidate lists above are superseded. Also the P01 page, how each control is sensed, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR` at 200 m as the manual, on the PROG key) and the 17-byte panel-state frame 0xA3.
 
-**Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS and GRAPHS on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.1, 2026-12-26, for the owner's review).
+**Flight recorder (E-43).** Owner's decisions (2026-12-26): summary, events and a sampled track on the expansion's microSD; views SUMMARY, EVENTS and GRAPHS on a page P02 RECORDER, with no list of past flights there; a flight runs from launch to recovery, automatically; flights come off as CSV over the USB console. No master change. **Design:** `Expansion_Flight_Recorder.md` (0.2, 2026-12-26: the owner's answers in: 5 Hz track throughout, VERT SPEED and HEAT graphs, oldest flights deleted to keep 64 MB free).
 
 ---
 

@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Flight Recorder (Design)
 
 **Document:** design for expansion spec item E-43  
-**Version:** 0.1 (Draft, for the owner's review)  
+**Version:** 0.2 (Draft; the owner's answers of 2026-12-26 folded in)
 **Date:** 2026-12-26  
 **Status:** Design only; nothing built  
 
@@ -46,7 +46,7 @@ P02 is an expansion program, listed after P01 CHECKLIST. The title is the vessel
 
 **EVENTS.** The event log as a scrolling list, newest at the bottom, one per row: `T+02:41  STAGE 3`, `T+03:55  MAX Q 28.4 kPa`, `T+06:10  ASCENT A/P OFF  MECO`, `T+06:12  ORBIT  Ap 82 km  Pe 74 km`. The encoder scrolls; the list follows the newest event until scrolled back.
 
-**GRAPHS.** One quantity against mission time for the whole flight, auto-scaled, with the events as ticks along the time axis. The encoder chooses the quantity: ALTITUDE, SPEED, Ap / Pe, g, Q, Δv. ENC push switches between the whole flight and the last 10 minutes. The graph is drawn from a decimated copy held in RAM (§5), not read back from the card.
+**GRAPHS.** One quantity against mission time for the whole flight, auto-scaled, with the events as ticks along the time axis. The encoder chooses the quantity: ALTITUDE, SPEED, VERT SPEED, Ap / Pe, g, Q, HEAT, Δv (owner, 2026-12-26: vertical speed and heat added). ENC push switches between the whole flight and the last 10 minutes. The graph is drawn from a decimated copy held in RAM (§5), not read back from the card.
 
 ---
 
@@ -69,13 +69,13 @@ The Teensy's real-time clock gives the date and time of day in the flight's head
 
 ## 5. The Track
 
-**Rate:** one row a second; five a second while in the atmosphere below its top, below 5 km radar altitude, or while the vessel's g is above 0.2 (a burn). On rails warp, one row each real second, which can be many game minutes apart.
+**Rate:** five rows a second throughout (owner, 2026-12-26), so there are no busy-phase rules. On rails warp, five rows each real second, which can be many game minutes apart.
 
 **Columns (CSV):** `t_mission, t_real, warp, situation, soi, alt, radar, v_srf, v_orb, v_vert, ias, mach, g, q, heat_pct, ap, pe, inc, ecc, stage_dv, total_dv, heading, pitch, roll, ap_flags`; `ap_flags` the summary frame's flag bytes (ascent, aircraft, rover, orbital, landing) as hex.
 
-About 200 bytes a row: some 0.7 MB per hour at one row a second, 3.6 MB per hour at five. A 1 GB card holds hundreds of hours.
+About 200 bytes a row: some 3.6 MB per hour. A 1 GB card holds over 250 hours.
 
-**In RAM for GRAPHS:** each quantity keeps 512 min/max pairs over the flight; when full, neighbours are merged and the time per pair doubles. Some 25 KB for six quantities, the same for the last-10-minutes window.
+**In RAM for GRAPHS:** each quantity keeps 512 min/max pairs over the flight; when full, neighbours are merged and the time per pair doubles. Some 33 KB for eight quantities, the same for the last-10-minutes window.
 
 ---
 
@@ -106,7 +106,7 @@ Peaks (§2 SUMMARY) are kept live and written with the summary.
 
 **Writing without stalling the keys:** rows and events go into a RAM ring buffer (16 KB) and are written from `loop()` in pieces of at most 512 bytes, one piece per loop; the files are flushed every 5 s and on each event. The summary is rewritten every 30 s and at the end, so a power cut loses at most a few seconds of track and half a minute of peaks. The card is shared with the display's assets; the single-threaded loop keeps their reads and the recorder's writes apart.
 
-**Room:** when the card has less than 64 MB free, the oldest flights are deleted, one at a time, before a new one starts. No card, or a full card with nothing left to delete: the page shows `NO CARD` and only the RAM copy (the graphs and the summary of the flight in progress) is kept.
+**Room** (owner, 2026-12-26: delete the oldest): when the card has less than 64 MB free, the oldest flights are deleted, one at a time, before a new one starts. No card, or a full card with nothing left to delete: the page shows `NO CARD` and only the RAM copy (the graphs and the summary of the flight in progress) is kept.
 
 **Console commands** (the USB console, Serial):
 
@@ -132,8 +132,10 @@ A small host script in `tools/` (part of the build) saves a dump to files.
 
 ---
 
-## 9. Questions Left for the Owner
+## 9. The Owner's Answers (2026-12-26)
 
-1. The track's rates (1 and 5 per second) and the busy-phase rules (§5).
-2. The graphs' quantities (§2): anything to add (Mach, heat, vertical speed)?
-3. The 64 MB free-space floor and deleting the oldest flight automatically (§7), or never delete and show CARD FULL.
+1. **Track rate:** five rows a second throughout (§5).
+2. **Graphs:** vertical speed and heat added, eight quantities (§2).
+3. **Card full:** the oldest flights are deleted to keep 64 MB free (§7).
+
+No questions are left open in this design.
