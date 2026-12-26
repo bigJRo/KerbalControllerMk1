@@ -11,6 +11,9 @@ boxes in page mm, top-down; k 1.0 when the view is drawn at the sheet's scale).
 
 SPEC:
   {"line": 0.18,                       # stroke width on the page, mm
+   "poly": false,                      # mesh-based HLR (fast; for vendor parts with threads,
+                                       # which the exact algorithm takes minutes over)
+   "mesh": 0.02,                       # mesh deflection for "poly", model mm
    "pages": [{"size": [420, 297],      # page size, mm
               "views": [{"name": "front",
                          "dir": [0, 0, 1],    # towards the viewer (model axes)
@@ -30,7 +33,8 @@ import sys
 from OCP.BRepAdaptor import BRepAdaptor_Curve
 from OCP.GCPnts import GCPnts_QuasiUniformDeflection
 from OCP.HLRAlgo import HLRAlgo_Projector
-from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape
+from OCP.BRepMesh import BRepMesh_IncrementalMesh
+from OCP.HLRBRep import HLRBRep_Algo, HLRBRep_HLRToShape, HLRBRep_PolyAlgo, HLRBRep_PolyHLRToShape
 from OCP.STEPControl import STEPControl_Reader
 from OCP.TopAbs import TopAbs_EDGE
 from OCP.TopExp import TopExp_Explorer
@@ -63,13 +67,22 @@ def polylines(shape, defl):
     return out
 
 
-def project(shape, v):
-    algo = HLRBRep_Algo()
-    algo.Add(shape)
-    algo.Projector(HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(*v["dir"]), gp_Dir(*v["xdir"]))))
-    algo.Update()
-    algo.Hide()
-    h = HLRBRep_HLRToShape(algo)
+def project(shape, v, poly=False):
+    proj = HLRAlgo_Projector(gp_Ax2(gp_Pnt(0, 0, 0), gp_Dir(*v["dir"]), gp_Dir(*v["xdir"])))
+    if poly:
+        algo = HLRBRep_PolyAlgo()
+        algo.Load(shape)
+        algo.Projector(proj)
+        algo.Update()
+        h = HLRBRep_PolyHLRToShape()
+        h.Update(algo)
+    else:
+        algo = HLRBRep_Algo()
+        algo.Add(shape)
+        algo.Projector(proj)
+        algo.Update()
+        algo.Hide()
+        h = HLRBRep_HLRToShape(algo)
     defl = 0.05 / max(v["scale"], 0.05)          # about 0.05 mm on the page
     lines = {"visible": polylines(h.VCompound(), defl) + polylines(h.OutLineVCompound(), defl)}
     if v.get("smooth"):
@@ -85,13 +98,16 @@ def main():
     shape = load(sys.argv[1])
     spec = json.load(open(sys.argv[2], encoding="utf-8"))
     lw = spec.get("line", 0.18)
+    poly = spec.get("poly", False)
+    if poly:
+        BRepMesh_IncrementalMesh(shape, spec.get("mesh", 0.02), False, 0.2, True)
     pages = []
     for pn, pg in enumerate(spec["pages"], 1):
         W, H = pg.get("size", [420, 297])
         W, H = math.ceil(W * PT) / PT, math.ceil(H * PT) / PT   # whole points (see kc_step2d.py)
         ops = []
         for v in pg["views"]:
-            lines = project(shape, v)
+            lines = project(shape, v, poly)
             pts = [p for pl in lines["visible"] for p in pl]
             if not pts:
                 print(f"page {pn} {v['name']}: nothing visible")
