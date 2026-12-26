@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Checklists (Design)
 
 **Document:** design for expansion spec item E-42  
-**Version:** 0.2 (Draft, for the owner's review)  
+**Version:** 0.3 (Draft, for the owner's review)  
 **Date:** 2026-12-26  
 **Status:** Design only; nothing built  
 
@@ -22,6 +22,8 @@ The owner's decisions (2026-12-26, Expansion_Module_Spec.md §4.7):
 | C5 | **The manual is the reference point** for the lists and their items |
 
 A checklist informs; it never blocks or changes a command. It runs on the expansion; the master's part is the panel-state frame (§7).
+
+*Changes in 0.3 (the owner's answers, 2026-12-26):* the Information Displays report whether they are on their automatic choice, and the Resource Display which preset it shows, through the master, so those rows are sensed too (§4, §7a); N/A marks are kept on the microSD card (§5); the cautions stay as designed (§6).
 
 *Changes from 0.1:* the nine lists of the expansion's own are replaced by the manual's 35; the telemetry items of 0.1 (Pe against the atmosphere, Δv estimates, target range) are dropped, as the manual's lists are configurations of the panel; the panel-state frame grows to carry everything the manual's items name; the gear caution's height follows the manual (200 m).
 
@@ -110,7 +112,7 @@ The manual's chapter 9, 35 lists, 577 rows. Short names are the expansion's (14 
 
 Each row is the manual's `location code, control – position, ☐ or √`. A position in brackets (`[ENAB]`, `[ON]`, `[5 MIN]`) is *as required*: shown, never counted as open (`AS REQ`, or `DONE` if it matches). A position of `—` or `[As required]` is not checked. A conditional position is checked as written: `GEAR – UP (DOWN below 200 m)` wants UP above 200 m radar altitude and DOWN below. A position with alternatives is met by either: `CTRL GRP – 1 or 5`.
 
-Of the 577 rows, about 375 are sensed (§4), about 110 cannot be (§4, ticked by hand), and about 90 are as required or not checked.
+Of the 577 rows, about 460 are sensed (§4); about 25 cannot be (the ABORT and STAGE arming switches, the EVA keys and UN DOCK, ticked by hand); about 90 are as required or not checked.
 
 ---
 
@@ -137,8 +139,8 @@ Every control the manual's lists name, and where the expansion learns its positi
 | B2 RHC | RHC trim | Clear | P: the master trim flag |
 | A2 GPWS | GPWS mode, threshold | OFF, Callouts only, Full; 50 / 100 / 200 m | P: the GPWS panel's mode and threshold as the master reads them |
 | A2 ABORT, B2 STAGE | Arming switches | SAFE / ARMED | H: each arming switch is wired in series with its button (`panel_safe.h`), so the master sees a press while armed, never the switch |
-| A1 ID1, B1 ID2 | Information Displays | AUTO (screen) | H: the master does not know whether a display is on its automatic choice |
-| B1 RD | Resource Display preset | SPC, SRF, ACFT | H: the preset is kept on the Resource Display |
+| A1 ID1, B1 ID2 | Information Displays | AUTO, or AUTO (screen[, then screen]) | P: each display's screen (status byte 2, as today) and a new AUTO flag (status byte 1 bit 3: no screen latched by hand), forwarded by the master (§7a). `AUTO` alone wants the flag; `AUTO (X)` wants the flag and screen X; `AUTO (X, then Y)` or `X / Y` accepts either. Screen names map to the display's `ScreenType`: SPACECRAFT 2, AIRCRAFT 8, ROVER 9, VEHICLE INFO 7, PRE-LAUNCH, ASCENT and CIRCULARIZATION 0 (modes of the LAUNCH screen, not told apart), ORBIT 1, MANEUVER 3, TARGET 4, DOCKING 5, POWERED DESCENT 6, DE-ORBIT and RE-ENTRY 11 (one screen), NAVIGATION 13, ROVER MAP 18 (Information Display 2 only; Information Display 1's 18 is its input test screen and never matches) |
+| B1 RD | Resource Display preset | SPC, SRF, ACFT | P: a new fifth byte of the Resource Display's status packet, the preset its slot set equals (§7a), forwarded by the master |
 
 An item whose source is not there (no panel frame, CAGs not yet reported) reads `---` in NOW and counts as open.
 
@@ -146,7 +148,12 @@ An item whose source is not there (no panel frame, CAGs not yet reported) reads 
 
 ## 5. N/A Memory
 
-As 0.1, with one mask per list: per vessel (an FNV-1a hash of its name), a last-used counter and 35 N/A masks of up to 64 bits (the Baseline has 46 rows): 4 + 4 + 35 × 8 = 288 bytes a record, eight records (2,304 bytes) after the settings record, the least recently used replaced; magic, layout version and XOR; written 2 s after the last change. Teensy 4.1 emulates 4,284 bytes of EEPROM, so the event sequencer's lists (E-40) will need the microSD card or a smaller record (only the lists a vessel has used: the decision is left to E-40's design).
+Per vessel, on the expansion's microSD card (owner, 2026-12-26), so any number of vessels fit and the EEPROM stays for the settings and the event sequencer:
+
+- **A file per vessel:** `/CHECK/<hash>.NA`, the hash an FNV-1a of the vessel name (names are not safe file names), holding the name for a check against collisions and one N/A mask per list (35 × 8 bytes, up to 64 rows: the Baseline has 46).
+- **Read** on entering a flight scene and on a vessel change; **written** 2 s after the last change, from `loop()` in one small write, as the flight recorder writes (Expansion_Flight_Recorder.md §7).
+- **No card:** N/A marks work for the session and are not kept; the index shows `NO CARD` in grey.
+- RESET LIST clears that list's mask and rewrites the file; a file left with no marks is deleted.
 
 ---
 
@@ -159,7 +166,7 @@ Watched whatever page is up, whether or not a list is open:
 | `CHECK CHUTE` | In the atmosphere (altitude below its top), descending, sub-orbital, below 20 km, with CHUTE on SAFE; not for a vessel typed Plane or Rover | RE-ENTRY and UNPWR DESCENT want CHUTE – ARM |
 | `CHECK GEAR` | Below 200 m radar altitude, V/S below −1 m/s, not landed, with GEAR on UP | SHTL LANDING: `GEAR – UP (DOWN below 200 m)`; the landing lists want DOWN |
 
-The status strip shows the caution in amber (both alternate if both are up); the **PROG** key lights amber, steady, yielding to its own flash while PROG is open; **RSET** puts the key light out until that caution clears and comes back; an N/A on the matching item (CHUTE, GEAR) in any list for this vessel silences it. Not raised in demo, outside a flight scene, or without the panel frame.
+Kept as designed (owner, 2026-12-26). The status strip shows the caution in amber (both alternate if both are up); the **PROG** key lights amber, steady, yielding to its own flash while PROG is open; **RSET** puts the key light out until that caution clears and comes back; an N/A on the matching item (CHUTE, GEAR) in any list for this vessel silences it. Not raised in demo, outside a flight scene, or without the panel frame.
 
 ---
 
@@ -181,10 +188,22 @@ Sent every 100 ms on EXT after CONTROL (I2C spec §15.5), in demo too:
 | 12–13 | GPWS threshold, m |
 | 14–15 | Pre-Warp lead, minutes |
 | 16 | The vessel's ACTIONSTATUS bits (gear 2, lights 4, RCS 8, SAS 16, brakes 32), for the cautions' gear check on a vessel without the switch moved |
+| 17 | Information Display 1's screen (status byte 2), 0xFF unknown |
+| 18 | Information Display 2's screen, 0xFF unknown |
+| 19 | Bit 0 Information Display 1 AUTO, bit 1 Information Display 2 AUTO, bit 2 / 3 each display answering, bit 4 the Resource Display answering with the preset byte |
+| 20 | The Resource Display's preset (§7a) |
 
-17 bytes, about 0.4 ms per 100 ms cycle at 400 kHz. The expansion keeps the last frame and treats it as missing after 1 s without one. Taking the CAGs, SAS mode and actions from the master keeps the expansion's Simpit link as it is.
+21 bytes, about 0.5 ms per 100 ms cycle at 400 kHz. The expansion keeps the last frame and treats it as missing after 1 s without one. Taking the CAGs, SAS mode and actions from the master keeps the expansion's Simpit link as it is.
 
 ---
+
+### 7a. What the displays add (owner, 2026-12-26)
+
+**Information Displays 1 and 2 (InfoDisp 1.29.0).** Status byte 1, bit 3 (reserved until now): **AUTO**, set while no screen is latched by hand (`contextSwitchAllowed()`), the screen the display's own ladder chose. Byte 2 is the screen, as today. The master keeps both displays' bytes (it keeps only Information Display 1's today, for the input test) and forwards them in 0xA3. A display from before 1.29.0 reads as never AUTO, so its rows stay open: the bit is the only change, so the packet stays 10 bytes.
+
+**Resource Display (ResourceDisp 3.18.0).** The status packet grows from 4 to 5 bytes; byte 4 is the **preset** the slot set equals: 0 none (a custom set or a vessel's own layout), 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV, the order of the Select screen's keys. Equal means the same resource types; the reserve bugs and the order do not count, and absent resources that a preset carries do (presence only hides a meter, the slot stays). The master reads 5 bytes and accepts 4 from an older display, which reads as no preset known (0xA3 byte 19 bit 4 clear), so the RD rows stay open.
+
+**Master (0.16.0).** Reads and keeps the new fields; forwards them in 0xA3; the input test screen is unchanged.
 
 ## 8. The Manual as the Source
 
@@ -198,16 +217,20 @@ The lists are not typed into the firmware by hand. A host script, `tools/gen_che
 
 | Where | Change |
 |---|---|
-| KCMk1_Master (0.16.0) | `ext_link.cpp` builds and sends 0xA3 (the GPWS and Pre-Warp values kept where `panel_gpws.cpp` and `panel_time.cpp` read them); selftest stage 9 checks each field |
-| I2C spec (v2.28) | §15.5: the 0xA3 frame |
+| KCMk1_Master (0.16.0) | `ext_link.cpp` builds and sends 0xA3 (the GPWS and Pre-Warp values kept where `panel_gpws.cpp` and `panel_time.cpp` read them); `carriers.cpp` keeps both Information Displays' screen and AUTO bit and reads the Resource Display's 5-byte status; selftest stage 9 checks each field |
+| KCMk1_InfoDisp (1.29.0) | Status byte 1 bit 3 AUTO; a host check that it follows the manual latch |
+| KCMk1_ResourceDisp (3.18.0) | Status byte 4, the matching preset; host checks for each preset, a custom set, a vessel's layout, EVA (0) |
+| I2C spec (v2.28) | §15.2: the InfoDisp AUTO bit and the Resource Display's 5-byte status; §15.5: the 0xA3 frame |
 | KCMk1_Expansion (0.7.0) | `checklist.*` and the generated `checklists_data.h`; P01 in `dsky.cpp` (index and list views, PAGE back); its row layout and the cautions in `screen.cpp`; the PROG light; `ext_target.cpp` latches 0xA3; `tools/gen_checklists.py` and the regeneration check |
-| Selftest | Every control's test against a panel frame; brackets, `—`, alternatives and the 200 m condition; hand ticks; N/A and its EEPROM records (eight vessels, the oldest replaced, a corrupt record); RESET LIST; the index counts; both cautions raised, silenced by RSET and by N/A, cleared; no frame means `---` and no caution; the header matches the manual |
+| Selftest | Every control's test against a panel frame, the display screens and AUTO and the preset included; brackets, `—`, alternatives and the 200 m condition; hand ticks; N/A and its files on the SD stand-in (two vessels, a hash collision, no card, a file emptied by RESET LIST); RESET LIST; the index counts; both cautions raised, silenced by RSET and by N/A, cleared; no frame means `---` and no caution; the header matches the manual |
 | Expansion spec | §4.7 and E-42 point here |
 
 ---
 
-## 10. Questions Left for the Owner
+## 10. The Owner's Answers (2026-12-26)
 
-1. The two cautions (§6): CHUTE below 20 km in the atmosphere, GEAR below 200 m as the manual; PROG as the key.
-2. The Information Display items (70 rows, by hand): would you rather they were not shown at all, since the displays choose for themselves?
-3. N/A memory: per vessel as decided, or per list for all vessels (much smaller, and the manual's lists already name the craft type)?
+1. **Cautions:** kept as designed: CHECK CHUTE below 20 km in the atmosphere, CHECK GEAR below 200 m, PROG lit amber.
+2. **Information Display and Resource Display items:** sensed, through new status fields the master forwards (§7a), rather than ticked by hand or hidden.
+3. **N/A memory:** per vessel, on the microSD card (§5).
+
+No questions are left open in this design.
