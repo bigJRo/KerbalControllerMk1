@@ -21,7 +21,9 @@
                  bit 0 = simpitConnected
                  bit 1 = flightScene
                  bit 2 = demoMode
-                 bits 3-7 reserved (0)
+                 bit 3 = auto -- no screen latched by hand (contextSwitchAllowed()): the
+                         screen is the display's own choice (1.29.0, for the checklists)
+                 bits 4-7 reserved (0)
      Byte 2  : activeScreen  -- current ScreenType enum value
      Byte 3  : apCmdSeq   -- Ascent-AP command sequence (0 = no command pending;
                             otherwise 1..255, unique per queued command). The master
@@ -148,6 +150,7 @@ static void fillI2CPacketBuffer(uint8_t *buf) {
   if (simpitConnected) flags |= (1 << 0);
   if (flightScene)     flags |= (1 << 1);
   if (demoMode)        flags |= (1 << 2);
+  if (contextSwitchAllowed()) flags |= (1 << 3);
   buf[0] = I2C_SYNC_BYTE;
   buf[1] = flags;
   buf[2] = inputTestIsOpen() ? inputTestScreenId() : (uint8_t)activeScreen;   // 18 while the input test screen is up

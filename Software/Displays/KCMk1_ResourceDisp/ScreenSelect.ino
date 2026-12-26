@@ -151,6 +151,7 @@ static void loadPreset(uint8_t presetIndex) {
   }
   sortSlotsByGroup();
   requestResourceRefresh();
+  lastPresetLoaded = (uint8_t)(presetIndex + 1);
 }
 
 

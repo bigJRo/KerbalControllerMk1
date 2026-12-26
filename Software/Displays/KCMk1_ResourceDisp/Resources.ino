@@ -232,6 +232,38 @@ const PresetGroup PRESETS[PRESET_COUNT] = {
     }, 16 },
 };
 
+/***************************************************************************************
+   PRESET MATCH (3.18.0, status byte 4)
+   Which preset the slot set equals, 1..PRESET_COUNT, or 0. A set equals a preset when
+   every slot is in it and every resource of it that is not a slot is known absent from
+   the vessel (loadPreset skips those). Order and reserve bugs do not count. Two presets
+   can reduce to the same set on a vessel that lacks what tells them apart; then the one
+   last loaded wins while it still matches, else the first in key order. 0 on EVA.
+****************************************************************************************/
+uint8_t lastPresetLoaded = 0;          // 1..PRESET_COUNT, 0 none (set by loadPreset)
+
+static bool presetEquals(uint8_t idx) {
+  const PresetGroup &pg = PRESETS[idx];
+  for (uint8_t i = 0; i < slotCount; i++) {
+    bool in = false;
+    for (uint8_t j = 0; j < pg.count; j++) if (pg.types[j] == slots[i].type) { in = true; break; }
+    if (!in) return false;
+  }
+  for (uint8_t j = 0; j < pg.count; j++) {
+    bool in = false;
+    for (uint8_t i = 0; i < slotCount; i++) if (slots[i].type == pg.types[j]) { in = true; break; }
+    if (!in && !resAbsent(pg.types[j])) return false;
+  }
+  return slotCount > 0;
+}
+
+uint8_t presetMatch() {
+  if (evaActive) return 0;
+  if (lastPresetLoaded >= 1 && lastPresetLoaded <= PRESET_COUNT && presetEquals(lastPresetLoaded - 1)) return lastPresetLoaded;
+  for (uint8_t i = 0; i < PRESET_COUNT; i++) if (presetEquals(i)) return (uint8_t)(i + 1);
+  return 0;
+}
+
 // The default layout: the pilot's stored one if set (types and reserve bugs), else
 // the SPC preset. Used at boot and for a vessel that is not in memory. Values start
 // at zero (or visible demo values); presence is not consulted, since at boot nothing

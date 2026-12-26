@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.28.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.29.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -189,7 +189,7 @@ Size: **10 bytes** (`I2C_PACKET_SIZE`). Sent in response to `KCM_I2C_BUS.request
 | Byte | Field | Description |
 |------|-------|-------------|
 | 0 | Sync | `0xAE` (`KCM_I2C_SYNC_INFODISP`) — framing validation |
-| 1 | Flags | Bit 0: `simpitConnected`  Bit 1: `flightScene`  Bit 2: `demoMode`  Bits 3–7: reserved (0) |
+| 1 | Flags | Bit 0: `simpitConnected`  Bit 1: `flightScene`  Bit 2: `demoMode`  Bit 3: **AUTO**, no screen latched by hand (`contextSwitchAllowed()`), so byte 2 is the display's own choice (1.29.0; the master forwards it to the expansion's checklists)  Bits 4–7: reserved (0) |
 | 2 | `activeScreen` | Current `ScreenType` enum value (0–17) — the master pushes the status frame for the console on screen. **18** while the input test screen is open (unit 1; `inputTestScreenId()`), whatever screen is underneath. The master passes both units' byte 2 to the input test screen, which shows it as a short name |
 | 3 | `cmdSeq` | Ascent-AP command sequence (0 = none; else 1–255, unique per queued command) |
 | 4 | `cmdOp` | Ascent-AP command opcode (`AP_CMD_*`) |
@@ -545,6 +545,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.29.0** | **Status byte 1 bit 3, AUTO** (expansion spec E-42, the checklists; I2C spec v2.28). Set while no screen is latched by hand, so the master can tell the expansion whether the screen in byte 2 is the display's own choice: the Technical Information Manual's checklists want `Information Display 1 – AUTO (SPACECRAFT)` and the like. The packet stays 10 bytes. Checked by `tools/behaviour_selftest.py`. |
 | **1.28.0** | **The expansion's marks and targets** (Expansion_Module_Spec E-16, E-22, E-23). *AIRCRAFT* (Information Display 1): the aircraft autopilot's targets drawn in sky blue: ATT on the pitch tape, HDG on the heading tape, V/S as a bracket on the VSI, ALT and IAS or MACH as small values under their readouts; and the mode annunciator now runs on unit 1 too, on every screen. Needs master 0.15.0, which sends the aircraft frame to Information Display 1 while a mode is engaged. *ROVER MAP* (unit 2): numbered marks from the expansion's MARK key, counted in a tenth summary byte (`rovrMapMarks()`, 16 kept); 8-, 9- and 10-byte summaries all accepted. *`INFO_DISP_EXPANSION_CONSOLE`* (`KCMk1_InfoDisp.h`, default 0): built as 1, unit 2's key 6 becomes MAP, the TGT ring drops MAP, and the five consoles are no longer reached (`INFO_DISP_HAS_AP_CONSOLES`, `INFO_DISP_MAP_ON_KEY6`); the default build is unchanged. Render scenarios `MAPMARK`, `ACFTAPT`, `ACFTAPVS`, `ACFTAPATT`; host checks for the aircraft targets (unit 1), the marks, and both builds' key 6 |
 | **1.27.0** | **ROVER MAP** (Expansion_Module_Spec §8.4), Information Display 2. A new screen (index 18), north-up around the rover: the dead-reckoned trail and its start, the heading line, the target from its distance and bearing (hollow on the ring when beyond it), three auto-ranged rings; BRG, HOME, TRAIL and DRIFT beside it, and the rover autopilot's modes and held heading while it drives. Mission ladder rule 1a now gives it to a rover on the ground, with or without a target, in place of TARGET and VEHICLE INFO, which stay on their keys. It joins the TGT key's ring after NAV until the expansion frees key 6 (owner, 2026-12-05). `rovrMapService()` runs from `loop()` on every screen; the trail clears on a vessel or SOI change. New tab `Screen_ROVR_Map.ino`; render scenarios `MAP`, `MAPNOTGT`, `MAPAP`; 16 host checks, three ladder checks updated |
 | **1.26.0** | **ORBIT shows the orbital autopilot's plan** (Expansion_Module_Spec §8.4), Information Display 2 only. With a plan armed: the orbit after an Ap or Pe burn, dashed in sky blue (yellow if its Pe is in the atmosphere), with the view rescaled so both orbits fit; a sky ring on the burn point and a hollow ring where the moved apsis will be; for an INC plan the burn node ringed and the planned plane dashed on the inclination panel; for a KSP node the node point, placed by Kepler's equation, armed or flying by hand (from Simpit's node data, either unit); PeA, ApA and Inc reading *now → planned*; and a PLAN line with the burn, its Δv and the time to ignition. The ellipse's scale and centre become per-scene (they were fixed), and its trace is one routine shared by the repaint and the vessel-dot patch, which now also restores the planned orbit, the rings and, at a small scale, the body. Render scenarios `ORBNODE`, `ORBPLAN`, `ORBPLANHI`, `ORBPLANPE`, `ORBPLANINC`, `ORBPLANNODE`; 16 host checks (unit 2), with `behaviour_selftest.py` taking `-D` to build unit 2 |

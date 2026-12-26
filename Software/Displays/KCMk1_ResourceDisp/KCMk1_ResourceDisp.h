@@ -32,7 +32,7 @@ typedef ILI9341_t3_font_t tFont;
    (the backlight levels and BACKLIGHT frame) and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 3;   // rev-2: RA8876/Teensy 4.1, 1024x600 relayout
-static const uint8_t SKETCH_VERSION_MINOR = 17;  // 3.17.0: its own standby screen; 3.16.0: RST restarts the I2C target
+static const uint8_t SKETCH_VERSION_MINOR = 18;  // 3.18.0: status byte 4, the matching preset; 3.17.0: its own standby screen; 3.16.0: RST restarts the I2C target
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -464,6 +464,8 @@ struct PresetGroup {
 };
 static constexpr uint8_t PRESET_COUNT = 6;
 extern const PresetGroup PRESETS[PRESET_COUNT];
+extern uint8_t lastPresetLoaded;                // 1..PRESET_COUNT of the last preset key, 0 none
+uint8_t presetMatch();                          // the preset the slot set equals, 1..6, 0 none (status byte 4)
 
 // Persistence (Persist.ino): the vessel cache and the TTE toggle live in the Teensy's
 // emulated EEPROM. persistLoad() at boot, persistService() every loop pass (stores a

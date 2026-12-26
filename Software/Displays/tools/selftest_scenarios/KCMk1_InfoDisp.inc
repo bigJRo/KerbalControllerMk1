@@ -461,5 +461,15 @@ int main(int, char **) {
     CHECK(_scftStageCue(), "but on CIRCULARIZATION, which has none");
     _missionShadowWant = screen_COUNT; _lastContextWant = screen_COUNT;
   }
+  printf("Status byte 1 bit 3: AUTO (1.29.0, the checklists)\n");
+  {
+    uint8_t pk[I2C_PACKET_SIZE];
+    clearManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(pk[1] & 0x08, "no screen latched by hand: AUTO set");
+    setManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(!(pk[1] & 0x08), "a screen picked by hand: AUTO clear");
+    clearManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(pk[1] & 0x08, "the latch released: AUTO again");
+  }
   return stDone();
 }
