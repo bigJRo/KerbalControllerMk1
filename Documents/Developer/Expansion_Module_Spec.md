@@ -206,13 +206,13 @@ The owner wants these explored further before they are chosen (2026-12-26): E-42
 
 Nothing is refused because a list is open: a checklist informs, it never blocks a command.
 
-*What can be sensed.* From the master: the panel switches (A/P, ENGINE, THRTL, CHUTE, GEAR, BRAKE, EXT LT, SAS, RCS, PREC, AUDIO), the mode selector (SPC / PLN / RVR), the control group, the throttle lever's position, the ABORT and STAGE covers, SWITCH ERR, and the vessel's action groups, custom groups and SAS mode as the master reads them. From the expansion's own Simpit link: situation, altitudes, speeds, apsides against the atmosphere's top, target set and distance, Δv, resources, and the autopilots' armed states from the status frames. The panel state reaches the expansion in a new EXT frame from the master (proposed: a few bytes, sync 0xA3, unused so far, every 100 ms with CONTROL), since the expansion has no other view of the panel.
+*What can be sensed.* From the master: the panel switches (A/P, ENGINE, THRTL, CHUTE, GEAR, BRAKE, EXT LT, SAS, RCS, PREC, AUDIO), the mode selector (SPC / PLN / RVR), the control group, the throttle lever's position, SWITCH ERR, and the vessel's action groups, custom groups and SAS mode as the master reads them. From the expansion's own Simpit link: situation, altitudes, speeds, apsides against the atmosphere's top, target set and distance, Δv, resources, and the autopilots' armed states from the status frames. The panel state reaches the expansion in a new EXT frame from the master (proposed: a few bytes, sync 0xA3, unused so far, every 100 ms with CONTROL), since the expansion has no other view of the panel.
 
 *Candidate lists.* (S sensed, M manual.)
 
 | List | Items |
 |---|---|
-| PRE-LAUNCH | Throttle lever at 0 (S); ENGINE ARM (S); SAS on, switch and vessel (S); RCS as wanted (M); CHUTE SAFE (S); STAGE cover open (S); A/P ENAB and ascent armed, if flying the ascent (S); target set, for a launch window (S); Δv enough for orbit (S, from P24); crew and science (M) |
+| PRE-LAUNCH | Throttle lever at 0 (S); ENGINE ARM (S); SAS on, switch and vessel (S); RCS as wanted (M); CHUTE SAFE (S); STAGE armed (M; the covers cannot be sensed, as each arming switch is in series with its button); A/P ENAB and ascent armed, if flying the ascent (S); target set, for a launch window (S); Δv enough for orbit (S, from P24); crew and science (M) |
 | TAKEOFF (plane) | Mode PLN (S); brakes set (S); throttle idle (S); SAS on (S); gear down (S); ENGINE ARM (S); flaps / control surfaces (M); lights (S); TOGA armed, if used (S) |
 | ORBIT (after insertion) | Pe above the atmosphere (S); throttle 0 (S); antennas and panels deployed (M, or a custom group, S); fairings gone (M) |
 | DE-ORBIT / ENTRY | Pe inside the atmosphere (S); SAS retrograde (S); heat shield facing (M); spent stages dropped (M); antennas and panels stowed (M, or a custom group, S); CHUTE ARM (S); chutes staged / armed in KSP (M) |
@@ -228,6 +228,8 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 - **Shown only when asked:** the pilot opens P01 and picks the list. No suggestion from the flight phase.
 - **No link to the event sequencer:** finishing a list arms nothing.
 - **Cautions on the expansion only:** a few items that matter for the phase in progress are watched whatever page is up, and while one is open the status strip shows it in amber (for example `CHECK CHUTE` on entering the atmosphere with CHUTE on SAFE, `CHECK GEAR` below 500 m radar altitude descending with the gear up) and a key light turns amber. Nothing on the Annunciator, nothing refused. Which items are watched, and which key, are set in the design.
+
+**Design:** `Expansion_Checklists.md` (0.1, 2026-12-26, for the owner's review): the P01 page, the item catalogue, the nine lists, N/A memory, the two cautions (`CHECK CHUTE`, `CHECK GEAR`, on the PROG key) and the panel-state frame 0xA3.
 
 ---
 
@@ -701,7 +703,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6) | Design |
 | E-40 | The event sequencer (§4.6) | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
-| E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Still to do: the design (the watched cautions and their key, the panel-state frame 0xA3, the item catalogue) | Design |
+| E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design written (`Expansion_Checklists.md` 0.1), in the owner's review | Design |
 | E-43 | Under study: a flight recorder (peaks, events, phase times) | Study |
 
 ---
