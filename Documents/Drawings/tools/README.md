@@ -7,6 +7,14 @@
 block and title block. Each source folder's README gives the command that regenerates its
 drawings.
 
+## STEP views
+
+`kc_step_views.py MODEL.step SPEC.json OUT.pdf` projects a STEP model into drawing views (OpenCascade
+hidden-line removal: visible edges and silhouettes, optionally smooth and hidden edges). It writes them at
+their drawing scale on PDF pages, and `kc_package.py` crops these like a Fusion export, with
+`line_scale` 1.0. The tool prints each view's `src` box. It needs `cadquery-ocp` 7.9 (the 8.x
+release renamed the static methods these tools call). First used for KC-01-1061 Rev B sheet 1.
+
 ## Re-issues
 
 - **2026-12-26:** `kc_holes.py` takes a `min_dia` in a view's `hole_view`. Round holes smaller than it are

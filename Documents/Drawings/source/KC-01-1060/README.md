@@ -11,7 +11,8 @@ history. The released PDFs are in `Documents/Drawings`.
 |---|---|---|
 | `KC-01-1060.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, parts list and notes | both drawings |
 | `Fusion_KC-01-1060_Top_Panel_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1060 ASSY |
-| `Fusion_KC-01-1061_Top_Cover_Plate_2026-11-25.pdf` | Fusion plate drawing export (2 sheets): views, overall dimensions, hole locations and hole table | 1061 PART sheet 1 (views) |
+| `KC-01-1061_views.json` | View spec for `tools/kc_step_views.py`: front, side and top at 1:3, isometric at 0.26 | the views PDF |
+| `KC-01-1061_Views_2026-12-26.pdf` | The plate's views projected from the STEP by `tools/kc_step_views.py` (replaces the Fusion plate drawing export of 2026-11-25, which is in git history) | 1061 PART sheet 1 (views) |
 | `Top_Cover_Plate_2026-12-26.step` | The plate model (owner, 2026-12-26): one body, the grilles drilled through the plate (the model of 2026-11-25, with each grille a separate body, is in git history) | the cut file |
 | `Top_Cover_Plate_Cut_2026-12-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer); the grille holes are cuts like the rest | 1061 PART sheet 2 (hole locations, hole table, detail A) |
 
@@ -35,11 +36,15 @@ history. The released PDFs are in `Documents/Drawings`.
   - Detail A redrawn with the new grid.
   - The GRILLES table and note 3 give 73 × Ø3.175.
   - The G1 and G2 tags moved below the hole fields.
-- **Waiting on Fusion re-exports:** these views still show the diamond grilles, so the released
-  PDFs stay at Rev A until new exports arrive:
-  - KC-01-1061 sheet 1 (plate drawing page 1);
-  - KC-01-1060 sheets 1–3 (assembly drawing pages 1–4);
-  - KC-01-1000 sheets 1, 2 and 14 (Pt1 pages 1–2, Pt11).
+- **KC-01-1061 Rev B, sheet 1 (views from the model):**
+  - The front, side, top and isometric views are projected from the STEP by the new
+    `tools/kc_step_views.py`, with no Fusion export.
+  - The projection uses OpenCascade hidden-line removal and draws visible edges and
+    silhouettes only.
+  - The overall dimensions are re-anchored to the new views.
+- **Still showing the diamond grilles:**
+  - KC-01-1060 sheets 1–3: to be projected from the owner's Top Panel Complete STEP.
+  - KC-01-1000 sheets 1, 2 and 14: waiting on Fusion re-exports of Pt1 pages 1–2 and Pt11.
 
 ## Review notes (2026-11-26)
 
@@ -86,6 +91,8 @@ history. The released PDFs are in `Documents/Drawings`.
 ```
 python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
     Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-12-26.pdf
+python Documents/Drawings/tools/kc_step_views.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
+    Documents/Drawings/source/KC-01-1060/KC-01-1061_views.json Documents/Drawings/source/KC-01-1060/KC-01-1061_Views_2026-12-26.pdf
 python Documents/Drawings/tools/kc_strays.py Documents/Drawings/source/KC-01-1060/KC-01-1060.json --write
 python Documents/Drawings/tools/kc_holes.py  Documents/Drawings/source/KC-01-1060/KC-01-1060.json --doc 1 --write
 python Documents/Drawings/tools/kc_package.py \
