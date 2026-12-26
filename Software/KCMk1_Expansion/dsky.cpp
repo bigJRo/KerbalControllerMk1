@@ -83,6 +83,7 @@ static const RowDef P24[] = {
   DATA("AFTER CIRC", "m/s"), DATA("NODE dV", "m/s"), DATA("AFTER NODE", "m/s"), DATA("TO ESCAPE", "m/s"),
 };
 static const RowDef P42[] = {
+  { "REF",     RK_TOGGLE,  0, 0,   0, false, 0,    OP_LOCAL, 0, "", false },     // EQUATOR / TARGET (owner, 2026-12-26)
   { "TGT INC", RK_SETTING, 0, 180, 1, false, 0.5f, 0, OP_LOCAL, "deg", false },
   DATA("INC", "deg"), DATA("CHANGE", "deg"), DATA("NEXT NODE", ""), DATA("NODE IN", ""), DATA("SPEED", "m/s"),
   DATA("dV", "m/s"), DATA("BURN", ""), DATA("OTHER NODE", "m/s"),
@@ -158,7 +159,7 @@ static const Page PAGES[] = {
   { 0,  "INDEX",    P00, 13 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
-  { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 9 },
+  { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
 };
 static const uint8_t PAGE_COUNT = sizeof PAGES / sizeof PAGES[0];
 static const uint8_t OP_MARK = 0x60;

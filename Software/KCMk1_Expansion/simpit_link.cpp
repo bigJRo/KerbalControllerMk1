@@ -75,7 +75,8 @@ static void onOrbit(const byte *m, byte) {
 static void onRot(const byte *m, byte) {
   vesselPointingMessage r; memcpy(&r, m, sizeof r);
   g_k.heading = r.heading; g_k.pitch = r.pitch; g_k.roll = r.roll;
-  g_k.srfVelHeading = r.surfaceVelocityHeading; g_k.srfVelPitch = r.surfaceVelocityPitch; g_k.rotValid = true;
+  g_k.srfVelHeading = r.surfaceVelocityHeading; g_k.srfVelPitch = r.surfaceVelocityPitch;
+  g_k.obtVelHeading = r.orbitalVelocityHeading; g_k.obtVelPitch = r.orbitalVelocityPitch; g_k.rotValid = true;
 }
 static void onNode(const byte *m, byte) {
   maneuverMessage n; memcpy(&n, m, sizeof n);
@@ -86,6 +87,7 @@ static void onNode(const byte *m, byte) {
 static void onTarget(const byte *m, byte) {
   targetMessage t; memcpy(&t, m, sizeof t);
   g_k.tgtDistance = t.distance; g_k.tgtSpeed = t.velocity; g_k.tgtHeading = t.heading; g_k.tgtPitch = t.pitch;
+  g_k.tgtVelHeading = t.velocityHeading; g_k.tgtVelPitch = t.velocityPitch;
   // Simpit sends the relative speed's magnitude: projected on the line of sight it is
   // the closure rate, negative while closing (the InfoDisp's rule, SimpitHandler.ino)
   float v[3], d[3];

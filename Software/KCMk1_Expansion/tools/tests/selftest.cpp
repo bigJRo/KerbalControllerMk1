@@ -842,20 +842,63 @@ static void testNewPrograms() {
 
   // P42: at Ap (nu 180), omega 30: the DN (nu 150) is 30 deg back, so the AN (nu 330) is next
   keys({ K_PROG, K_4, K_2, K_ENTR });
-  keys({ K_NOUN, K_0, K_1, K_0, K_ENTR });              // TGT INC 0.0
+  CHECK(val(42, 0) == "EQUATOR", "REF: the equator by default (%s)", val(42, 0).c_str());
+  keys({ K_NOUN, K_0, K_2, K_0, K_ENTR });              // TGT INC 0.0
   tick(400);
   { double e = 70.0 / 1330.0, a = 665000, mu = 3.5316e12, pp = a * (1 - e * e), n = sqrt(mu / (a * a * a));
     auto M = [&](double nu) { double E = 2 * atan(sqrt((1 - e) / (1 + e)) * tan(nu / 2)); return E - e * sin(E); };
     double t = fmod(M(-30 * M_PI / 180) - M(M_PI - 1e-9) + 4 * M_PI, 2 * M_PI) / n;
     double r = pp / (1 + e * cos(-30 * M_PI / 180)), vh = sqrt(mu * pp) / r, dv = 2 * vh * sin(3 * M_PI / 180);
     char want[16]; snprintf(want, sizeof want, "T-%02d:%02d", (int)t / 60, (int)t % 60);
-    CHECK(val(42, 3) == "AN" && val(42, 4) == want, "next node AN in %s (%s %s)", want, val(42, 3).c_str(), val(42, 4).c_str());
-    CHECK(near(val(42, 2), -6, 0.05) && near(val(42, 6), dv, 0.2) && val(42, 7) == "ANTI-NORMAL", "-6 deg: %.1f m/s ANTI-NORMAL at the AN (%s %s %s)",
-          dv, val(42, 2).c_str(), val(42, 6).c_str(), val(42, 7).c_str()); }
-  keys({ K_NOUN, K_0, K_1, K_1, K_0, K_0, K_ENTR });    // TGT INC 10.0
+    CHECK(val(42, 4) == "AN" && val(42, 5) == want, "next node AN in %s (%s %s)", want, val(42, 4).c_str(), val(42, 5).c_str());
+    CHECK(near(val(42, 3), -6, 0.05) && near(val(42, 7), dv, 0.2) && val(42, 8) == "ANTI-NORMAL", "-6 deg: %.1f m/s ANTI-NORMAL at the AN (%s %s %s)",
+          dv, val(42, 3).c_str(), val(42, 7).c_str(), val(42, 8).c_str()); }
+  keys({ K_NOUN, K_0, K_2, K_1, K_0, K_0, K_ENTR });    // TGT INC 10.0
   tick(400);
-  CHECK(near(val(42, 2), 4, 0.05) && val(42, 7) == "NORMAL", "+4 deg: NORMAL at the AN (%s %s)", val(42, 2).c_str(), val(42, 7).c_str());
+  CHECK(near(val(42, 3), 4, 0.05) && val(42, 8) == "NORMAL", "+4 deg: NORMAL at the AN (%s %s)", val(42, 3).c_str(), val(42, 8).c_str());
   shot("P42");
+
+  // P42 REF TARGET. Built in an inertial frame: the vessel equatorial and circular at
+  // 700 km, at (r, 0, 0) moving +y (east); the target circular at 710 km, inclined 5 deg,
+  // its ascending node on the equator at 60 deg and its argument of latitude 30 deg.
+  // The vessel's local frame: up +x, north +z, east +y. The planes cross at 60 deg (and
+  // 240): 60 deg of travel ahead, where the target climbs through the vessel's plane, so
+  // the vessel crosses the target's plane downward (its DN) and must burn NORMAL.
+  {
+    const double mu = 3.5316e12, rv = 700000, rt = 710000, inc = 5 * M_PI / 180, lan = 60 * M_PI / 180, u = 30 * M_PI / 180;
+    auto rot = [&](double x, double y, double z, double *o) {   // perifocal (node line x) to inertial
+      double y1 = y * cos(inc) - z * sin(inc), z1 = y * sin(inc) + z * cos(inc);
+      o[0] = x * cos(lan) - y1 * sin(lan); o[1] = x * sin(lan) + y1 * cos(lan); o[2] = z1; };
+    double Rt[3], Vt[3], vt = sqrt(mu / rt), vv = sqrt(mu / rv);
+    rot(rt * cos(u), rt * sin(u), 0, Rt); rot(-vt * sin(u), vt * cos(u), 0, Vt);
+    double Rv[3] = { rv, 0, 0 }, Vv[3] = { 0, vv, 0 };
+    double D[3], Vr[3]; for (int i = 0; i < 3; i++) { D[i] = Rt[i] - Rv[i]; Vr[i] = Vv[i] - Vt[i]; }
+    auto nav = [&](const double *v, float &h, float &p) {      // east y, north z, up x
+      double hz = sqrt(v[1] * v[1] + v[2] * v[2]);
+      h = (float)fmod(atan2(v[1], v[2]) * 180 / M_PI + 360, 360); p = (float)(atan2(v[0], hz) * 180 / M_PI); };
+    targetMessage tm{}; tm.distance = (float)sqrt(D[0] * D[0] + D[1] * D[1] + D[2] * D[2]);
+    tm.velocity = (float)sqrt(Vr[0] * Vr[0] + Vr[1] * Vr[1] + Vr[2] * Vr[2]);
+    nav(D, tm.heading, tm.pitch); nav(Vr, tm.velocityHeading, tm.velocityPitch);
+    flightStatusMessage ft{}; ft.flightStatusFlags = FLIGHT_IN_FLIGHT | FLIGHT_HAS_TARGET; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, ft);
+    stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+    vesselPointingMessage vp{}; vp.orbitalVelocityHeading = 90; vp.orbitalVelocityPitch = 0; stubSimpitDeliver(ROTATION_DATA_MESSAGE, vp);
+    stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 100000, 100000 });
+    stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ (float)vv, (float)vv, 0 });
+    orbitInfoMessage o2{}; o2.semiMajorAxis = 700000; o2.eccentricity = 0; o2.inclination = 0; o2.trueAnomaly = 0; o2.argPeriapsis = 0; o2.period = 3000;
+    stubSimpitDeliver(ORBIT_MESSAGE, o2);
+    keys({ K_NOUN, K_0, K_1, K_PRO });
+    tick(400);
+    double t = (M_PI / 3) / sqrt(mu / (rv * rv * rv)), dv = 2 * vv * sin(2.5 * M_PI / 180);
+    char want[16]; snprintf(want, sizeof want, "T-%02d:%02d", (int)t / 60, (int)t % 60);
+    CHECK(val(42, 0) == "TARGET" && near(val(42, 2), 5.0, 0.02) && near(val(42, 3), -5.0, 0.05), "REF TARGET: 5.00 deg relative (%s %s %s)",
+          val(42, 0).c_str(), val(42, 2).c_str(), val(42, 3).c_str());
+    CHECK(val(42, 4) == "DN (TGT)" && val(42, 5) == want, "the relative DN 60 deg ahead, %s (%s %s)", want, val(42, 4).c_str(), val(42, 5).c_str());
+    CHECK(near(val(42, 7), dv, 0.3) && val(42, 8) == "NORMAL", "%.1f m/s NORMAL (%s %s)", dv, val(42, 7).c_str(), val(42, 8).c_str());
+    CHECK(val(42, 1) == "---", "TGT INC unused with REF TARGET (%s)", val(42, 1).c_str());
+    shot("P42_Target");
+    ft.flightStatusFlags = FLIGHT_IN_FLIGHT; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, ft); tick(400);
+    CHECK(val(42, 4) == "NO TARGET", "no target: NO TARGET (%s)", val(42, 4).c_str());
+  }
 }
 
 int main() {

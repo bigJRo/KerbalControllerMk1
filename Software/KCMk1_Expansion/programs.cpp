@@ -58,7 +58,7 @@ enum { S_RADAR, S_ALT, S_VVRT, S_GND, S_SRF, S_IMPACT, S_FALL, S_ISPEED, S_GRAV,
 enum { D_STAGE, D_TOTAL, D_SBURN, D_TBURN, D_CIRC, D_AFTER_CIRC, D_NODE, D_AFTER_NODE, D_ESCAPE, D_N };   // P24
 enum { T_MODE, T_ALT, T_BODY, T_BURN1, T_BURN2, T_TOTAL, T_TIME, T_PHASE, T_FROM, T_N };
 enum { G_DIST, G_CLOSURE, G_SPEED, G_BRG, G_ELEV, G_TIME, G_STOP, G_N };
-enum { I_TGT, I_INC, I_CHANGE, I_NODE, I_IN, I_SPEED, I_DV, I_BURN, I_OTHER, I_N };              // P42
+enum { I_REF, I_TGT, I_INC, I_CHANGE, I_NODE, I_IN, I_SPEED, I_DV, I_BURN, I_OTHER, I_N };       // P42
 
 static const uint8_t PROGS[] = { 20, 21, 22, 23, 24, 40, 41, 42 };
 static const uint8_t NPROGS = sizeof PROGS;
@@ -77,6 +77,7 @@ static int8_t  g_dest = -1;                       // index into BODIES, −1 non
 // P22's and P42's inputs
 static float   g_tgtPe = 30000;                   // the Pe to aim for, m
 static float   g_tgtInc = 0;                      // the inclination wanted, deg
+static bool    g_planeTgt = false;                // P42 REF: false the equator, true the target's plane
 
 static int8_t idx(uint8_t p) { for (uint8_t i = 0; i < NPROGS; i++) if (PROGS[i] == p) return (int8_t)i; return -1; }
 bool progIs(uint8_t p) { return idx(p) >= 0; }
@@ -328,23 +329,72 @@ static void computeDeltaV(Prog &p, const KspData &k, const BodyInfo *b) {
   }
 }
 
-/* P42 PLANE CHANGE: to TGT INC, at the equatorial AN (argument of latitude 0) or DN
-   (180°). The time to each from the mean anomalies; the burn rotates the horizontal
-   velocity there, h / r, by the change: Δv = 2 (h / r) sin(|Δi| / 2). Increasing the
-   inclination is NORMAL at the AN and ANTI-NORMAL at the DN. Elliptic orbits only. */
+/* P42 PLANE CHANGE, two references (owner, 2026-12-26):
+   REF EQUATOR: to TGT INC, at the equatorial AN (argument of latitude 0) or DN (180°),
+   from the orbit's elements.
+   REF TARGET: into the target's plane, at the relative AN or DN. Simpit sends no target
+   orbit, so its plane comes from what it does send, all in the vessel's local frame
+   (east, north, up, kept in that order so the cross products are right-handed): the target's direction and distance, and the relative velocity
+   (the vessel's less the target's, KSP ship_tgtVelocity), with the vessel's own orbital
+   velocity and altitude. r × v for each gives the two orbit normals; their cross
+   product is the line of nodes. Good while both orbit the same body.
+   Either way: the time to each node from the mean anomalies; the burn rotates the
+   horizontal velocity there, h / r, by the change: Δv = 2 (h / r) sin(|Δi| / 2); its
+   direction is the normal component of (new − old velocity). Elliptic orbits only. */
+static void v3(double x, double y, double z, double *o) { o[0] = x; o[1] = y; o[2] = z; }
+static double dot3(const double *a, const double *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static void cross3(const double *a, const double *b, double *o) { v3(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], o); }
+static double unit3(double *a) { double n = sqrt(dot3(a, a)); if (n > 0) for (int i = 0; i < 3; i++) a[i] /= n; return n; }
+static void navDir(float hdgDeg, float pitchDeg, double *o) {     // (east, north, up): right-handed
+  const double h = hdgDeg * M_PI / 180.0, p = pitchDeg * M_PI / 180.0;
+  v3(cos(p) * sin(h), cos(p) * cos(h), sin(p), o);
+}
+
 static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
   setAll(p, I_N, "---");
-  snprintf(p.text[I_TGT], 24, "%.1f\xB0", (double)g_tgtInc);
+  snprintf(p.text[I_REF], 24, "%s", g_planeTgt ? "TARGET" : "EQUATOR");
+  if (!g_planeTgt) snprintf(p.text[I_TGT], 24, "%.1f\xB0", (double)g_tgtInc);
   p.has = k.orbValid;
   if (!p.has) return;
-  const float di = g_tgtInc - k.inclination;
-  fDeg(k.inclination, p.text[I_INC], 24);
-  snprintf(p.text[I_CHANGE], 24, "%+.1f\xB0", (double)di);
-  if (!b || k.eccentricity >= 1.0f || k.sma <= 0) return;
-  const double e = k.eccentricity, a = k.sma, mu = b->mu, pp = a * (1.0 - e * e);
-  const double w = k.argPe * M_PI / 180.0, n = meanMotion(mu, a);
+  if (!b || k.eccentricity >= 1.0f || k.sma <= 0) { if (!g_planeTgt) fDeg(k.inclination, p.text[I_INC], 24); return; }
+  const double e = k.eccentricity, a = k.sma, mu = b->mu, pp = a * (1.0 - e * e), n = meanMotion(mu, a);
   const double mNow = meanFromTrue(k.trueAnomaly, e);
-  const double nuNode[2] = { -w, M_PI - w };                 // AN, DN
+  double nuNode[2], di, normalSign[2];          // the two nodes' true anomalies; the change, deg; +1 NORMAL
+  const char *name[2];
+  if (!g_planeTgt) {
+    di = g_tgtInc - k.inclination;
+    fDeg(k.inclination, p.text[I_INC], 24);
+    const double w = k.argPe * M_PI / 180.0;
+    nuNode[0] = -w; nuNode[1] = M_PI - w; name[0] = "AN"; name[1] = "DN";
+    normalSign[0] = di > 0 ? 1 : -1; normalSign[1] = -normalSign[0];   // raising: NORMAL at the AN
+  } else {
+    if (!k.hasTarget) { snprintf(p.text[I_NODE], 24, "NO TARGET"); return; }
+    if (!(k.tgtValid && k.rotValid && k.velValid && k.altValid)) return;
+    double rv[3], vv[3], d[3], vr[3], rt[3], vt[3], hv[3], ht[3], nl[3];
+    v3(0, 0, b->radius + k.altitude, rv);
+    navDir(k.obtVelHeading, k.obtVelPitch, vv); for (double &c : vv) c *= k.orbitalVel;
+    navDir(k.tgtHeading, k.tgtPitch, d);
+    navDir(k.tgtVelHeading, k.tgtVelPitch, vr);
+    for (int i = 0; i < 3; i++) { rt[i] = rv[i] + k.tgtDistance * d[i]; vt[i] = vv[i] - k.tgtSpeed * vr[i]; }
+    cross3(rv, vv, hv); cross3(rt, vt, ht);
+    if (unit3(hv) == 0 || unit3(ht) == 0) return;
+    double c = dot3(hv, ht); if (c > 1) c = 1; if (c < -1) c = -1;
+    di = -acos(c) * 180.0 / M_PI;                 // to zero the relative inclination
+    snprintf(p.text[I_INC], 24, "%.2f\xB0 REL", -di);
+    cross3(hv, ht, nl);
+    if (unit3(nl) < 1e-6) { snprintf(p.text[I_CHANGE], 24, "%+.1f\xB0", di); snprintf(p.text[I_BURN], 24, "NONE"); return; }
+    double rh[3] = { rv[0], rv[1], rv[2] }; unit3(rh);
+    for (int s = 0; s < 2; s++) {
+      double nd[3] = { nl[0] * (s ? -1 : 1), nl[1] * (s ? -1 : 1), nl[2] * (s ? -1 : 1) }, x[3], vdir[3];
+      cross3(rh, nd, x);
+      nuNode[s] = k.trueAnomaly + atan2(dot3(hv, x), dot3(rh, nd));   // the angle ahead, in the direction of motion
+      cross3(hv, nd, vdir);
+      name[s] = dot3(vdir, ht) > 0 ? "AN" : "DN";                     // crossing the target's plane upward
+      double hx[3]; cross3(hv, ht, hx);
+      normalSign[s] = dot3(nd, hx) > 0 ? 1 : -1;
+    }
+  }
+  snprintf(p.text[I_CHANGE], 24, "%+.1f\xB0", di);
   double t[2], dv[2];
   for (int i = 0; i < 2; i++) {
     t[i] = wrap2pi(meanFromTrue(wrap2pi(nuNode[i] + M_PI) - M_PI, e) - mNow) / n;
@@ -352,14 +402,14 @@ static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
     dv[i] = 2.0 * sqrt(mu * pp) / r * sin(fabs(di) * M_PI / 360.0);
   }
   const int nx = t[0] <= t[1] ? 0 : 1;
-  snprintf(p.text[I_NODE], 24, "%s", nx == 0 ? "AN" : "DN");
+  snprintf(p.text[I_NODE], 24, "%s%s", name[nx], g_planeTgt ? " (TGT)" : "");
   fCount((float)t[nx], p.text[I_IN], 24);
   { const double r = pp / (1.0 + e * cos(nuNode[nx])); fSpeed((float)(sqrt(mu * pp) / r), p.text[I_SPEED], 24); }
   fSpeed((float)dv[nx], p.text[I_DV], 24);
-  if (fabsf(di) < 0.05f) snprintf(p.text[I_BURN], 24, "NONE");
-  else snprintf(p.text[I_BURN], 24, "%s", ((di > 0) == (nx == 0)) ? "NORMAL" : "ANTI-NORMAL");
+  if (fabs(di) < 0.05) snprintf(p.text[I_BURN], 24, "NONE");
+  else snprintf(p.text[I_BURN], 24, "%s", normalSign[nx] > 0 ? "NORMAL" : "ANTI-NORMAL");
   char o[24]; fSpeed((float)dv[1 - nx], o, sizeof o);
-  snprintf(p.text[I_OTHER], 24, "%s %s", nx == 0 ? "DN" : "AN", o);
+  snprintf(p.text[I_OTHER], 24, "%s %s", name[1 - nx], o);
 }
 
 static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
@@ -457,7 +507,8 @@ RowState progRowState(uint8_t program, uint8_t row) {
     if (row == T_BODY) { s.engaged = g_dest >= 0; s.text = g_toBody ? (g_dest >= 0 ? BODIES[g_dest].name : "NONE") : "-"; }
   }
   if (program == 22 && row == E_TGT_PE) { s.hasValue = true; s.value = g_tgtPe; }
-  if (program == 42 && row == I_TGT)    { s.hasValue = true; s.value = g_tgtInc; }
+  if (program == 42 && row == I_TGT && !g_planeTgt) { s.hasValue = true; s.value = g_tgtInc; }
+  if (program == 42 && row == I_REF) { s.engaged = g_planeTgt; s.text = g_planeTgt ? "TARGET" : "EQUATOR"; }
   return s;
 }
 
@@ -470,6 +521,7 @@ void progSet(uint8_t program, uint8_t row, float v) {
 }
 
 void progPro(uint8_t program, uint8_t row) {
+  if (program == 42 && row == I_REF) { g_planeTgt = !g_planeTgt; compute((uint8_t)idx(42)); return; }
   if (program != 40) return;
   const BodyInfo *b = body(ksp().soi);
   if (row == T_MODE) g_toBody = !g_toBody;

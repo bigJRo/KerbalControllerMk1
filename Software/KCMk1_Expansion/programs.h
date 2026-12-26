@@ -29,7 +29,8 @@
                       the free-fall impact speed, surface gravity, the ground track
      P24 DELTA-V      the stage's and vessel's Δv and burn times, against circularising
                       at Ap, the node, and escape
-     P42 PLANE CHANGE TGT INC (input), the change, the next equatorial node (AN or DN),
+     P42 PLANE CHANGE REF (PRO: EQUATOR or TARGET, the target's plane derived from
+                      Simpit's target data), TGT INC (input, EQUATOR), the change, the next equatorial node (AN or DN),
                       the time to it, the speed there, the Δv and the burn direction, the
                       Δv at the other node
 ****************************************************************************************/

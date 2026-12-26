@@ -40,10 +40,12 @@ struct KspData {
   float    lan, argPe, trueAnomaly, meanAnomaly;
   float    heading, pitch, roll;                   // deg
   float    srfVelHeading, srfVelPitch;
+  float    obtVelHeading, obtVelPitch;             // deg, the orbital velocity in the local frame (0.6.0, P42 REF TARGET)
   float    nodeTime, nodeDv, nodeDuration;         // s, m/s, s
   float    nodeHeading, nodePitch;                 // deg
   float    tgtDistance, tgtHeading, tgtPitch, tgtClosure;   // m, deg, deg, m/s (negative = closing)
   float    tgtSpeed;                               // m/s, the relative speed's magnitude
+  float    tgtVelHeading, tgtVelPitch;             // deg, its direction: the vessel's velocity less the target's (KSP ship_tgtVelocity)
   float    stageDv, totalDv;
   float    stageBurn, totalBurn;                   // s, BURNTIME (0.6.0, for P24)
   uint32_t lastRxMs, rxCount, rxBad, attempts;
