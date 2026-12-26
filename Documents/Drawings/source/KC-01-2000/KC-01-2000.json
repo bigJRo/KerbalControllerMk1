@@ -3,10 +3,10 @@
  "name": "KerbSKY Final Assembly",
  "title": "KerbSKY Final Assembly",
  "subtitle": "Kerbal Controller Mk1 · KerbSKY",
- "rev": "A",
+ "rev": "B",
  "board_version": "KerbSKY",
  "version_label": "Unit",
- "date": "2026-12-25",
+ "date": "2026-12-26",
  "status": "RELEASED",
  "created_by": "J. Rostoker",
  "approved_by": "J. Kerman",
@@ -56,6 +56,12 @@
    "Initial release (drawn from the models)",
    "2026-12-25",
    "J. Kerman"
+  ],
+  [
+   "B",
+   "Item 3 to KC-01-2013 Rev C (hole D Ø24.0, flats 22.0)",
+   "2026-12-26",
+   "J. Kerman"
   ]
  ],
  "view_docs": {
@@ -86,7 +92,7 @@
      "qty": 1,
      "pn": "KC-01-2013",
      "name": "KerbSKY Back",
-     "desc": "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev B"
+     "desc": "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev C"
     },
     {
      "qty": 2,
@@ -18263,6 +18269,10 @@
          [
           54.98,
           254.24
+         ],
+         [
+          54.59,
+          254.14
          ]
         ]
        ]

@@ -11,6 +11,33 @@
  "created_by": "J. Rostoker",
  "approved_by": "J. Kerman",
  "package_docs": "123",
+ "package_list": [
+  [
+   "KC-01-2000",
+   "ASSY",
+   "Assembly Drawing"
+  ],
+  [
+   "KC-01-2011",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2012",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2013",
+   "PART",
+   "Part Control Drawing"
+  ],
+  [
+   "KC-01-2020",
+   "PART",
+   "Part Control Drawing"
+  ]
+ ],
  "doc_types": {
   "1": [
    "PART",
@@ -47,7 +74,10 @@
   ]
  ],
  "doc_rev": {
-  "3": "B"
+  "3": "C"
+ },
+ "doc_date": {
+  "3": "2026-12-26"
  },
  "doc_revisions": {
   "3": [
@@ -61,6 +91,12 @@
     "B",
     "Hole D flats 21.2 to 21.5 apart, for the USB-C panel mount",
     "2026-12-25",
+    "J. Kerman"
+   ],
+   [
+    "C",
+    "Hole D Ø22.0 to Ø24.0, flats 21.5 to 22.0 apart",
+    "2026-12-26",
     "J. Kerman"
    ]
   ]
@@ -2421,7 +2457,7 @@
           207.0,
           215.0
          ],
-         "r": 11.0,
+         "r": 12.0,
          "text": "D1"
         }
        ],
@@ -2608,7 +2644,7 @@
          "D1",
          "75.00",
          "-82.50",
-         "Ø22.0, FLATS 21.5, THRU"
+         "Ø24.0, FLATS 22.0, THRU"
         ]
        ],
        "size": 2.3,
@@ -2823,32 +2859,5 @@
     }
    ]
   }
- },
- "package_list": [
-  [
-   "KC-01-2000",
-   "ASSY",
-   "Assembly Drawing"
-  ],
-  [
-   "KC-01-2011",
-   "PART",
-   "Part Control Drawing"
-  ],
-  [
-   "KC-01-2012",
-   "PART",
-   "Part Control Drawing"
-  ],
-  [
-   "KC-01-2013",
-   "PART",
-   "Part Control Drawing"
-  ],
-  [
-   "KC-01-2020",
-   "PART",
-   "Part Control Drawing"
-  ]
- ]
+ }
 }

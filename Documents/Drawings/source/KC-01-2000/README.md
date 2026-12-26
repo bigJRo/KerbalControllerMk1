@@ -50,6 +50,8 @@ maps, for layout work (balloons, tables, text) only.
 
 ## Changes
 
+- **2026-12-26:** Rev B: item 3 calls up the Back at Rev C (hole D Ø24.0, flats 22.0); views redrawn
+  with it.
 - **2026-12-25:** released at Rev A (owner).
 
 ## Notes
@@ -59,5 +61,5 @@ maps, for layout work (balloons, tables, text) only.
   (Ø25.0, flats 24.0), the size made for the Adafruit round panel mounts.
 - **Patch cord dropped** (owner, 2026-12-25): the 4215's own lead plugs into CN1 of the main CCA.
   The ribbon cable and the adapter are items 19 and 20.
-- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø22.0 with flats 21.5 from the Back's
-  Rev B, exactly the least hole Adafruit gives for the 4218 (21.2 at Rev A).
+- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø24.0 with flats 22.0 from the Back's
+  Rev C, inside the 21.5 to 27 mm hole Adafruit gives for the 4218.
