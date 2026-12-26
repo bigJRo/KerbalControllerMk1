@@ -400,7 +400,7 @@
           "scale": 0.3333333333333333,
           "views": [
             {
-              "pdf": "Top_Cover_Plate_Cut_2026-11-26.pdf",
+              "pdf": "Top_Cover_Plate_Cut_2026-12-26.pdf",
               "page": 1,
               "src": [
                 7.0,
@@ -436,8 +436,8 @@
               "extra_tags": [
                 {
                   "at": [
-                    353.0,
-                    40.925
+                    359.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G1",
@@ -445,8 +445,8 @@
                 },
                 {
                   "at": [
-                    517.0,
-                    40.925
+                    523.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G2",
@@ -464,7 +464,8 @@
                 "summary_at": [
                   316,
                   110
-                ]
+                ],
+                "min_dia": 3.3
               },
               "at": [
                 65.3,
@@ -585,8 +586,8 @@
                 },
                 {
                   "at": [
-                    353.0,
-                    40.925
+                    359.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G1",
@@ -594,8 +595,8 @@
                 },
                 {
                   "at": [
-                    517.0,
-                    40.925
+                    523.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G2",
@@ -611,7 +612,7 @@
               }
             },
             {
-              "pdf": "Top_Cover_Plate_Cut_2026-11-26.pdf",
+              "pdf": "Top_Cover_Plate_Cut_2026-12-26.pdf",
               "page": 1,
               "src": [
                 329.5,
@@ -631,69 +632,58 @@
               "dims": [
                 {
                   "h": [
-                    331.5,
-                    386.5,
-                    28.792
+                    335,
+                    383,
+                    37.295
                   ],
-                  "off": -11,
-                  "text": "55.00"
+                  "off": -26,
+                  "text": "48.00"
                 },
                 {
                   "v": [
-                    28.792,
-                    57.792,
-                    386.5
+                    31.295,
+                    55.295,
+                    377
                   ],
-                  "off": 9,
-                  "text": "29.00"
+                  "off": 22,
+                  "text": "24.00"
                 },
                 {
                   "h": [
-                    358.976,
-                    361.451,
-                    28.792
+                    359,
+                    362,
+                    31.295
                   ],
-                  "off": -4,
-                  "text": "2.475",
+                  "off": -5,
+                  "text": "3.00",
                   "size": 2.3
                 },
                 {
                   "v": [
-                    43.292,
-                    40.817,
-                    331.5
+                    43.295,
+                    49.295,
+                    335
                   ],
                   "off": -7,
-                  "text": "2.475",
+                  "text": "6.00",
                   "size": 2.3
                 }
               ],
               "callouts": [
                 {
                   "at": [
-                    335.747,
-                    33.039
+                    384.12,
+                    42.175000000000004
                   ],
                   "to": [
-                    -6,
-                    -12
-                  ],
-                  "text": "R14.50 (2×)"
-                },
-                {
-                  "at": [
-                    375.826,
-                    45.767
-                  ],
-                  "to": [
-                    40,
+                    36,
                     22
                   ],
                   "text": [
-                    "100 × ◇ 4.00 across corners THRU,",
-                    "square at 45°; grid 2.475 × 2.475, alternate",
-                    "positions, centred on the grille; every",
-                    "diamond inside the obround (webs ≈ 0.67)"
+                    "73 × Ø3.175 (1/8\") THRU, staggered: columns 3.00 apart,",
+                    "holes 6.00 apart in a column, alternate columns",
+                    "offset 3.00 (pitch 4.24 at 45°, webs ≈ 1.07);",
+                    "17 columns of 3-4-5-4-…-5-4-3 holes, centred on the grille"
                   ],
                   "size": 2.2
                 }
@@ -734,13 +724,13 @@
                   "G1",
                   "349.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ],
                 [
                   "G2",
                   "513.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ]
               ],
               "size": 2.2
@@ -933,13 +923,13 @@
                   "G1",
                   "349.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ],
                 [
                   "G2",
                   "513.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ]
               ],
               "size": 2.2
@@ -951,9 +941,31 @@
       "notes": [
         "1. Material: acrylic, opaque black, 6.00 mm. Supplier: TAP Plastics.",
         "2. Outline 862.00 × 78.27 × 6.00 mm. All edges machined.",
-        "3. Holes as the hole table (sheet 2): A Ø3.4 for the speaker screws, B Ø4.76 for the enclosure brackets. Speaker grilles G1 and G2 as detail A, cut through in one piece with the plate.",
+        "3. Holes as the hole table (sheet 2): A Ø3.4 for the speaker screws, B Ø4.76 for the enclosure brackets. Speaker grilles G1 and G2 as detail A (73 × Ø3.175 THRU each), cut through in one piece with the plate.",
         "4. Sheet 1 at 1:3 (isometric view not to scale); sheet 2 at 1:3, detail A at 2:1, on A3."
       ]
     }
+  },
+  "doc_rev": {
+    "1": "B"
+  },
+  "doc_date": {
+    "1": "2026-12-26"
+  },
+  "doc_revisions": {
+    "1": [
+      [
+        "A",
+        "KC frame; speakers moved here from A1; plate renumbered KC-01-1061",
+        "2026-11-26",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Speaker grilles: 73 × Ø3.175 holes, staggered (model of 2026-12-26)",
+        "2026-12-26",
+        "J. Kerman"
+      ]
+    ]
   }
 }

@@ -9,6 +9,9 @@ drawings.
 
 ## Re-issues
 
+- **2026-12-26:** `kc_holes.py` takes a `min_dia` in a view's `hole_view`. Round holes smaller than it are
+  left out of the hole table, as for a grille's perforations, which a detail gives instead. Used by KC-01-1061 Rev B (`min_dia` 3.3).
+
 - **2026-12-06:** fix in `kc_package.py`: a view's added `balloons` reused the variable `d` (the document id), so any
   sheet after one with added balloons failed to build its title block. Drawings built before the fix are unaffected
   (none had added balloons before their last sheet).

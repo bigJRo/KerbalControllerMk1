@@ -12,8 +12,34 @@ history. The released PDFs are in `Documents/Drawings`.
 | `KC-01-1060.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, parts list and notes | both drawings |
 | `Fusion_KC-01-1060_Top_Panel_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1060 ASSY |
 | `Fusion_KC-01-1061_Top_Cover_Plate_2026-11-25.pdf` | Fusion plate drawing export (2 sheets): views, overall dimensions, hole locations and hole table | 1061 PART sheet 1 (views) |
-| `Top_Cover_Plate_2026-11-25.step` | The plate model (owner): the plate and the two grilles, each grille a separate body in its opening | the cut file |
-| `Top_Cover_Plate_Cut_2026-11-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer), grille openings as grey reference | 1061 PART sheet 2 (hole locations, hole table, detail A) |
+| `Top_Cover_Plate_2026-12-26.step` | The plate model (owner, 2026-12-26): one body, the grilles drilled through the plate (the model of 2026-11-25, with each grille a separate body, is in git history) | the cut file |
+| `Top_Cover_Plate_Cut_2026-12-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer); the grille holes are cuts like the rest | 1061 PART sheet 2 (hole locations, hole table, detail A) |
+
+## Review notes (2026-12-26): speaker grilles
+
+- **New grille (owner's model of 2026-12-26):**
+  - Each grille is now 73 round holes, Ø3.175 (1/8") THRU, drilled in the plate. The model has
+    one body; the obround openings and the diamond grille bodies are gone.
+  - The holes are on a staggered grid: columns 3.00 apart, holes 6.00 apart in a column, and
+    alternate columns offset 3.00. That is a square grid at 45° with a 4.24 pitch, leaving webs
+    of about 1.07 between holes.
+  - There are 17 columns of 3-4-5-4-5-…-5-4-3 holes, spanning 48.00 × 24.00 between hole
+    centres.
+  - The grid is centred exactly on the speaker screw patterns: X 349.00 / 513.00, Y 45.13.
+  - The outline, the A holes (Ø3.4 ×8) and the B holes (Ø4.76 ×6) are unchanged; checked
+    against the old model face by face.
+- **KC-01-1061 Rev B, sheet 2 (built from the model):**
+  - Cut file regenerated.
+  - The hole table now has `min_dia` 3.3 (new `kc_holes.py` setting), so the grille holes stay
+    out of it. It is unchanged: A ×8, B ×6.
+  - Detail A redrawn with the new grid.
+  - The GRILLES table and note 3 give 73 × Ø3.175.
+  - The G1 and G2 tags moved below the hole fields.
+- **Waiting on Fusion re-exports:** these views still show the diamond grilles, so the released
+  PDFs stay at Rev A until new exports arrive:
+  - KC-01-1061 sheet 1 (plate drawing page 1);
+  - KC-01-1060 sheets 1–3 (assembly drawing pages 1–4);
+  - KC-01-1000 sheets 1, 2 and 14 (Pt1 pages 1–2, Pt11).
 
 ## Review notes (2026-11-26)
 
@@ -58,8 +84,8 @@ history. The released PDFs are in `Documents/Drawings`.
 ## Regenerating the drawings
 
 ```
-python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-11-25.step \
-    Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-11-26.pdf
+python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
+    Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-12-26.pdf
 python Documents/Drawings/tools/kc_strays.py Documents/Drawings/source/KC-01-1060/KC-01-1060.json --write
 python Documents/Drawings/tools/kc_holes.py  Documents/Drawings/source/KC-01-1060/KC-01-1060.json --doc 1 --write
 python Documents/Drawings/tools/kc_package.py \
