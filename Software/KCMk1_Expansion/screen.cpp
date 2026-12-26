@@ -29,6 +29,7 @@
 #include "simpit_link.h"
 #include "menu.h"
 #include "programs.h"
+#include "checklist.h"
 #include "settings.h"
 #include "touch.h"
 #include "keypad.h"
@@ -281,12 +282,21 @@ static void drawStrip(const DskyView &v) {
   if (!k.connected) snprintf(vessel, sizeof vessel, "NO KSP LINK");
   else if (!k.flightScene) snprintf(vessel, sizeof vessel, "KSP: NOT IN FLIGHT");
   else snprintf(vessel, sizeof vessel, "%s%s%s", k.vesselName, k.soi[0] ? "  \xB7  " : "", k.soi);
-  char sig[128]; int o = snprintf(sig, sizeof sig, "%d|%s|", v.masterSilent, vessel);
+  uint8_t cau = clCautions();
+  const char *ctext = (cau & CAU_CHUTE) && (cau & CAU_GEAR) ? ((millis() / 1000) % 2 ? "CHECK GEAR" : "CHECK CHUTE")
+                    : (cau & CAU_CHUTE) ? "CHECK CHUTE" : (cau & CAU_GEAR) ? "CHECK GEAR" : "";
+  char sig[128]; int o = snprintf(sig, sizeof sig, "%d|%s|%s|", v.masterSilent, ctext, vessel);
   for (uint8_t i = 0; i < n && o < (int)sizeof sig; i++) o += snprintf(sig + o, sizeof sig - o, "%s:%s|", it[i].tag, it[i].modes);
   if (!changed(E_STRIP, sig)) return;
   box(0, 0, SW, STRIP_H, TFT_BLACK);
   tft.drawFastHLine(0, STRIP_H + 1, SW, TFT_GREY);
   int16_t x = 8;
+  if (ctext[0]) {                                     // a checklist caution, ahead of the modes (E-42 §6)
+    int16_t cw = getFontStringWidth(F_LAMP, ctext) + 24;
+    box(x, 5, cw, STRIP_H - 10, TFT_ORANGE);
+    tc(F_LAMP, x, 5, cw, STRIP_H - 10, ctext, TFT_BLACK, TFT_ORANGE);
+    x += cw + 12;
+  }
   if (!n) tl(F_ROW, x - TEXT_BORDER, 0, 400, STRIP_H, "NO AUTOPILOT ENGAGED", C_DIM, TFT_BLACK);
   for (uint8_t i = 0; i < n; i++) {
     int16_t tw = getFontStringWidth(F_SMALL, it[i].tag) + 12;
@@ -325,6 +335,14 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
   col = TFT_GREY; snprintf(txt, n, "OFF");
   switch (v.program) {
     case 0:  snprintf(txt, n, "PROGRAMS"); break;
+    case 1: {
+      int8_t l = clOpenList();
+      if (l < 0) { snprintf(txt, n, "%u LISTS%s", clListCount(), clCardPresent() ? "" : "  NO CARD"); col = TFT_LIGHT_GREY; break; }
+      uint8_t done, cnt; clCounts((uint8_t)l, done, cnt);
+      snprintf(txt, n, "%s  %u OF %u DONE", clList((uint8_t)l)->section, done, cnt);
+      col = done == cnt ? TFT_GREEN : TFT_WHITE;
+      break;
+    }
     case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42:
       if (progHeld(v.program)) { snprintf(txt, n, "HELD"); col = TFT_ORANGE; }
       else if (v.program == 40) { snprintf(txt, n, progRowState(40, 0).engaged == 1 ? "TO %s" : "TO AN ALTITUDE", progBodyName()); col = TFT_GREEN; }
@@ -346,11 +364,13 @@ static void drawTitle(const DskyView &v) {
   char st[40]; uint16_t col;
   titleState(v, st, sizeof st, col);
   const char *name = dskyPageName(v.program);
+  if (v.program == 1 && clOpenList() >= 0) name = clList((uint8_t)clOpenList())->name;
   if (v.menu) { name = "MENU"; snprintf(st, sizeof st, "TOUCH TO CHOOSE"); col = TFT_LIGHT_GREY; }
   char sig[96]; snprintf(sig, sizeof sig, "%u|%s|%s|%u", v.program, name ? name : "", st, col);
   if (!changed(E_TITLE, sig)) return;
   box(TITLE_X, HDR_Y, TITLE_W, HDR_H, TFT_BLACK);
-  tc(F_TITLE, TITLE_X, HDR_Y + 4, TITLE_W, 48, name ? name : "", TFT_WHITE, TFT_BLACK);
+  bool wide = name && getFontStringWidth(F_TITLE, name) > TITLE_W - 8;   // a long list name
+  tc(wide ? F_ROW : F_TITLE, TITLE_X, HDR_Y + 4, TITLE_W, 48, name ? name : "", TFT_WHITE, TFT_BLACK);
   tc(F_ROW, TITLE_X, HDR_Y + 56, TITLE_W, 36, st, col, TFT_BLACK);
 }
 
@@ -394,8 +414,9 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "D
                                         "Apsides, period, circularising", "The node, the burn, the stage's dV",
                                         "The atmosphere: when, how fast, how steep", "Impact time and speed, gravity",
                                         "dV and burn time against the orbit", "Hohmann to an altitude, a moon, a planet",
-                                        "Distance, closure, time to", "To an inclination at the next node" };
-static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42 };
+                                        "Distance, closure, time to", "To an inclination at the next node",
+                                        "The manual's configuration checklists" };
+static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1 };
 
 static void drawColHeader(const DskyView &v) {
   char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
@@ -442,7 +463,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   if (pending) { snprintf(chip, sizeof chip, "PENDING"); chipFg = C_PENDING; chipLine = C_PENDING; }
   else switch (d->kind) {
     case RK_PROGRAM:
-      if (v.program == 0 && progIs(P00_PROG[r])) {     // an expansion program: HELD, else nothing
+      if (v.program == 0 && (progIs(P00_PROG[r]) || P00_PROG[r] == 1)) {   // an expansion program: HELD, else nothing
         if (s.text) { snprintf(chip, sizeof chip, "%s", s.text); chipFg = TFT_ORANGE; chipLine = TFT_ORANGE; }
         break;
       }
@@ -527,7 +548,133 @@ static void drawNow(const DskyView &v, uint8_t slot) {
   if (now[0]) tr(F_LAMP, C_NOW, y, C_NOW_W, h, now, !strcmp(now, "---") ? C_DIM : TFT_WHITE, TFT_BLACK);
 }
 
+/*-------------------------------------------------------------------------------------
+  P01 CHECKLIST (checklist.h): the index, and a list with its own columns
+-------------------------------------------------------------------------------------*/
+static const int16_t K_LOC = 86, K_LOC_W = 140, K_CTL = 232, K_CTL_W = 210, K_WANT = 448, K_WANT_W = 236,
+                     K_NOW = 690, K_NOW_W = 160, K_ST = 858, K_ST_W = SW - 8 - 858;
+static const int16_t X_NAME = 86, X_NAME_W = 260, X_ST = 352, X_ST_W = 160, X_RANGE = 520;
+
+// Text cut to a width, so a long manual position never runs into the next column
+static void fit(const ILI9341_t3_font_t *f, const char *in, int16_t w, char *out, size_t n) {
+  snprintf(out, n, "%s", in);
+  size_t len = strlen(out);
+  while (len > 1 && getFontStringWidth(f, out) > w - 2 * TEXT_BORDER) { out[--len] = 0; if (len > 1) out[len - 1] = '.'; }
+}
+
+static void drawClHeader(const DskyView &v) {
+  int8_t l = clOpenList();
+  char sig[16]; snprintf(sig, sizeof sig, "cl|%d|%d", l, v.info);
+  if (!changed(E_COLHDR, sig)) return;
+  box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
+  uint16_t c = TFT_GREY;
+  tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
+  if (l < 0) {
+    tl(F_SMALL, X_NAME, BODY_Y, X_NAME_W, COLHDR_H, "LIST", c, TFT_BLACK);
+    tl(F_SMALL, X_ST, BODY_Y, X_ST_W, COLHDR_H, "STATE", c, TFT_BLACK);
+    if (!v.info) tl(F_SMALL, X_RANGE, BODY_Y, SW - 8 - X_RANGE, COLHDR_H, "MANUAL", c, TFT_BLACK);
+    return;
+  }
+  tl(F_SMALL, K_LOC, BODY_Y, K_LOC_W, COLHDR_H, "LOC", c, TFT_BLACK);
+  tl(F_SMALL, K_CTL, BODY_Y, K_CTL_W, COLHDR_H, "CONTROL", c, TFT_BLACK);
+  tl(F_SMALL, K_WANT, BODY_Y, K_WANT_W, COLHDR_H, "WANTED", c, TFT_BLACK);
+  if (!v.info) {
+    tl(F_SMALL, K_NOW, BODY_Y, K_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
+    tl(F_SMALL, K_ST, BODY_Y, K_ST_W, COLHDR_H, "STATE", c, TFT_BLACK);
+  }
+}
+
+static void clChip(ClState st, char *chip, size_t n, uint16_t &fg, uint16_t &bg, uint16_t &line) {
+  static const char *const T[] = { "DONE", "OPEN", "AS REQ", "CHECK", "TICKED", "N/A", "" };
+  snprintf(chip, n, "%s", T[st]);
+  fg = TFT_GREY; bg = TFT_BLACK; line = C_DIM;
+  switch (st) {
+    case CS_DONE:   fg = TFT_BLACK; bg = TFT_DARK_GREEN; line = TFT_DARK_GREEN; break;
+    case CS_OPEN:   fg = TFT_WHITE; line = TFT_WHITE; break;
+    case CS_CHECK:  fg = TFT_ORANGE; line = TFT_ORANGE; break;
+    case CS_TICKED: fg = TFT_GREEN; line = TFT_GREEN; break;
+    default: break;
+  }
+}
+
+static void drawClRow(const DskyView &v, uint8_t slot) {
+  const uint8_t r = (uint8_t)(v.top + slot);
+  int16_t y = ROW_Y0 + slot * ROW_H, ih = ROW_H - 4, iy = y + 2;
+  int16_t w = v.info ? INFO_X : SW;
+  g_sig[E_NOW0 + slot][0] = 1;                         // the NOW cell belongs to the autopilot pages
+  if (r >= clRows()) { if (changed(E_ROW0 + slot, v.info ? "cl-i" : "cl-")) box(0, y, w, ROW_H, TFT_BLACK); return; }
+  bool hl = r == v.highlight;
+  int8_t l = clOpenList();
+  char sig[128], n[8];
+  snprintf(n, sizeof n, "N%02u", (unsigned)(r + 1));
+  if (l < 0) {                                          // the index
+    const ClList *c = clList(r);
+    uint8_t done, cnt; clCounts(r, done, cnt);
+    char st[16]; bool all = done == cnt;
+    if (all) snprintf(st, sizeof st, "DONE"); else snprintf(st, sizeof st, "%u OPEN", cnt - done);
+    char rng[48]; snprintf(rng, sizeof rng, "%s  %s%s", c->section, c->follows[0] ? "after " : "", c->follows);
+    snprintf(sig, sizeof sig, "cli|%u|%d|%s|%s|%d", r, hl, st, rng, v.info);
+    if (!changed(E_ROW0 + slot, sig)) return;
+    box(0, y, w, ROW_H, TFT_BLACK);
+    if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
+    else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
+    tl(F_ROW, X_NAME, iy, X_NAME_W, ih, c->name, hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
+    uint16_t bg = all ? TFT_DARK_GREEN : TFT_BLACK;
+    if (all) box(X_ST, iy, X_ST_W, ih, bg);
+    tc(F_ROW, X_ST, iy, X_ST_W, ih, st, all ? TFT_BLACK : TFT_WHITE, bg);
+    outline(X_ST, iy, X_ST_W, ih, all ? TFT_DARK_GREEN : TFT_GREY);
+    if (!v.info) tl(F_SMALL, X_RANGE, iy, SW - 8 - X_RANGE, ih, rng, TFT_GREY, TFT_BLACK);
+    if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+    return;
+  }
+  const ClList *c = clList((uint8_t)l);
+  if (r == c->count) {                                  // RESET LIST
+    snprintf(sig, sizeof sig, "clr|%u|%d|%d", r, hl, v.info);
+    if (!changed(E_ROW0 + slot, sig)) return;
+    box(0, y, w, ROW_H, TFT_BLACK);
+    if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
+    else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
+    tl(F_ROW, K_CTL, iy, K_CTL_W + K_WANT_W, ih, "RESET LIST", hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
+    tl(F_SMALL, K_WANT + 40, iy, K_WANT_W + K_NOW_W, ih, "Clears this list's ticks and N/A", TFT_GREY, TFT_BLACK);
+    if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+    return;
+  }
+  const ClItem &it = c->items[r];
+  char now[24]; ClState st = clItemState((uint8_t)l, r, now, sizeof now);
+  char chip[12]; uint16_t fg, bg, line; clChip(st, chip, sizeof chip, fg, bg, line);
+  bool prev = it.flags & CLF_PREV;
+  snprintf(sig, sizeof sig, "clx|%d|%u|%d|%u|%s|%d", l, r, hl, st, now, v.info);
+  if (!changed(E_ROW0 + slot, sig)) return;
+  box(0, y, w, ROW_H, TFT_BLACK);
+  if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
+  else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
+  bool grey = st == CS_NA || st == CS_NOTCHECKED;
+  tl(F_LAMP, K_LOC, iy, 96, ih, it.loc, TFT_GREY, TFT_BLACK);
+  if (prev) tl(F_SMALL, K_LOC + 92, iy, K_LOC_W - 92, ih, "PREV", C_DIM, TFT_BLACK);
+  char t[48];
+  fit(F_LAMP, it.control, K_CTL_W, t, sizeof t);
+  tl(F_LAMP, K_CTL, iy, K_CTL_W, ih, t, grey ? C_DIM : hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
+  fit(F_LAMP, it.wantShort, K_WANT_W, t, sizeof t);
+  tl(F_LAMP, K_WANT, iy, K_WANT_W, ih, t, grey ? C_DIM : TFT_WHITE, TFT_BLACK);
+  if (!v.info) {
+    fit(F_LAMP, now, K_NOW_W, t, sizeof t);
+    uint16_t nc = !strcmp(now, "---") ? C_DIM : st == CS_DONE ? TFT_GREEN : st == CS_OPEN ? TFT_ORANGE : TFT_LIGHT_GREY;
+    tl(F_LAMP, K_NOW, iy, K_NOW_W, ih, t, nc, TFT_BLACK);
+    if (chip[0]) {
+      if (bg != TFT_BLACK) box(K_ST, iy, K_ST_W, ih, bg);
+      tc(F_LAMP, K_ST, iy, K_ST_W, ih, chip, fg, bg);
+      outline(K_ST, iy, K_ST_W, ih, line);
+    }
+  }
+  if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+}
+
 static void drawBody(const DskyView &v) {
+  if (v.program == 1) {
+    drawClHeader(v);
+    for (uint8_t r = 0; r < MAX_ROWS; r++) drawClRow(v, r);
+    return;
+  }
   drawColHeader(v);
   uint32_t ms = millis();
   static uint8_t prog = 0xFF;
@@ -552,7 +699,8 @@ static void drawBody(const DskyView &v) {
 static void drawInfo(const DskyView &v) {
   const RowDef *d = dskyRow(v.program, v.highlight);
   char sig[96];
-  snprintf(sig, sizeof sig, "%d|%u|%u|%u|%u|%d", v.info, v.program, v.highlight, v.reason, v.reasonProg, v.refused);
+  snprintf(sig, sizeof sig, "%d|%u|%u|%u|%u|%d|%d|%u", v.info, v.program, v.highlight, v.reason, v.reasonProg, v.refused,
+           clOpenList(), v.program == 1 && clOpenList() >= 0 ? (unsigned)clItemState((uint8_t)clOpenList(), v.highlight) : 0u);
   if (!changed(E_INFO, sig) || !v.info) return;
   const int16_t x = INFO_X, y = BODY_Y, w = SW - 4 - x, h = ROW_Y0 + MAX_ROWS * ROW_H - BODY_Y;
   box(x, y, w, h, TFT_OFF_BLACK);
@@ -561,7 +709,26 @@ static void drawInfo(const DskyView &v) {
   auto line = [&](const char *t, uint16_t c, const ILI9341_t3_font_t *f) { tl(f, x + 4, ly, w - 8, 28, t, c, TFT_OFF_BLACK); ly += 30; };
   char b[64];
   line("INFO", TFT_WHITE, F_ROW);
-  if (d) {
+  if (v.program == 1) {
+    int8_t l = clOpenList();
+    if (l < 0 && v.highlight < clListCount()) {
+      const ClList *c = clList(v.highlight);
+      snprintf(b, sizeof b, "%s %s", c->section, c->title); line(b, TFT_WHITE, F_LAMP);
+      snprintf(b, sizeof b, "%s", c->follows[0] ? "Follows:" : "Starts from the manual's"); line(b, TFT_LIGHT_GREY, F_SMALL);
+      snprintf(b, sizeof b, "  %s", c->follows[0] ? c->follows : "baseline, or stands alone"); line(b, TFT_LIGHT_GREY, F_SMALL);
+      snprintf(b, sizeof b, "%u items", c->count); line(b, TFT_LIGHT_GREY, F_SMALL);
+    } else if (l >= 0 && v.highlight < clList((uint8_t)l)->count) {
+      const ClItem &it = clList((uint8_t)l)->items[v.highlight];
+      char now[24]; ClState st = clItemState((uint8_t)l, v.highlight, now, sizeof now);
+      snprintf(b, sizeof b, "%s  %s", it.loc, it.control); line(b, TFT_WHITE, F_LAMP);
+      char t[64]; fit(F_SMALL, it.want, SW - 4 - INFO_X - 8, t, sizeof t);
+      line(t, TFT_WHITE, F_SMALL);
+      line(clSourceText(it), TFT_LIGHT_GREY, F_SMALL);
+      if (now[0]) { snprintf(b, sizeof b, "Now: %s", now); line(b, TFT_LIGHT_GREY, F_SMALL); }
+      static const char *const T[] = { "Done", "Open", "As required", "To check", "Ticked", "N/A", "Not checked" };
+      snprintf(b, sizeof b, "State: %s%s", T[st], (it.flags & CLF_PREV) ? ", from before" : ""); line(b, TFT_LIGHT_GREY, F_SMALL);
+    }
+  } else if (d) {
     snprintf(b, sizeof b, "N%02u %s", v.highlight + 1, d->name); line(b, TFT_WHITE, F_LAMP);
     static const char *const kinds[] = { "Mode", "Mode (arm)", "Setting", "Toggle", "Action", "Program", "Computed" };
     snprintf(b, sizeof b, "Kind: %s", d->kind < 7 ? kinds[d->kind] : "?"); line(b, TFT_LIGHT_GREY, F_SMALL);
@@ -666,6 +833,17 @@ static void hint(const DskyView &v, char *b, size_t n) {
   if (v.nounOpen) { snprintf(b, n, "NOUN: two digits.  KEY REL abandons"); return; }
   if (v.entryOpen) { snprintf(b, n, v.entryBad ? "Out of range: CLR or KEY REL" : "ENTR sends.  CLR clears, KEY REL abandons"); return; }
   if (!d) return;
+  if (v.program == 1) {
+    int8_t l = clOpenList();
+    if (l < 0) { snprintf(b, n, "PRO or ENTR opens the list"); return; }
+    const ClList *c = clList((uint8_t)l);
+    if (v.highlight >= c->count) { snprintf(b, n, "ENTR resets the list.  PAGE: the index"); return; }
+    ClState st = clItemState((uint8_t)l, v.highlight);
+    const char *pro = st == CS_CHECK ? "PRO ticks" : st == CS_TICKED ? "PRO unticks" : st == CS_OPEN ? "PRO marks N/A"
+                    : st == CS_NA ? "PRO clears N/A" : "";
+    snprintf(b, n, "%s%sPAGE: the index", pro, pro[0] ? ".  " : "");
+    return;
+  }
   RowState s = dskyRowState(v.program, v.highlight);
   const char *pro = "";
   switch (d->kind) {

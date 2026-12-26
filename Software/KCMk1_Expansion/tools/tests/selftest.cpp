@@ -13,6 +13,7 @@
 #include "dsky.h"
 #include "screen.h"
 #include "simpit_link.h"
+#include "checklist.h"
 #include "menu.h"
 #include "settings.h"
 #include "touch.h"
@@ -771,7 +772,7 @@ static void testPrograms() {
   keys({ K_PROG, K_ENTR });
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 13, "P00 lists thirteen programs");
+  CHECK(dskyView().rowCount == 14, "P00 lists fourteen programs (P01 CHECKLIST last, 0.7.0)");
   keys({ K_NOUN, K_1, K_3 });
   CHECK(dskyView().highlight == 12 && dskyView().top == 2, "N13 PLANE CHANGE: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -901,6 +902,197 @@ static void testNewPrograms() {
   }
 }
 
+/*------------------------------------------------------------------------------------
+  0.7.0: P01 CHECKLIST, the manual's chapter 9 lists (E-42)
+------------------------------------------------------------------------------------*/
+struct Pf {                                   // the master's panel-state frame 0xA3
+  uint8_t sw[2] = { 0, 0 }, known = 0x3F, modeGrp = 0x12; uint32_t cags = 0;
+  uint8_t sas = 255, warp = 0, gpws = 0; int16_t thr = 200; uint16_t prewarp = 0;
+  uint8_t actions = 0, id1 = 0xFF, id2 = 0xFF, disp = 0x0C, preset = 0;
+};
+static void sendPanel(const Pf &f) {
+  std::vector<uint8_t> b(21, 0);
+  b[0] = 0xA3; b[1] = f.sw[0]; b[2] = f.sw[1]; b[3] = f.known; b[4] = f.modeGrp;
+  memcpy(&b[5], &f.cags, 4); b[9] = f.sas; b[10] = f.warp; b[11] = f.gpws;
+  memcpy(&b[12], &f.thr, 2); memcpy(&b[14], &f.prewarp, 2);
+  b[16] = f.actions; b[17] = f.id1; b[18] = f.id2; b[19] = f.disp; b[20] = f.preset;
+  mwrite(b);
+}
+static void setSw(Pf &f, uint8_t id, bool on) { uint8_t &b = f.sw[(id - 1) / 8]; uint8_t m = (uint8_t)(1u << ((id - 1) % 8)); b = on ? (b | m) : (b & ~m); }
+static void setCag(Pf &f, uint8_t n, bool on) { uint32_t m = 1ul << (n - 13); f.cags = on ? (f.cags | m) : (f.cags & ~m); }
+// Sets the frame so that a list's item is met (what a pilot would do on the panel)
+static void satisfy(Pf &f, const ClItem &it) {
+  switch (it.test) {
+    case CT_SWITCH: setSw(f, it.a, it.b); break;
+    case CT_GEAR_200: setSw(f, it.a, false); break;
+    case CT_CAG: if (it.a == 35 || it.a == 36) { setCag(f, 35, it.a == 35); setCag(f, 36, it.a == 36); } else setCag(f, it.a, it.b); break;
+    case CT_SM: { uint8_t want = (uint8_t)(it.b >> 8), cut = (uint8_t)(it.b & 0xFF); setCag(f, it.a, want >= 1); setCag(f, cut, want == 2); break; }
+    case CT_SAS: f.sas = it.a; break;
+    case CT_MODE: f.modeGrp = (uint8_t)((f.modeGrp & 0xF0) | it.a); break;
+    case CT_GROUP: for (uint8_t g = 1; g <= 6; g++) if ((it.b >> g) & 1) { f.modeGrp = (uint8_t)((f.modeGrp & 0x0F) | (g << 4)); break; } break;
+    case CT_WARP: f.warp = 0; break;
+    case CT_PREWARP: f.prewarp = (uint16_t)it.b; break;
+    case CT_TRIM: f.known &= ~0x80; break;
+    case CT_GPWS: f.gpws = (uint8_t)(it.a | (it.b ? 0x08 : 0)); break;
+    case CT_GPWS_THR: f.thr = (int16_t)it.b; break;
+    case CT_ID: {
+      uint8_t s = 0; for (uint8_t i = 0; i < 32; i++) if ((it.b >> i) & 1) { s = i; break; }
+      if (it.a == 1) { f.id1 = s; f.disp |= 0x05; } else { f.id2 = s; f.disp |= 0x0A; }
+      break;
+    }
+    case CT_RD: f.preset = it.a; f.disp |= 0x10; break;
+    default: break;
+  }
+}
+static int rowOf(uint8_t list, const char *control) {
+  const ClList *c = clList(list);
+  for (uint8_t i = 0; i < c->count; i++) if (!strcmp(c->items[i].control, control)) return i;
+  return -1;
+}
+static int listOf(const char *name) { for (uint8_t i = 0; i < clListCount(); i++) if (!strcmp(clList(i)->name, name)) return i; return -1; }
+static uint8_t digitKey(int d) { static const uint8_t K[] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }; return K[d]; }
+static void goRow(int r) { keys({ K_NOUN, digitKey((r + 1) / 10), digitKey((r + 1) % 10) }); }
+
+static void testChecklists() {
+  printf("checklists: P01, the manual's chapter 9 (0.7.0)\n");
+  ackAll(); press(K_KEYREL); press(K_RSET);
+  if (dskyView().menu) press(K_MENU);
+  if (dskyView().info) press(K_INFO);
+  clStoreHostReset(); clInit();
+  StubSimpit &k = stubSimpit(); (void)k;
+  flightStatusMessage fs{}; fs.flightStatusFlags = FLIGHT_IN_FLIGHT; fs.vesselSituation = 0x08; fs.vesselType = 7;
+  stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs);
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Kerbal X", 8);
+  stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  keys({ K_PROG, K_0, K_1, K_ENTR });
+  tick(300);
+  CHECK(dskyProgram() == 1 && clOpenList() < 0 && dskyView().rowCount == 35, "PROG 0 1: P01, the index of 35 lists");
+  CHECK(clListCount() == 35 && !strcmp(clList(0)->name, "BASELINE") && clList(0)->count == 46 && !strcmp(clList(34)->name, "SSTO LANDING"),
+        "the manual's lists: BASELINE (46 rows) to SSTO LANDING");
+  int total = 0; for (uint8_t i = 0; i < 35; i++) total += clList(i)->count;
+  CHECK(total == 577, "577 rows, as chapter 9 (%d)", total);
+  CHECK(!strcmp(clList(3)->follows, "ORBIT INSERT") && !strcmp(clList(1)->follows, "BASELINE"), "each list names the one it follows");
+  uint8_t d, c; clCounts(0, d, c);
+  CHECK(d == 0 && c > 0, "no panel frame: nothing done (%u of %u)", d, c);
+  { char now[24]; clItemState(0, (uint8_t)rowOf(0, "A/P"), now, sizeof now);
+    CHECK(!strcmp(now, "---"), "no panel frame: NOW reads --- (%s)", now); }
+
+  // A panel set to the baseline: every sensed item done, the arming switches left to tick
+  Pf f; for (uint8_t i = 0; i < clList(0)->count; i++) satisfy(f, clList(0)->items[i]);
+  sendPanel(f); tick(300);
+  clCounts(0, d, c);
+  int hand = 0; for (uint8_t i = 0; i < clList(0)->count; i++) if (clList(0)->items[i].test == CT_HAND) hand++;
+  CHECK(hand == 2 && d == c - 2, "the baseline set on the panel: all done but the two arming switches (%u of %u)", d, c);
+  press(K_PRO);
+  CHECK(clOpenList() == 0 && dskyView().highlight == 0 && dskyView().rowCount == 47, "PRO opens BASELINE: 46 items and RESET LIST");
+  shot("P01_Baseline");
+  int ap = rowOf(0, "A/P");
+  CHECK(clItemState(0, (uint8_t)ap) == CS_DONE, "A/P – INHIB: DONE");
+  setSw(f, 6, true); sendPanel(f); tick(300);
+  { char now[24]; ClState st = clItemState(0, (uint8_t)ap, now, sizeof now);
+    CHECK(st == CS_OPEN && !strcmp(now, "ENAB"), "A/P flipped to ENAB: OPEN, NOW ENAB (%s)", now); }
+  setSw(f, 6, false); sendPanel(f); tick(300);
+  int abortRow = rowOf(0, "ABORT ARMING");
+  goRow(abortRow);
+  CHECK(clItemState(0, (uint8_t)abortRow) == CS_CHECK, "ABORT arming switch: CHECK (not sensed)");
+  press(K_PRO);
+  CHECK(clItemState(0, (uint8_t)abortRow) == CS_TICKED, "PRO ticks it");
+  goRow(rowOf(0, "STAGE ARMING")); press(K_PRO);
+  clCounts(0, d, c);
+  CHECK(d == c, "both ticked: BASELINE done (%u of %u)", d, c);
+  int sa = rowOf(0, "SOLAR ARRAY");
+  setCag(f, 15, true); sendPanel(f); tick(300);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_OPEN, "SOLAR ARRAY ON (CAG 15) against the baseline's OFF: OPEN");
+  goRow(sa); press(K_PRO);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_NA && clNaDirty(), "PRO on an open item: N/A");
+  tick(2200);
+  CHECK(!clNaDirty() && clStoreHostFiles() == 1, "N/A written to the card 2 s later");
+  int pre = dskyView().highlight; (void)pre;
+  press(K_PRO);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_OPEN, "PRO again clears N/A");
+  press(K_PRO); tick(2200);
+  press(K_PAGE);
+  CHECK(clOpenList() < 0 && dskyView().highlight == 0, "PAGE: back to the index, on BASELINE");
+
+  printf("checklists: N/A per vessel\n");
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Kerbal Y", 8); tick(200);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_OPEN && clItemState(0, (uint8_t)abortRow) == CS_CHECK, "another vessel: its own N/A, ticks cleared");
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Kerbal X", 8); tick(200);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_NA, "back to Kerbal X: its N/A read from the card");
+  press(K_PRO);
+  goRow(clList(0)->count); press(K_ENTR); tick(2200);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_OPEN && clStoreHostFiles() == 0, "RESET LIST: N/A cleared, the empty file deleted");
+  clStoreHostCard(false); clInit(); tick(200);
+  CHECK(!clCardPresent(), "no card: noted");
+  goRow(0); press(K_PRO); goRow(sa); press(K_PRO); tick(2200);
+  CHECK(clItemState(0, (uint8_t)sa) == CS_NA && clStoreHostFiles() == 0, "no card: N/A works for the session, nothing written");
+  press(K_PAGE); sendPanel(f); tick(200);
+  shot("P01_NoCard");
+  clStoreHostReset(); clInit(); tick(200);
+
+  printf("checklists: the displays and the Resource Display\n");
+  int lo = listOf("LIFTOFF");
+  int id1 = rowOf((uint8_t)lo, "INFO DISPLAY 1");
+  f.id1 = 2; f.disp = 0x0D; sendPanel(f); tick(300);
+  CHECK(clItemState((uint8_t)lo, (uint8_t)id1) == CS_DONE, "INFO DISPLAY 1 – AUTO (SPACECRAFT): SPACECRAFT on its own choice, DONE");
+  f.disp = 0x0C; sendPanel(f); tick(300);
+  { char now[24]; ClState st = clItemState((uint8_t)lo, (uint8_t)id1, now, sizeof now);
+    CHECK(st == CS_OPEN && !strcmp(now, "HAND SPACECRAFT"), "picked by hand: OPEN, NOW HAND SPACECRAFT (%s)", now); }
+  f.id1 = 18; f.disp = 0x0D; sendPanel(f); tick(300);
+  CHECK(clItemState((uint8_t)lo, (uint8_t)id1) == CS_OPEN, "unit 1's screen 18 (input test) never matches");
+  int as = listOf("ACFT STARTUP"), rd = rowOf((uint8_t)as, "RES DISP PRESET");
+  f.disp = 0x0C; sendPanel(f); tick(300);
+  CHECK(rd >= 0 && clItemState((uint8_t)as, (uint8_t)rd) == CS_OPEN, "RES DISP PRESET – ACFT: no preset reported, open");
+  f.disp = 0x1C; f.preset = 4; sendPanel(f); tick(300);
+  CHECK(clItemState((uint8_t)as, (uint8_t)rd) == CS_DONE, "the Resource Display on ACFT: DONE");
+  int sl = listOf("SHTL LANDING"), g2 = rowOf((uint8_t)sl, "GEAR");
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 1000, 900 }); setSw(f, 10, false); sendPanel(f); tick(300);
+  CHECK(clItemState((uint8_t)sl, (uint8_t)g2) == CS_DONE, "SHTL LANDING GEAR – UP (DOWN below 200 m): UP at 900 m, DONE");
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 250, 150 }); tick(300);
+  CHECK(clItemState((uint8_t)sl, (uint8_t)g2) == CS_OPEN, "UP at 150 m: OPEN");
+  int gsl = rowOf(0, "GPWS MODE"); (void)gsl;
+
+  printf("checklists: CHECK GEAR and CHECK CHUTE\n");
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 100, 60, -5 });
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ -500000, 2000 });
+  tick(300);
+  CHECK(clCautions() == (CAU_GEAR | CAU_CHUTE), "CHUTE SAFE as well: both raised");
+  setSw(f, 9, true); sendPanel(f); tick(300);
+  CHECK(clCautions() == CAU_GEAR && clCautionLit(), "below 200 m, descending, GEAR UP: CHECK GEAR");
+  CHECK(lightOf(K_PROG).r == 255 && lightOf(K_PROG).g == 120, "the PROG key lit amber");
+  shot("P01_CheckGear");
+  press(K_RSET);
+  CHECK(clCautions() == CAU_GEAR && !clCautionLit() && lightOf(K_PROG).r == 0, "RSET puts the light out, the caution stands");
+  setSw(f, 10, true); sendPanel(f); tick(300);
+  CHECK(clCautions() == 0, "GEAR DOWN: cleared");
+  setSw(f, 10, false); sendPanel(f); tick(300);
+  CHECK(clCautionLit(), "raised again: lit again");
+  setSw(f, 10, true); sendPanel(f);
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 15000, 14000 });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 400, 380, -60 });
+  setSw(f, 9, false); sendPanel(f); tick(300);
+  CHECK(clCautions() == CAU_CHUTE, "Kerbin, 15 km, descending, sub-orbital, CHUTE SAFE: CHECK CHUTE");
+  fs.vesselType = 8; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs); tick(200);
+  CHECK(clCautions() == 0, "not for a vessel typed Plane");
+  fs.vesselType = 7; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs); tick(200);
+  int re = listOf("RE-ENTRY"), ch = rowOf((uint8_t)re, "CHUTE");
+  goRow(re); press(K_PRO);
+  goRow(ch); press(K_PRO);
+  CHECK(clItemState((uint8_t)re, (uint8_t)ch) == CS_NA && clCautions() == 0, "N/A on RE-ENTRY's CHUTE silences CHECK CHUTE");
+  press(K_PRO); tick(200);
+  CHECK(clCautions() == CAU_CHUTE, "N/A cleared: raised again");
+  control(0, REQ_PROCEED); mwrite({ (uint8_t)((REQ_PROCEED << 4) | 0x02), 0 }); runFor(20);
+  CHECK(clCautions() == 0, "none in demo");
+  control(); tick(200);
+  setSw(f, 9, true); sendPanel(f); tick(300);
+  CHECK(clCautions() == 0, "CHUTE ARM: cleared");
+  tick(1200);
+  { char now[24]; clItemState(0, (uint8_t)ap, now, sizeof now);
+    CHECK(!strcmp(now, "---"), "no frame for over 1 s: NOW --- again (%s)", now); }
+  press(K_PAGE);
+  keys({ K_PROG, K_ENTR }); tick(200);
+}
+
 int main() {
   testBoot();
   testPages();
@@ -911,6 +1103,7 @@ int main() {
   testSimpit();
   testTouch();
   testPrograms();
+  testChecklists();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

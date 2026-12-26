@@ -9,7 +9,8 @@ Serial and the buses.
 
   python3 tools/host_build.py           # compile every file
   python3 tools/host_build.py --test    # build and run the selftest (tools/tests/)
-  python3 tools/host_build.py --all     # both, plus the config check against the master
+  python3 tools/host_build.py --all     # both, plus the config check against the master and
+                                        # the checklists against the manual (gen_checklists.py)
   python3 tools/host_build.py --test --shots DIR   # and write each page the selftest draws as a PNG
 
 The config check compares the EXT address, sync byte and status length, and the frame
@@ -154,7 +155,7 @@ def num(pattern, text):
 
 
 def config_check():
-    mine = open(os.path.join(SKETCH, "config.h")).read()
+    mine = open(os.path.join(SKETCH, "config.h")).read() + open(os.path.join(SKETCH, "checklist.h")).read()
     mcfg = open(os.path.join(MASTER, "config.h")).read()
     midl = open(os.path.join(MASTER, "infodisp_link.h")).read() + open(os.path.join(MASTER, "infodisp_link.cpp")).read()
     ok = True
@@ -176,6 +177,8 @@ def config_check():
         ("LEN_ORBITAL", midl, r"IDL_LEN_ORBITAL\s*=\s*(\d+)"),
         ("LEN_LANDING", midl, r"IDL_LEN_LANDING\s*=\s*(\d+)"),
         ("LEN_SUMMARY", midl, r"IDL_LEN_SUMMARY\s*=\s*(\d+)"),
+        ("SYNC_PANEL_STATE", mcfg, r"\bSYNC_PANEL_STATE\s*=\s*(0x[0-9A-Fa-f]+)"),
+        ("LEN_PANEL_STATE", mcfg, r"\bPANEL_STATE_LEN\s*=\s*(\d+)"),
     ]
     for name, text, pat in pairs:
         a = num(r"\b%s\s*=\s*(0x[0-9A-Fa-f]+|\d+)" % name, mine)
@@ -187,6 +190,13 @@ def config_check():
     return ok
 
 
+def checklist_check():
+    """checklists_data.h against the manual's chapter 9 (tools/gen_checklists.py --check)."""
+    r = subprocess.run([sys.executable, os.path.join(HERE, "gen_checklists.py"), "--check"])
+    print("== checklists vs the manual: %s" % ("OK" if r.returncode == 0 else "FAILED"))
+    return r.returncode == 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--test", action="store_true", help="build and run the selftest")
@@ -196,6 +206,7 @@ def main():
     if a.all:
         ok = build()
         ok = config_check() and ok
+        ok = checklist_check() and ok
         ok = selftest(a.shots) and ok
     elif a.test:
         ok = selftest(a.shots)

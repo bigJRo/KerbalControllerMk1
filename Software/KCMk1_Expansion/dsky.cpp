@@ -29,6 +29,7 @@
 #include "dsky.h"
 #include "menu.h"
 #include "programs.h"
+#include "checklist.h"
 #include "keys.h"
 #include "config.h"
 #include "ap_frames.h"
@@ -55,8 +56,9 @@ static const RowDef P00[] = {
   { "TRANSFER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "TARGET",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "PLANE CHANGE", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "CHECKLIST", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },   // 0.7.0 (E-42)
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42 };
+static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1 };
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
 // inputs, kept on the expansion (OP_LOCAL), never sent
@@ -156,7 +158,7 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 13 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, 14 },  { 1, "CHECKLIST", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
@@ -167,6 +169,11 @@ static const uint8_t OP_DISARM = 0x11;
 static const float   ROLL_OFF = 1.0e9f;     // P11 ROLL off (Ascent_Autopilot_Interface.md §4)
 
 static const Page *pageOf(uint8_t id) { for (auto &p : PAGES) if (p.id == id) return &p; return nullptr; }
+
+// P01 CHECKLIST (checklist.h): its rows come from the list on screen, not a table. Each
+// stands as a plain row here; the checklist module and screen.cpp do the rest.
+static const RowDef CL_ROW = { "", RK_DATA, 0, 0, 0, false, 0, 0, 0, "", false };
+static uint8_t g_clIndexHl;                 // the index's highlight while a list is open
 
 /*-------------------------------------------------------------------------------------
   State
@@ -234,9 +241,18 @@ static void fixTop() {
   if (g_v.top + DSKY_ROWS_SHOWN > g_v.rowCount) g_v.top = (uint8_t)(g_v.rowCount - DSKY_ROWS_SHOWN);
 }
 
-const DskyView &dskyView() { fixTop(); return g_v; }
+static void syncRows() {
+  if (g_v.program != 1) return;
+  g_v.rowCount = clRows();
+  if (g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
+}
+
+const DskyView &dskyView() { syncRows(); fixTop(); return g_v; }
 uint8_t dskyProgram() { return g_v.program; }
-const RowDef *dskyRow(uint8_t program, uint8_t row) { const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr; }
+const RowDef *dskyRow(uint8_t program, uint8_t row) {
+  if (program == 1) return row < clRows() ? &CL_ROW : nullptr;
+  const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr;
+}
 
 static void oprErr() { g_v.oprErr = true; }
 
@@ -397,9 +413,9 @@ static void setProgram(uint8_t id) {
   g_hl[pageIndex(g_v.program)] = g_v.highlight;
   g_v.program = id;
   const Page *p = cur();
-  g_v.rowCount = p->count;
+  g_v.rowCount = id == 1 ? clRows() : p->count;
   g_v.highlight = g_hl[pageIndex(id)];
-  if (g_v.highlight >= p->count) g_v.highlight = 0;
+  if (g_v.highlight >= g_v.rowCount) g_v.highlight = 0;
 }
 
 static void moveHighlight(int d) {
@@ -413,10 +429,32 @@ static void pending(int8_t want) {
   g_v.pendingRow = (int8_t)g_v.highlight; g_v.pendingProg = g_pendProg = g_v.program; g_pendWant = want; g_pendMs = millis();
 }
 
+// P01: PRO or ENTR on the index opens a list; PRO on a list ticks, marks N/A or clears
+// it; ENTR on its last row is RESET LIST; PAGE goes back to the index
+static void clOpenRow(uint8_t row) {
+  g_clIndexHl = row;
+  clOpen(row);
+  g_v.highlight = 0; g_v.top = 0;
+  syncRows();
+}
+static void clBack() {
+  if (clOpenList() < 0) return;
+  clClose();
+  syncRows();
+  g_v.highlight = g_clIndexHl < g_v.rowCount ? g_clIndexHl : 0;
+  g_v.top = 0;
+}
+static void clKey(bool entr) {
+  uint8_t row = g_v.highlight;
+  if (clOpenList() < 0) { if (row < clListCount()) clOpenRow(row); else oprErr(); return; }
+  if (!(entr ? clEntr(row) : clPro(row))) oprErr();
+}
+
 static void doPro() {
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
   if (!d) return;
   if (g_v.entryOpen) { oprErr(); return; }
+  if (g_v.program == 1) { clKey(false); return; }
   if (d->kind == RK_PROGRAM) { setProgram(P00_PROGRAM[g_v.highlight]); return; }
   if (d->kind == RK_DATA) { oprErr(); return; }
   if (d->proOp == OP_LOCAL) { progPro(g_v.program, g_v.highlight); return; }
@@ -466,6 +504,7 @@ static void doEntr() {
   if (!d) return;
   if (!g_v.entryOpen) {
     if (d->kind == RK_PROGRAM) setProgram(P00_PROGRAM[g_v.highlight]);
+    else if (g_v.program == 1) clKey(true);
     return;
   }
   if (d->setOp == OP_LOCAL) {                           // an expansion program's input: kept here
@@ -556,6 +595,7 @@ void dskyTapRow(uint8_t row) {
 void dskyKey(uint8_t k) {
   // The menu covers the page: any key but MENU closes it, then does its own work
   if (g_v.menu && k != K_MENU) g_v.menu = false;
+  syncRows();
   int dg = keyDigit(k);
   if (dg >= 0) { doDigit(dg); return; }
   switch (k) {
@@ -571,14 +611,15 @@ void dskyKey(uint8_t k) {
                    else if (g_v.nounOpen) g_v.nounN = 0;
                    break;
     case K_KEYREL: closeEntries(); break;
-    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; break;
+    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; clRset(); break;
     case K_VERB:   oprErr(); break;                            // reserved (owner, 2026-12-24: rows, as the autopilots)
     case K_MARK:   if (g_v.program == 91) send(OP_MARK, 0.0f);
                    else if (g_v.program == 20) progMark(20);
                    break;
     case K_INFO:   g_v.info = !g_v.info; break;
     case K_MENU:   g_v.menu = !g_v.menu; break;
-    case K_PAGE:   break;                                      // autopilot pages have one view
+    case K_PAGE:   if (g_v.program == 1 && clOpenList() >= 0) clBack();   // P01: a list back to the index
+                   break;                                      // autopilot pages have one view
     case K_HOLD:   if (progIs(g_v.program)) progHold(g_v.program); break;   // freezes an expansion program's values
     case K_ENC_CW:  doEncoder(1); break;
     case K_ENC_CCW: doEncoder(-1); break;
@@ -603,15 +644,22 @@ static void lights() {
   Rgb pro = OFF;
   if (g_v.pendingRow == (int8_t)g_v.highlight && g_pendProg == g_v.program) pro = CYAN;
   else if (d && d->kind == RK_PROGRAM) pro = WHITE;
+  else if (g_v.program == 1 && d) pro = WHITE;
   else if (d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) pro = GREEN;
   else if (d && d->kind != RK_SETTING && d->kind != RK_DATA) pro = WHITE;
   ledsSet(K_PRO, pro);
   if (g_v.entryOpen) ledsSet(K_ENTR, AMBER);
+  if (g_v.program == 1) {
+    int8_t l = clOpenList();
+    if (l < 0 || g_v.highlight == clRows() - 1) ledsSet(K_ENTR, WHITE);   // opens a list, or RESET LIST
+    if (l >= 0) ledsSet(K_PAGE, WHITE);
+  }
   for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) if (val || typing) ledsSet(k, WHITE);
   if (val && d->sign) { ledsSet(K_PLUS, WHITE); ledsSet(K_MINUS, WHITE); }
   if (g_v.entryOpen || typing) { ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE); }
-  if ((g_v.oprErr || g_v.refused || g_v.reason) && flashOn) ledsSet(K_RSET, AMBER);
+  if ((g_v.oprErr || g_v.refused || g_v.reason || clCautionLit()) && flashOn) ledsSet(K_RSET, AMBER);
   if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
+  else if (!g_v.progOpen && clCautionLit()) ledsSet(K_PROG, AMBER);    // a checklist caution (E-42 §6)
   if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
   if (g_v.program == 91 || g_v.program == 20) ledsSet(K_MARK, WHITE);
   if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : WHITE);
@@ -652,7 +700,36 @@ void dskyInit() {
 /*-------------------------------------------------------------------------------------
   The page as text, for the console until the display pages are drawn
 -------------------------------------------------------------------------------------*/
+static void clDump(void (*line)(const char *)) {
+  char b[128];
+  int8_t l = clOpenList();
+  if (l < 0) {
+    snprintf(b, sizeof b, "P01 CHECKLIST  N%02u%s", g_v.highlight + 1, g_v.oprErr ? "  OPR ERR" : ""); line(b);
+    for (uint8_t i = 0; i < clListCount(); i++) {
+      uint8_t done, cnt; clCounts(i, done, cnt);
+      const ClList *c = clList(i);
+      snprintf(b, sizeof b, "%c N%02u %-15s %u/%u  %s%s%s", i == g_v.highlight ? '>' : ' ', i + 1, c->name, done, cnt, c->section,
+               c->follows[0] ? "  after " : "", c->follows);
+      line(b);
+    }
+    return;
+  }
+  const ClList *c = clList((uint8_t)l);
+  uint8_t done, cnt; clCounts((uint8_t)l, done, cnt);
+  snprintf(b, sizeof b, "P01 %s  %s  %u OF %u DONE  N%02u%s", c->name, c->section, done, cnt, g_v.highlight + 1, g_v.oprErr ? "  OPR ERR" : ""); line(b);
+  static const char *const ST[] = { "DONE", "OPEN", "AS REQ", "CHECK", "TICKED", "N/A", "" };
+  for (uint8_t i = 0; i < c->count; i++) {
+    char now[24]; ClState s = clItemState((uint8_t)l, i, now, sizeof now);
+    const ClItem &it = c->items[i];
+    snprintf(b, sizeof b, "%c N%02u %-8s %-16s %-22s %-14s %s%s", i == g_v.highlight ? '>' : ' ', i + 1, it.loc, it.control,
+             it.wantShort, now, ST[s], (it.flags & CLF_PREV) ? "  prev" : "");
+    line(b);
+  }
+  snprintf(b, sizeof b, "%c N%02u RESET LIST", g_v.highlight == c->count ? '>' : ' ', c->count + 1); line(b);
+}
+
 void dskyDump(void (*line)(const char *)) {
+  if (g_v.program == 1) { clDump(line); return; }
   char b[96];
   const Page *p = cur();
   char prog[8], noun[8];

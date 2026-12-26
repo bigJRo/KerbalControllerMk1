@@ -10,7 +10,8 @@
    Writes from the master land by length and sync byte: 2 bytes is CONTROL
    [controlByte, ackSeq]; 4 bytes with 0xB8 is BACKLIGHT; 0xA5–0xA9 and 0xAA are the
    status frames, each in its own slot, because the master sends the summary and a full
-   frame back to back. The ISR only copies; the main thread applies (extTargetService),
+   frame back to back; 21 bytes with 0xA3 is the panel-state frame for the checklists
+   (0.7.0). The ISR only copies; the main thread applies (extTargetService),
    taking each slot under noInterrupts so nothing is read half old, half new.
 
    The status packet is built on the main thread and copied into the live buffer under
@@ -19,6 +20,7 @@
 #include "ext_target.h"
 #include "config.h"
 #include "ap_frames.h"
+#include "checklist.h"
 #include <Wire.h>
 #include <string.h>
 
@@ -32,6 +34,7 @@ static volatile bool    g_ctlReady;
 static volatile uint8_t g_bl[BACKLIGHT_LEN];
 static volatile bool    g_blReady;
 static Slot             g_frames[6];          // 0xA5 … 0xAA
+static Slot             g_panelSlot;          // 0xA3, the panel-state frame (0.7.0)
 static volatile uint32_t g_ctlCount;          // CONTROL writes seen (ISR)
 
 static bool       g_released;
@@ -78,6 +81,9 @@ static void onReceive(int n) {
   } else if (n == BACKLIGHT_LEN && tmp[0] == SYNC_BACKLIGHT) {
     for (int i = 0; i < n; i++) g_bl[i] = tmp[i];
     g_blReady = true;
+  } else if (n == LEN_PANEL_STATE && tmp[0] == SYNC_PANEL_STATE) {
+    for (int i = 0; i < n; i++) g_panelSlot.b[i] = tmp[i];
+    g_panelSlot.n = (uint8_t)n; g_panelSlot.ready = true;
   } else if (n >= 3 && tmp[0] >= SYNC_ASCENT && tmp[0] <= SYNC_SUMMARY) {
     Slot &s = g_frames[tmp[0] - SYNC_ASCENT];
     for (int i = 0; i < n; i++) s.b[i] = tmp[i];
@@ -98,6 +104,7 @@ void extTargetBegin() {
   noInterrupts();
   g_ctlReady = g_blReady = false;
   for (auto &s : g_frames) s.ready = false;
+  g_panelSlot.ready = false;
   interrupts();
   EXT_BUS.begin(ADDR_EXPANSION);
   EXT_BUS.onReceive(onReceive);
@@ -151,6 +158,14 @@ void extTargetService() {
     if (r) { n = s.n; for (int i = 0; i < n; i++) b[i] = s.b[i]; s.ready = false; }
     interrupts();
     if (r && apfIngest(b, n)) g_framesRx++;
+  }
+  {
+    uint8_t b[EXT_PUSH_MAX], n = 0; bool r;
+    noInterrupts();
+    r = g_panelSlot.ready;
+    if (r) { n = g_panelSlot.n; for (int i = 0; i < n; i++) b[i] = g_panelSlot.b[i]; g_panelSlot.ready = false; }
+    interrupts();
+    if (r && clIngestPanel(b, n)) g_framesRx++;
   }
   publish();
 }

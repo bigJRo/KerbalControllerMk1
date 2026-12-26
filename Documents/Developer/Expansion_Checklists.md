@@ -83,9 +83,9 @@ The manual's chapter 9, 35 lists, 577 rows. Short names are the expansion's (14 
 | 9.7 | Maneuver Burn | MNVR BURN | Orbit | 16 |
 | 9.8 | Descent Burn | DESCENT BURN | Orbit | 20 |
 | 9.9 | Powered Descent & Landing | PWR DESCENT | Descent Burn | 19 |
-| 9.10 | Airless Body Landing | AIRLESS LAND | — | 19 |
+| 9.10 | Airless Body Landing | AIRLESS LAND | Descent Burn | 19 |
 | 9.11 | Landed | LANDED | Powered Descent & Landing | 24 |
-| 9.12 | EVA | EVA | — | 19 |
+| 9.12 | EVA | EVA | Landed | 19 |
 | 9.13 | Rover Driving | ROVER DRIVE | Baseline | 19 |
 | 9.14 | Rover Stationary | ROVER STOP | Rover Driving | 21 |
 | 9.15 | Re-Entry | RE-ENTRY | Orbit | 18 |
