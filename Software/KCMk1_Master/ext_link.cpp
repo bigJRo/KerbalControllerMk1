@@ -18,6 +18,10 @@
              an autopilot program while a different autopilot flies, every fifth cycle
              carries the flying one's frame instead, for the status strip. None while the
              expansion reports demo.
+     Panel   every cycle, demo too: the 21-byte panel-state frame 0xA3 (the switches, mode,
+             control group, CAG 13–39, SAS mode, warp, GPWS, Pre-Warp, trim, actions, the
+             Info Displays' screens and AUTO bits, the Resource Display's preset), which
+             the expansion's checklists read (Expansion_Checklists.md §7; 0.16.0).
      BACKLIGHT with the 7" displays' (carriers.cpp), at once on a change and every 2 s.
 
    Two opcodes differ from Information Display 2: 0x12 HOLD_AP_OFF is ACKed and ignored
@@ -38,6 +42,9 @@
 #include "i2c_bus.h"
 #include "carriers.h"
 #include "infodisp_link.h"
+#include "switches.h"
+#include "cag.h"
+#include "panels.h"
 #include <string.h>
 
 static const uint8_t EXT_REQ_PROCEED  = 0x2;      // requestType (I2C spec §15.3)
@@ -149,6 +156,56 @@ static uint8_t frameFor(uint8_t program, uint8_t engaged) {
   return own;
 }
 
+// The panel-state frame (I2C spec §15.5): what the checklists need from the panel.
+uint8_t extBuildPanelState(uint8_t *f) {
+  memset(f, 0, PANEL_STATE_LEN);
+  f[0] = SYNC_PANEL_STATE;
+  bool swKnown = true;
+  for (uint8_t i = 0; i < 16; i++) {
+    SwitchId id = (SwitchId)(SW_MSTR + i);
+    if (!switchKnown(id)) swKnown = false;
+    if (switchOn(id)) f[1 + i / 8] |= (uint8_t)(1u << (i % 8));
+  }
+  uint8_t k = 0;
+  if (swKnown)               k |= 0x01;
+  if (cagKnown())            k |= 0x02;
+  if (g_vessel.actionsValid) k |= 0x04;
+  if (g_vessel.sasValid)     k |= 0x08;
+  if (carrierGpwsKnown())    k |= 0x10;
+  if (modulePresent(MOD_PREWARP)) k |= 0x20;
+  if (g_panel.switchErr)     k |= 0x40;
+  if (g_panel.trim)          k |= 0x80;
+  f[3] = k;
+  uint8_t grp = (g_panel.ctrlGrp >= 1 && g_panel.ctrlGrp <= 6) ? g_panel.ctrlGrp : 1;
+  f[4] = (uint8_t)((g_panel.ctrlMode & 0x03) | (grp << 4));
+  uint32_t cags = 0;
+  for (uint8_t n = 13; n <= 39; n++) if (cagActive(cagNumber(n))) cags |= 1ul << (n - 13);
+  memcpy(f + 5, &cags, 4);                         // little-endian, as every multi-byte field
+  f[9]  = g_vessel.sasValid ? g_vessel.sasMode : 255;
+  f[10] = g_vessel.twIndex;
+  f[11] = carrierGpwsCfg();
+  int16_t thr = carrierGpwsThreshold();  memcpy(f + 12, &thr, 2);
+  uint16_t pw = timePreWarpMinutes();    memcpy(f + 14, &pw, 2);
+  f[16] = g_vessel.actions;
+  f[17] = carrierInfoDispScreen(CAR_INFODISP_1);
+  f[18] = carrierInfoDispScreen(CAR_INFODISP_2);
+  uint8_t d = 0;
+  if (carrierInfoDispAuto(CAR_INFODISP_1)) d |= 0x01;
+  if (carrierInfoDispAuto(CAR_INFODISP_2)) d |= 0x02;
+  if (carrierAnswering(CAR_INFODISP_1))    d |= 0x04;
+  if (carrierAnswering(CAR_INFODISP_2))    d |= 0x08;
+  uint8_t preset = carrierResPreset();
+  if (preset != 0xFF)                      d |= 0x10;
+  f[19] = d;
+  f[20] = preset == 0xFF ? 0 : preset;
+  return PANEL_STATE_LEN;
+}
+
+static void pushPanelState() {
+  uint8_t f[PANEL_STATE_LEN];
+  extBusWrite(ADDR_EXPANSION, f, extBuildPanelState(f));
+}
+
 static void pushFrames() {
   if (g_ext.flags & EXT_FLAG_DEMO) return;          // it drives its own status in demo
   uint8_t buf[IDL_FRAME_MAX];
@@ -179,6 +236,7 @@ void extService() {
     g_lastCycleMs = g_lastIntReadMs = now;
     if (!poll()) return;
     sendControl(0);
+    pushPanelState();
     pushFrames();
     g_cycle++;
     return;

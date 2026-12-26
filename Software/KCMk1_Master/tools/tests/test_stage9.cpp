@@ -7,6 +7,7 @@
 #include "ext_link.h"
 #include "hold_autopilot.h"
 #include "infodisp_link.h"
+#include "switches.h"
 
 
 static const uint32_t SG1_AP = 1u << 21, SG1_ENGINE = 1u << 22;
@@ -163,8 +164,45 @@ static void testLink(Bench &b) {
   Wire1.detach(ADDR_EXPANSION);
 }
 
+static void testPanelState(Bench &b) {
+  printf("expansion: the panel-state frame 0xA3 (checklists, 0.16.0)\n");
+  g_attach = true; g_exp = ExpansionSim();
+  powerOnBoot(b, 1, preset);
+  enterFlight();
+  b.rig.id1.screen = 2;  b.rig.id1.flags = 0x0B;     // SPACECRAFT, on its automatic choice
+  b.rig.id2.screen = 0;  b.rig.id2.flags = 0x03;     // LAUNCH, latched by hand
+  b.rig.res.len = 4;                                 // a Resource Display from before 3.18.0
+  uint8_t cs[32] = {}; cs[15 / 8] |= 1 << (15 % 8); cs[25 / 8] |= 1 << (25 % 8);
+  inbound(CAGSTATUS_MESSAGE, cs, 32);
+  fly(1200);
+  const auto *f = g_exp.last(SYNC_PANEL_STATE);
+  CHECK(f && f->size() == PANEL_STATE_LEN, "0xA3, 21 bytes, every cycle");
+  if (!f) return;
+  CHECK(((*f)[1] & (1 << (SW_AP - 1))) && ((*f)[1] & (1 << (SW_ENGINE - 1))) && !((*f)[2] & 0x01), "switches: A/P and ENGINE on, CHUTE off");
+  CHECK(((*f)[3] & 0x03) == 0x03, "known: switches read, CAGs reported");
+  uint32_t cags; memcpy(&cags, f->data() + 5, 4);
+  CHECK(cags == ((1ul << (15 - 13)) | (1ul << (25 - 13))), "CAG 15 (SOLAR ARRAY) and 25 (LES) at control group 1");
+  CHECK((((*f)[4] >> 4) & 7) == 1, "control group 1");
+  CHECK((*f)[17] == 2 && (*f)[18] == 0 && ((*f)[19] & 0x0F) == 0x0D, "Info Displays: screens 2 and 0, ID1 AUTO, ID2 not, both answering");
+  CHECK(!((*f)[19] & 0x10) && (*f)[20] == 0, "a 4-byte Resource Display: no preset known");
+  b.rig.res.len = 5; b.rig.res.preset = 4;           // 3.18.0 on ACFT
+  fly(1200);
+  f = g_exp.last(SYNC_PANEL_STATE);
+  CHECK(f && ((*f)[19] & 0x10) && (*f)[20] == 4, "a 5-byte Resource Display: preset ACFT");
+  b.rig.res.preset = 0xFF; fly(1200);
+  f = g_exp.last(SYNC_PANEL_STATE);
+  CHECK(f && !((*f)[19] & 0x10), "a padded byte (0xFF) reads as no preset");
+  g_exp.flags |= EXT_FLAG_DEMO; fly(200); g_exp.rx.clear(); fly(300);
+  CHECK(g_exp.count(SYNC_PANEL_STATE, PANEL_STATE_LEN) >= 2, "sent in demo too");
+  g_exp.flags &= ~EXT_FLAG_DEMO;
+  b.rig.res.len = 4; b.rig.res.preset = 0;
+  leaveFlight();
+  Wire1.detach(ADDR_EXPANSION);
+}
+
 void runStage9() {
   Bench b;
   testAbsent(b);
   testLink(b);
+  testPanelState(b);
 }

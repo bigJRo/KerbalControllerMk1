@@ -15,7 +15,7 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 15
+#define KCM_MASTER_VERSION_MINOR 16
 #define KCM_MASTER_VERSION_PATCH 0
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
@@ -82,6 +82,8 @@ static const uint8_t SYNC_INFODISP    = 0xAE;
 static const uint8_t SYNC_SYSINFO     = 0xAF;
 static const uint8_t SYNC_EXPANSION   = 0xA4;   // its 14-byte status read (I2C spec §15.5)
 static const uint8_t EXP_STATUS_LEN   = 14;
+static const uint8_t SYNC_PANEL_STATE = 0xA3;   // panel-state frame to the expansion (I2C spec §15.5, checklists)
+static const uint8_t PANEL_STATE_LEN  = 21;
 static const uint8_t SYNC_BACKLIGHT   = 0xB8;   // BACKLIGHT frame to each 7" display (I2C spec §15.3)
 static const uint8_t BACKLIGHT_LEN    = 4;      // [0xB8, flight %, standby %, 0]
 

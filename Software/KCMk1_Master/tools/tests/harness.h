@@ -66,6 +66,7 @@ struct CarrierSim : SimDevice {
   // Info Display console (Ascent_Autopilot_Interface.md §2–§3): the screen on view and
   // one command in flight until the master ACKs it.
   uint8_t screen = 0xFF, seq = 0, op = 0, nextSeq = 1;
+  uint8_t preset = 0;                      // Resource Display status byte 4, when len is 5
   float val = 0;
   int acked = 0;
   CarrierSim(uint8_t s, uint8_t l) : sync(s), len(l) {}
@@ -84,6 +85,7 @@ struct CarrierSim : SimDevice {
       if (seq) memcpy(p + 5, &val, 4);
       for (int i = 3; i < 9; i++) p[9] ^= p[i];
     }
+    if (len == 5) p[4] = preset;
     int k = n < len ? n : len; memcpy(b, p, k); return k;
   }
   const std::vector<uint8_t> *lastFrame(uint8_t s) const {

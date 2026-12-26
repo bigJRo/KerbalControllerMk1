@@ -22,7 +22,7 @@ static const CarrierDef kCar[CAR_COUNT] = {
   { ADDR_ANNUNCIATOR, SYNC_ANNUNCIATOR, 6,  SI_LINK_ANNUNCIATOR, "ANNUNCIATOR" },
   { ADDR_INFODISP_1,  SYNC_INFODISP,    10, SI_LINK_INFODISP_1,  "INFO DISPLAY 1" },
   { ADDR_INFODISP_2,  SYNC_INFODISP,    10, SI_LINK_INFODISP_2,  "INFO DISPLAY 2" },
-  { ADDR_RESDISP,     SYNC_RESDISP,     4,  SI_LINK_RESDISP,     "RESOURCE DISPLAY" },
+  { ADDR_RESDISP,     SYNC_RESDISP,     5,  SI_LINK_RESDISP,     "RESOURCE DISPLAY" },   // 4 from before 3.18.0
 };
 
 static uint8_t  g_gpwsCfg;
@@ -35,10 +35,15 @@ static bool     g_answering[CAR_COUNT];
 static uint8_t  g_id1Screen = 0xFF;    // Info Display 1's screen, status byte 2 (0xFF unknown)
 static uint8_t  g_status[CAR_COUNT][10];   // each display's last good status packet
 static bool     g_resetPending;                // DISPLAY_RESET on the next push
+static uint8_t  g_statusGot[CAR_COUNT];        // bytes in that packet
+static bool     g_gpwsKnown;                   // the GPWS panel has reported
 
 const char *carrierName(CarrierId c) { return c < CAR_COUNT ? kCar[c].name : "?"; }
 
-void carrierSetGpws(uint8_t cfg, int16_t thresholdM) { g_gpwsCfg = cfg & 0x0F; g_gpwsThr = thresholdM; }
+void carrierSetGpws(uint8_t cfg, int16_t thresholdM) { g_gpwsCfg = cfg & 0x0F; g_gpwsThr = thresholdM; g_gpwsKnown = true; }
+bool    carrierGpwsKnown()     { return g_gpwsKnown; }
+uint8_t carrierGpwsCfg()       { return g_gpwsCfg; }
+int16_t carrierGpwsThreshold() { return g_gpwsThr; }
 
 void carrierDisplayReset() { g_resetPending = true; }
 
@@ -120,9 +125,11 @@ static void push(bool force) {
 // Reads one display's status packet. Returns true and updates its link bit if it
 // answered with the right sync byte.
 static bool readStatus(CarrierId c) {
-  uint8_t b[10];
+  uint8_t b[10], got = 0;
   const CarrierDef &d = kCar[c];
-  bool ok = busRead(d.addr, b, d.statusLen) == BUS_OK && b[0] == d.sync;
+  // The Resource Display answers 4 bytes before 3.18.0 (no preset byte): accepted.
+  uint8_t min = (c == CAR_RESDISP) ? 4 : d.statusLen;
+  bool ok = busReadAtLeast(d.addr, b, d.statusLen, min, &got) == BUS_OK && b[0] == d.sync;
   if (ok) {
     g_master.displaysKnown |= d.linkBit;
     bool link = (b[1] & 0x01) != 0;
@@ -130,7 +137,8 @@ static bool readStatus(CarrierId c) {
     if (link) g_master.displayLinks |= d.linkBit; else g_master.displayLinks &= ~d.linkBit;
     if (link != was) dbg(DBG_DISPLAY, "%s KSP link %s", d.name, link ? "up" : "down");
     if (c == CAR_INFODISP_1) g_id1Screen = b[2];
-    memcpy(g_status[c], b, d.statusLen);
+    memcpy(g_status[c], b, got);
+    g_statusGot[c] = got;
   } else {
     if (c == CAR_INFODISP_1) g_id1Screen = 0xFF;
     g_master.displaysKnown &= ~d.linkBit;
@@ -188,6 +196,17 @@ void carrierSetBacklight(uint8_t flightPct, uint8_t standbyPct) {
 uint8_t carrierBacklightFlight()  { return g_blFlight; }
 uint8_t carrierInfoDisp1Screen()  { return g_id1Screen; }
 bool    carrierAnswering(CarrierId c) { return c < CAR_COUNT && g_answering[c]; }
+uint8_t carrierInfoDispScreen(CarrierId c) {
+  return ((c == CAR_INFODISP_1 || c == CAR_INFODISP_2) && g_answering[c]) ? g_status[c][2] : 0xFF;
+}
+bool    carrierInfoDispAuto(CarrierId c) {
+  return (c == CAR_INFODISP_1 || c == CAR_INFODISP_2) && g_answering[c] && (g_status[c][1] & 0x08);
+}
+uint8_t carrierResPreset() {
+  if (!g_answering[CAR_RESDISP] || g_statusGot[CAR_RESDISP] < 5) return 0xFF;
+  uint8_t v = g_status[CAR_RESDISP][4];
+  return v <= RES_PRESET_MAX ? v : 0xFF;           // 0xFF: a short packet padded by the bus
+}
 const uint8_t *carrierLastStatus(CarrierId c) { return c < CAR_COUNT ? g_status[c] : nullptr; }
 uint8_t carrierBacklightStandby() { return g_blStandby; }
 
@@ -213,6 +232,8 @@ void carriersInit() {
   memset(g_answering, 0, sizeof g_answering);
   g_id1Screen = 0xFF;
   memset(g_status, 0, sizeof g_status);
+  memset(g_statusGot, 0, sizeof g_statusGot);
+  g_gpwsKnown = false;
   g_lastPushMs = g_lastStatusMs = millis();
 }
 
