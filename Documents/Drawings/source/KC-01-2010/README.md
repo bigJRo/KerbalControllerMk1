@@ -49,9 +49,9 @@ changed model gives others.
   up as the sheet 2 FRONT VIEW shows them. For the Back that view looks at the mating face, so
   its X runs opposite to the model's.
 - **Rear connector holes** (Back): C, Ø25.0 with flats 24.0 apart, for the RJ45 panel mount
-  (Adafruit 4215, in place of the PL173 coupler, owner 2026-12-25); D, Ø22.0 with flats 21.5 apart
-  (21.2 at Rev A), for the USB-C panel mount (Adafruit 4218, which asks for a hole of 21.5 mm at
-  least).
+  (Adafruit 4215, in place of the PL173 coupler, owner 2026-12-25); D, Ø24.0 with flats 22.0 apart
+  (Rev C; Ø22.0 with flats 21.2 at Rev A, 21.5 at Rev B), for the USB-C panel mount (Adafruit 4218,
+  which asks for a hole of 21.5 to 27 mm).
 - **Sheets:** sheet 1 has all views at 1:2 with the overall sizes and the notes; sheet 2 the
   front view at 3:5 with the hole tags and tables and the cutting planes; sheet 3 the two
   sections at 1:1 (three on the Base), sized and called out (walls, plates, flanges, bosses, tabs, the connector
@@ -60,6 +60,8 @@ changed model gives others.
 
 ## Changes
 
+- **2026-12-26:** KC-01-2013 Back to Rev C from the owner's model: hole D Ø24.0 (was Ø22.0) with
+  flats 22.0 apart (were 21.5), for the Adafruit 4218 USB-C panel mount. Nothing else changed.
 - **2026-12-25:** the title block's package row lists all the KerbSKY mechanical drawings, the
   assembly KC-01-2000 included (owner). Re-issued at the same revisions; nothing else changed.
 - **2026-12-25:** KC-01-2013 Back to Rev B from the owner's new model: hole D's flats 21.5 apart
