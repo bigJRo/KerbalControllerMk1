@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Checklists (Design)
 
 **Document:** design for expansion spec item E-42  
-**Version:** 0.3 (Draft, for the owner's review)  
+**Version:** 0.4  
 **Date:** 2026-12-26  
-**Status:** Design only; nothing built  
+**Status:** Built: expansion 0.7.0, master 0.16.0, InfoDisp 1.29.0, ResourceDisp 3.18.0 (owner, 2026-12-26)  
 
 ---
 
@@ -24,6 +24,8 @@ The owner's decisions (2026-12-26, Expansion_Module_Spec.md §4.7):
 A checklist informs; it never blocks or changes a command. It runs on the expansion; the master's part is the panel-state frame (§7).
 
 *Changes in 0.3 (the owner's answers, 2026-12-26):* the Information Displays report whether they are on their automatic choice, and the Resource Display which preset it shows, through the master, so those rows are sensed too (§4, §7a); N/A marks are kept on the microSD card (§5); the cautions stay as designed (§6).
+
+*Changes in 0.4 (built, 2026-12-26):* the lists are generated from the manual by `KCMk1_Expansion/tools/gen_checklists.py` into `checklists_data.h`, and the build fails when the two differ. The manual's dashes become ASCII for the panel's fonts. 9.10 AIRLESS LAND follows DESCENT BURN and 9.12 EVA follows LANDED, as the manual says (0.3's table showed no previous phase for either). What was built is in the expansion README, Milestone 7.
 
 *Changes from 0.1:* the nine lists of the expansion's own are replaced by the manual's 35; the telemetry items of 0.1 (Pe against the atmosphere, Δv estimates, target range) are dropped, as the manual's lists are configurations of the panel; the panel-state frame grows to carry everything the manual's items name; the gear caution's height follows the manual (200 m).
 

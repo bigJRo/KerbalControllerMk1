@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.27  
+**Version:** 2.28  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -574,8 +574,8 @@ Every carrier's outbound packet begins with **byte 0 = its sync byte** (per the 
 | Carrier | Packet size | Layout reference |
 |---------|-------------|------------------|
 | Annunciator (0x10) | 6 bytes (flags + all 25 C&W bits across 4 bytes) | `KCMk1_Annunciator/README.md` |
-| Resource Display (0x11) | 4 bytes | `KCMk1_ResourceDisp/README.md` |
-| Info Display 1/2 (0x12/0x13) | 10 bytes (3 status + 7-byte Ascent-AP command frame) | `KCMk1_InfoDisp/README.md`, `Ascent_Autopilot_Interface.md` |
+| Resource Display (0x11) | 5 bytes; byte 4 is the preset the slots match (0 none, 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV: every slot in the preset and every other resource of the preset known absent; 0 on EVA), ResourceDisp 3.18.0. The master reads 5 and accepts 4 from an older display (preset unknown) | `KCMk1_ResourceDisp/README.md` |
+| Info Display 1/2 (0x12/0x13) | 10 bytes (3 status + 7-byte Ascent-AP command frame). Status byte 1 bit 3: AUTO, the display chooses its own screen (InfoDisp 1.29.0; 0 from older firmware) | `KCMk1_InfoDisp/README.md`, `Ascent_Autopilot_Interface.md` |
 
 ### 15.3 Inbound Control Byte (Master → Carrier)
 
@@ -760,6 +760,7 @@ The master reads 14 bytes. Bytes 4–10 are the console command frame exactly as
 | CONTROL `[controlByte, ackSeq]` | 2 | Every 100 ms, and at once to acknowledge a command. The control byte of §15.3, `requestType = PROCEED` on every write (bit 2 reserved, 0). `ackSeq` as for Information Display 2 (`Ascent_Autopilot_Interface.md` §3) |
 | Summary **0xAA** | 9 | Every 100 ms. The Information Displays' 10th byte (MARK count) is not sent to the expansion |
 | Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 52, 44 | Every 100 ms, the one for the program on screen (below) |
+| Panel state **0xA3** | 21 | Every 100 ms, demo included (below) |
 | BACKLIGHT **0xB8** | 4 | With the 7" carriers: every 2 s and at once on a change. The expansion sets its panel from it and scales the key lights by the same level, under their own cap (expansion spec E-02) |
 
 The status frames are the ones the master sends Information Display 2, packed by the same code. Which full frame goes out each 100 ms is chosen by the program byte:
@@ -774,6 +775,27 @@ The status frames are the ones the master sends Information Display 2, packed by
 | Any other (P00, the expansion's own programs) | The frame of the autopilot that is flying, chosen as for Information Display 2 (orbital, landing, aircraft, rover, ascent); none if nothing is armed or engaged |
 
 On an autopilot program while a **different** autopilot is flying, every fifth cycle (500 ms) carries the flying autopilot's frame instead, so the status strip across the top of every page (expansion spec §7.6.1) can name its modes and targets. The expansion keeps the last frame of each kind. While the expansion reports demo (flags bit 2), the master sends no status frames, as for the Information Displays.
+
+**Panel state 0xA3** (master 0.16.0, expansion 0.7.0)
+
+Every EXT cycle, demo included, after CONTROL, the master writes 21 bytes of panel state, for the checklists (expansion spec E-42, `Expansion_Checklists.md` §7). The expansion keeps the latest and counts a frame older than 1 s as none.
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA3** |
+| 1–2 | The 16 switches in `SwitchId` order (bit 0 of byte 1 = MSTR … bit 7 of byte 2 = AUDIO); 1 = on |
+| 3 | Known: bit 0 switches read, 1 CAG states reported, 2 action groups valid, 3 SAS mode valid, 4 GPWS reported, 5 Pre-Warp module present, 6 SWITCH ERR, 7 trim set |
+| 4 | Bits 0–1 the mode (0 rover, 1 plane, 2 spacecraft); bits 4–6 the control group 1–6 |
+| 5–8 | CAG 13–39 at the current group, uint32 LE, bit n = CAG 13 + n |
+| 9 | SAS mode (Simpit numbering; 255 off) |
+| 10 | Warp index |
+| 11 | GPWS: bits 0–1 the mode (0 off, 1 full, 2 callouts), bit 2 proximity, bit 3 radar |
+| 12–13 | GPWS threshold, int16 LE |
+| 14–15 | Pre-Warp lead, minutes, uint16 LE |
+| 16 | Simpit ACTIONSTATUS |
+| 17, 18 | Information Display 1 and 2's screens (§15.2 status byte 2; 0xFF unknown) |
+| 19 | Bit 0, 1: Display 1, 2 on AUTO; bit 2, 3: Display 1, 2 answering; bit 4: the Resource Display's preset known |
+| 20 | The Resource Display's preset (§15.2) |
 
 **Commands**
 
@@ -829,6 +851,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.9 | 2026-06-28 | §9 LED state table updated: added `KMC_LED_CUT` (0x7, static red state-machine terminal — previously defined in firmware but missing from this table) and the new `KMC_LED_ACTIVE_ALT` (0x8, second per-button active colour). Clarified gating: 0x3–0x7 are extended states (require `KMC_CAP_EXTENDED_STATES`); 0x8 `ACTIVE_ALT` is a core rendering state available regardless of capability — used by AUX CTRL's CP Toggle (ROSE Primary / CORAL Alternate). Backed by KerbalModuleCommon v1.6 / KerbalButtonCore v2.2. |
 | 2.25 | 2026-12-05 | §15.3 input test frames: screen 18 on Information Display 2 is the ROVER MAP (InfoDisp 1.27.0); the input test meaning is Information Display 1's alone, as the master already reads it. No protocol change. |
 | 2.27 | 2026-12-26 | §15.3: the Information Display summary (0xAA) grows to 10 bytes; byte 9 counts the expansion's MARK presses mod 256 (the expansion's own summary stays 9 bytes). The aircraft frame also goes to Information Display 1 while an aircraft mode is engaged. **§15.5:** 0x60 MARK now feeds that count. Master 0.15.0, InfoDisp 1.28.0 (expansion spec E-22, E-23) |
+| 2.28 | 2026-12-26 | §15.2: Information Display status byte 1 bit 3 is AUTO (InfoDisp 1.29.0); the Resource Display's status grows to 5 bytes, byte 4 the preset its slots match (ResourceDisp 3.18.0; the master accepts 4). **§15.5:** the 21-byte panel-state frame 0xA3 to the expansion every cycle, for the checklists (master 0.16.0, expansion 0.7.0, expansion spec E-42) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |
