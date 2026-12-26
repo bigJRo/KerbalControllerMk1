@@ -27,13 +27,17 @@ struct KspData {
   uint8_t  situation, vesselType;
   bool     hasTarget;
   // telemetry; each group valid once its channel has spoken in this scene
-  bool     altValid, velValid, airValid, apsValid, orbValid, rotValid, nodeValid, tgtValid, dvValid;
+  bool     altValid, velValid, airValid, apsValid, orbValid, rotValid, nodeValid, tgtValid, dvValid, burnValid;
   float    altitude, radarAlt;                     // m (sea level, surface)
   float    orbitalVel, surfaceVel, verticalVel;    // m/s
   float    ias, mach, gForce;
   float    apoapsis, periapsis;                    // m
   int32_t  timeToAp, timeToPe;                     // s
   float    inclination, eccentricity, period, sma;
+  // the orbit's orientation and position (0.6.0, for P42). As KSP's Orbit, which Simpit
+  // copies (KerbalSimpitRevamped, Providers/Telemetry.cs): LAN and the argument of
+  // periapsis in degrees, the true and mean anomalies in radians
+  float    lan, argPe, trueAnomaly, meanAnomaly;
   float    heading, pitch, roll;                   // deg
   float    srfVelHeading, srfVelPitch;
   float    nodeTime, nodeDv, nodeDuration;         // s, m/s, s
@@ -41,6 +45,7 @@ struct KspData {
   float    tgtDistance, tgtHeading, tgtPitch, tgtClosure;   // m, deg, deg, m/s (negative = closing)
   float    tgtSpeed;                               // m/s, the relative speed's magnitude
   float    stageDv, totalDv;
+  float    stageBurn, totalBurn;                   // s, BURNTIME (0.6.0, for P24)
   uint32_t lastRxMs, rxCount, rxBad, attempts;
 };
 

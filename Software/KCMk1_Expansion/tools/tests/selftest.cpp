@@ -167,8 +167,8 @@ static void testPages() {
   keys({ K_PROG, K_8, K_1, K_ENTR });
   tick();
   CHECK(dskyProgram() == 81 && status()[2] == 81, "PROG 8 1 ENTR: P81, reported to the master");
-  keys({ K_PROG, K_4, K_2, K_ENTR });
-  CHECK(dskyProgram() == 81 && dskyView().oprErr, "PROG 4 2: OPR ERR, program unchanged");
+  keys({ K_PROG, K_4, K_3, K_ENTR });
+  CHECK(dskyProgram() == 81 && dskyView().oprErr, "PROG 4 3: OPR ERR, program unchanged");
   press(K_RSET);
   CHECK(!dskyView().oprErr, "RSET clears OPR ERR");
   aircraft(0, 0, 0, 1500); summary(0, 0, 0, 0, 0); tick();
@@ -489,7 +489,7 @@ static void testSimpit() {
   CHECK(ksp().connected && (status()[1] & 0x03) == 0x01, "connected: flag bit 0, not in flight");
   auto has = [&](std::vector<byte> &v, byte c) { for (byte x : v) if (x == c) return true; return false; };
   CHECK(has(k.registered, SCENE_CHANGE_MESSAGE) && has(k.registered, FLIGHT_STATUS_MESSAGE) && has(k.registered, ALTITUDE_MESSAGE)
-        && has(k.registered, TARGETINFO_MESSAGE) && k.registered.size() == 15, "15 channels registered (%u)", (unsigned)k.registered.size());
+        && has(k.registered, TARGETINFO_MESSAGE) && has(k.registered, BURNTIME_MESSAGE) && k.registered.size() == 16, "16 channels registered (%u)", (unsigned)k.registered.size());
   CHECK(k.sent.empty(), "nothing is sent to KSP");
 
   // a flight already in progress: FLIGHT_STATUS alone, no SCENE_CHANGE
@@ -675,6 +675,7 @@ static bool near(const std::string &s, double want, double tol) {   // the numbe
   return fabs(atof(t.c_str()) - want) <= tol;
 }
 
+static void testNewPrograms();
 static void testPrograms() {
   printf("programs: P20, P21, P40, P41\n");
   // the body table against the displays' (radius exact, mu as g R^2 within 1 %)
@@ -684,6 +685,13 @@ static void testPrograms() {
     if (!b || !p.soiName[0] || fabs(b->radius - p.radius) > 1 || fabs(b->mu - (double)p.gravity * p.radius * p.radius) > 0.01 * b->mu) { bad++; printf("  body %s differs\n", n); }
   }
   CHECK(bad == 0, "the 17 bodies' radii and mu match Common/body_params.h");
+  bad = 0;
+  for (const char *n : { "Kerbol", "Moho", "Eve", "Gilly", "Kerbin", "Mun", "Minmus", "Duna", "Ike", "Dres", "Jool", "Laythe", "Vall", "Tylo", "Bop", "Pol", "Eeloo" }) {
+    const BodyInfo *b = progBody(n); BodyParams p = getBodyParams(n);
+    double want = p.hasAtmo ? p.lowSpace : 0;
+    if (!b || fabs(b->atmo - want) > 1) { bad++; printf("  atmosphere %s %.0f, body_params %.0f\n", n, b ? b->atmo : -1.0, want); }
+  }
+  CHECK(bad == 0, "the atmospheres' tops match Common/body_params.h");
 
   ackAll(); press(K_KEYREL); press(K_RSET);
   if (dskyView().menu) press(K_MENU);
@@ -763,7 +771,91 @@ static void testPrograms() {
   keys({ K_PROG, K_ENTR });
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 9, "P00 lists nine programs");
+  CHECK(dskyView().rowCount == 13, "P00 lists thirteen programs");
+  keys({ K_NOUN, K_1, K_3 });
+  CHECK(dskyView().highlight == 12 && dskyView().top == 2, "N13 PLANE CHANGE: the list scrolls (top %u)", dskyView().top);
+  shot("P00_Scrolled");
+  keys({ K_NOUN, K_0, K_1 });
+  CHECK(dskyView().top == 0, "N01: back to the top");
+  testNewPrograms();
+}
+
+/*------------------------------------------------------------------------------------
+  0.6.0: P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE
+------------------------------------------------------------------------------------*/
+static void testNewPrograms() {
+  printf("programs: P22, P23, P24, P42\n");
+  // Kerbin, Ap 100 km, Pe 30 km: a = 665 km, e = 70/1330
+  stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ 30000, 100000 });
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 900, 0 });
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 100000, 100000 });
+  orbitInfoMessage oi{}; oi.semiMajorAxis = 665000; oi.eccentricity = 70.0f / 1330.0f; oi.inclination = 6.0f;
+  oi.argPeriapsis = 30; oi.trueAnomaly = (float)M_PI; oi.period = 1800;
+  stubSimpitDeliver(ORBIT_MESSAGE, oi);
+  keys({ K_PROG, K_2, K_2, K_ENTR });
+  tick(400);
+  CHECK(dskyProgram() == 22, "PROG 2 2: P22 ENTRY");
+  CHECK(val(22, 3) == "ENTRY" && val(22, 2) == "70,000 m", "Pe 30 km under 70 km: ENTRY (%s, %s)", val(22, 3).c_str(), val(22, 2).c_str());
+  // at Ap (nu = pi) with 900 s to Pe: the crossing at r 670 km is cos nu = (p/r - 1)/e
+  { double e = 70.0 / 1330.0, a = 665000, mu = 3.5316e12, pp = a * (1 - e * e), re = 670000;
+    double nu = acos((pp / re - 1) / e), E = 2 * atan(sqrt((1 - e) / (1 + e)) * tan(nu / 2)), M = E - e * sin(E);
+    double t = 900 - M / sqrt(mu / (a * a * a)), v = sqrt(mu * (2 / re - 1 / a)), g = -acos(sqrt(mu * pp) / (re * v)) * 180 / M_PI;
+    char want[16]; snprintf(want, sizeof want, "T-%02d:%02d", (int)t / 60, (int)t % 60);
+    CHECK(val(22, 4) == want, "entry in %s (%s)", want, val(22, 4).c_str());
+    CHECK(near(val(22, 5), v, 1) && near(val(22, 6), g, 0.1), "entry speed %.0f, angle %.1f (%s, %s)", v, g, val(22, 5).c_str(), val(22, 6).c_str()); }
+  CHECK(near(val(22, 7), 0, 0.05), "TGT Pe 30 km: no burn at Ap (%s)", val(22, 7).c_str());
+  keys({ K_NOUN, K_0, K_1, K_4, K_0, K_0, K_0, K_0, K_ENTR });
+  tick(400);
+  { double rA = 700000, a0 = 665000, a1 = (700000 + 640000) / 2.0, mu = 3.5316e12;
+    double dv = sqrt(mu * (2 / rA - 1 / a1)) - sqrt(mu * (2 / rA - 1 / a0));
+    CHECK(near(val(22, 7), dv, 0.1) && extQueued() == 0, "TGT Pe 40 km: %+.1f m/s at Ap, nothing to the master (%s)", dv, val(22, 7).c_str()); }
+  shot("P22");
+
+  // P23: 400 m above the ground, down at 10 m/s, 30 m/s across
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 1400, 400 });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 200, sqrtf(10 * 10 + 30 * 30), -10 });
+  keys({ K_PROG, K_2, K_3, K_ENTR });
+  tick(400);
+  { double g = 3.5316e12 / 3.6e11, vimp = sqrt(100 + 2 * g * 400), tf = (vimp - 10) / g, spd = sqrt(vimp * vimp + 900);
+    char t2[16]; snprintf(t2, sizeof t2, "T-%02d:%02d", (int)tf / 60, (int)tf % 60);
+    CHECK(val(23, 0) == "400 m" && near(val(23, 2), -10, 0.05) && near(val(23, 3), 30, 0.05), "radar 400 m, -10 down, 30 across (%s %s %s)",
+          val(23, 0).c_str(), val(23, 2).c_str(), val(23, 3).c_str());
+    CHECK(val(23, 5) == "T-00:40" && val(23, 6) == t2 && near(val(23, 7), spd, 0.2), "impact in 0:40; free fall %s at %.1f m/s (%s %s %s)",
+          t2, spd, val(23, 5).c_str(), val(23, 6).c_str(), val(23, 7).c_str());
+    CHECK(near(val(23, 8), 9.81, 0.01), "Kerbin gravity 9.81 (%s)", val(23, 8).c_str()); }
+  shot("P23");
+
+  // P24: the stage 600, the vessel 2400 m/s, an 850 m/s node; circularising at 100 km Ap
+  stubSimpitDeliver(BURNTIME_MESSAGE, burnTimeMessage{ 95, 410 });
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 100000, 100000 });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 2200, 2200, 0 });
+  keys({ K_PROG, K_2, K_4, K_ENTR });
+  tick(400);
+  { double mu = 3.5316e12, rA = 700000, circ = sqrt(mu / rA) - sqrt(mu * (2 / rA - 1 / 665000.0)), esc = sqrt(2 * mu / rA) - 2200;
+    CHECK(val(24, 0) == "600.0 m/s" && val(24, 1) == "2,400.0 m/s" && val(24, 2) == "01:35" && val(24, 3) == "06:50",
+          "stage and total dV, burn times (%s %s %s %s)", val(24, 0).c_str(), val(24, 1).c_str(), val(24, 2).c_str(), val(24, 3).c_str());
+    CHECK(near(val(24, 4), circ, 0.1) && near(val(24, 5), 2400 - circ, 0.1), "circularise %.1f, %.1f left (%s, %s)", circ, 2400 - circ, val(24, 4).c_str(), val(24, 5).c_str());
+    CHECK(near(val(24, 6), 850, 0.05) && near(val(24, 7), 1550, 0.05), "node 850, 1550 after (%s, %s)", val(24, 6).c_str(), val(24, 7).c_str());
+    CHECK(near(val(24, 8), esc, 0.2), "to escape %.1f (%s)", esc, val(24, 8).c_str()); }
+  shot("P24");
+
+  // P42: at Ap (nu 180), omega 30: the DN (nu 150) is 30 deg back, so the AN (nu 330) is next
+  keys({ K_PROG, K_4, K_2, K_ENTR });
+  keys({ K_NOUN, K_0, K_1, K_0, K_ENTR });              // TGT INC 0.0
+  tick(400);
+  { double e = 70.0 / 1330.0, a = 665000, mu = 3.5316e12, pp = a * (1 - e * e), n = sqrt(mu / (a * a * a));
+    auto M = [&](double nu) { double E = 2 * atan(sqrt((1 - e) / (1 + e)) * tan(nu / 2)); return E - e * sin(E); };
+    double t = fmod(M(-30 * M_PI / 180) - M(M_PI - 1e-9) + 4 * M_PI, 2 * M_PI) / n;
+    double r = pp / (1 + e * cos(-30 * M_PI / 180)), vh = sqrt(mu * pp) / r, dv = 2 * vh * sin(3 * M_PI / 180);
+    char want[16]; snprintf(want, sizeof want, "T-%02d:%02d", (int)t / 60, (int)t % 60);
+    CHECK(val(42, 3) == "AN" && val(42, 4) == want, "next node AN in %s (%s %s)", want, val(42, 3).c_str(), val(42, 4).c_str());
+    CHECK(near(val(42, 2), -6, 0.05) && near(val(42, 6), dv, 0.2) && val(42, 7) == "ANTI-NORMAL", "-6 deg: %.1f m/s ANTI-NORMAL at the AN (%s %s %s)",
+          dv, val(42, 2).c_str(), val(42, 6).c_str(), val(42, 7).c_str()); }
+  keys({ K_NOUN, K_0, K_1, K_1, K_0, K_0, K_ENTR });    // TGT INC 10.0
+  tick(400);
+  CHECK(near(val(42, 2), 4, 0.05) && val(42, 7) == "NORMAL", "+4 deg: NORMAL at the AN (%s %s)", val(42, 2).c_str(), val(42, 7).c_str());
+  shot("P42");
 }
 
 int main() {

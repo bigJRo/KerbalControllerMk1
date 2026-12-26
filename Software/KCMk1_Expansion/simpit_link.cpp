@@ -19,7 +19,7 @@ uint8_t simpitStatusFlags() { return (g_k.connected ? 0x01 : 0) | (g_k.connected
 -------------------------------------------------------------------------------------*/
 static void clearTelemetry() {
   g_k.altValid = g_k.velValid = g_k.airValid = g_k.apsValid = g_k.orbValid = false;
-  g_k.rotValid = g_k.nodeValid = g_k.tgtValid = g_k.dvValid = false;
+  g_k.rotValid = g_k.nodeValid = g_k.tgtValid = g_k.dvValid = g_k.burnValid = false;
   g_k.hasTarget = false;
 }
 
@@ -66,7 +66,12 @@ static void onVel(const byte *m, byte) { velocityMessage v; memcpy(&v, m, sizeof
 static void onAir(const byte *m, byte) { airspeedMessage a; memcpy(&a, m, sizeof a); g_k.ias = a.IAS; g_k.mach = a.mach; g_k.gForce = a.gForces; g_k.airValid = true; }
 static void onAps(const byte *m, byte) { apsidesMessage a; memcpy(&a, m, sizeof a); g_k.apoapsis = a.apoapsis; g_k.periapsis = a.periapsis; g_k.apsValid = true; }
 static void onApsTime(const byte *m, byte) { apsidesTimeMessage a; memcpy(&a, m, sizeof a); g_k.timeToAp = a.apoapsis; g_k.timeToPe = a.periapsis; }
-static void onOrbit(const byte *m, byte) { orbitInfoMessage o; memcpy(&o, m, sizeof o); g_k.inclination = o.inclination; g_k.eccentricity = o.eccentricity; g_k.period = o.period; g_k.sma = o.semiMajorAxis; g_k.orbValid = true; }
+static void onOrbit(const byte *m, byte) {
+  orbitInfoMessage o; memcpy(&o, m, sizeof o);
+  g_k.inclination = o.inclination; g_k.eccentricity = o.eccentricity; g_k.period = o.period; g_k.sma = o.semiMajorAxis;
+  g_k.lan = o.longAscendingNode; g_k.argPe = o.argPeriapsis; g_k.trueAnomaly = o.trueAnomaly; g_k.meanAnomaly = o.meanAnomaly;
+  g_k.orbValid = true;
+}
 static void onRot(const byte *m, byte) {
   vesselPointingMessage r; memcpy(&r, m, sizeof r);
   g_k.heading = r.heading; g_k.pitch = r.pitch; g_k.roll = r.roll;
@@ -90,6 +95,7 @@ static void onTarget(const byte *m, byte) {
   g_k.tgtValid = true;
 }
 static void onDv(const byte *m, byte) { deltaVMessage d; memcpy(&d, m, sizeof d); g_k.stageDv = d.stageDeltaV; g_k.totalDv = d.totalDeltaV; g_k.dvValid = true; }
+static void onBurn(const byte *m, byte) { burnTimeMessage b; memcpy(&b, m, sizeof b); g_k.stageBurn = b.stageBurnTime; g_k.totalBurn = b.totalBurnTime; g_k.burnValid = true; }
 
 struct InboundRow { byte type; byte size; InboundFn fn; };   // size 0: any (text)
 static const InboundRow kInbound[] = {
@@ -108,6 +114,7 @@ static const InboundRow kInbound[] = {
   { MANEUVER_MESSAGE,      sizeof(maneuverMessage),       onNode },
   { TARGETINFO_MESSAGE,    sizeof(targetMessage),         onTarget },
   { DELTAV_MESSAGE,        sizeof(deltaVMessage),         onDv },
+  { BURNTIME_MESSAGE,      sizeof(burnTimeMessage),       onBurn },
 };
 static const uint8_t kInboundN = sizeof kInbound / sizeof kInbound[0];
 

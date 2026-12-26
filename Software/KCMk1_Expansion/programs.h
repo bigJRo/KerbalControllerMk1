@@ -19,6 +19,19 @@
                       Simpit gives no body positions
      P41 TARGET       distance, closure, relative speed, bearing, elevation, the time to
                       arrive at the current closure, the Δv to stop
+
+   Added in 0.6.0 (owner, 2026-12-26):
+     P22 ENTRY        TGT Pe (input), Pe, the atmosphere's top, ENTRY / NO ENTRY / IN
+                      ATMOSPHERE, the time to the atmosphere, the speed and flight path
+                      angle there, the Δv at Ap to put Pe at TGT Pe
+     P23 SURFACE      radar and sea-level altitude, vertical, ground and surface speed,
+                      the time to impact at the present descent rate and in free fall,
+                      the free-fall impact speed, surface gravity, the ground track
+     P24 DELTA-V      the stage's and vessel's Δv and burn times, against circularising
+                      at Ap, the node, and escape
+     P42 PLANE CHANGE TGT INC (input), the change, the next equatorial node (AN or DN),
+                      the time to it, the speed there, the Δv and the burn direction, the
+                      Δv at the other node
 ****************************************************************************************/
 #pragma once
 #include <Arduino.h>
@@ -26,7 +39,7 @@
 
 static const uint8_t OP_LOCAL = 0xFF;       // a row's PRO or SET handled here, not sent
 
-bool        progIs(uint8_t program);       // 20, 21, 40, 41
+bool        progIs(uint8_t program);       // 20, 21, 22, 23, 24, 40, 41, 42
 void        progService();                 // recompute (every PROG_REFRESH_MS, unless held)
 RowState    progRowState(uint8_t program, uint8_t row);
 void        progSet(uint8_t program, uint8_t row, float v);   // ENTR on an input
@@ -42,6 +55,6 @@ void        progChangeText(uint8_t row, char *buf, size_t n);
 bool        progMarked();
 const char *progBodyName();                // P40's destination ("" for none)
 #if defined(KCM_HOST)
-struct BodyInfo { const char *name; const char *parent; double mu, radius, sma; };
+struct BodyInfo { const char *name; const char *parent; double mu, radius, sma, atmo; };
 const BodyInfo *progBody(const char *name);   // the table, for the selftest's cross-check
 #endif

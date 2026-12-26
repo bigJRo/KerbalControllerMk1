@@ -47,7 +47,7 @@ void menuTap(int16_t x, int16_t y) {
     if (!settings().tapRows || v.info) return;
     if (y < MENU_ROW_Y0 || x >= 1024) return;
     int r = (y - MENU_ROW_Y0) / MENU_ROW_H;
-    if (r >= 0 && r < v.rowCount) dskyTapRow((uint8_t)r);
+    if (r >= 0 && r < DSKY_ROWS_SHOWN && v.top + r < v.rowCount) dskyTapRow((uint8_t)(v.top + r));
     return;
   }
   int8_t b = menuHit(x, y);

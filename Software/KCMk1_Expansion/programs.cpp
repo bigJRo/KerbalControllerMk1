@@ -11,30 +11,31 @@
 
 /*-------------------------------------------------------------------------------------
   The stock bodies: gravitational parameter (m³/s²), radius (m), parent, semi-major
-  axis about the parent (m). KSP wiki values; the selftest checks the radii and μ
-  against Software/Common/body_params.h.
+  axis about the parent (m), the atmosphere's top (m, 0 for none; 0.6.0, for P22). KSP
+  wiki values; the selftest checks the radii, μ and atmosphere against
+  Software/Common/body_params.h.
 -------------------------------------------------------------------------------------*/
 #if !defined(KCM_HOST)
-struct BodyInfo { const char *name; const char *parent; double mu, radius, sma; };
+struct BodyInfo { const char *name; const char *parent; double mu, radius, sma, atmo; };
 #endif
 static const BodyInfo BODIES[] = {
-  { "Kerbol",    "",       1.1723328e18,  261600000, 0 },
-  { "Moho",   "Kerbol",    1.6860938e11,  250000,    5263138304.0 },
-  { "Eve",    "Kerbol",    8.1717302e12,  700000,    9832684544.0 },
-  { "Gilly",  "Eve",    8.2894498e6,   13000,     31500000.0 },
-  { "Kerbin", "Kerbol",    3.5316000e12,  600000,    13599840256.0 },
-  { "Mun",    "Kerbin", 6.5138398e10,  200000,    12000000.0 },
-  { "Minmus", "Kerbin", 1.7658000e9,   60000,     47000000.0 },
-  { "Duna",   "Kerbol",    3.0136321e11,  320000,    20726155264.0 },
-  { "Ike",    "Duna",   1.8568369e10,  130000,    3200000.0 },
-  { "Dres",   "Kerbol",    2.1484489e10,  138000,    40839348203.0 },
-  { "Jool",   "Kerbol",    2.8252800e14,  6000000,   68773560320.0 },
-  { "Laythe", "Jool",   1.9620000e12,  500000,    27184000.0 },
-  { "Vall",   "Jool",   2.0748150e11,  300000,    43152000.0 },
-  { "Tylo",   "Jool",   2.8252800e12,  600000,    68500000.0 },
-  { "Bop",    "Jool",   2.4868349e9,   65000,     128500000.0 },
-  { "Pol",    "Jool",   7.2170208e8,   44000,     179890000.0 },
-  { "Eeloo",  "Kerbol",    7.4410815e10,  210000,    90118820000.0 },
+  { "Kerbol", "",       1.1723328e18,  261600000, 0,              600000 },
+  { "Moho",   "Kerbol", 1.6860938e11,  250000,    5263138304.0,   0 },
+  { "Eve",    "Kerbol", 8.1717302e12,  700000,    9832684544.0,   90000 },
+  { "Gilly",  "Eve",    8.2894498e6,   13000,     31500000.0,     0 },
+  { "Kerbin", "Kerbol", 3.5316000e12,  600000,    13599840256.0,  70000 },
+  { "Mun",    "Kerbin", 6.5138398e10,  200000,    12000000.0,     0 },
+  { "Minmus", "Kerbin", 1.7658000e9,   60000,     47000000.0,     0 },
+  { "Duna",   "Kerbol", 3.0136321e11,  320000,    20726155264.0,  50000 },
+  { "Ike",    "Duna",   1.8568369e10,  130000,    3200000.0,      0 },
+  { "Dres",   "Kerbol", 2.1484489e10,  138000,    40839348203.0,  0 },
+  { "Jool",   "Kerbol", 2.8252800e14,  6000000,   68773560320.0,  200000 },
+  { "Laythe", "Jool",   1.9620000e12,  500000,    27184000.0,     50000 },
+  { "Vall",   "Jool",   2.0748150e11,  300000,    43152000.0,     0 },
+  { "Tylo",   "Jool",   2.8252800e12,  600000,    68500000.0,     0 },
+  { "Bop",    "Jool",   2.4868349e9,   65000,     128500000.0,    0 },
+  { "Pol",    "Jool",   7.2170208e8,   44000,     179890000.0,    0 },
+  { "Eeloo",  "Kerbol", 7.4410815e10,  210000,    90118820000.0,  0 },
 };
 static const uint8_t NBODIES = sizeof BODIES / sizeof BODIES[0];
 
@@ -48,17 +49,22 @@ const BodyInfo *progBody(const char *name) { return body(name); }
 #endif
 
 /*-------------------------------------------------------------------------------------
-  Rows (dsky.cpp P20, P21, P40, P41)
+  Rows (dsky.cpp P20 … P42)
 -------------------------------------------------------------------------------------*/
 enum { O_AP, O_PE, O_TAP, O_TPE, O_PERIOD, O_INC, O_ECC, O_SMA, O_SPEED, O_CIRC_AP, O_CIRC_PE, O_N };
 enum { M_IN, M_DV, M_BURN, M_START, M_STAGE, M_TOTAL, M_ENOUGH, M_HDG, M_PITCH, M_N };
+enum { E_TGT_PE, E_PE, E_ATMO, E_STATUS, E_IN, E_SPEED, E_ANGLE, E_DV, E_N };                    // P22
+enum { S_RADAR, S_ALT, S_VVRT, S_GND, S_SRF, S_IMPACT, S_FALL, S_ISPEED, S_GRAV, S_TRACK, S_N };  // P23
+enum { D_STAGE, D_TOTAL, D_SBURN, D_TBURN, D_CIRC, D_AFTER_CIRC, D_NODE, D_AFTER_NODE, D_ESCAPE, D_N };   // P24
 enum { T_MODE, T_ALT, T_BODY, T_BURN1, T_BURN2, T_TOTAL, T_TIME, T_PHASE, T_FROM, T_N };
 enum { G_DIST, G_CLOSURE, G_SPEED, G_BRG, G_ELEV, G_TIME, G_STOP, G_N };
+enum { I_TGT, I_INC, I_CHANGE, I_NODE, I_IN, I_SPEED, I_DV, I_BURN, I_OTHER, I_N };              // P42
 
-static const uint8_t PROGS[] = { 20, 21, 40, 41 };
+static const uint8_t PROGS[] = { 20, 21, 22, 23, 24, 40, 41, 42 };
+static const uint8_t NPROGS = sizeof PROGS;
 static const uint8_t ROWS_MAX = 11;
 struct Prog { char text[ROWS_MAX][24]; bool held, has; };
-static Prog g_p[4];
+static Prog g_p[NPROGS];
 static float g_orb[O_N], g_mark[O_N];             // P20's values, numerically, and the snapshot
 static bool  g_orbOk[O_N], g_markOk[O_N], g_marked;
 static uint32_t g_lastMs;
@@ -68,8 +74,11 @@ static bool g_first = true;
 static bool    g_toBody;                          // MODE: ALT or BODY
 static float   g_tgtAlt = 100000;
 static int8_t  g_dest = -1;                       // index into BODIES, −1 none
+// P22's and P42's inputs
+static float   g_tgtPe = 30000;                   // the Pe to aim for, m
+static float   g_tgtInc = 0;                      // the inclination wanted, deg
 
-static int8_t idx(uint8_t p) { for (uint8_t i = 0; i < 4; i++) if (PROGS[i] == p) return (int8_t)i; return -1; }
+static int8_t idx(uint8_t p) { for (uint8_t i = 0; i < NPROGS; i++) if (PROGS[i] == p) return (int8_t)i; return -1; }
 bool progIs(uint8_t p) { return idx(p) >= 0; }
 bool progHeld(uint8_t p) { int8_t i = idx(p); return i >= 0 && g_p[i].held; }
 bool progHasData(uint8_t p) { int8_t i = idx(p); return i >= 0 && g_p[i].has; }
@@ -129,6 +138,18 @@ static double phaseAngle(double mu, double r1, double r2) {     // the target's 
   p = fmod(p, 360.0); if (p < 0) p += 360.0;
   return p;
 }
+
+// Mean anomaly of a true anomaly ν (rad): elliptic M = E − e sin E; hyperbolic M = e sinh F − F
+static double meanFromTrue(double nu, double e) {
+  if (e < 1.0) {
+    double E = 2.0 * atan(sqrt((1.0 - e) / (1.0 + e)) * tan(nu / 2.0));
+    return E - e * sin(E);
+  }
+  double F = 2.0 * atanh(sqrt((e - 1.0) / (e + 1.0)) * tan(nu / 2.0));
+  return e * sinh(F) - F;
+}
+static double meanMotion(double mu, double a) { double aa = fabs(a); return sqrt(mu / (aa * aa * aa)); }
+static double wrap2pi(double x) { x = fmod(x, 2 * M_PI); return x < 0 ? x + 2 * M_PI : x; }
 
 /*-------------------------------------------------------------------------------------
   The destinations P40 offers from here: this body's moons, and the other planets
@@ -213,6 +234,134 @@ static void computeNode(Prog &p, const KspData &k) {
   }
 }
 
+/* P22 ENTRY: where the orbit meets the atmosphere's top. The crossing on the way in is
+   at true anomaly −ν_e, cos ν_e = (p / r_e − 1) / e; its time before Pe comes from the
+   mean anomaly, elliptic or hyperbolic, and the time to Pe Simpit sends. The speed is
+   vis-viva at r_e, the angle the flight path angle there (cos γ = h / (r v)). The Δv is
+   a burn at Ap that moves Pe to TGT Pe (elliptic orbits). */
+static void computeEntry(Prog &p, const KspData &k, const BodyInfo *b) {
+  setAll(p, E_N, "---");
+  fDist(g_tgtPe, p.text[E_TGT_PE], 24);
+  p.has = b && k.apsValid;
+  if (!p.has) return;
+  fDist(k.periapsis, p.text[E_PE], 24);
+  const double atmo = b->atmo;
+  if (atmo <= 0) { snprintf(p.text[E_ATMO], 24, "NONE"); snprintf(p.text[E_STATUS], 24, "NO ATMOSPHERE"); }
+  else {
+    fDist((float)atmo, p.text[E_ATMO], 24);
+    if (k.altValid && k.altitude < atmo) snprintf(p.text[E_STATUS], 24, "IN ATMOSPHERE");
+    else snprintf(p.text[E_STATUS], 24, "%s", k.periapsis < atmo ? "ENTRY" : "NO ENTRY");
+  }
+  if (!k.orbValid || k.sma == 0) return;
+  const double e = k.eccentricity, a = k.sma, mu = b->mu, R = b->radius;
+  const double pp = a * (1.0 - e * e);                       // semi-latus rectum (a < 0 past escape)
+  if (atmo > 0 && k.periapsis < atmo && !(k.altValid && k.altitude < atmo) && e > 1e-6 && pp > 0) {
+    const double re = R + atmo;
+    double c = (pp / re - 1.0) / e;
+    if (c >= -1.0 && c <= 1.0) {
+      const double nu = acos(c);                             // 0 … π: the crossing is at −ν
+      const double tBeforePe = fabs(meanFromTrue(nu, e)) / meanMotion(mu, a);
+      const double t = (double)k.timeToPe - tBeforePe;
+      if (t >= 0) fCount((float)t, p.text[E_IN], 24);
+      const float v = visViva(mu, re, a);
+      fSpeed(v, p.text[E_SPEED], 24);
+      if (v > 0) {
+        double cg = sqrt(mu * pp) / (re * v); if (cg > 1) cg = 1;
+        snprintf(p.text[E_ANGLE], 24, "%.1f\xB0", -acos(cg) * 180.0 / M_PI);
+      }
+    }
+  }
+  if (e < 1.0 && a > 0) {                                    // a burn at Ap to put Pe at TGT Pe
+    const double rA = a * (1.0 + e), rP = R + g_tgtPe;
+    if (rP > 0) fSpeed((float)(visViva(mu, rA, (rA + rP) / 2.0) - visViva(mu, rA, a)), p.text[E_DV], 24, true);
+  }
+}
+
+/* P23 SURFACE: the ground below. IMPACT IN at the present descent rate; FREE FALL and
+   IMPACT SPD with the body's surface gravity and no thrust or drag, which is the worst
+   case a lander has to beat. */
+static void computeSurface(Prog &p, const KspData &k, const BodyInfo *b) {
+  setAll(p, S_N, "---");
+  p.has = k.altValid || k.velValid;
+  if (!p.has) return;
+  const double g = b ? b->mu / (b->radius * b->radius) : 0;
+  if (b) snprintf(p.text[S_GRAV], 24, "%.2f m/s\xB2", g);
+  if (k.rotValid) fDeg(fmodf(k.srfVelHeading + 360.0f, 360.0f), p.text[S_TRACK], 24);
+  if (k.altValid) { fDist(k.radarAlt, p.text[S_RADAR], 24); fDist(k.altitude, p.text[S_ALT], 24); }
+  if (!k.velValid) return;
+  const float vv = k.verticalVel, h = sqrtf(fmaxf(0.0f, k.surfaceVel * k.surfaceVel - vv * vv));
+  fSpeed(vv, p.text[S_VVRT], 24, true);
+  fSpeed(h, p.text[S_GND], 24);
+  fSpeed(k.surfaceVel, p.text[S_SRF], 24);
+  if (!k.altValid) return;
+  const double hgt = k.radarAlt > 0 ? k.radarAlt : 0, down = -vv;
+  if (down > 0.1) fCount((float)(hgt / down), p.text[S_IMPACT], 24);
+  else snprintf(p.text[S_IMPACT], 24, "NOT DESCENDING");
+  if (g > 0) {
+    const double vimp = sqrt(down * down + 2.0 * g * hgt);
+    fCount((float)((vimp - down) / g), p.text[S_FALL], 24);
+    fSpeed((float)sqrt(vimp * vimp + (double)h * h), p.text[S_ISPEED], 24);
+  }
+}
+
+/* P24 DELTA-V: what the vessel has against what the orbit asks: circularising at Ap,
+   the node, escape from here. A negative AFTER is a shortfall. */
+static void computeDeltaV(Prog &p, const KspData &k, const BodyInfo *b) {
+  setAll(p, D_N, "---");
+  p.has = k.dvValid || k.burnValid;
+  if (!p.has) return;
+  if (k.burnValid) { fDur(k.stageBurn, p.text[D_SBURN], 24); fDur(k.totalBurn, p.text[D_TBURN], 24); }
+  if (!k.dvValid) return;
+  fSpeed(k.stageDv, p.text[D_STAGE], 24);
+  fSpeed(k.totalDv, p.text[D_TOTAL], 24);
+  if (b && k.apsValid && k.orbValid && k.sma > 0 && k.eccentricity < 1.0f) {
+    const double rA = b->radius + k.apoapsis;
+    const float c = fabsf((float)(sqrt(b->mu / rA) - visViva(b->mu, rA, k.sma)));
+    fSpeed(c, p.text[D_CIRC], 24);
+    fSpeed(k.totalDv - c, p.text[D_AFTER_CIRC], 24, true);
+  }
+  if (k.nodeValid) { fSpeed(k.nodeDv, p.text[D_NODE], 24); fSpeed(k.totalDv - k.nodeDv, p.text[D_AFTER_NODE], 24, true); }
+  else snprintf(p.text[D_NODE], 24, "NO NODE");
+  if (b && k.altValid && k.velValid) {
+    const double esc = sqrt(2.0 * b->mu / (b->radius + k.altitude)) - k.orbitalVel;
+    if (esc > 0) fSpeed((float)esc, p.text[D_ESCAPE], 24); else snprintf(p.text[D_ESCAPE], 24, "ESCAPING");
+  }
+}
+
+/* P42 PLANE CHANGE: to TGT INC, at the equatorial AN (argument of latitude 0) or DN
+   (180°). The time to each from the mean anomalies; the burn rotates the horizontal
+   velocity there, h / r, by the change: Δv = 2 (h / r) sin(|Δi| / 2). Increasing the
+   inclination is NORMAL at the AN and ANTI-NORMAL at the DN. Elliptic orbits only. */
+static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
+  setAll(p, I_N, "---");
+  snprintf(p.text[I_TGT], 24, "%.1f\xB0", (double)g_tgtInc);
+  p.has = k.orbValid;
+  if (!p.has) return;
+  const float di = g_tgtInc - k.inclination;
+  fDeg(k.inclination, p.text[I_INC], 24);
+  snprintf(p.text[I_CHANGE], 24, "%+.1f\xB0", (double)di);
+  if (!b || k.eccentricity >= 1.0f || k.sma <= 0) return;
+  const double e = k.eccentricity, a = k.sma, mu = b->mu, pp = a * (1.0 - e * e);
+  const double w = k.argPe * M_PI / 180.0, n = meanMotion(mu, a);
+  const double mNow = meanFromTrue(k.trueAnomaly, e);
+  const double nuNode[2] = { -w, M_PI - w };                 // AN, DN
+  double t[2], dv[2];
+  for (int i = 0; i < 2; i++) {
+    t[i] = wrap2pi(meanFromTrue(wrap2pi(nuNode[i] + M_PI) - M_PI, e) - mNow) / n;
+    const double r = pp / (1.0 + e * cos(nuNode[i]));
+    dv[i] = 2.0 * sqrt(mu * pp) / r * sin(fabs(di) * M_PI / 360.0);
+  }
+  const int nx = t[0] <= t[1] ? 0 : 1;
+  snprintf(p.text[I_NODE], 24, "%s", nx == 0 ? "AN" : "DN");
+  fCount((float)t[nx], p.text[I_IN], 24);
+  { const double r = pp / (1.0 + e * cos(nuNode[nx])); fSpeed((float)(sqrt(mu * pp) / r), p.text[I_SPEED], 24); }
+  fSpeed((float)dv[nx], p.text[I_DV], 24);
+  if (fabsf(di) < 0.05f) snprintf(p.text[I_BURN], 24, "NONE");
+  else snprintf(p.text[I_BURN], 24, "%s", ((di > 0) == (nx == 0)) ? "NORMAL" : "ANTI-NORMAL");
+  char o[24]; fSpeed((float)dv[1 - nx], o, sizeof o);
+  snprintf(p.text[I_OTHER], 24, "%s %s", nx == 0 ? "DN" : "AN", o);
+}
+
 static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
   setAll(p, T_N, "");
   snprintf(p.text[T_MODE], 24, "%s", g_toBody ? "BODY" : "ALT");
@@ -281,8 +430,12 @@ static void compute(uint8_t i) {
   switch (PROGS[i]) {
     case 20: computeOrbit(p, k, b); break;
     case 21: computeNode(p, k); break;
+    case 22: computeEntry(p, k, b); break;
+    case 23: computeSurface(p, k, b); break;
+    case 24: computeDeltaV(p, k, b); break;
     case 40: computeTransfer(p, k, live ? b : nullptr); break;
     case 41: computeTarget(p, k); break;
+    case 42: computePlane(p, k, b); break;
   }
 }
 
@@ -290,7 +443,7 @@ void progService() {
   uint32_t now = millis();
   if (!g_first && now - g_lastMs < PROG_REFRESH_MS) return;
   g_first = false; g_lastMs = now;
-  for (uint8_t i = 0; i < 4; i++) if (!g_p[i].held) compute(i);
+  for (uint8_t i = 0; i < NPROGS; i++) if (!g_p[i].held) compute(i);
 }
 
 /*-------------------------------------------------------------------------------------
@@ -303,11 +456,15 @@ RowState progRowState(uint8_t program, uint8_t row) {
     if (row == T_ALT)  { s.hasValue = true; s.value = g_tgtAlt; }
     if (row == T_BODY) { s.engaged = g_dest >= 0; s.text = g_toBody ? (g_dest >= 0 ? BODIES[g_dest].name : "NONE") : "-"; }
   }
+  if (program == 22 && row == E_TGT_PE) { s.hasValue = true; s.value = g_tgtPe; }
+  if (program == 42 && row == I_TGT)    { s.hasValue = true; s.value = g_tgtInc; }
   return s;
 }
 
 void progSet(uint8_t program, uint8_t row, float v) {
   if (program == 40 && row == T_ALT) { g_tgtAlt = v; g_toBody = false; }
+  if (program == 22 && row == E_TGT_PE) g_tgtPe = v;
+  if (program == 42 && row == I_TGT)    g_tgtInc = v;
   int8_t i = idx(program);
   if (i >= 0) compute((uint8_t)i);                  // at once, held or not: the pilot asked
 }

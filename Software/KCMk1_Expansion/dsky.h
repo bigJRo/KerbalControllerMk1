@@ -29,10 +29,13 @@ struct RowState {
   const char *text;            // a toggle's word (N / S, AUTO / OFF, RETR / VERT), else nullptr
 };
 
+static const uint8_t DSKY_ROWS_SHOWN = 11;   // rows on screen (screen.cpp MAX_ROWS); longer pages scroll
+
 struct DskyView {
-  uint8_t program;             // 0, 11, 30, 63, 81, 91
+  uint8_t program;             // 0, 11, 30, 63, 81, 91, and the expansion programs (programs.h)
   uint8_t highlight;           // row index (N01 = 0)
   uint8_t rowCount;
+  uint8_t top;                 // the first row on screen (0.6.0: P00 has more rows than fit)
   bool    progOpen; uint8_t progN; uint8_t progDigits[2];
   bool    nounOpen; uint8_t nounN; uint8_t nounDigits[2];
   bool    entryOpen, entryBad;

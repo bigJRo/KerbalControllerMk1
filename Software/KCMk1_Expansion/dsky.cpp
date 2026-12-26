@@ -49,10 +49,14 @@ static const RowDef P00[] = {
   { "ROVER",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "ORBIT DATA", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "MANEUVER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "ENTRY",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "SURFACE",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "DELTA-V",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "TRANSFER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "TARGET",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "PLANE CHANGE", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 40, 41 };
+static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42 };
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
 // inputs, kept on the expansion (OP_LOCAL), never sent
@@ -64,6 +68,24 @@ static const RowDef P20[] = {
 static const RowDef P21[] = {
   DATA("NODE IN", ""), DATA("NODE dV", "m/s"), DATA("BURN TIME", ""), DATA("START IN", ""), DATA("STAGE dV", "m/s"),
   DATA("TOTAL dV", "m/s"), DATA("ENOUGH", ""), DATA("HEADING", "deg"), DATA("PITCH", "deg"),
+};
+static const RowDef P22[] = {      // 0.6.0 (owner, 2026-12-26)
+  { "TGT Pe",  RK_SETTING, -100000, 9999999, 0, true, 1000, 0, OP_LOCAL, "m", false },
+  DATA("Pe", "m"), DATA("ATMOSPHERE", "m"), DATA("STATUS", ""), DATA("ENTRY IN", ""), DATA("ENTRY SPEED", "m/s"),
+  DATA("ENTRY ANGLE", "deg"), DATA("dV AT Ap", "m/s"),
+};
+static const RowDef P23[] = {
+  DATA("RADAR ALT", "m"), DATA("ALTITUDE", "m"), DATA("V.VRT", "m/s"), DATA("GND SPEED", "m/s"), DATA("SRF SPEED", "m/s"),
+  DATA("IMPACT IN", ""), DATA("FREE FALL", ""), DATA("IMPACT SPD", "m/s"), DATA("GRAVITY", ""), DATA("GND TRACK", "deg"),
+};
+static const RowDef P24[] = {
+  DATA("STAGE dV", "m/s"), DATA("TOTAL dV", "m/s"), DATA("STAGE BURN", ""), DATA("TOTAL BURN", ""), DATA("CIRC AT Ap", "m/s"),
+  DATA("AFTER CIRC", "m/s"), DATA("NODE dV", "m/s"), DATA("AFTER NODE", "m/s"), DATA("TO ESCAPE", "m/s"),
+};
+static const RowDef P42[] = {
+  { "TGT INC", RK_SETTING, 0, 180, 1, false, 0.5f, 0, OP_LOCAL, "deg", false },
+  DATA("INC", "deg"), DATA("CHANGE", "deg"), DATA("NEXT NODE", ""), DATA("NODE IN", ""), DATA("SPEED", "m/s"),
+  DATA("dV", "m/s"), DATA("BURN", ""), DATA("OTHER NODE", "m/s"),
 };
 static const RowDef P40[] = {
   { "MODE",    RK_TOGGLE,  0, 0,      0, false, 0,    OP_LOCAL, 0,        "",  false },
@@ -133,9 +155,10 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 9 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, 13 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
+  { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 9 },
 };
 static const uint8_t PAGE_COUNT = sizeof PAGES / sizeof PAGES[0];
 static const uint8_t OP_MARK = 0x60;
@@ -201,7 +224,16 @@ static void watchReasons(uint32_t now) {
 }
 static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0; }
 
-const DskyView &dskyView() { return g_v; }
+// The rows on screen: DSKY_ROWS_SHOWN from g_v.top, moved only as far as keeps the
+// highlight in view (P00 has 13 rows from 0.6.0)
+static void fixTop() {
+  if (g_v.rowCount <= DSKY_ROWS_SHOWN) { g_v.top = 0; return; }
+  if (g_v.highlight < g_v.top) g_v.top = g_v.highlight;
+  else if (g_v.highlight >= g_v.top + DSKY_ROWS_SHOWN) g_v.top = (uint8_t)(g_v.highlight - DSKY_ROWS_SHOWN + 1);
+  if (g_v.top + DSKY_ROWS_SHOWN > g_v.rowCount) g_v.top = (uint8_t)(g_v.rowCount - DSKY_ROWS_SHOWN);
+}
+
+const DskyView &dskyView() { fixTop(); return g_v; }
 uint8_t dskyProgram() { return g_v.program; }
 const RowDef *dskyRow(uint8_t program, uint8_t row) { const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr; }
 
@@ -231,7 +263,7 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       if (row >= 5) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
       return st((flags[row] & mask[row]) ? 1 : 0);
     }
-    case 20: case 21: case 40: case 41: return progRowState(program, row);
+    case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return progRowState(program, row);
     case 11: {
       const AscentFrame &a = f.ascent;
       switch (row) {

@@ -74,7 +74,7 @@ const uint8_t SB_TGTDOCK_BTN = 3;   // TGT/DOCK
 const uint8_t SB_LNDG_BTN    = 4;   // LNDG/ENTR: DESC <-> ENTR
 // Button 5: VEH on unit 1 (single-mode, no constant needed). On unit 2 it is the
 // autopilot console key and cycles ASC -> ACAP -> RVAP, so it gets a constant.
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_HAS_AP_CONSOLES
 const uint8_t SB_AP_BTN      = 5;   // unit 2: A/P at rest; ASC / ORAP / LDAP / ACAP / RVAP on a console
 #endif
 inline uint16_t sbBtnH() {
@@ -110,6 +110,8 @@ const ScreenType SB_BTN_SCREEN[SB_BTN_COUNT] = {
   screen_LNDG,     // 4 LNDG/ENTR (DESC default; ENTR by cycle)
 #if INFO_DISP_IS_PFD_UNIT
   screen_VEH       // 5 VEH — Vehicle Info, single-mode
+#elif INFO_DISP_MAP_ON_KEY6
+  screen_MAP       // 5 MAP — the ROVER MAP, once the expansion has the consoles (E-16)
 #else
   screen_LNCHAP    // 5 ASC — Ascent Autopilot; parked at the bottom, below the
                    //   display-nav cluster. Green while the autopilot is armed.
@@ -122,6 +124,8 @@ const char *const SB_BTN_IDS[SB_BTN_COUNT] = {
   "PFD", "LNCH", "ORB", "TGT", "LNDG",
 #if INFO_DISP_IS_PFD_UNIT
   "VEH"
+#elif INFO_DISP_MAP_ON_KEY6
+  "MAP"
 #else
   "A/P"    // the autopilot cluster; the console captions replace it while one is on screen
 #endif
@@ -138,9 +142,13 @@ uint8_t screenToButton(ScreenType s) {
 #endif
     case screen_SCFT: case screen_ACFT: case screen_ROVR:                  return SB_PFD_BTN;
     case screen_ORB:  case screen_ORBADV: case screen_MNVR:                return SB_ORB_BTN;
+#if INFO_DISP_MAP_ON_KEY6
+    case screen_TGT:  case screen_DOCK: case screen_NAV:                   return SB_TGTDOCK_BTN;
+#else
     case screen_TGT:  case screen_DOCK: case screen_NAV: case screen_MAP:   return SB_TGTDOCK_BTN;
+#endif
     case screen_LNDG: case screen_LNDGRE:                                  return SB_LNDG_BTN;
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_HAS_AP_CONSOLES
     case screen_LNCHAP: case screen_ACFTAP: case screen_ROVRAP:
     case screen_ORBTAP: case screen_LNDGAP:                                return SB_AP_BTN;
 #endif
@@ -174,7 +182,7 @@ const char *sbButtonLabel(uint8_t i) {
            : (activeScreen == screen_MAP)  ? "MAP" : "TGT";
     case SB_LNDG_BTN:
       return (activeScreen == screen_LNDGRE) ? (lndgDeorbitMode() ? "DEORB" : "ENTR") : "DESC";
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_HAS_AP_CONSOLES
     case SB_AP_BTN:
       return (activeScreen == screen_ACFTAP) ? "ACAP"
            : (activeScreen == screen_ROVRAP) ? "RVAP"
@@ -660,6 +668,10 @@ void updateModeChip(KCM_TFT &tft) {
 
    The modes come from the full status frame, which the master pushes for the engaged
    autopilot whatever screen is up (master 0.12.0); the summary alone carries only flags.
+
+   Information Display 1 (1.28.0, E-23) shows the aircraft autopilot's modes the same way:
+   the master sends it the aircraft frame while an aircraft mode is engaged. It has no
+   other autopilot's frames, so nothing else is annunciated there.
 ****************************************************************************************/
 static char _fmaShown[48] = "\x01";
 static int16_t _titleLeftX = CONTENT_W / 2;   // left edge of the centred title (drawTitleBar)
@@ -668,12 +680,27 @@ const char *obPhaseName(uint8_t p);           // Screen_ORBT_AP.ino (unit 2)
 
 void invalidateApFma() { _fmaShown[0] = '\x01'; _fmaShown[1] = 0; }
 
+// The aircraft autopilot's engaged modes, after "A/P".
+static void _apAircraftModes(String &t) {
+  static const char *const P[6] = { "", "ATT", "AOA", "V/S", "ALT", "GS" };
+  static const char *const L[4] = { "", "ROLL", "HDG", "NAV" };
+  static const char *const T[3] = { "", "IAS", "MACH" };
+  const char *m[3] = { P[state.hpPitchMode < 6 ? state.hpPitchMode : 0],
+                       L[state.hpLatMode < 4 ? state.hpLatMode : 0],
+                       T[state.hpThrMode < 3 ? state.hpThrMode : 0] };
+  for (uint8_t i = 0; i < 3; i++) if (*m[i]) { t += "  "; t += m[i]; }
+}
+
 // The annunciation for the autopilot that is flying, or false when none is.
 bool apAnnunciation(char *buf, size_t n, bool &abort) {
   abort = false;
 #if !INFO_DISP_IS_MISSION_UNIT
-  (void)buf; (void)n;
-  return false;     // the consoles (and their mode names) are compiled out on unit 1
+  // Unit 1 has the aircraft frame alone (E-23): its modes, while one is engaged.
+  if (!(state.hpFlags & 0x01)) return false;
+  String t = "A/P";
+  _apAircraftModes(t);
+  strlcpy(buf, t.c_str(), n);
+  return true;
 #else
   const ScreenType c = apConsoleEngaged();
   if (c == screen_COUNT) return false;
@@ -693,14 +720,7 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
       if (state.ldEntry) add("ENTRY");
       if (state.ldFlags & 0x04) add("FIRING");
     } break;
-    case screen_ACFTAP: {
-      static const char *const P[6] = { "", "ATT", "AOA", "V/S", "ALT", "GS" };
-      static const char *const L[4] = { "", "ROLL", "HDG", "NAV" };
-      static const char *const T[3] = { "", "IAS", "MACH" };
-      add(P[state.hpPitchMode < 6 ? state.hpPitchMode : 0]);
-      add(L[state.hpLatMode < 4 ? state.hpLatMode : 0]);
-      add(T[state.hpThrMode < 3 ? state.hpThrMode : 0]);
-    } break;
+    case screen_ACFTAP: _apAircraftModes(t); break;
     case screen_ROVRAP: {
       if (state.rvFlags & 0x01) add("CRUISE");
       if (state.rvFlags & 0x02) add("HDG");
@@ -723,10 +743,13 @@ static bool _isConsoleScreen(ScreenType s) {
 }
 
 void updateApFma(KCM_TFT &tft) {
-#if INFO_DISP_IS_MISSION_UNIT
   char want[48] = "";
   bool abort = false;
+#if INFO_DISP_IS_MISSION_UNIT
   if (!_isConsoleScreen(activeScreen)) apAnnunciation(want, sizeof(want), abort);
+#else
+  apAnnunciation(want, sizeof(want), abort);   // unit 1: the aircraft modes, on every screen (E-23)
+#endif
   if (abort) strlcat(want, " ", sizeof(want));     // a colour change is a text change
   if (strcmp(want, _fmaShown) == 0) return;
   strlcpy(_fmaShown, want, sizeof(_fmaShown));
@@ -740,9 +763,6 @@ void updateApFma(KCM_TFT &tft) {
   String txt = want;
   if (getFontStringWidth(f, want) > w) txt = "A/P";
   textLeft(tft, f, x, 4, w, TITLE_H - 8, txt, abort ? TFT_RED : TFT_NEON_GREEN, TFT_BLACK);
-#else
-  (void)tft;
-#endif
 }
 
 

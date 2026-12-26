@@ -21,8 +21,9 @@
      BACKLIGHT with the 7" displays' (carriers.cpp), at once on a change and every 2 s.
 
    Two opcodes differ from Information Display 2: 0x12 HOLD_AP_OFF is ACKed and ignored
-   (the expansion has no A/P OFF, expansion spec D8), and 0x60 MARK is ACKed and does
-   nothing more until the ROVER MAP takes marks (expansion spec E-22).
+   (the expansion has no A/P OFF, expansion spec D8), and 0x60 MARK is counted in the
+   Information Displays' summary (byte 9), which puts a mark on the ROVER MAP (expansion
+   spec E-22, 0.15.0).
 
    The expansion is optional. No answer at boot is information (EXPANSION NONE), not an
    error. EXT_FAILS_ABSENT bad reads in a row make it absent: nothing more is written,
@@ -99,7 +100,8 @@ static void applyCommand(uint8_t op, float v) {
       dbg(DBG_AP, "expansion: HOLD_AP_OFF ignored (no A/P OFF on the expansion)");
       return;
     case EXT_OP_MARK:
-      dbg(DBG_AP, "expansion: MARK (no ROVER MAP marks yet, E-22)");
+      idlMark();
+      dbg(DBG_AP, "expansion: MARK, to the ROVER MAP");
       return;
   }
   idlApply(op, v);

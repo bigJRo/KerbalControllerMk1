@@ -325,7 +325,7 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
   col = TFT_GREY; snprintf(txt, n, "OFF");
   switch (v.program) {
     case 0:  snprintf(txt, n, "PROGRAMS"); break;
-    case 20: case 21: case 40: case 41:
+    case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42:
       if (progHeld(v.program)) { snprintf(txt, n, "HELD"); col = TFT_ORANGE; }
       else if (v.program == 40) { snprintf(txt, n, progRowState(40, 0).engaged == 1 ? "TO %s" : "TO AN ALTITUDE", progBodyName()); col = TFT_GREEN; }
       else if (progHasData(v.program)) { snprintf(txt, n, "LIVE"); col = TFT_GREEN; }
@@ -392,8 +392,10 @@ static void drawHeader(const DskyView &v) {
 static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "Descent, hover, braking, entry",
                                         "Hold modes", "Cruise, heading, target, follow",
                                         "Apsides, period, circularising", "The node, the burn, the stage's dV",
-                                        "Hohmann to an altitude, a moon, a planet", "Distance, closure, time to" };
-static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 40, 41 };
+                                        "The atmosphere: when, how fast, how steep", "Impact time and speed, gravity",
+                                        "dV and burn time against the orbit", "Hohmann to an altitude, a moon, a planet",
+                                        "Distance, closure, time to", "To an inclination at the next node" };
+static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42 };
 
 static void drawColHeader(const DskyView &v) {
   char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
@@ -419,11 +421,12 @@ static void drawColHeader(const DskyView &v) {
   }
 }
 
-static void drawRow(const DskyView &v, uint8_t r) {
+static void drawRow(const DskyView &v, uint8_t slot) {
+  const uint8_t r = (uint8_t)(v.top + slot);           // the row in this slot (a long page scrolls)
   const RowDef *d = dskyRow(v.program, r);
-  int16_t y = ROW_Y0 + r * ROW_H;
+  int16_t y = ROW_Y0 + slot * ROW_H;
   if (!d) {
-    if (changed(E_ROW0 + r, v.info ? "-i" : "-")) box(0, y, v.info ? INFO_X : SW, ROW_H, TFT_BLACK);
+    if (changed(E_ROW0 + slot, v.info ? "-i" : "-")) box(0, y, v.info ? INFO_X : SW, ROW_H, TFT_BLACK);
     return;
   }
   RowState s = dskyRowState(v.program, r);
@@ -481,8 +484,8 @@ static void drawRow(const DskyView &v, uint8_t r) {
   else rangeShort(d, range, sizeof range);
 
   char sig[128];
-  snprintf(sig, sizeof sig, "%u|%d|%s|%u|%u|%s|%u|%d|%d|%s", v.program, hl, chip, chipFg, chipBg, val, valFg, on, v.info, range);
-  if (!changed(E_ROW0 + r, sig)) return;
+  snprintf(sig, sizeof sig, "%u|%u|%d|%s|%u|%u|%s|%u|%d|%d|%s", v.program, r, hl, chip, chipFg, chipBg, val, valFg, on, v.info, range);
+  if (!changed(E_ROW0 + slot, sig)) return;
 
   int16_t w = v.info ? INFO_X : SW;
   box(0, y, w, ROW_H, TFT_BLACK);
@@ -501,7 +504,7 @@ static void drawRow(const DskyView &v, uint8_t r) {
     if (on && val[0]) (v.program == 0 ? tl : tr)(F_ROW, C_VAL, iy, C_VAL_W, ih, val, valFg, TFT_BLACK);
     if (v.program != 0 && d->kind != RK_DATA) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
   }
-  g_sig[E_NOW0 + r][0] = 1;                            // the NOW cell is redrawn on the cleared row
+  g_sig[E_NOW0 + slot][0] = 1;                         // the NOW cell is redrawn on the cleared row
   if (!v.info) {
     if (v.program == 0) tl(F_SMALL, C_NOW, iy, SW - 8 - C_NOW, ih, range, TFT_GREY, TFT_BLACK);   // P00: the description
     else tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, v.program == 20 ? TFT_LIGHT_GREY : TFT_GREY, TFT_BLACK);
@@ -515,11 +518,11 @@ static const uint32_t NOW_REFRESH_MS = 250;
 static char g_now[MAX_ROWS][24];
 static uint32_t g_nowMs;
 
-static void drawNow(const DskyView &v, uint8_t r) {
-  if (!v.program || v.info || !dskyRow(v.program, r)) return;
-  const char *now = g_now[r];
-  if (!changed(E_NOW0 + r, now)) return;
-  int16_t y = ROW_Y0 + r * ROW_H + 3, h = ROW_H - 6;
+static void drawNow(const DskyView &v, uint8_t slot) {
+  if (!v.program || v.info || !dskyRow(v.program, (uint8_t)(v.top + slot))) return;
+  const char *now = g_now[slot];
+  if (!changed(E_NOW0 + slot, now)) return;
+  int16_t y = ROW_Y0 + slot * ROW_H + 3, h = ROW_H - 6;
   box(C_NOW, y, C_NOW_W, h, TFT_BLACK);
   if (now[0]) tr(F_LAMP, C_NOW, y, C_NOW_W, h, now, !strcmp(now, "---") ? C_DIM : TFT_WHITE, TFT_BLACK);
 }
@@ -528,13 +531,15 @@ static void drawBody(const DskyView &v) {
   drawColHeader(v);
   uint32_t ms = millis();
   static uint8_t prog = 0xFF;
-  if (g_full || ms - g_nowMs >= NOW_REFRESH_MS || v.program != prog) {
-    g_nowMs = ms; prog = v.program;
-    for (uint8_t r = 0; r < MAX_ROWS; r++) {
-      if (v.program == 20) progMarkText(r, g_now[r], sizeof g_now[r]);   // P20: the MARK column
-      else if (progIs(v.program)) g_now[r][0] = 0;
-      else if (settings().showNow) nowText(v.program, r, g_now[r], sizeof g_now[r]);
-      else g_now[r][0] = 0;
+  static uint8_t top = 0xFF;
+  if (g_full || ms - g_nowMs >= NOW_REFRESH_MS || v.program != prog || v.top != top) {
+    g_nowMs = ms; prog = v.program; top = v.top;
+    for (uint8_t i = 0; i < MAX_ROWS; i++) {
+      const uint8_t r = (uint8_t)(v.top + i);
+      if (v.program == 20) progMarkText(r, g_now[i], sizeof g_now[i]);   // P20: the MARK column
+      else if (progIs(v.program)) g_now[i][0] = 0;
+      else if (settings().showNow) nowText(v.program, r, g_now[i], sizeof g_now[i]);
+      else g_now[i][0] = 0;
     }
   }
   for (uint8_t r = 0; r < MAX_ROWS; r++) { drawRow(v, r); drawNow(v, r); }

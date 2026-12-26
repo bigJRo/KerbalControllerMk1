@@ -20,3 +20,4 @@ static const uint8_t IDL_FRAME_MAX     = 52;     // the longest frame (orbital)
 void    idlApply(uint8_t op, float v);             // a console command, under the engage rules
 uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf); // a status frame into buf (IDL_FRAME_MAX); its length, 0 = unknown sync
 uint8_t idlEngagedSync();                          // the frame of the autopilot that is flying, 0 = none
+void    idlMark();                                 // a MARK from the expansion: counted in the displays' summary (E-22)

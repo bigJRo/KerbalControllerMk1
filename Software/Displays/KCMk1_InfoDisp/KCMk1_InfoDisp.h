@@ -43,6 +43,23 @@ typedef ILI9341_t3_font_t tFont;
 #define INFO_DISP_IS_PFD_UNIT      (INFO_DISP_UNIT == 1)   // vehicle-type display
 #define INFO_DISP_IS_MISSION_UNIT  (INFO_DISP_UNIT == 2)   // mission-phase display
 
+/***************************************************************************************
+   EXPANSION CONSOLE  (1.28.0, Expansion_Module_Spec §4.4, E-16)
+   0 (the default): Information Display 2 keeps its autopilot consoles (ASC, ACAP, RVAP,
+     ORAP, LDAP) on the A/P key, and the ROVER MAP sits on the TGT key's ring after NAV.
+   1: the Expansion Module is the autopilot console. The consoles leave Information
+     Display 2: key 6 becomes MAP (the ROVER MAP), the TGT ring is TGT -> DOCK -> NAV
+     again, and no screen leads to a console. Set it once the expansion has passed its
+     bench checks; without an expansion, a unit built with 1 has no autopilot console
+     (HOLD still works, and the phase screens still show an engaged autopilot's modes and
+     marks, from the master's frames). Unit 1 has no consoles either way.
+****************************************************************************************/
+#ifndef INFO_DISP_EXPANSION_CONSOLE
+#define INFO_DISP_EXPANSION_CONSOLE 0
+#endif
+#define INFO_DISP_HAS_AP_CONSOLES  (INFO_DISP_IS_MISSION_UNIT && !INFO_DISP_EXPANSION_CONSOLE)
+#define INFO_DISP_MAP_ON_KEY6      (INFO_DISP_IS_MISSION_UNIT && INFO_DISP_EXPANSION_CONSOLE)
+
 
 /***************************************************************************************
    SCREEN TYPE ENUM
@@ -196,7 +213,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 27;  // 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 28;  // 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 

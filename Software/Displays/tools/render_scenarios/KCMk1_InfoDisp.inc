@@ -285,6 +285,28 @@ static void kcmRoverTrail() {
 static void scMAP()      { kcmRover(); kcmRoverTrail(); }
 static void scMAPNOTGT() { kcmRover(); state.targetAvailable = false; state.tgtDistance = 0.0f; kcmRoverTrail(); }
 static void scMAPAP()    { scROVRAP(); kcmRoverTrail(); }
+// ROVER MAP with marks from the expansion (1.28.0, E-22): three taken along the drive.
+static void scMAPMARK() {
+  kcmRover(); rovrMapClear(); stubMillis() += 500; rovrMapService();
+  _rmMarkBaseValid = false; rovrMapMarks(10);
+  for (int i = 1; i <= 400; i++) {
+    const float t = i * 0.5f;
+    const float h = (t < 100.0f) ? 150.0f : (t < 140.0f) ? 150.0f - (t - 100.0f) * 105.0f / 40.0f : 45.0f;
+    state.heading = state.srfVelHeading = h;
+    stubMillis() += 500; rovrMapService();
+    if (i == 60 || i == 200 || i == 330) rovrMapMarks((uint8_t)(10 + (i == 60 ? 1 : i == 200 ? 2 : 3)));
+  }
+  state.heading = state.srfVelHeading = 45.0f;
+}
+// AIRCRAFT with the aircraft autopilot flying (1.28.0, E-23; unit 1): ALT 4,500 m, HDG 280,
+// IAS 190; then V/S +8 m/s and MACH 0.70; then ATT +15 deg.
+static void kcmAcftAp(uint8_t p, uint8_t l, uint8_t t) {
+  kcmPlane(); state.hpFlags = 0x01 | (t ? 0x02 : 0); state.hpPitchMode = p; state.hpLatMode = l; state.hpThrMode = t;
+  state.hpAlt = 4500.0f; state.hpHdg = 280.0f; state.hpIas = 190.0f; state.hpMach = 0.70f; state.hpVs = 8.0f; state.hpAtt = 6.0f;
+}
+static void scACFTAPT()  { kcmAcftAp(4, 2, 1); }
+static void scACFTAPVS() { kcmAcftAp(3, 1, 2); }
+static void scACFTAPATT(){ kcmAcftAp(1, 2, 0); state.hpAtt = 15.0f; }
 
 static const KcmScenario kcmScenarios[] = {
   { "SCFT", screen_SCFT, scSCFT }, { "ACFT", screen_ACFT, scACFT }, { "ROVR", screen_ROVR, scROVR }, { "VEH", screen_VEH, scVEH },
@@ -295,6 +317,8 @@ static const KcmScenario kcmScenarios[] = {
   { "NAVAP", screen_NAV, scNAVAP }, { "LNCHAPF", screen_LNCH, scLNCHAPF }, { "DEORBAP", screen_LNDGRE, scDEORBAP },
   { "SCFTDESC", screen_SCFT, scSCFTDESC }, { "SCFTSTAGE", screen_SCFT, scSCFTSTAGE },
   { "MAP", screen_MAP, scMAP }, { "MAPNOTGT", screen_MAP, scMAPNOTGT }, { "MAPAP", screen_MAP, scMAPAP },
+  { "MAPMARK", screen_MAP, scMAPMARK }, { "ACFTAPT", screen_ACFT, scACFTAPT }, { "ACFTAPVS", screen_ACFT, scACFTAPVS },
+  { "ACFTAPATT", screen_ACFT, scACFTAPATT },
   { "ORBNODE", screen_ORB, scORBNODE }, { "ORBPLAN", screen_ORB, scORBPLAN }, { "ORBPLANHI", screen_ORB, scORBPLANHI }, { "ORBPLANPE", screen_ORB, scORBPLANPE },
   { "ORBPLANINC", screen_ORB, scORBPLANINC }, { "ORBPLANNODE", screen_ORB, scORBPLANNODE },
   { "LNCHAP", screen_LNCHAP, scLNCHAP }, { "ORBTAP", screen_ORBTAP, scORBTAP }, { "LNDGAP", screen_LNDGAP, scLNDGAP },

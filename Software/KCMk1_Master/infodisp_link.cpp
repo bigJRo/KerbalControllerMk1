@@ -30,7 +30,13 @@
    frames, so the two can never disagree.
 
    Info Display 1 (0x12) never carries a command (its console is compiled out), so only
-   the mission panel is polled.
+   the mission panel is polled. It does get the aircraft frame (0xA6) while an aircraft
+   mode is engaged, for the AIRCRAFT screen's targets (expansion spec E-23, master 0.15.0).
+
+   The displays' summary is 10 bytes (0.15.0): byte 9 counts the MARKs taken on the
+   expansion (expansion spec E-22, mod 256), which Information Display 2 drops on the ROVER
+   MAP at the rover's position. Sent every cycle, a lost write loses no mark. The
+   expansion's own summary stays 9 bytes (I2C spec §15.5).
 
    The expansion (ext_link.cpp, I2C spec §15.5) is the second console: it sends the same
    command frame, which goes through idlApply, and gets the same frames, built here by
@@ -61,7 +67,8 @@ static const uint8_t IDL_LEN_AIRCRAFT  = 48;   // grew from 44: gs angle (Missio
 static const uint8_t IDL_LEN_ROVER     = 36;   // grew from 28: followRange, stopDist
 static const uint8_t IDL_LEN_ORBITAL   = 52;
 static const uint8_t IDL_LEN_LANDING   = 44;
-static const uint8_t IDL_LEN_SUMMARY   = 9;
+static const uint8_t IDL_LEN_SUMMARY   = 9;    // the expansion's
+static const uint8_t IDL_LEN_SUMMARY_ID = 10;  // the displays': + the MARK count (0.15.0)
 
 // InfoDisp ScreenType values for the three consoles (KCMk1_InfoDisp.h)
 static const uint8_t IDL_SCREEN_LNCHAP = 12;
@@ -390,6 +397,9 @@ uint8_t idlEngagedSync() {
   return 0;
 }
 
+static uint8_t g_idlMarks = 0;                   // MARKs from the expansion, mod 256 (E-22)
+void idlMark() { g_idlMarks++; }
+
 uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf) {
   switch (sync) {
     case IDL_SYNC_SUMMARY:  return idlBuildSummary(buf);
@@ -414,10 +424,17 @@ void idlService() {
   if (now - g_idlLastPushMs >= IDL_PUSH_MS) {
     g_idlLastPushMs = now;
     if (g_idlDemo) return;                       // display drives its own status in demo
-    uint8_t sum[IDL_LEN_SUMMARY];
+    uint8_t sum[IDL_LEN_SUMMARY_ID];
     idlBuildSummary(sum);                        // both displays, every cycle (#83)
-    idlWrite(ADDR_INFODISP_1, sum, IDL_LEN_SUMMARY);
-    idlWrite(ADDR_INFODISP_2, sum, IDL_LEN_SUMMARY);
+    sum[IDL_LEN_SUMMARY] = g_idlMarks;           // byte 9: the MARK count (E-22)
+    idlWrite(ADDR_INFODISP_1, sum, IDL_LEN_SUMMARY_ID);
+    idlWrite(ADDR_INFODISP_2, sum, IDL_LEN_SUMMARY_ID);
+    // Info Display 1's AIRCRAFT screen draws the aircraft autopilot's targets (E-23).
+    if (idlAircraftFlags(hpGetStatus()) & 0x01) {
+      uint8_t ac[IDL_LEN_AIRCRAFT];
+      idlBuildAircraft(ac);
+      idlWrite(ADDR_INFODISP_1, ac, IDL_LEN_AIRCRAFT);
+    }
     switch (g_idlScreen) {
       case IDL_SCREEN_LNCHAP: idlPush(IDL_SYNC_ASCENT);   break;
       case IDL_SCREEN_ACFTAP: idlPush(IDL_SYNC_AIRCRAFT); break;

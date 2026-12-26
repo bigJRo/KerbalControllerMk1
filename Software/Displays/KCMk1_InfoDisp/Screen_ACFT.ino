@@ -26,6 +26,17 @@
    DISC
    ----
    Fixed on screen, centred at (CX, CY), radius R.
+
+   AUTOPILOT TARGETS (Information Display 1, 1.28.0; Expansion_Module_Spec §8.4, E-23)
+   -----------------
+   While an aircraft mode is engaged, the master sends this unit the aircraft frame, and
+   each engaged mode's target is drawn in sky blue, the colour the consoles give a target:
+     ALT   under the ALT.SL label (not while the row shows radar altitude)
+     IAS   under the IAS label; MACH there too, as "M0.80"
+     HDG   a triangle on the heading tape
+     V/S   a bracket on the VSI
+     ATT   a triangle on the pitch tape
+   The engaged modes are in the title bar (updateApFma). Nothing changes otherwise.
 ****************************************************************************************/
 #include "KCMk1_InfoDisp.h"
 
@@ -117,6 +128,15 @@ static bool _acftAutoRdr() {
 
 // true = show radar altitude.
 static bool _acftAltRef() { return modeResolve(_acftAltRefOverride, _acftAutoRdr()); }
+
+// ── Autopilot targets (E-23) ──────────────────────────────────────────────────────────
+static inline bool _acftAp() { return (state.hpFlags & 0x01) != 0; }
+static inline bool _acftApAtt() { return _acftAp() && state.hpPitchMode == 1; }
+static inline bool _acftApVs()  { return _acftAp() && state.hpPitchMode == 3; }
+static inline bool _acftApAlt() { return _acftAp() && state.hpPitchMode == 4; }
+static inline bool _acftApHdg() { return _acftAp() && state.hpLatMode == 2; }
+static String _acftTgtShown[2];   // rows 0 and 2: the target under the label (reset by chrome)
+
 
 // Vertical speed is coloured on POWERED DESCENT's landing tiers (caution below -5 m/s,
 // alarm below -8) only when the aircraft is on an approach: gear down, or below the
@@ -224,19 +244,24 @@ static void _acftUpdatePitchBox(KCM_TFT &tft, float pitch) {
 // Draw the full pitch tape. Aircraft markers: surface velocity pitch only — no target or
 // maneuver markers. Scaffolding lives in the shared helper.
 static void _acftDrawPitchTape(KCM_TFT &tft, float pitch) {
-    EadiTapeMarker mk[1] = { { state.srfVelPitch, TFT_NEON_GREEN } };
-    eadiDrawPitchTape(tft, pitch, mk, 1);
+    EadiTapeMarker mk[2] = { { state.srfVelPitch, TFT_NEON_GREEN }, { state.hpAtt, TFT_SKY } };
+    eadiDrawPitchTape(tft, pitch, mk, _acftApAtt() ? 2 : 1);   // + the ATT target (E-23)
 }
 
-// Update pitch tape — redraws when pitch or velocity pitch changes.
+static float _acftPrevAttBug = -9999.0f;   // the ATT target drawn, -9999 = none
+
+// Update pitch tape — redraws when pitch, velocity pitch or the ATT target changes.
 static void _acftUpdatePitchTape(KCM_TFT &tft, float pitch) {
+    const float bug = _acftApAtt() ? state.hpAtt : -9999.0f;
     bool dirty = fabsf(pitch - _acftPrevPitch2)                        >= 0.2f
-              || fabsf(state.srfVelPitch - _acftPrevVelPitch)          >= 0.2f;
+              || fabsf(state.srfVelPitch - _acftPrevVelPitch)          >= 0.2f
+              || fabsf(bug - _acftPrevAttBug)                          >= 0.2f;
 
     if (dirty) {
         _acftDrawPitchTape(tft, pitch);
         _acftPrevPitch2   = pitch;
         _acftPrevVelPitch = state.srfVelPitch;
+        _acftPrevAttBug   = bug;
     }
     _acftUpdatePitchBox(tft, pitch);
 }
@@ -267,19 +292,24 @@ static void _acftUpdateHdgBox(KCM_TFT &tft, float hdg) {
 // or maneuver markers. Scaffolding lives in the shared helper, which also forces
 // _acftPrevHdgBox to -1 (the fill blackens the box interior).
 static void _acftDrawHeadingTape(KCM_TFT &tft, float hdg) {
-    EadiTapeMarker mk[1] = { { state.srfVelHeading, TFT_NEON_GREEN } };
-    eadiDrawHeadingTape(tft, hdg, _acftPrevHdgBox, mk, 1);
+    EadiTapeMarker mk[2] = { { state.srfVelHeading, TFT_NEON_GREEN }, { state.hpHdg, TFT_SKY } };
+    eadiDrawHeadingTape(tft, hdg, _acftPrevHdgBox, mk, _acftApHdg() ? 2 : 1);   // + the HDG target (E-23)
 }
 
-// Update heading — tape redraws when heading or velocity heading changes.
+static float _acftPrevHdgBug = -9999.0f;   // the HDG target drawn, -9999 = none
+
+// Update heading — tape redraws when heading, velocity heading or the HDG target changes.
 static void _acftUpdateHeadingTape(KCM_TFT &tft, float hdg) {
+    const float bug = _acftApHdg() ? state.hpHdg : -9999.0f;
     bool dirty = fabsf(hdg - _acftPrevHeading)                     >= 0.5f
-              || fabsf(state.srfVelHeading - _acftPrevVelHdg)      >= 0.5f;
+              || fabsf(state.srfVelHeading - _acftPrevVelHdg)      >= 0.5f
+              || fabsf(bug - _acftPrevHdgBug)                      >= 0.5f;
 
     if (dirty) {
         _acftDrawHeadingTape(tft, hdg);
         _acftPrevHeading = hdg;
         _acftPrevVelHdg  = state.srfVelHeading;
+        _acftPrevHdgBug  = bug;
     }
     _acftUpdateHdgBox(tft, hdg);
 }
@@ -324,9 +354,13 @@ static void _acftDrawVSIChrome(KCM_TFT &tft) {
                      &Roboto_Black_16, "VSI", TFT_WHITE, TFT_BLACK);
 }
 
+static float _acftPrevVsBug = -9999.0f;   // the V/S target drawn, -9999 = none
+
 static void _acftUpdateVSI(KCM_TFT &tft, float vVrt) {
-    if (fabsf(vVrt - _acftPrevVSI) < 0.1f) return;
+    const float bug = _acftApVs() ? state.hpVs : -9999.0f;
+    if (fabsf(vVrt - _acftPrevVSI) < 0.1f && fabsf(bug - _acftPrevVsBug) < 0.1f) return;
     _acftPrevVSI = vVrt;
+    _acftPrevVsBug = bug;
     float clamped = constrain(vVrt, -30.0f, 30.0f);
     int16_t fillH = (int16_t)fabsf(clamped * ACFT_SCALE);
     // Clear bar area — stop VSI_LABEL_H px short of bottom to preserve "VSI" label
@@ -346,6 +380,13 @@ static void _acftUpdateVSI(KCM_TFT &tft, float vVrt) {
     }
     tft.drawLine(VSI_X, VSI_ZERO_Y,     VSI_TICK_X0 + 10, VSI_ZERO_Y,     TFT_LIGHT_GREY);
     tft.drawLine(VSI_X, VSI_ZERO_Y + 1, VSI_TICK_X0 + 10, VSI_ZERO_Y + 1, TFT_LIGHT_GREY);
+    // The V/S target (E-23): a sky bracket across the bar, pinned at the bar's ends.
+    if (bug > -9000.0f) {
+        const int16_t by = VSI_ZERO_Y - (int16_t)(constrain(bug, -30.0f, 30.0f) * ACFT_SCALE);
+        const int16_t y  = constrain(by, (int16_t)(TITLE_TOP + 3), (int16_t)(SCREEN_H - VSI_LABEL_H - 4));
+        tft.drawRect(VSI_X, y - 3, VSI_BAR_W, 7, TFT_SKY);
+        tft.drawRect(VSI_X + 1, y - 2, VSI_BAR_W - 2, 5, TFT_SKY);
+    }
 }
 
 // Slip ball — short strip pinned to the bottom of the screen, same x/width as the
@@ -546,6 +587,8 @@ static void _acftUpdateAoAArc(KCM_TFT &tft, float aoa) {
 
 static void chromeScreen_ACFT(KCM_TFT &tft) {
     _acftTrimShown = false;
+    _acftTgtShown[0] = _acftTgtShown[1] = String("\x01");
+    _acftPrevAttBug = _acftPrevHdgBug = _acftPrevVsBug = -9999.0f;
     _acftChipShown  = -1;
     _acftPrevAltRef = -1;
     _acftTrendPrevIas = -9999.0f;
@@ -791,6 +834,35 @@ static void _acftDrawIasTrend(KCM_TFT &tft, float ias) {
 // Row order: Alt.SL/Alt.Rdr(0), V.Srf(1), IAS(2), V.Vrt(3), Ma|G(4), AoA|Slip(5), Gear|Airbrk(6), Brakes|SAS(7)
 // Cache slots: 0=Alt, 1=V.Srf, 2=IAS, 3=V.Vrt, 4=Ma, 5=G, 6=AoA, 7=Slip,
 //              8=Gear, 9=Airbrk, 10=Brakes, 11=SAS
+// A target under a row's label, in sky blue (E-23). It stays inside the label's own width
+// at the value font, the part of the row printValue never clears, so the value's
+// redraws cannot touch it; the font steps down to fit.
+static void _acftDrawTarget(KCM_TFT &tft, uint8_t i, uint8_t row, const char *label, const String &t) {
+    if (t == _acftTgtShown[i]) return;
+    _acftTgtShown[i] = t;
+    const int16_t w = getFontStringWidth(&Roboto_Black_36, label);
+    const int16_t x = ACFT_PANEL_X + TEXT_BORDER, h = 18;
+    const int16_t y = rowYFor(row, ACFT_PANEL_NR) + rowHFor(ACFT_PANEL_NR) - h - 3;
+    tft.fillRect(x, y, w, h, TFT_BLACK);
+    if (!t.length()) return;
+    const tFont *f = &Roboto_Black_16;
+    if (getFontStringWidth(f, t.c_str()) > w) f = &Roboto_Black_12;
+    textLeft(tft, f, x - TEXT_BORDER, y, w + TEXT_BORDER, h, t, TFT_SKY, TFT_BLACK);
+}
+
+static void _acftUpdateTargets(KCM_TFT &tft) {
+    char b[20];
+    // Row 0: the ALT target, while the row is the sea-level altimeter.
+    String alt;
+    if (_acftApAlt() && !_acftAltRef()) alt = formatAlt(state.hpAlt);
+    _acftDrawTarget(tft, 0, 0, _acftAltRef() ? "ALT.RDR" : "ALT.SL", alt);
+    // Row 2: the IAS or MACH target.
+    String spd;
+    if (_acftAp() && state.hpThrMode == 1) { snprintf(b, sizeof(b), "%.0f m/s", state.hpIas); spd = b; }
+    else if (_acftAp() && state.hpThrMode == 2) { snprintf(b, sizeof(b), "M%.2f", state.hpMach); spd = b; }
+    _acftDrawTarget(tft, 1, 2, "IAS", spd);
+}
+
 static void _acftUpdatePanel(KCM_TFT &tft) {
     static const tFont  *VF = &Roboto_Black_36;   // value font — matches reticle/launch panels
     static const uint8_t SC = (uint8_t)screen_ACFT;
@@ -818,6 +890,7 @@ static void _acftUpdatePanel(KCM_TFT &tft) {
             rowCache[SC][0] = RowCache();
             printState[SC][0] = PrintState();
             _acftPrevAltRef = (int8_t)rdr;
+            _acftTgtShown[0] = String("\x01");     // the chrome fill took the target too
         }
         if (rdr) {
             fg = (state.radarAlt < ALT_RDR_ALARM_M) ? TFT_WHITE  :
@@ -1142,6 +1215,7 @@ static void drawScreen_ACFT(KCM_TFT &tft) {
     _acftUpdateSlipBall(tft, slip);
     _acftUpdateAoAArc(tft, aoa);
     _acftUpdatePanel(tft);
+    _acftUpdateTargets(tft);   // the aircraft autopilot's targets (E-23)
 
     _acftUpdateRefChip(tft);
     _acftDrawTrim(tft);

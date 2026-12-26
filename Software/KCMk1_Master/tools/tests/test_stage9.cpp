@@ -117,8 +117,13 @@ static void testLink(Bench &b) {
   printf("expansion: HOLD_AP_OFF ignored, MARK acknowledged\n");
   g_exp.command(OP_AP_OFF, 0.0f); fly(150);
   CHECK(hpAnyEngaged() && g_exp.acked == 3, "HOLD_AP_OFF: ACKed, nothing disengaged");
+  const auto *sm = b.rig.id2.lastFrame(0xAA);
+  uint8_t marks0 = (sm && sm->size() == 10) ? (*sm)[9] : 0xFF;
   g_exp.command(OP_MARK, 0.0f); fly(150);
   CHECK(hpAnyEngaged() && g_exp.acked == 4, "MARK: ACKed");
+  sm = b.rig.id2.lastFrame(0xAA);
+  CHECK(sm && sm->size() == 10 && (*sm)[9] == (uint8_t)(marks0 + 1), "MARK: counted in byte 9 of Info Display 2's summary (E-22)");
+  CHECK(g_exp.last(0xAA) && g_exp.last(0xAA)->size() == 9, "the expansion's summary stays 9 bytes");
 
   printf("expansion: a bad checksum is dropped, then read again\n");
   uint32_t n = e.commands;

@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.19 (Draft)  
+**Version:** 0.20 (Draft)  
 **Date:** 2026-12-26  
 **Document type:** Developer — Hardware Design Specification
 
@@ -135,13 +135,13 @@ The master keeps every autopilot: its control laws, the arbiter, the interlocks 
 - **Commands up.** A key action becomes the same command the Information Display 2 consoles send today: engage or disengage a mode, set a setpoint, A/P OFF, ARM / DISARM. It reaches the master as a short command frame on EXT. The master applies the same rules as for the consoles: refusals are printed on the KSP screen, and a refused command is never echoed.
 - **State down.** The master sends the expansion the status frames it sends Information Display 2 today: ascent 0xA5, aircraft 0xA6, rover 0xA7, orbital 0xA8, landing 0xA9 and the 9-byte summary 0xAA (I2C spec §15.5). The expansion Teensy draws the page from them.
 - **Interlocks and HOLD are unchanged.** The panel switches and the HOLD button work as they do now, with or without the expansion.
-- **Flight graphics on the Information Displays (D9).** The master keeps sending the status frames to Information Display 2, which draws the autopilot graphics of §8.4 from them. Information Display 1 does not receive autopilot frames today; for its aircraft targets the master also sends it the aircraft frame, or a short targets frame (E-23).
+- **Flight graphics on the Information Displays (D9).** The master keeps sending the status frames to Information Display 2, which draws the autopilot graphics of §8.4 from them. While an aircraft mode is engaged the master also sends Information Display 1 the aircraft frame, for the AIRCRAFT screen's targets (master 0.15.0, E-23).
 - **No A/P OFF on the expansion (D8).** Switching every autopilot off stays on the main controller: the A/P switch to INHIB, or the RHC stick button. The expansion disengages one mode at a time (PRO on an engaged mode).
 
 ### 4.4 Migration from Information Display 2
 
 1. **Until the expansion passes its bench checks,** the consoles on Information Display 2 stay as they are. The master serves both: it takes commands from either and sends state to both.
-2. **Afterwards,** the consoles (ASC, ACAP, RVAP, ORAP, LDAP), the A/P sidebar key and the autopilot rules of the mission screen are removed from Information Display 2. Key 6 becomes MAP, the new ROVER MAP screen (§8.4). The master keeps sending Information Display 2 the autopilot status frames, which now feed the graphics of §8.4 instead of the consoles. The Technical Information Manual (chapter 4) is updated to match.
+2. **Afterwards,** the consoles (ASC, ACAP, RVAP, ORAP, LDAP), the A/P sidebar key and the autopilot rules of the mission screen are removed from Information Display 2. Key 6 becomes MAP, the new ROVER MAP screen (§8.4). This is built as a compile-time switch (owner, 2026-12-26; InfoDisp 1.28.0): `INFO_DISP_EXPANSION_CONSOLE` in `KCMk1_InfoDisp.h`, 0 by default, keeps the consoles; built as 1, key 6 is MAP, the TGT key's ring loses MAP, and no key reaches a console. The mode annunciator and the screens' autopilot marks stay in both builds. Information Display 2 is rebuilt with 1 once the expansion passes its bench checks. The master keeps sending Information Display 2 the autopilot status frames, which now feed the graphics of §8.4 instead of the consoles. The Technical Information Manual (chapter 4) is updated to match.
 3. **Without the expansion,** the controller then has no autopilot console; HOLD still works, and the Information Displays still show what an engaged autopilot is doing.
 
 ### 4.5 Expansion Programs
@@ -158,6 +158,17 @@ Programs that compute or display but do not fly the vessel run on the expansion 
 | P41 TARGET | Distance, closure rate, relative speed, bearing, elevation, the time to arrive at the current closure, the Δv to stop |
 
 Built in expansion firmware 0.5.0 (`programs.cpp`).
+
+**The second set (owner, 2026-12-26; E-15).** The same key model. P00 lists thirteen programs and scrolls to keep the highlighted row on its eleven-row page.
+
+| Program | Shows |
+|---|---|
+| P22 ENTRY | TGT Pe (an input), Pe, the atmosphere's top, ENTRY / NO ENTRY / IN ATMOSPHERE, the time to the atmosphere, the speed and flight path angle there, and the Δv at Ap that puts Pe at TGT Pe |
+| P23 SURFACE | Radar and sea-level altitude, vertical, ground and surface speed, the time to impact at the present descent rate, the time and speed of a free fall with no thrust or drag, surface gravity, the ground track |
+| P24 DELTA-V | The stage's and vessel's Δv and burn times, against circularising at Ap, the node, and escape from here; what is left after each (negative is a shortfall) |
+| P42 PLANE CHANGE | TGT INC (an input), the change, the next equatorial node (AN or DN), the time to it, the speed there, the Δv and the burn direction (NORMAL or ANTI-NORMAL), and the Δv at the other node. Elliptic orbits, about the equator (not a target's plane) |
+
+Built in expansion firmware 0.6.0. The data adds Simpit's burn time channel and the orbit's LAN, argument of periapsis and anomalies; the body table adds each atmosphere's top.
 
 ---
 
@@ -232,7 +243,7 @@ The model's stand screw 91772A158:5 duplicates :1 (same position); there are fou
 
 **Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual's setup section is updated when the expansion is built.
 
-The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It only listens: nothing goes to KSP from the expansion. It sets the status flags the master reads (bit 0 link, bit 1 flight scene), puts the vessel and its SOI on the status strip, and gives each autopilot row a **NOW** value beside its target (§8.2), such as the altitude beside ALT's target. The handshake is tried only while the PC has the port open, so a closed KSP does not stall the keys. Data for the expansion programs (E-15) will come the same way.
+The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It only listens: nothing goes to KSP from the expansion. It sets the status flags the master reads (bit 0 link, bit 1 flight scene), puts the vessel and its SOI on the status strip, and gives each autopilot row a **NOW** value beside its target (§8.2), such as the altitude beside ALT's target. The handshake is tried only while the PC has the port open, so a closed KSP does not stall the keys. The expansion programs (§4.5) take their data the same way.
 
 ---
 
@@ -539,7 +550,7 @@ The autopilot flight graphics are added to the main controller's Information Dis
 | **ORBIT** (Info Display 2) | While the orbital autopilot has a plan for an Ap, Pe or INC burn, the orbit after the burn is drawn dashed in sky blue, with the burn point and the new apsides; changing values read "now → planned"; a PLAN line names the burn and the time to EXEC. For a KSP maneuver node only the node point is marked, because Simpit gives its Δv but not its direction | Orbital frame 0xA8 |
 | **NAVIGATION** (Info Display 2) | The aircraft autopilot's selected heading as a sky-blue bug on the compass ring. An AUTOPILOT box below T+INT lists the engaged modes and their targets, only while an aircraft mode is engaged | Aircraft frame 0xA6 |
 | **AIRCRAFT** (Info Display 1) | The engaged aircraft modes in the title bar, and each mode's target in sky blue: under ALT.SL and IAS, as a bug on the heading tape, on V.VRT for V/S and on the pitch scale for ATT | Aircraft frame, newly sent to Info Display 1 (E-23) |
-| **ROVER MAP** (Info Display 2, new, key 6) | A north-up map around the rover: the trail driven, the heading line, the target (violet) and the marks taken with the expansion's MARK key. Takes key 6, freed by the A/P consoles (§4.4) | Positions by dead reckoning (ground speed × ground-track heading), as Simpit sends no latitude or longitude; the target is placed from its distance and bearing. Marks come from the expansion through the master (E-22) |
+| **ROVER MAP** (Info Display 2, new, key 6) | A north-up map around the rover: the trail driven, the heading line, the target (violet) and the marks taken with the expansion's MARK key. Takes key 6, freed by the A/P consoles (§4.4; the `INFO_DISP_EXPANSION_CONSOLE` build) | Positions by dead reckoning (ground speed × ground-track heading), as Simpit sends no latitude or longitude; the target is placed from its distance and bearing. Marks come from the expansion through the master (E-22) |
 
 The ASCENT, DESCENT, ORBIT and NAVIGATION changes can be made before the expansion is built, since Information Display 2 already receives the status frames.
 
@@ -553,7 +564,10 @@ The ASCENT, DESCENT, ORBIT and NAVIGATION changes can be made before the expansi
 
 - **ROVER MAP**, 1.27.0: built before the expansion, on the TGT key after NAVIGATION (owner, 2026-12-05) and shown by the mission ladder for a rover on the ground in place of TARGET and VEHICLE INFO. The trail by dead reckoning, the heading line, the trail start, the target from distance and bearing; BRG, HOME, TRAIL and DRIFT beside it (distance and time to the target stay on Information Display 1's ROVER screen); the rover autopilot's modes and held heading while it drives. It moves to key 6 with the expansion, and marks arrive with MARK (E-22).
 
-Still to build for §8.4: the marks on the ROVER MAP (E-22). AIRCRAFT on Information Display 1 waits for E-23.
+- **ROVER MAP marks**, 1.28.0 (E-22): the master counts the expansion's MARK commands in a tenth byte of the Information Displays' summary (master 0.15.0); Information Display 2 drops a numbered orange cross at the rover's dead-reckoned position for each, keeping 16.
+- **AIRCRAFT**, 1.28.0 (E-23), Information Display 1: the master sends it the aircraft frame while a mode is engaged. The title bar names the engaged modes on every screen; the targets are sky blue: ATT on the pitch tape, HDG on the heading tape, V/S as a bracket on the VSI, ALT under ALT.SL and IAS or MACH under IAS.
+
+Every graphic of §8.4 is now built. The Technical Information Manual's chapter 4 is in the owner's review as a tracked draft (E-21).
 
 ---
 
@@ -580,7 +594,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | Master → expansion | Summary 0xAA and the full status frame for the program on screen (P11 0xA5, P30 0xA8, P63 0xA9, P81 0xA6, P91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 
-- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and holds for E-22.
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22).
 - **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
 - **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
 - **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
@@ -601,15 +615,15 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable, the main enclosure's patch cord and the 30 cm lead of the expansion's Adafruit 4215): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
-| E-15 | The expansion program list. First set chosen and built (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET (§4.5). More as they are listed | Design |
-| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4): InfoDisp firmware, TIM chapter 4 | Firmware / docs |
+| E-15 | Closed: the program list is built (§4.5). First set (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET. Second set (owner, 2026-12-26; firmware 0.6.0): P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE. A later program is a new item | — |
+| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds in a tracked draft for the owner's review. Still to do: the manual accepted; Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
 | E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
-| E-21 | Information Display firmware for §8.4: the ASCENT redesign, the DESCENT braking profile and BRAKE IGN, the ORBIT planned orbit, the NAVIGATION heading bug and AUTOPILOT box, the AIRCRAFT targets, and the new ROVER MAP screen; TIM chapter 4 | Firmware / docs |
-| E-22 | The MARK path: command 0x60 reaches the master (I2C spec §15.5); still to do, the master forwarding the mark to Information Display 2 and the ROVER MAP drawing it | Firmware |
-| E-23 | Autopilot data for Information Display 1: the aircraft frame 0xA6, or a short targets frame, from the master | Firmware |
+| E-21 | Information Display firmware for §8.4: done (InfoDisp 1.23.0–1.28.0, §8.4 status). TIM chapter 4 (the AIRCRAFT targets and the ROVER MAP's marks) in a tracked draft for the owner's review | Docs |
+| E-22 | Closed: MARK reaches the ROVER MAP. Command 0x60 to the master (I2C spec §15.5), counted in byte 9 of the Information Displays' summary (master 0.15.0, I2C spec v2.27), drawn as numbered marks (InfoDisp 1.28.0) | — |
+| E-23 | Closed: the master sends Information Display 1 the aircraft frame 0xA6 while a mode is engaged (master 0.15.0); the AIRCRAFT screen draws the targets (InfoDisp 1.28.0) | — |
 | E-24 | Closed: the layouts are done (KC-01-2702 Rev B, KC-01-2712 Rev A); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
 | E-25 | Closed: the TCA8418 data sheet confirms pulled-up rows and driven columns; the keyboard diodes have their anodes on the row lines (§7.2) | — |
 | E-26 | USB bench check: the expansion link at High Speed over the real path (the 4218 in USBC2, the external cable with its plug both ways round, the expansion's 4218 and its Micro-USB adapter, which must carry data); the Full Speed firmware fallback if it is marginal | Bench check |
@@ -626,7 +640,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 - Panel C, the planned button and display growth panel, which is separate from this unit.
 - The Kerbal Simpit plugin: extra serial ports need no plugin changes.
 
-In scope later, when the firmware is designed: the master's EXT service (E-10), the Information Display 2 console retirement (E-16) and the Information Display changes (E-21 to E-23).
+In scope later, when the firmware is designed: the master's EXT service (E-10), the Information Display 2 console retirement (E-16) and the Information Display changes (E-21 to E-23), all now written.
 
 ---
 
@@ -653,3 +667,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
 | 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |
 | 0.19 | 2026-12-26 | **§3.1, §5.3, E-13:** the expansion's RJ45 panel connector is the Adafruit 4215 round panel mount extension cable (30 cm), in place of the PENGLIN PL173; its own lead plugs into CN1, so the expansion enclosure has no patch cord (owner, 2026-12-25). **§3.2, E-27:** the USB-C to Micro-USB adapter's model number, 757818460778 (KUXIYAN, the same adapter as ASIN B07VBV1PY5). **§5.3:** the drawings: KC-01-2011, 2012, 2020 Rev A and KC-01-2013 Rev B (hole D's flats 21.5 apart), and the final assembly KC-01-2000 Rev A, all released 2026-12-25; then KC-01-2013 Rev C (hole D Ø24.0, flats 22.0) and KC-01-2000 Rev B on 2026-12-26 |
+| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review |
