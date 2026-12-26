@@ -170,6 +170,34 @@ Built in expansion firmware 0.5.0 (`programs.cpp`).
 
 Built in expansion firmware 0.6.0. The data adds Simpit's burn time channel and the orbit's LAN, argument of periapsis and anomalies; the body table adds each atmosphere's top.
 
+### 4.6 Planned Autopilot Modes and the Event Sequencer
+
+Chosen by the owner on 2026-12-26 (E-31 to E-40). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
+
+| # | Mode | Page | Does | Data and controls | Notes |
+|---|---|:-:|---|---|---|
+| E-31 | **MATCH PLANE** | P30 | An INC burn into the target's plane, at the nearer relative node | The target's plane from its direction, distance and relative velocity with the vessel's orbital velocity, as P42 REF TARGET (§4.5); SAS normal / anti-normal, throttle, warp-to | The burn executor's INC path with a different input. Both craft about the same body |
+| E-32 | **KILL REL** | P30 | Point anti-target and burn until the relative speed is under a threshold, then hand to APPR if armed | Target speed and direction (Simpit target); SAS anti-target, throttle | Fires at closest approach when armed ahead: the time to it from the relative position and velocity, taken as straight-line |
+| E-33 | **CIRC** | P30 | Circularise at the next apsis | Ap, Pe, their times; as the Ap and Pe burns | One PRO, in place of setting Ap or Pe to the other apsis |
+| E-34 | **LAND** (aircraft) | P81 | After NAV and GS: flare at a radar height to a sink rate, throttle to idle at touchdown, wheel brakes and wings level to a stop | Radar altitude, V/S, IAS, situation; pitch, roll, throttle, brakes | Settings: flare height, touchdown sink rate. Disconnects to the pilot on a go-around (throttle forward) |
+| E-35 | **TOGA / TAKEOFF** (aircraft) | P81 | Full throttle, wings level on the runway heading, rotate at Vr to a pitch, climb at a V/S; gear up above a radar height | IAS, radar altitude, heading; pitch, roll, throttle, gear | Settings: Vr, rotate pitch, climb V/S, gear-up height. Hands over to ALT / HDG / IAS once the climb is set |
+| E-36 | **TGT** (landing) | P63 | DESC / HOVR with a lateral loop: tilts to translate toward the target flag or vessel and settle over it | Target distance and bearing; attitude loop, throttle | The only way to say where to land without coordinates. Tilt limit and approach speed as settings |
+| E-37 | **Launch window** (ascent) | P11 | Holds on the pad until the target's plane passes overhead, then launches with the azimuth that matches it | The target's plane as E-31, from the pad; the ascent autopilot | Shows the time to the window; ARM waits for it |
+| E-38 | **Rendezvous TRANSFER** | P30 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
+| E-39 | **Auto-chute, auto-gear** (landing options) | P63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
+| E-40 | **Event sequencer** | new page | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
+
+**The event sequencer (E-40).** A list of rules, each *when* a condition *then* an action, fired once when the condition first holds while the rule is armed. It replaces a set of small special modes: drop the fairings at 55 km, deploy antennas once in orbit, arm chutes on entry, stage a drop tank at 5 %.
+
+- **Triggers:** altitude, radar altitude, surface or orbital speed, vertical speed, Ap, Pe, the time to Ap, Pe or the node, a resource's level (stage or total), the situation changing (landed, splashed, flying, sub-orbital, orbiting, escaping), entering or leaving the atmosphere, an SOI change, the mission clock. Each a comparison (above, below, crosses) with a value.
+- **Actions:** a custom action group (1–10), stage, a standard action group (gear, lights, brakes, RCS, SAS, abort excepted), a SAS mode, throttle to a value, stop warp, arm or engage an autopilot mode.
+- **Safety:** ABORT is never a sequencer action. A rule fires once and disarms; the list is disarmed on a vessel change; A/P INHIB disarms it. Staging and throttle actions obey ENGINE SAFE.
+- **Editing:** on the expansion page as rows, each rule's trigger, comparison, value and action set with the keys; kept in the expansion's EEPROM as named lists (per craft, chosen by the vessel name) and sent to the master when armed. The frame and the storage are part of the design.
+
+### 4.7 Under Study
+
+The owner wants these explored further before they are chosen (2026-12-26): E-41 VTOL, E-42 checklists, E-43 flight recorder (§10).
+
 ---
 
 ## 5. Board Topology
@@ -631,6 +659,19 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
+| E-31 | MATCH PLANE on P30 (§4.6) | Design |
+| E-32 | KILL REL on P30 (§4.6) | Design |
+| E-33 | CIRC on P30 (§4.6) | Design |
+| E-34 | Aircraft LAND on P81 (§4.6) | Design |
+| E-35 | Aircraft TOGA / TAKEOFF on P81 (§4.6) | Design |
+| E-36 | Landing TGT on P63 (§4.6) | Design |
+| E-37 | Ascent launch window on P11 (§4.6) | Design |
+| E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
+| E-39 | Auto-chute and auto-gear options on P63 (§4.6) | Design |
+| E-40 | The event sequencer (§4.6) | Design |
+| E-41 | Under study: VTOL hover and transition | Study |
+| E-42 | Under study: checklists that tick themselves off from telemetry and panel switches | Study |
+| E-43 | Under study: a flight recorder (peaks, events, phase times) | Study |
 
 ---
 
@@ -667,4 +708,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.17 | 2026-12-24 | Owner's decisions. **§5.3 (new):** the enclosure as modelled: 244 × 245 mm panel, 110 mm deep, on two stands at 15°, fixings, display window, key holes, board mounting, rear connectors (E-12 closed; D7 note). **§3.2:** the expansion's USB-C panel mount is the Adafruit 4261 with a USB-C to Micro-USB cable inside (E-27 closed); its one-orientation pass-through joins the E-26 bench check. **§5.2:** firmware cap of 0.9 A on the key LEDs (E-02 closed). **E-17:** legends shine through for the north-facing LEDs |
 | 0.18 | 2026-12-24 | **§3.2, §5.3, E-26, E-27:** the owner changed the expansion's USB-C panel mount from the Adafruit 4261 with a cable to the Adafruit 4218 (as the main enclosure) with a USB-C to Micro-USB adapter at the Teensy; the bench check covers the adapter carrying data and both cable orientations at each end |
 | 0.19 | 2026-12-26 | **§3.1, §5.3, E-13:** the expansion's RJ45 panel connector is the Adafruit 4215 round panel mount extension cable (30 cm), in place of the PENGLIN PL173; its own lead plugs into CN1, so the expansion enclosure has no patch cord (owner, 2026-12-25). **§3.2, E-27:** the USB-C to Micro-USB adapter's model number, 757818460778 (KUXIYAN, the same adapter as ASIN B07VBV1PY5). **§5.3:** the drawings: KC-01-2011, 2012, 2020 Rev A and KC-01-2013 Rev B (hole D's flats 21.5 apart), and the final assembly KC-01-2000 Rev A, all released 2026-12-25; then KC-01-2013 Rev C (hole D Ø24.0, flats 22.0) and KC-01-2000 Rev B on 2026-12-26 |
-| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review |
+| 0.20 | 2026-12-26 | **§4.5, E-15:** the second set of programs, P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE with an EQUATOR or TARGET reference (owner, 2026-12-26; expansion firmware 0.6.0); E-15 closed. **§4.4, E-16:** the console retirement built as the InfoDisp switch `INFO_DISP_EXPANSION_CONSOLE`, off until the bench checks (owner, 2026-12-26). **§4.3, §8.4, §9.2, E-21 to E-23:** the ROVER MAP's marks (MARK counted in a tenth summary byte) and the AIRCRAFT targets on Information Display 1 (the aircraft frame to it) built in master 0.15.0 and InfoDisp 1.28.0; E-22 and E-23 closed; E-21's firmware done, the manual in review . **§4.6, E-31 to E-40 (new):** planned autopilot modes MATCH PLANE, KILL REL, CIRC, aircraft LAND and TOGA, landing TGT, the launch window, rendezvous TRANSFER, auto-chute and auto-gear, and the event sequencer (owner, 2026-12-26). **§4.7, E-41 to E-43:** VTOL, checklists and a flight recorder under study |
