@@ -223,7 +223,7 @@ They work whether or not a landing mode (DESC, HOVR, BRAKE, ENTRY) is engaged: a
 
 - Lowers the gear (the GEAR action, as the GEAR switch sends it) once, when armed, descending faster than 1 m/s, not landed, and the radar altitude falls below **GEAR AT** (the row's value, default 200 m, the height of the CHECK GEAR caution). If the gear is already down it does nothing. Then it disarms and its row reads `DONE`.
 - **The GEAR switch** still reads UP. The master does not light SWITCH ERR for GEAR while the gear is down by AUTO GEAR (a new exception, `SUPP_AUTO_GEAR`, as the BRAKES button has its own); the exception ends when the crew sets the switch DOWN, so the switch and the vessel agree again, or when the crew raises the gear another way.
-- **The CHECK GEAR caution** on the expansion is satisfied by the gear being down (KSP's action state, which the expansion already has), not only by the switch. With AUTO GEAR armed it does not show at all: the gear is in hand.
+- **The CHECK GEAR caution** on the expansion is satisfied by the gear being down, not only by the switch: KSP's action state, from one more Simpit channel on the expansion (ACTIONSTATUS, 24 in all). With AUTO GEAR armed it does not show at all: the gear is in hand.
 
 ### 4.4 Disarming
 
