@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.33 (Draft)  
+**Version:** 0.34 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -705,10 +705,10 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
 | E-31 | MATCH PLANE (§4.6). Design `Expansion_Autopilot_Modes.md` §3, answers taken (owner, 2026-12-27): on a new **P35 RENDEZVOUS** page with KILL REL, TRANSFER, APPR and HOLD AT (P30 keeps its own orbit's burns, EXEC at N09); the node chosen on MATCH AT, starting at the nearer; P42's target-plane math as a master planner beside INC; cut on the live relative inclination; opcode 0x46, orbital frame mode 6 | Design done |
-| E-32 | KILL REL on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §5 (0.5, for review): the closest approach by straight-line relative motion, the stop point held off at HOLD AT, ignition half the burn before it; the master's own attitude loop against the relative velocity; engine to 1 m/s then RCS to 0.1 m/s; refused beyond 1/8 of an orbit; opcode 0x47, orbital frame mode 7 | Design |
+| E-32 | KILL REL on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §5, answers taken (owner, 2026-12-27): ends at DONE; the closest approach by straight-line relative motion, the stop point held off at HOLD AT, ignition half the burn before it; the master's own attitude loop against the relative velocity; engine to 1 m/s then RCS to 0.1 m/s; beyond 1/8 of an orbit flagged FAR and armed only on a second PRO; opcode 0x47, orbital frame mode 7 | Design done |
 | E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT (EXEC stays N09, APPR and HOLD AT having moved to P35), opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
 | E-34 | Aircraft LAND on P81 (§4.6) | Design |
-| E-35 | Aircraft TOGA / TAKEOFF on P81 (§4.6) | Design |
+| E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6 (0.6, for review): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; proposed on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
 | E-37 | Ascent launch window on P11 (§4.6) | Design |
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
@@ -768,3 +768,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.31 | 2026-12-27 | E-31 MATCH PLANE: the owner's answers; the P35 RENDEZVOUS page for MATCH, TRANSFER, KILL REL, APPR and HOLD AT; MATCH AT (`Expansion_Autopilot_Modes.md` 0.3) |
 | 0.32 | 2026-12-27 | E-39 AUTO CHUTE and AUTO GEAR designed for review (`Expansion_Autopilot_Modes.md` 0.4) |
 | 0.33 | 2026-12-27 | E-39: the owner's answers; E-32 KILL REL designed for review (`Expansion_Autopilot_Modes.md` 0.5) |
+| 0.34 | 2026-12-27 | E-32: the owner's answers (FAR flagged and confirmed, not refused); E-35 TOGA / TAKEOFF designed for review (`Expansion_Autopilot_Modes.md` 0.6) |

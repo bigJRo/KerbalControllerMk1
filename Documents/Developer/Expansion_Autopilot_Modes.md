@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.5 (E-33, E-31 and E-39: answers taken; E-32 KILL REL for review)  
+**Version:** 0.6 (E-33, E-31, E-39 and E-32: answers taken; E-35 TOGA / TAKEOFF for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -10,9 +10,9 @@
 | 1 | E-33 | CIRC | P30 | §2, answers taken |
 | 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
 | 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
-| 4 | E-32 | KILL REL | P35 | §5, for review |
-| 5 | E-35 | TOGA / TAKEOFF | P81 | to come |
-| 6 | E-34 | LAND (aircraft) | P81 | to come |
+| 4 | E-32 | KILL REL | P35 | §5, answers taken |
+| 5 | E-35 | TOGA / TAKEOFF | P82 (proposed) | §6, for review |
+| 6 | E-34 | LAND (aircraft) | P82 (proposed) | to come |
 | 7 | E-37 | Launch window | P11 | to come |
 | 8 | E-36 | TGT (landing) | P63 | to come |
 | 9 | E-38 | Rendezvous TRANSFER | P35 | to come |
@@ -283,7 +283,7 @@ The master has the target's line of sight and distance, and the relative velocit
 - the **stop point** is the closest approach, unless that is nearer the target than HOLD AT (P35 N06): then it is where the straight line first comes within HOLD AT, `s = √(HOLD_AT² − d_ca²)` before the closest approach, at `t_s = t_ca − s/|v|`. A collision course (d_ca ≈ 0) stops HOLD AT short of the target;
 - **ignition** half the burn time before the stop point, `t_s − T/2`: a burn at constant thrust from speed |v| stops the vessel where it would have been, coasting, at mid-burn.
 
-The straight line is good while the approach is short against the orbit: the curvature of the two orbits moves the real closest approach. The plan is refused when `t_ca` is more than **1/8 of the orbital period** (`TOO FAR`), which is where TRANSFER (E-38) and KSP's own closest-approach marker take over. The plan is remade at every update until ignition (it is cheap), so the time and the miss distance follow the real motion as it comes closer; a change of more than 5 s or 10 % moves the executor back to PLANNED with `RE-PLANNED`, as the other burns do.
+The straight line is good while the approach is short against the orbit: the curvature of the two orbits moves the real closest approach. When `t_ca` is more than **1/8 of the orbital period** the plan is flagged, not refused (owner, 2026-12-27): the row reads `FAR` in amber, and arming takes a **confirmation**: the first PRO shows `FAR: PRO TO CONFIRM` on the banner and flashes the row, a second PRO within 5 s arms it, anything else cancels. While armed the row keeps `FAR` in amber, so the crew can watch the estimate improve as the range closes (the plan is remade at every update). TRANSFER (E-38) and KSP's own closest-approach marker are the better tools at that range. The plan is remade at every update until ignition (it is cheap), so the time and the miss distance follow the real motion as it comes closer; a change of more than 5 s or 10 % moves the executor back to PLANNED with `RE-PLANNED`, as the other burns do.
 
 **Opening.** If the craft are already moving apart (`t_ca` ≤ 0), the stop point is now: KILL REL burns at once after ALIGN (`KILL NOW` on the row).
 
@@ -301,7 +301,7 @@ The row is already there, N04 KILL REL, reading `LATER` until this is built (§3
 
 | Row | Name | Kind | State | Value |
 |---|---|---|---|---|
-| N04 | KILL REL | *arm*: PRO arms and moves the highlight to EXEC | ARMED / SAFE / KILL NOW / TOO FAR | The closest approach and its time: `CA 240 m  T-04:12` |
+| N04 | KILL REL | *arm*: PRO arms and moves the highlight to EXEC; beyond 1/8 of an orbit a second PRO confirms (§5.2) | ARMED / SAFE / KILL NOW / FAR (amber) | The closest approach and its time: `CA 240 m  T-04:12` |
 
 **Panel.** P35 draws P41's range against closure-rate plot while KILL REL is armed (§3.4), with the planned stop point marked and the ignition time in a window.
 
@@ -309,17 +309,82 @@ The row is already there, N04 KILL REL, reading `LATER` until this is built (§3
 
 | Change | Where |
 |---|---|
-| Opcode **`0x47` `ARM_KILL`**, payload 1 arm / 0 disarm, master call `bpArm(BP_MODE_KILL, on)` | Console command frame. 0x47 is free |
+| Opcode **`0x47` `ARM_KILL`**, payload 0 disarm, 1 arm, 2 arm with the FAR warning confirmed; master call `bpArmKill(confirm)`. The master refuses 1 when its own plan is FAR (`FAR`), so a console that skipped the confirmation cannot arm it | Console command frame. 0x47 is free |
 | Orbital frame `0xA8` byte 2 **mode 7 = KILL**; floats [5] to [8] (ΔV total and remaining, ignition, duration) as for every burn; float [4], `apprDist`, is HOLD AT as now | Mission_Autopilot.md §8.1. The length stays 52 |
 
 The Information Display's ORBITAL AP console banner reads `KILL REL` (Information Display 1.30.0, with CIRC and MATCH).
 
 ### 5.6 Checks
 
-Master selftest: t_ca and d_ca for crossing, head-on and opening cases; the stop point moved to HOLD AT on a collision course; ignition half the burn before it; TOO FAR beyond 1/8 of the period; re-plan on a moving closest approach; the pointing reference against the relative velocity; the engine cut at 1 m/s, the RCS finish to 0.1 m/s and its 30 s limit; TOO CLOSE; abort on a lost target.
+Master selftest: t_ca and d_ca for crossing, head-on and opening cases; the stop point moved to HOLD AT on a collision course; ignition half the burn before it; FAR beyond 1/8 of the period, armed only on the second PRO; re-plan on a moving closest approach; the pointing reference against the relative velocity; the engine cut at 1 m/s, the RCS finish to 0.1 m/s and its 30 s limit; TOO CLOSE; abort on a lost target.
 
-### 5.7 Questions for the owner
+### 5.7 The owner's answers (2026-12-27)
 
-1. **After the kill (§5.3).** End at DONE, the vessel stopped relative to the target at the stop point, and leave the next step to the crew? Or go on to **APPR** automatically (if its rate is set), closing to HOLD AT? The proposal is to end at DONE: APPR is one PRO away on the same page.
-2. **Too far (§5.2).** Refuse beyond 1/8 of an orbit, where the straight line is no longer trustworthy? Or allow it with a warning on the row? The proposal is to refuse.
-3. **Steering (§5.3).** The master's own attitude loop with SAS off, since stock SAS can only point against the relative velocity in the navball's target mode, which the master cannot read. Or cycle the navball to target mode and use SAS retrograde, trusting the cycle count? The proposal is the master's own loop.
+1. **After the kill:** end at DONE; APPR is the crew's next PRO.
+2. **Too far:** flag it and make the pilot confirm actively, rather than refusing (§5.2).
+3. **Steering:** the master's own attitude loop (§5.3).
+
+---
+
+## 6. E-35 TOGA / TAKEOFF
+
+### 6.1 What it does
+
+From the runway, one PRO takes off: full throttle, the runway heading held, rotate at Vr, climb at a set V/S, gear up once climbing, then the usual hold modes take over. In the air the same mode is the **go-around**: full throttle, wings level, climb, gear up. It is the aircraft's counterpart of the ascent autopilot's ARM.
+
+### 6.2 The phases
+
+| Phase | Starts | Does | Ends |
+|---|---|---|---|
+| **ROLL** | PRO on the ground (LANDED or PRELAUNCH) | Brakes off; full throttle (the throttle owner); the heading at engage held as the runway heading, by the wheel steering (the rover's steering loop on the wheel channel) and the rudder; wings level; the nose held down (pitch at its ground attitude) | IAS reaches **VR** |
+| **ROTATE** | IAS ≥ VR | Pitch raised at 3°/s to **ROTATE** (pitch, °), wings level, the runway heading by rudder | Airborne (FLYING) and radar altitude over 10 m |
+| **CLIMB** | Airborne | V/S hold at **CLIMB** (m/s), HDG at the runway heading, full throttle | Radar altitude over **GEAR UP**: the gear goes up (positive climb only) |
+| **HANDOVER** | Gear up | The modes P81 shows are engaged at their setpoints: **ALT** (the climb continues at CLIMB V/S until ALT captures), **HDG**, and **IAS** (full throttle until IAS reaches its setpoint, then the hold) | TOGA disengages; the three modes stay, on the status strip |
+
+**Go-around.** PRO in the air starts at CLIMB: full throttle at once, wings level, V/S to CLIMB, the heading at engage held; the gear goes up after GEAR UP's height is passed with a positive climb, then HANDOVER. It drops LAND (E-34) and GS, which a go-around ends.
+
+### 6.3 Rules and aborts
+
+- **Needs** A/P at ENAB and ENGINE at ARM (the throttle), an atmosphere, fresh telemetry. On the ground it needs the vessel not moving faster than 5 m/s (a takeoff starts from a stop or a taxi).
+- **Rejected takeoff.** During ROLL, any of the BRAKES button, the BRAKE switch to LOCK, the throttle lever pulled back past 50 %, or A/P OFF aborts it: the throttle goes **to idle** (the one exception to "an abort leaves the throttle where it is", because full power on a runway with the crew braking is never wanted), brakes as the crew set them, reason `RTO`.
+- **After ROLL**, an abort leaves the throttle where it is, as every autopilot.
+- **No VR.** The master cannot see the end of the runway. If IAS stops rising for 5 s below VR during ROLL (the engines cannot reach VR), it aborts with `RTO` and idles the throttle.
+- **The gear.** Up by the GEAR action. The GEAR switch, still DOWN, gets the SWITCH ERR exception of AUTO GEAR (§4.3) until the crew sets it UP.
+- **Exclusive** with every other attitude or throttle owner (the arbiter), as the aircraft modes are now: engaging TOGA drops ATT, AOA, V/S, ALT, ROLL, HDG, NAV, GS, IAS and MACH, and HANDOVER engages three of them again.
+
+### 6.4 The page
+
+TOGA needs four settings, and LAND (E-34) brings two more and its own mode. P81 has eleven rows already. As P35 did for the rendezvous modes, the proposal is a page of their own, **P82 TAKEOFF & LANDING**:
+
+| Row | Name | Kind | Value (default) |
+|---|---|---|---|
+| N01 | TOGA | *mode*: PRO engages (takeoff on the ground, go-around in the air), PRO again disengages | The phase: ROLL, ROTATE, CLIMB |
+| N02 | VR | *setting* | IAS, m/s (60; 20 to 300) |
+| N03 | ROTATE | *setting* | Pitch, ° (10; 3 to 25) |
+| N04 | CLIMB | *setting* | V/S, m/s (15; 2 to 60) |
+| N05 | GEAR UP | *setting* | Radar m (30; 10 to 500) |
+| N06 | LAND | *mode* (E-34) | `LATER` until built |
+| N07 | FLARE | *setting* (E-34) | `LATER` |
+| N08 | SINK | *setting* (E-34) | `LATER` |
+
+ALT, HDG and IAS stay on P81, where HANDOVER takes their setpoints from. The P00 index and the touch menu gain P82.
+
+**Panel.** P82 draws P81's IAS tape with VR as a bug, a pitch window with ROTATE as its target, and the radar-altitude tape with GEAR UP marked; a phase strip across the top (ROLL, ROTATE, CLIMB, GEAR, HANDOVER) lights each in turn.
+
+### 6.5 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcodes **`0x17` `ENGAGE_TOGA`** (1/0), **`0x18` `SET_VR`**, **`0x19` `SET_ROTATE`**, **`0x1A` `SET_CLIMB_VS`**, **`0x1B` `SET_GEAR_UP`** | Console command frame. 0x17 to 0x1B are free |
+| Aircraft frame `0xA6`: a TOGA phase (0 off, 1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER) and the four settings for the rows' echo | The frame grows 48 → 64 bytes (four floats and the phase in a header byte), within the Information Displays' 64-byte buffer; the build checks that they take it. Information Display 1's AIRCRAFT screen and Information Display 2's console show `TOGA ROLL` and the like in their mode annunciators (Information Display 1.30.0) |
+| New reason **`RTO`** | Mission_Autopilot.md §8.1 reasons |
+
+### 6.6 Checks
+
+Master selftest: the phases in order on a simulated takeoff; VR, ROTATE's 3°/s, the 10 m and GEAR UP heights; HANDOVER engaging ALT, HDG and IAS at P81's setpoints; the go-around from the air, dropping GS; refusals; RTO on each of brakes, lever, A/P OFF and a stalled IAS, with the throttle to idle; aborts after ROLL leaving the throttle; the GEAR SWITCH ERR exception. Expansion selftest: P82's rows, the echo, the phase strip.
+
+### 6.7 Questions for the owner
+
+1. **The page (§6.4).** A new P82 TAKEOFF & LANDING for TOGA and LAND, as P35 did for the rendezvous modes? Or on P81, which grows to 19 rows with LAND and scrolls? The proposal is P82.
+2. **The rejected takeoff (§6.3).** Throttle to idle on an abort during ROLL, the one exception to leaving the throttle where it is? The proposal is yes.
+3. **HANDOVER's heading (§6.2).** HDG takes P81's HDG setpoint, so the aircraft turns onto it after gear-up. Or HDG holds the runway heading, and the crew turns it? The proposal is P81's setpoint, so a departure heading can be set before the roll.
