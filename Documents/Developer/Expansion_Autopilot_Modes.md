@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.8 (E-33, E-31, E-39, E-32, E-35 and E-45: answers taken; E-34 LAND for review)  
+**Version:** 0.9 (E-33, E-31, E-39, E-32, E-35 and E-34: answers taken; E-45 SPACEPLANE ASCENT, full design for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -12,8 +12,8 @@
 | 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
 | 4 | E-32 | KILL REL | P35 | §5, answers taken |
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
-| 6 | E-34 | LAND (aircraft) | P82 | §8, for review |
-| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, outline, answers taken |
+| 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
+| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, for review |
 | 8 | E-37 | Launch window | P11 | to come |
 | 9 | E-36 | TGT (landing) | P63 | to come |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
@@ -393,9 +393,9 @@ Master selftest: the phases in order on a simulated takeoff; VR, ROTATE's 3°/s,
 
 ---
 
-## 7. E-45 SPACEPLANE ASCENT (outline)
+## 7. E-45 SPACEPLANE ASCENT
 
-Added by the owner on 2026-12-27: a spaceplane's takeoff from the runway to orbit, in one mode. It joins the list after LAND, because it is built from TOGA (§6) and the ascent autopilot's last phases (Ascent_Autopilot.md). This is an outline, to settle its shape before the full design.
+Added by the owner on 2026-12-27: a spaceplane's takeoff from the runway to orbit, in one mode. It joins the list after LAND, because it is built from TOGA (§6) and the ascent autopilot's last phases (Ascent_Autopilot.md). §7.1 to §7.3 were the outline and the owner's answers; §7.4 on is the full design, written once TOGA and LAND were settled.
 
 ### 7.1 The profile
 
@@ -424,7 +424,79 @@ Steering is the aircraft attitude loop (`attSteerAircraft`) while the wings work
 2. **The speed run:** holds the dynamic pressure, RUN Q (§7.1).
 3. **The page:** a new page, **P12 SPACEPLANE**, beside P11 (§7.2).
 
-The full design (rows, frame, the hand-over between the two attitude loops) follows once TOGA's and LAND's are settled, since it is built from them.
+
+### 7.4 The phases in full
+
+The master runs E-45 as a second **profile** of the ascent autopilot (`AP_PROFILE_SPACEPLANE`), armed from P12 as P11 arms the rocket profile. The shared phases (COAST, CIRCULARIZE, COMPLETE, ABORT) are the ascent autopilot's own code; the new ones are:
+
+- **TAKEOFF** is TOGA's ROLL and ROTATE (§6.2), with P82's **VR**, **ROTATE** and **GEAR UP** (the settings are shared, as P30 and P35 share WARP and STAGE), its rejected takeoff (§6.3: the throttle to idle, reason `RTO`) and its gear-up with the SWITCH ERR exception. Arming on the ground is the takeoff: PRO on ARM, then the roll starts. Arming in the air is refused (`AIRBORNE`): a spaceplane already flying arms nothing from P12 and climbs by hand or on the hold modes.
+- **CLIMB.** Pitch at CLIMB PITCH, wings level, then a turn onto the **launch azimuth** for INC (the ascent autopilot's azimuth solution, `launchSoutherly` included) at no more than 20° of bank, once above 500 m radar. Full throttle.
+- **SPEED RUN** from RUN ALT. The outer loop holds the dynamic pressure: the error `q − RUN Q` sets a V/S command (more q than wanted: climb; less: descend), clamped to −20 to +50 m/s, flown by the hold autopilot's V/S cascade (the same law as V/S hold, `hp` gains). Two guards:
+  - **heating:** over 80 % of the skin temperature limit, the V/S command is raised by 10 m/s per 1 % over (it climbs out of the heat, the throttle stays full: a jet needs the speed); over 90 % for 3 s, ZOOM starts at once (reason `HEAT` on the banner, not an abort);
+  - **the floor:** the V/S command is never below 0 under RUN ALT, so the run cannot dive back into the low air.
+- **The fade.** The acceleration along the flight path, `dv/dt` of the surface speed filtered over 1 s, with gravity's share taken out (`a + g·sin γ`, γ the flight-path angle), so a climb is not mistaken for a fade. When it is under **FADE ACCEL** (2 m/s²) for 3 s, or the surface speed passes **SWITCH SPEED** (backstop, 1,500 m/s), SPEED RUN ends.
+- **SWITCH.** Fires **ENGINE AG** (custom action group 1 to 10), then **INTAKE AG** if set, 0.5 s later. Then 5 s for the rockets: if the acceleration is not back over FADE ACCEL by then, the banner reads `NO THRUST` and the master aborts (§7.6). With **ENGINE AG at OFF** nothing is fired and SWITCH only marks the moment (for engines that switch themselves, such as a RAPIER left on automatic): question 1 (§7.10).
+- **ZOOM.** Pitch raised at 2°/s to ZOOM PITCH and held until the flight-path angle reaches it, then the pitch follows the **surface prograde** down to the orbital prograde as q falls under 1 kPa, as the ascent autopilot's gravity turn ends; full throttle, the apoapsis taper and cutoff as the rocket profile (`apoTaperStart`). At Ap ≥ TGT Ap: COAST.
+- **COAST, CIRCULARIZE, COMPLETE** as the rocket profile.
+
+### 7.5 The two attitude loops
+
+A spaceplane flies on its wings in the low air and on its reaction wheels and engine gimbals above. The master has both loops (`attitude_controller.cpp`): `attSteerAircraft`, which turns by **bank** with yaw only for coordination, and `attSteerRocket`, which turns by **yaw**. E-45 uses:
+
+| Dynamic pressure | Loop | Gains |
+|---|---|---|
+| over **5 kPa** | aircraft: pitch command, bank toward the azimuth (20° limit) | `attAircraftGains()` |
+| 2 to 5 kPa, falling | **blend** over 5 s: the two loops' stick commands mixed linearly, the rocket loop's integrators seeded from the aircraft loop's output at the start so it takes over without a step | both |
+| under **2 kPa** | rocket: pitch and heading, roll held at 0 | `attRocketGains()` |
+
+The hand-over goes one way: once on the rocket loop, a rise of q (a dip back into the air) does not return to the aircraft loop; the rocket loop flies on, and the heading error stays small because the heading was already on the azimuth. The loop in use is on the P12 row and in the frame (§7.8).
+
+### 7.6 Aborts
+
+- **During TAKEOFF's roll:** TOGA's rejected takeoff (§6.3), the throttle to idle.
+- **After the roll,** any abort (A/P OFF, the stick past its deadband, telemetry lost, `NO THRUST`, the crew's DISARM) leaves the throttle where it is, as the ascent autopilot does. On the aircraft loop it also engages **LVL** (wings level, V/S 0) on the hold autopilot with the heading at the abort, so the aircraft is never left with nothing holding it low in the air; the crew takes it from there. On the rocket loop the ascent autopilot's own abort (control released, SAS stability) applies: question 3 (§7.10).
+- **The arbiter.** E-45 is the ascent autopilot: it owns attitude and throttle, and every hold mode, burn or landing mode is refused while it is armed (`ASCENT ARMED`), as now.
+
+### 7.7 P12 SPACEPLANE
+
+Eleven rows, the screen's maximum:
+
+| Row | Name | Kind | Value (default; range) |
+|---|---|---|---|
+| N01 | TGT Ap | *setting*, shared with P11 | m (80,000) |
+| N02 | INC | *setting*, shared with P11 | ° (0) |
+| N03 | CLIMB | *setting* | Climb pitch, ° (15; 5 to 30) |
+| N04 | RUN ALT | *setting* | m (10,000; 3,000 to 25,000, step 500) |
+| N05 | RUN Q | *setting* | kPa (40; 10 to 80) |
+| N06 | FADE | *setting* | m/s² (2.0; 0.5 to 5.0, step 0.1) |
+| N07 | SW SPEED | *setting* | m/s (1,500; 800 to 2,200, step 50) |
+| N08 | ZOOM | *setting* | ° (25; 10 to 45) |
+| N09 | ENGINE AG | *setting* | OFF, 1 to 10 (1) |
+| N10 | INTAKE AG | *setting* | OFF, 1 to 10 (OFF) |
+| N11 | ARM | *action*: arms on the ground, disarms | The phase and the loop: `SPEED RUN  AIR` |
+
+TOGA's VR, ROTATE and GEAR UP are set on P82; the P12 title shows them in its range text (`VR 60  ROT 10°  GEAR 30 m`). Arming P12 disarms P11 and the reverse (one ascent autopilot). P00 and the touch menu list P12.
+
+**Panel.** The ascent drawn as **speed against altitude**, the way spaceplane ascents are planned: the RUN Q line (where q equals the setting, from the body's air density, `body_params.h`, as P22's corridor is drawn), the heating line where the skin limit was reached on this flight, RUN ALT, SW SPEED, and the track so far as a yellow line (as P22's). A phase strip across the top (TAKEOFF, CLIMB, SPEED RUN, SWITCH, ZOOM, COAST, CIRC) and a window with q, the acceleration against FADE, and the skin temperature fraction.
+
+### 7.8 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcodes **`0x07` `SET_CLIMB_PITCH`**, **`0x08` `SET_RUN_ALT`**, **`0x09` `SET_RUN_Q`**, **`0x0A` `SET_FADE`**, **`0x0B` `SET_SW_SPEED`**, **`0x0C` `SET_ZOOM`**, **`0x0D` `SET_ENGINE_AG`**, **`0x0E` `SET_INTAKE_AG`**, **`0x0F` `ARM_SPACEPLANE`** (1 arm, 0 disarm; 0x10 / 0x11 stay the rocket profile's) | Ascent command set (Ascent_Autopilot_Interface.md §4). 0x07 to 0x0F are free |
+| Ascent frame `0xA5`: **byte 3** (reserved) = the profile (0 rocket, 1 spaceplane) in bit 0 and the loop in bits 1–2 (0 aircraft, 1 blend, 2 rocket); **byte 2** gains phases 7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH, 11 ZOOM | Length stays 40. The Information Display's `apPhaseName()` shows an unknown phase as IDLE, so it needs the new names: Information Display 1.30.0, with the console banner reading `SPACEPLANE` |
+| New **P12 frame**, sync **`0xA1`** (free), master to the expansion only, every 100 ms while P12 is shown, 44 bytes: sync, phase, profile and loop, ENGINE AG, INTAKE AG, three reserved bytes, then eight float32: CLIMB, RUN ALT, RUN Q, FADE, SW SPEED, ZOOM (echoes), the measured acceleration, the skin temperature fraction | Expansion I2C contract (spec §6) |
+| New reasons **`AIRBORNE`** (arm refused in the air), **`NO THRUST`**, and **`HEAT`** (the banner only, not an abort) | Mission_Autopilot.md §8.1 reasons |
+
+### 7.9 Checks
+
+Master selftest: the phases in order on a simulated ascent; arming refused in the air; CLIMB's turn onto the azimuth under 20° of bank; SPEED RUN's q law and its two guards; the fade with gravity's share removed (a steep climb at constant thrust is not a fade); SW SPEED as backstop; SWITCH firing ENGINE AG then INTAKE AG 0.5 s later; NO THRUST at 5 s; ENGINE AG OFF firing nothing; ZOOM's pitch-up and hand-over to prograde; the loop hand-over at 5 and 2 kPa with no step in the stick command and no return; aborts: RTO in the roll, LVL on the aircraft loop, the ascent abort on the rocket loop. Expansion selftest: P12's rows, the 0xA1 echo, P11 / P12 arming each other off, the panel's q line.
+
+### 7.10 Questions for the owner
+
+1. **Engines that switch themselves (§7.4).** A RAPIER left on automatic changes mode by itself. With ENGINE AG at OFF, should SPEED RUN still end on the fade (the automatic switch makes the acceleration dip, then recover), or on SW SPEED alone? The proposal: on the fade as usual, firing nothing, so one rule covers both kinds of craft.
+2. **The loop hand-over (§7.5).** By dynamic pressure, 5 kPa down to 2 kPa, one way only? Or by altitude (for example 25 km)? The proposal is dynamic pressure, which follows the wings' real authority on any body.
+3. **Abort on the rocket loop (§7.6).** Release control as the ascent autopilot does (SAS stability), or engage the hold autopilot's LVL there too? The proposal is the ascent autopilot's release: high in thin air LVL's wing-based holds cannot work.
 
 ---
 
@@ -455,7 +527,7 @@ Engaging is refused if the vessel is more than 30° off RWY HDG's line as seen f
 
 ### 8.4 Stable and unstable
 
-At **100 m radar** the master checks the approach: cross-track within 20 m, on the slope within 1°, the sink under 6 m/s, IAS within 10 m/s of the setpoint, the gear down. If it is not stable the banner reads `UNSTABLE` with the first failing item and a caution sounds on the expansion's strip. What happens then is question 1 (§8.8).
+At **100 m radar** the master checks the approach: cross-track within 20 m, on the slope within 1°, the sink under 6 m/s, IAS within 10 m/s of the setpoint, the gear down. If it is not stable the banner reads `UNSTABLE` with the first failing item and a caution sounds on the expansion's strip. If it is still unstable at **50 m**, LAND flies TOGA's go-around (§6.2) on its own, reason `UNSTABLE` (owner, 2026-12-27).
 
 ### 8.5 Rules and aborts
 
@@ -489,8 +561,8 @@ P82 gains its last three rows (§6.4):
 
 Master selftest: `x` and `a` either side of the threshold; RWY HDG rounded at engage; NOT LINED UP; GS kept below 200 m; the gear at 300 m; the flare's sink law reaching SINK at the wheels; the decrab; the rollout steering on `x`; the brakes after 2 s through BRAKE_SRC_LAND, held at DONE and handed back; the stability check at 100 m on each item; the lost target before and after FLARE; TOGA dropping LAND. Expansion selftest: P82's rows N06 to N09, the 0xA2 frame, the panel.
 
-### 8.8 Questions for the owner
+### 8.8 The owner's answers (2026-12-27)
 
-1. **Unstable at 100 m (§8.4).** Go around automatically (TOGA's go-around) if still unstable at 50 m, or only warn and leave the decision to the crew? The proposal is to go around automatically: an unstable approach close to the ground is the one case where waiting for the crew costs the most.
-2. **The runway heading (§8.2).** Taken at engage from the bearing to the flag, rounded to 10°, and editable on N09? Or always entered by the crew before LAND engages? The proposal is the rounded bearing, which is right for any runway lined up with the approach.
-3. **The rollout (§8.3).** Brake to a full stop and hold the brakes (DONE), or let go at taxi speed (5 m/s) with the brakes off so the crew taxis on? The proposal is the full stop.
+1. **Unstable at 100 m:** go around automatically (TOGA's go-around) if still unstable at 50 m (§8.4).
+2. **The runway heading:** the bearing to the flag at engage, rounded to 10°, editable on N09 (§8.2).
+3. **The rollout:** brake to a full stop and hold the brakes (§8.3).
