@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.26 (Draft)  
+**Version:** 0.27 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -717,6 +717,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
+| E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.1, with mockups, for the owner's review | Design |
 
 ---
 
@@ -760,3 +761,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.24 | 2026-12-27 | **§8.4, E-21:** closed: TIM chapter 4 accepted by the owner (2026-12-26). **E-16:** the manual's step done; Information Display 2's rebuild with the switch on remains, after E-13, E-14 and E-26 |
 | 0.25 | 2026-12-27 | **§6 Kerbal Simpit:** the Technical Information Manual's chapter 10, Expansion Module Operation, accepted by the owner: setup, keyboard and display, the programs, the autopilot pages, checklists, the flight recorder, the touch menu, malfunctions and the console; the later chapters renumbered 11–28 |
 | 0.26 | 2026-12-27 | **§4.4:** the build switches, one per firmware the expansion changes: the master's `KCM_EXPANSION` (master 0.17.0), Information Display 2's `INFO_DISP_EXPANSION_CONSOLE` (1.28.0) and the Resource Display's `RESOURCE_DISP_EXPANSION` (3.19.0) (owner, 2026-12-27) |
+| 0.27 | 2026-12-27 | **E-44 (new):** page graphics, design `Expansion_Page_Graphics.md` 0.1 for the owner's review |
