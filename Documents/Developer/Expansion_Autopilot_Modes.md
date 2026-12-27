@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.3 (E-33 CIRC and E-31 MATCH PLANE: the owner's answers taken; the P35 RENDEZVOUS page)  
+**Version:** 0.4 (E-33 CIRC and E-31 MATCH PLANE: answers taken; E-39 AUTO CHUTE and AUTO GEAR for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -9,7 +9,7 @@
 |:-:|---|---|:-:|---|
 | 1 | E-33 | CIRC | P30 | §2, answers taken |
 | 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
-| 3 | E-39 | Auto-chute, auto-gear | P63 | to come |
+| 3 | E-39 | Auto-chute, auto-gear | P63 | §4, for review |
 | 4 | E-32 | KILL REL | P35 | to come |
 | 5 | E-35 | TOGA / TAKEOFF | P81 | to come |
 | 6 | E-34 | LAND (aircraft) | P81 | to come |
@@ -191,3 +191,79 @@ Master selftest: the plane, nodes and Δv against P42's for the same inputs (the
 2. **Which node:** the nearer by default, selectable on MATCH AT (§3.4).
 
 Expansion selftest for P35: the rows, LATER rows refusing PRO, MATCH AT following the nearer node until flipped, a burn armed on one page shown and cleared on the other, WARP and STAGE shared, APPR and HOLD AT working as they did on P30.
+
+---
+
+## 4. E-39 AUTO CHUTE and AUTO GEAR (P63)
+
+### 4.1 What they do
+
+Two options on the landing page, each armed on its own, that do once what the crew would do at the right moment:
+
+- **AUTO CHUTE** deploys the drogue chute as soon as it is safe to, and the main chute once that is safe and the vessel is below a radar height.
+- **AUTO GEAR** lowers the landing gear below a radar height on the way down.
+
+They work whether or not a landing mode (DESC, HOVR, BRAKE, ENTRY) is engaged: a capsule on chutes has none. They never fly the vessel (no attitude, no throttle), so they take neither the attitude nor the throttle owner (Mission_Autopilot.md §7.6) and run beside any other autopilot.
+
+### 4.2 AUTO CHUTE
+
+**The rule is the shared one** (Expansion_Page_Graphics.md §6.2): the chute envelope by dynamic pressure, q = ½ ρ v², against `KCM_CHUTE_DROGUE_MAX_Q` and `KCM_CHUTE_MAIN_MAX_Q`, the rule of the Annunciator's CHUTE ENV light and the expansion's CHUTE FAST caution. The master already receives the air density (ATMO_CONDITIONS) for the ascent and landing autopilots.
+
+| Chute | Deploys when all hold |
+|---|---|
+| Drogue | Armed; CHUTE at **ARM**; in the atmosphere, descending, not landed; the envelope YELLOW or GREEN (safe for the drogue) |
+| Main | As the drogue, with the envelope **GREEN** (safe for the mains) and the radar altitude below **MAIN AT** (the row's value, default 1,000 m) |
+
+- **Deploying** is the Vehicle Control's own state machine for that button (DROGUE B11, MAIN B10: `panel_vehicle.cpp`): it activates the button's deploy group (CAG 23 or 21 with the control-group offset), as a press would, and only from READY. A chute already deployed or cut is left alone, and the panel's LEDs and a 2 s hold reset work as now.
+- **Once each.** Each chute fires once per arming. When both have fired (or the main has, on a vessel without a drogue), AUTO CHUTE disarms and its row reads `DONE`.
+- **CHUTE SAFE is never overridden.** With CHUTE at SAFE, AUTO CHUTE waits and its row reads `CHUTE SAFE`; the expansion's CHECK CHUTE caution stays as it is.
+- **The drogue alone:** if no drogue group is set up for the craft, deploying it does nothing in KSP; the main follows its own condition.
+
+### 4.3 AUTO GEAR
+
+- Lowers the gear (the GEAR action, as the GEAR switch sends it) once, when armed, descending faster than 1 m/s, not landed, and the radar altitude falls below **GEAR AT** (the row's value, default 200 m, the height of the CHECK GEAR caution). If the gear is already down it does nothing. Then it disarms and its row reads `DONE`.
+- **The GEAR switch** still reads UP. The master does not light SWITCH ERR for GEAR while the gear is down by AUTO GEAR (a new exception, `SUPP_AUTO_GEAR`, as the BRAKES button has its own); the exception ends when the crew sets the switch DOWN, so the switch and the vessel agree again, or when the crew raises the gear another way.
+- **The CHECK GEAR caution** on the expansion is satisfied by the gear being down (KSP's action state, which the expansion already has), not only by the switch. With AUTO GEAR armed it does not show at all: the gear is in hand.
+
+### 4.4 Disarming
+
+Either option disarms on firing (§4.2, §4.3), on the vessel landing or splashing down, on a vessel change, on leaving the flight scene, on A/P INHIB and on HOLD_AP_OFF (Mission_Autopilot.md §8), as every autopilot. PRO on its row disarms it by hand. Neither is armed at power-up.
+
+### 4.5 The expansion's P63
+
+Two rows after ROLL, kind *mode*: PRO arms at the value shown, a value typed sets the height.
+
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N09 | AUTO CHUTE | *mode* | ARMED / OFF / CHUTE SAFE / DROGUE OUT / DONE | MAIN AT, radar m (100 to 5,000, step 50; default 1,000) |
+| N10 | AUTO GEAR | *mode* | ARMED / OFF / DONE | GEAR AT, radar m (20 to 2,000, step 10; default 200) |
+
+P63 then has ten rows; nothing moves. The status strip's landing entry adds `CHUTE` and `GEAR` while they are armed.
+
+**Panel.** The radar-altitude tape on P63's DESCENT panel marks MAIN AT and GEAR AT as bugs (cyan while armed, grey when not), with a chute window beside it in the envelope's colour (Expansion_Page_Graphics.md §7, E-39).
+
+### 4.6 The chute rule in one place
+
+The master needs the rule the displays and the expansion use. It moves to **`Software/Common/flight_rules.h`**: the two q limits (`KCM_CHUTE_MAIN_MAX_Q`, `KCM_CHUTE_DROGUE_MAX_Q`), the dynamic pressure, the safe speed and the envelope. KCMk1_SystemConfig keeps the two names by including it, and KerbalDisplayCommon's `kdcChuteEnvelope` and the others call it, so the Annunciator, the Information Display and the expansion are unchanged in behaviour. The master includes it as it includes `body_params.h`.
+
+### 4.7 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcodes **`0x54` `ENGAGE_AUTO_CHUTE`**, **`0x55` `ENGAGE_AUTO_GEAR`** (1 arm / 0 disarm), **`0x56` `SET_MAIN_AT`**, **`0x57` `SET_GEAR_AT`** (m) | Console command frame. 0x54 to 0x57 are free |
+| Landing frame `0xA9` byte 7 (reserved until now): bit 0 AUTO CHUTE armed, bit 1 drogue fired, bit 2 main fired, bit 3 AUTO GEAR armed, bit 4 gear fired, bit 5 waiting on CHUTE SAFE | Mission_Autopilot.md §8.1 |
+| Landing frame grows **44 → 52 bytes**: float [9] MAIN AT, [10] GEAR AT, for the rows' echo | The Information Display reads frames into a 64-byte buffer and dispatches on the sync byte (§8.1), so it takes the longer frame; the build checks that it ignores the two new floats. The expansion's `LEN_LANDING` follows |
+| Summary frame `0xAA`: no change | |
+
+The Information Display 2 LANDING console gains no buttons. Its banner shows `CHUTE` / `GEAR` while they are armed, in the same Information Display 1.30.0 as CIRC and MATCH.
+
+### 4.8 Checks
+
+Master selftest: the drogue at the drogue limit and not before, the main only when GREEN and below MAIN AT; nothing with CHUTE SAFE, then firing when it goes to ARM; once each; a chute already deployed left alone; the gear below GEAR AT once, the SWITCH ERR exception and its end; disarming on landing, A/P INHIB and HOLD_AP_OFF; both running beside DESC. Expansion selftest: the rows, the echo, CHECK GEAR satisfied by the gear down and silent with AUTO GEAR armed, the panel bugs. The displays' existing chute selftests, after the move to `flight_rules.h`.
+
+### 4.9 Questions for the owner
+
+1. **The main's height (§4.2).** The main deploys when it is safe **and** below MAIN AT. Or as soon as it is safe, with MAIN AT only a floor? KSP's own chutes open fully at their set height whenever they are deployed, so an early deploy is usually harmless; MAIN AT gives the crew a say. The proposal is safe **and** below MAIN AT.
+2. **The GEAR switch (§4.3).** SWITCH ERR stays dark for GEAR until the crew sets the switch DOWN. Or should AUTO GEAR be refused unless the GEAR switch is already DOWN (so it never disagrees, and the option only covers a gear the crew forgot to send)? The proposal is the exception.
+3. **AUTO CHUTE at ARM (§4.2).** It waits for CHUTE at ARM. Should arming it with CHUTE at SAFE be refused instead (OPR ERR, `CHUTE SAFE`), so the crew sees at once that it will not fire? The proposal is to accept it and show `CHUTE SAFE` on the row, as a reminder through the descent.
+

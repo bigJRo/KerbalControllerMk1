@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.31 (Draft)  
+**Version:** 0.32 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -712,7 +712,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-36 | Landing TGT on P63 (§4.6) | Design |
 | E-37 | Ascent launch window on P11 (§4.6) | Design |
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
-| E-39 | Auto-chute and auto-gear options on P63 (§4.6) | Design |
+| E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4 (0.4, for review): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design |
 | E-40 | The event sequencer (§4.6) | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
@@ -766,3 +766,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.29 | 2026-12-27 | §4.6: the planned modes are designed in `Expansion_Autopilot_Modes.md`, one at a time; E-33 CIRC first (0.1) |
 | 0.30 | 2026-12-27 | E-33 CIRC: the owner's answers (the apsis chosen on CIRC AT, row N05, the Information Display update); E-31 MATCH PLANE designed for review (`Expansion_Autopilot_Modes.md` 0.2) |
 | 0.31 | 2026-12-27 | E-31 MATCH PLANE: the owner's answers; the P35 RENDEZVOUS page for MATCH, TRANSFER, KILL REL, APPR and HOLD AT; MATCH AT (`Expansion_Autopilot_Modes.md` 0.3) |
+| 0.32 | 2026-12-27 | E-39 AUTO CHUTE and AUTO GEAR designed for review (`Expansion_Autopilot_Modes.md` 0.4) |
