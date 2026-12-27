@@ -14,6 +14,8 @@
 #include "screen.h"
 #include "simpit_link.h"
 #include "checklist.h"
+#include "recorder.h"
+#include "rec_store.h"
 #include "menu.h"
 #include "settings.h"
 #include "touch.h"
@@ -490,7 +492,7 @@ static void testSimpit() {
   CHECK(ksp().connected && (status()[1] & 0x03) == 0x01, "connected: flag bit 0, not in flight");
   auto has = [&](std::vector<byte> &v, byte c) { for (byte x : v) if (x == c) return true; return false; };
   CHECK(has(k.registered, SCENE_CHANGE_MESSAGE) && has(k.registered, FLIGHT_STATUS_MESSAGE) && has(k.registered, ALTITUDE_MESSAGE)
-        && has(k.registered, TARGETINFO_MESSAGE) && has(k.registered, BURNTIME_MESSAGE) && k.registered.size() == 16, "16 channels registered (%u)", (unsigned)k.registered.size());
+        && has(k.registered, TARGETINFO_MESSAGE) && has(k.registered, BURNTIME_MESSAGE) && k.registered.size() == 23, "23 channels registered (%u)", (unsigned)k.registered.size());
   CHECK(k.sent.empty(), "nothing is sent to KSP");
 
   // a flight already in progress: FLIGHT_STATUS alone, no SCENE_CHANGE
@@ -772,7 +774,7 @@ static void testPrograms() {
   keys({ K_PROG, K_ENTR });
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 14, "P00 lists fourteen programs (P01 CHECKLIST last, 0.7.0)");
+  CHECK(dskyView().rowCount == 15, "P00 lists fifteen programs (P01 CHECKLIST, P02 RECORDER last, 0.8.0)");
   keys({ K_NOUN, K_1, K_3 });
   CHECK(dskyView().highlight == 12 && dskyView().top == 2, "N13 PLANE CHANGE: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -1093,7 +1095,294 @@ static void testChecklists() {
   keys({ K_PROG, K_ENTR }); tick(200);
 }
 
+/*------------------------------------------------------------------------------------
+  0.8.0: P02 RECORDER, the flight recorder (E-43)
+------------------------------------------------------------------------------------*/
+using std::isnan;
+struct Fly {                                   // the vessel the test plays
+  float alt = 70, radar = 70, vsrf = 0, vorb = 175, vv = 0, hdg = 90, pitch = 90, mach = 0, g = 1, rho = 1.2f;
+  float ap = 70, pe = -600000, dvS = 1000, dvT = 3400, lf = 100, ox = 100;
+  uint8_t sit = 4, stage = 3, warp = 0, flags = FLIGHT_IN_FLIGHT, heat = 0;
+};
+static Fly F;
+static void deliverFly() {
+  flightStatusMessage fs{}; fs.flightStatusFlags = F.flags; fs.vesselSituation = F.sit; fs.currentTWIndex = F.warp;
+  fs.currentStage = F.stage; fs.vesselType = 7;
+  stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs);
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ F.alt, F.radar });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ F.vorb, F.vsrf, F.vv });
+  stubSimpitDeliver(AIRSPEED_MESSAGE, airspeedMessage{ F.vsrf, F.mach, F.g });
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ F.pe, F.ap });
+  vesselPointingMessage vp{}; vp.heading = F.hdg; vp.pitch = F.pitch; vp.surfaceVelocityHeading = F.hdg;
+  stubSimpitDeliver(ROTATION_DATA_MESSAGE, vp);
+  atmoConditionsMessage am{}; am.atmoCharacteristics = F.rho > 0 ? 5 : 1; am.airDensity = F.rho;
+  stubSimpitDeliver(ATMO_CONDITIONS_MESSAGE, am);
+  stubSimpitDeliver(TEMP_LIMIT_MESSAGE, tempLimitMessage{ F.heat, 0 });
+  stubSimpitDeliver(DELTAV_MESSAGE, deltaVMessage{ F.dvS, F.dvT });
+  stubSimpitDeliver(LF_MESSAGE, resourceMessage{ 100, F.lf });
+  stubSimpitDeliver(OX_MESSAGE, resourceMessage{ 100, F.ox });
+}
+static void step(uint32_t ms = REC_SAMPLE_MS) { deliverFly(); runFor(ms, 50); }
+static void name(const char *n) { stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)n, (byte)strlen(n)); }
+static void scene(bool flight) { const uint8_t s = flight ? 0 : 1; stubSimpitDeliverBytes(SCENE_CHANGE_MESSAGE, &s, 1); runFor(100, 50); }
+static void newFlight(const char *n, uint8_t sit) { scene(false); scene(true); name(n); F.sit = sit; step(); step(); }
+static void summaryFrame(uint8_t ascent, uint8_t orbital) { mwrite({ SYNC_SUMMARY, ascent, 0, 0, orbital, 0, 0, 0, 1 }); }
+static void ascentFrame(uint8_t phase, float cmdPitch) {
+  std::vector<uint8_t> b(LEN_ASCENT, 0); b[0] = SYNC_ASCENT; b[1] = ASC_ARMED; b[2] = phase;
+  memcpy(&b[4 + 5 * 4], &cmdPitch, 4); mwrite(b);
+}
+static void orbitalFrame(uint8_t phase, float dvTotal, float dvRem) {
+  std::vector<uint8_t> b(LEN_ORBITAL, 0); b[0] = SYNC_ORBITAL; b[1] = ORB_ARMED | ORB_EXEC; b[2] = BP_MODE_NODE; b[3] = phase;
+  memcpy(&b[8 + 5 * 4], &dvTotal, 4); memcpy(&b[8 + 6 * 4], &dvRem, 4); mwrite(b);
+}
+static bool hasEvent(const char *prefix) {
+  for (uint16_t i = 0; i < recEventCount(); i++) if (!strncmp(recEvent(i).text, prefix, strlen(prefix))) return true;
+  return false;
+}
+static const char *eventText(const char *prefix) {
+  for (uint16_t i = 0; i < recEventCount(); i++) if (!strncmp(recEvent(i).text, prefix, strlen(prefix))) return recEvent(i).text;
+  return "";
+}
+static std::string g_card;
+static std::string cardFile(const char *rel) {
+  std::string s; FILE *f = fopen((g_card + rel).c_str(), "rb");
+  if (!f) return s;
+  char b[4096]; size_t k; while ((k = fread(b, 1, sizeof b, f)) > 0) s.append(b, k);
+  fclose(f); return s;
+}
+static std::vector<std::string> lines(const std::string &s) {
+  std::vector<std::string> v; size_t i = 0;
+  while (i < s.size()) { size_t e = s.find('\n', i); if (e == std::string::npos) e = s.size(); v.push_back(s.substr(i, e - i)); i = e + 1; }
+  return v;
+}
+static int fields(const std::string &l) { int n = 1; for (char c : l) if (c == ',') n++; return n; }
+static std::vector<std::string> g_con;
+static void conCapture(const char *s) { g_con.push_back(s); }
+static std::vector<std::string> console(const char *cmd) { g_con.clear(); char b[96]; snprintf(b, sizeof b, "%s", cmd); recConsole(b, conCapture); return g_con; }
+static bool conHas(const std::vector<std::string> &v, const char *s) { for (auto &l : v) if (l.find(s) != std::string::npos) return true; return false; }
+static float lineMax(uint8_t line) {
+  float m = NAN;
+  for (uint16_t i = 0; i < recPairs(false); i++) { float a, b; if (recPair(false, line, i, a, b) && (isnan(m) || b > m)) m = b; }
+  return m;
+}
+
+static void testRecorder() {
+  printf("recorder: a flight, launch to recovery (0.8.0)\n");
+  ackAll(); press(K_KEYREL); press(K_RSET);
+  if (dskyView().menu) press(K_MENU);
+  if (dskyView().info) press(K_INFO);
+  scene(false);
+  g_card = std::string(getenv("KCM_TMP") ? getenv("KCM_TMP") : "/tmp") + "/kcm_selftest_card";
+  rsHostReset(g_card.c_str());
+  recInit();
+  { auto &r = stubSimpit().registered; int n = 0;
+    for (byte c : { ATMO_CONDITIONS_MESSAGE, TEMP_LIMIT_MESSAGE, LF_MESSAGE, OX_MESSAGE, SF_MESSAGE, MONO_MESSAGE, ELECTRIC_MESSAGE })
+      for (byte x : r) if (x == c) { n++; break; }
+    CHECK(n == 7, "the recorder's seven channels registered (%d)", n); }
+
+  // On the pad: nothing yet
+  F = Fly();
+  scene(true); name("Rec Test"); stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  for (int i = 0; i < 10; i++) step();
+  CHECK(!recRecording() && !recHasFlight(), "on the pad: not recording");
+
+  // The ascent: 120 s, vertical speed 2t, horizontal 4t, east; altitude 70 + t²
+  float qPeak = 0, qAlt = 0;
+  F.sit = 8;
+  for (int i = 1; i <= 600; i++) {
+    float t = i * 0.2f;
+    float vh = 4 * t; F.vv = 2 * t; F.vsrf = sqrtf(F.vv * F.vv + vh * vh); F.alt = F.radar = 70 + t * t;
+    F.rho = 1.2f * expf(-F.alt / 5000); F.mach = F.vsrf / 340; F.g = 1.5f; F.pitch = 90 - t / 2;
+    F.ap = F.alt * 1.5f; F.dvT = 3400 - 10 * t; F.dvS = 1000 - 10 * t; F.lf = F.ox = 100 - t / 2;
+    if (t >= 60) F.stage = 2;
+    float q = 0.5f * F.rho * F.vsrf * F.vsrf / 1000;
+    if (q > qPeak) { qPeak = q; qAlt = F.alt; }
+    if (i == 5) { summaryFrame(1, 0); }
+    if (i % 5 == 0) { ascentFrame(2, F.pitch + 1); if (i < 550) summaryFrame(1, 0); else summaryFrame(0, 0); }
+    step();
+    if (i == 2) CHECK(recRecording() && recNumber() == 1 && recCard() == RCARD_OK && hasEvent("LAUNCH"), "off the pad: recording flight 1, LAUNCH");
+  }
+  CHECK(fabsf(recDownrange() - 28800) < 288, "downrange against 2 t^2 = 28,800 m within 1 %% (%.0f)", recDownrange());
+  CHECK(hasEvent("STAGE 2") && hasEvent("ASCENT A/P ON") && hasEvent("ASCENT A/P OFF"), "STAGE 2, ASCENT A/P ON and OFF");
+  { float kpa = 0; sscanf(eventText("MAX Q"), "MAX Q %f", &kpa);
+    CHECK(fabsf(kpa - qPeak) < 0.15f && qAlt > 4800 && qAlt < 5400, "MAX Q %.1f kPa against %.2f worked here", kpa, qPeak); }
+  { uint16_t n; recProfile(RP_ASCENT, n); CHECK(n > 200 && recProfileLive(RP_ASCENT), "the ASCENT profile is being drawn (%u points)", n); }
+  CHECK(!isnan(lineMax(L_CMDPITCH)) && fabsf(lineMax(L_CMDPITCH) - 91) < 1, "PITCH: the ascent A/P's commanded pitch kept (%.1f)", lineMax(L_CMDPITCH));
+  { float a, b; bool sf = false; for (uint16_t i = 0; i < recPairs(false); i++) if (recPair(false, L_SF, i, a, b)) sf = true;
+    CHECK(!sf && !isnan(lineMax(L_LF)), "FUEL: liquid fuel drawn, solid fuel (never sent) not"); }
+
+  // Out of the atmosphere and into orbit
+  F.rho = 0; F.alt = F.radar = 75000; F.sit = 16; F.vv = 50; step(); step();
+  F.sit = 32; F.ap = 82000; F.pe = 74000; F.vv = 0; F.vorb = 2290; step(); step();
+  CHECK(hasEvent("ATMO EXIT") && hasEvent("SUB-ORBITAL"), "ATMO EXIT, SUB-ORBITAL");
+  CHECK(!strcmp(eventText("ORBIT "), "ORBIT  Ap 82 000 m  Pe 74 000 m"), "ORBIT: Ap and Pe, the CSV's commas made spaces (%s)", eventText("ORBIT "));
+  CHECK(!recProfileLive(RP_ASCENT), "in orbit: the ascent profile ends");
+
+  // Warp: index 5 is x1000, 2 s of real time are 2000 s of mission time
+  float t0 = recMissionTime(); uint32_t rows0 = recStamp();
+  F.warp = 5; for (int i = 0; i < 10; i++) step();
+  F.warp = 0; step();
+  float dtm = recMissionTime() - t0;
+  CHECK(dtm > 1990 && dtm < 2010, "warp x1000 for 2 s: mission time +%.0f s", dtm);
+  CHECK(recStamp() - rows0 >= 10, "rows go on under warp, five a second of real time");
+
+  // A burn from P30
+  orbitalFrame(BP_PHASE_BURN, 120.5f, 120.5f); step();
+  orbitalFrame(BP_PHASE_DONE, 120.5f, 0.4f); step();
+  CHECK(hasEvent("BURN START  120.5 m/s") && hasEvent("BURN END  0.4 m/s LEFT"), "BURN START and END from the orbital frame");
+
+  // A switch to another vessel and back within 60 s; an EVA and back
+  uint32_t st = recStamp();
+  name("Other Ship"); for (int i = 0; i < 50; i++) step();
+  CHECK(recRecording() && recStamp() == st, "switched away: the flight waits, no rows from the other vessel");
+  name("Rec Test"); step(); step();
+  CHECK(recRecording() && recNumber() == 1 && recStamp() > st, "back within 60 s: the same flight goes on");
+  F.flags = FLIGHT_IN_FLIGHT | FLIGHT_IS_EVA; name("Jebediah Kerman"); step(); step();
+  F.flags = FLIGHT_IN_FLIGHT; name("Rec Test"); step(); step();
+  CHECK(hasEvent("EVA  Jebediah Kerman") && hasEvent("EVA END") && recNumber() == 1, "an EVA and back: logged, the same flight");
+
+  // Re-entry: into the atmosphere at 2,200 m/s; heat to 80 %, 5 g; slower than 250 m/s ends it
+  F.sit = 16; F.pe = 30000; F.alt = F.radar = 71000; step();
+  F.vsrf = 2200; F.alt = F.radar = 69000; F.rho = 0.0001f; step();
+  CHECK(recProfileLive(RP_REENTRY), "ATMO ENTRY at 2,200 m/s: RE-ENTRY starts");
+  for (int i = 1; i <= 300; i++) {
+    float f = i / 300.0f;
+    F.alt = F.radar = 69000 - 59000 * f; F.vsrf = 2200 - 2000 * f; F.vv = -150;
+    F.heat = (uint8_t)(80 * sinf(f * 3.14159f)); F.g = 1 + 4 * sinf(f * 3.14159f); F.rho = 1.2f * expf(-F.alt / 5000);
+    step();
+  }
+  { uint16_t n; recProfile(RP_REENTRY, n); CHECK(!recProfileLive(RP_REENTRY) && n > 250, "slower than 250 m/s: RE-ENTRY ends (%u points)", n); }
+
+  // The landing: down through 5 km, touchdown at -4.8 m/s, 3.2 g the moment after
+  F.sit = 8; F.alt = F.radar = 6000; F.vv = -50; F.vsrf = 60; F.heat = 0; F.g = 1; step();
+  for (int i = 0; i < 110; i++) { F.alt = F.radar = F.radar - 10; step(); }
+  CHECK(recProfileLive(RP_LANDING), "down through 5 km: LANDING starts");
+  F.vv = -4.8f; F.vsrf = 5; for (int i = 0; i < 20; i++) { F.alt = F.radar = fmaxf(F.radar - 1, 2); step(); }
+  F.sit = 1; F.vv = 0; F.vsrf = 0; F.g = 3.2f; F.alt = F.radar = 2; step();
+  F.g = 1; for (int i = 0; i < 12; i++) step();
+  { char n[20], v[96]; recSummaryRow(11, n, sizeof n, v, sizeof v);
+    CHECK(hasEvent("TOUCHDOWN  V/S -4.8") && strstr(v, "V/S -4.8") && strstr(v, "3.2 g"), "TOUCHDOWN: V/S -4.8, peak g 3.2 (%s)", v); }
+  { uint16_t n; const RecPoint *p = recProfile(RP_TOUCHDOWN, n);
+    CHECK(!recProfileLive(RP_TOUCHDOWN) && n >= 105 && p[0].x < -19 && p[n - 1].x > 1.5f, "TOUCHDOWN: 20 s before and 2 s after (%u points, %.1f to %.1f s)", n, p[0].x, p[n - 1].x); }
+  CHECK(!recProfileLive(RP_LANDING), "LANDING ends at touchdown");
+
+  // MARK on P91 (the master must be talking for the command to queue)
+  tick(200); keys({ K_PROG, K_9, K_1, K_ENTR }); press(K_MARK); ackAll(); F.sit = 1; step();
+  CHECK(hasEvent("MARK 1"), "MARK on P91: an event");
+  keys({ K_PROG, K_0, K_2, K_ENTR }); step();
+  CHECK(dskyProgram() == 2 && dskyView().rowCount == REC_SUMMARY_ROWS, "PROG 0 2: P02 RECORDER, the summary's 13 rows");
+
+  // Recovered
+  scene(false);
+  CHECK(!recRecording() && recEndReason() == RE_RECOVERED && hasEvent("END  RECOVERED"), "scene exit while landed: RECOVERED");
+  {
+    auto idx = lines(cardFile("/FLIGHTS/INDEX.CSV"));
+    CHECK(idx.size() == 2 && idx[1].rfind("1,Rec Test,unknown,", 0) == 0 && idx[1].find(",RECOVERED") != std::string::npos, "INDEX.CSV: %s", idx.size() > 1 ? idx[1].c_str() : "");
+    std::string sum = cardFile("/FLIGHTS/0001/SUMMARY.TXT");
+    CHECK(sum.find("end = RECOVERED") != std::string::npos && sum.find("stages = 1") != std::string::npos
+          && sum.find("touchdown_vs = -4.80") != std::string::npos && sum.find("max_heat_pct = 80") != std::string::npos
+          && sum.find("insertion_ap = 82000") != std::string::npos, "SUMMARY.TXT: end, stages, touchdown, heat, insertion");
+    auto ev = lines(cardFile("/FLIGHTS/0001/EVENTS.CSV"));
+    CHECK(ev.size() == (size_t)recEventCount() + 1, "EVENTS.CSV: every event (%u lines, %u events)", (unsigned)ev.size(), recEventCount());
+    auto tr = lines(cardFile("/FLIGHTS/0001/TRACK.CSV"));
+    int bad = 0; for (auto &l : tr) if (fields(l) != 32) bad++;
+    CHECK(tr.size() > 1000 && bad == 0 && fields(tr[0]) == 32, "TRACK.CSV: %u rows of 32 columns (%d bad)", (unsigned)tr.size(), bad);
+  }
+  {
+    char n[20], v[96];
+    recSummaryRow(1, n, sizeof n, v, sizeof v); CHECK(!strcmp(v, "75,000 m  Kerbin"), "MAX ALT: %s", v);
+    recSummaryRow(7, n, sizeof n, v, sizeof v); CHECK(!strcmp(v, "Ap 82,000 m   Pe 74,000 m"), "INSERTION: %s", v);
+    recSummaryRow(9, n, sizeof n, v, sizeof v); CHECK(!strcmp(v, "1"), "STAGES: %s", v);
+  }
+  CHECK(fabsf(lineMax(L_ALT) - 75000) < 1, "the ALTITUDE graph's top: 75,000 m");
+  CHECK(recPairs(false) <= 512 && recPairs(true) <= 300, "RAM: at most 512 pairs for the flight, 300 for 10 minutes");
+
+  printf("recorder: P02's views\n");
+  shot("P02_Summary");
+  press(K_PAGE);
+  CHECK(recView() == RV_EVENTS && dskyView().rowCount == (recEventCount() > 99 ? 99 : recEventCount()) && dskyView().highlight == dskyView().rowCount - 1,
+        "PAGE: EVENTS, on the newest");
+  shot("P02_Events");
+  press(K_ENC_CCW);
+  CHECK(dskyView().highlight == dskyView().rowCount - 2, "the encoder scrolls back");
+  press(K_PAGE);
+  CHECK(recView() == RV_GRAPHS && dskyView().rowCount == RG_COUNT, "PAGE: GRAPHS, eleven");
+  keys({ K_NOUN, K_0, K_1 }); shot("P02_Graph_Altitude");
+  keys({ K_NOUN, K_0, K_6 }); shot("P02_Graph_Pitch");
+  keys({ K_NOUN, K_1, K_0 }); shot("P02_Graph_Fuel");
+  press(K_ENC_PUSH);
+  CHECK(recRecent(), "ENC push: the last 10 minutes");
+  keys({ K_NOUN, K_0, K_2 }); shot("P02_Graph_Speed_Recent");
+  press(K_ENC_PUSH);
+  press(K_PAGE);
+  CHECK(recView() == RV_PROFILES && dskyView().rowCount == RP_COUNT, "PAGE: PROFILES, five");
+  keys({ K_NOUN, K_0, K_1 }); shot("P02_Profile_Ascent");
+  keys({ K_NOUN, K_0, K_2 }); shot("P02_Profile_AltSpeed");
+  keys({ K_NOUN, K_0, K_3 }); shot("P02_Profile_Landing");
+  keys({ K_NOUN, K_0, K_4 }); shot("P02_Profile_Reentry");
+  keys({ K_NOUN, K_0, K_5 }); shot("P02_Profile_Touchdown");
+  press(K_PAGE);
+  CHECK(recView() == RV_SUMMARY, "PAGE: back to SUMMARY");
+  press(K_PRO);
+  CHECK(!dskyView().oprErr, "PRO does nothing on P02");
+
+  printf("recorder: flights in flight, vessel changes, the console\n");
+  F = Fly(); F.sit = 32; F.alt = F.radar = 400000; F.rho = 0; F.vorb = 2200;
+  newFlight("Station", 32);
+  CHECK(recRecording() && recNumber() == 2 && hasEvent("RECORDING  IN FLIGHT"), "a vessel already in orbit: flight 2 starts at once");
+  name("Lander"); F.sit = 8;
+  for (int i = 0; i < 295; i++) step();
+  CHECK(recRecording() && recNumber() == 2, "59 s on another vessel: flight 2 still waits");
+  for (int i = 0; i < 10; i++) step();
+  CHECK(recRecording() && recNumber() == 3 && !strcmp(recVessel(), "Lander"), "60 s: flight 2 ends (VESSEL CHANGE), flight 3 starts for the Lander");
+  CHECK(cardFile("/FLIGHTS/INDEX.CSV").find("2,Station,unknown,") != std::string::npos
+        && cardFile("/FLIGHTS/INDEX.CSV").find(",VESSEL CHANGE") != std::string::npos, "the index: flight 2, VESSEL CHANGE");
+  auto c = console("flights");
+  CHECK(conHas(c, "--- BEGIN INDEX.CSV") && conHas(c, "1,Rec Test") && conHas(c, "3,Lander") && conHas(c, "RECORDING") && conHas(c, "--- END"), "console flights: the index");
+  c = console("flight 1 summary");
+  CHECK(conHas(c, "--- BEGIN FLIGHT 0001 SUMMARY.TXT") && conHas(c, "vessel = Rec Test") && c.back() == "--- END", "console: flight 1 summary");
+  c = console("flight 3 events");
+  CHECK(conHas(c, "RECORDING  IN FLIGHT"), "console: the flight in progress, its buffer written first");
+  c = console("flight 3 delete");
+  CHECK(conHas(c, "not deleted"), "console: the flight in progress is not deleted");
+  c = console("flight 2 delete");
+  CHECK(conHas(c, "deleted") && rsHostFlights() == 2 && cardFile("/FLIGHTS/INDEX.CSV").find("2,Station") == std::string::npos, "console: flight 2 deleted, and its index line");
+
+  printf("recorder: room on the card, no card, a slow card\n");
+  scene(false);
+  CHECK(recEndReason() == RE_SCENE_EXIT, "scene exit while flying: SCENE EXIT");
+  rsHostFree(62ull << 20, 3ull << 20);
+  newFlight("Room", 32);
+  CHECK(recCard() == RCARD_OK && recNumber() == 4 && rsOldest() == 3 && rsHostFlights() == 2, "62 MB free: flight 1 deleted for room, flight 4 recording");
+  rsHostFree(10ull << 20, 0);
+  newFlight("Full", 32);
+  CHECK(recCard() == RCARD_FULL && rsHostFlights() == 0 && recRecording() && recEventCount() >= 1, "no room even with every flight deleted: CARD FULL, RAM only");
+  keys({ K_PROG, K_0, K_2, K_ENTR }); step();
+  shot("P02_CardFull");
+  rsHostCard(false);
+  newFlight("Nocard", 32);
+  for (int i = 0; i < 10; i++) step();
+  CHECK(recCard() == RCARD_NONE && recRecording() && recPairs(false) >= 10, "no card: NO CARD, the graphs and summary in RAM");
+  rsHostReset(g_card.c_str());
+  rsHostSlow(10);
+  newFlight("Slow", 32);
+  for (int i = 0; i < 300; i++) step();
+  CHECK(recDropped() > 0, "a slow card: rows dropped when the 16 KB buffer is full (%lu)", (unsigned long)recDropped());
+  rsHostSlow(0);
+  scene(false);
+  { auto tr = lines(cardFile("/FLIGHTS/0001/TRACK.CSV")); int bad = 0; for (auto &l : tr) if (fields(l) != 32) bad++;
+    CHECK(tr.size() > 10 && bad == 0, "and what was written is whole rows (%u rows, %d bad)", (unsigned)tr.size(), bad); }
+  newFlight("Fast", 32);
+  for (int i = 0; i < 100; i++) step();
+  CHECK(recDropped() == 0, "a card that keeps up: nothing dropped");
+  scene(false);
+  CHECK(recEndReason() == RE_SCENE_EXIT, "ended");
+  scene(true);
+  keys({ K_PROG, K_ENTR }); tick(200);
+}
+
 int main() {
+  { std::string d = std::string(getenv("KCM_TMP") ? getenv("KCM_TMP") : "/tmp") + "/kcm_selftest_card"; rsHostReset(d.c_str()); }
   testBoot();
   testPages();
   testRefusals();
@@ -1104,6 +1393,7 @@ int main() {
   testTouch();
   testPrograms();
   testChecklists();
+  testRecorder();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

@@ -26,6 +26,8 @@ struct KspData {
   char     vesselName[32], soi[16];
   uint8_t  situation, vesselType;
   bool     hasTarget;
+  uint8_t  flightFlags, warp, stage;               // FLIGHT_STATUS: its flags (EVA, physics warp), the warp index, the current stage (0.8.0)
+  uint32_t statusRx, nameRx;                      // FLIGHT_STATUS and VESSEL_NAME received, counted: a scene's own, not the last one's (0.8.0)
   // telemetry; each group valid once its channel has spoken in this scene
   bool     altValid, velValid, airValid, apsValid, orbValid, rotValid, nodeValid, tgtValid, dvValid, burnValid;
   float    altitude, radarAlt;                     // m (sea level, surface)
@@ -48,6 +50,14 @@ struct KspData {
   float    tgtVelHeading, tgtVelPitch;             // deg, its direction: the vessel's velocity less the target's (KSP ship_tgtVelocity)
   float    stageDv, totalDv;
   float    stageBurn, totalBurn;                   // s, BURNTIME (0.6.0, for P24)
+  // 0.8.0, for the flight recorder (Expansion_Flight_Recorder.md §8)
+  bool     atmoValid, heatValid;
+  float    airDensity;                             // kg/m³, 0 outside an atmosphere (ATMO_CONDITIONS)
+  bool     inAtmo;
+  uint8_t  heatPct;                                // the hottest part, or skin, as % of its limit (TEMP_LIMIT)
+  enum { RES_LF = 0, RES_OX, RES_SF, RES_MONO, RES_EC, RES_COUNT };
+  float    resTotal[RES_COUNT], resAvail[RES_COUNT];   // the whole vessel's capacity and content
+  uint8_t  resValid;                               // bit per resource: its channel has spoken
   uint32_t lastRxMs, rxCount, rxBad, attempts;
 };
 

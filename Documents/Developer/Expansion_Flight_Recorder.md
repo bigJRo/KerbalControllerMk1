@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Flight Recorder (Design)
 
 **Document:** design for expansion spec item E-43  
-**Version:** 0.3 (Draft; the owner's graph set of 2026-12-26 folded in)  
-**Date:** 2026-12-26  
-**Status:** Design only; nothing built  
+**Version:** 0.4 (as built in expansion firmware 0.8.0)  
+**Date:** 2026-12-27  
+**Status:** Built (expansion 0.8.0); the bench checks to come (README bench check 10)  
 
 ---
 
@@ -80,14 +80,15 @@ The graphs and profiles are drawn from copies held in RAM (§5), not read back f
 
 - **Starts** when the vessel leaves the pad or runway (situation pre-launch or landed → flying or sub-orbital, with a non-zero vertical speed), or when a vessel already in flight is first seen in a flight scene.
 - **Continues** across warp, across a switch to another vessel and back within 60 s, and across an EVA from it and back.
-- **Ends** on leaving the flight scene (the end reason is RECOVERED if the vessel was landed or splashed, else SCENE EXIT), on a vessel change that is not undone within 60 s (VESSEL CHANGE), or on Simpit losing the vessel while not landed (LOST, as when it is destroyed). Simpit gives no "recovered" or "destroyed" event; the reason is the best the expansion can tell.
+- **Ends** on leaving the flight scene (the end reason is RECOVERED if the vessel was landed or splashed, else SCENE EXIT), on a vessel change that is not undone within 60 s (VESSEL CHANGE), or on the Simpit link dropping while the flight is on (LOST). Simpit gives no "recovered" or "destroyed" event; the reason is the best the expansion can tell.
+- **EVA:** a vessel of another name with FLIGHT_STATUS's EVA flag is the crew member: `EVA  name` is logged and the rows pause until the vessel is back (`EVA END`); it does not count as a switch.
 - **One flight at a time:** a switch to another vessel already in flight ends the first after 60 s and starts one for the second.
 
 ---
 
 ## 4. Time
 
-Simpit sends no game time. The recorder keeps real time (`millis`), the warp index from FLIGHT_STATUS, and a **mission time** estimated by adding up real time × the warp rate: on rails 1, 5, 10, 50, 100, 1,000, 10,000, 100,000; physics warp 1, 2, 3, 4 while in the atmosphere or below 10 km radar altitude. Times across long warps are therefore approximate; times within a burn, a launch or a landing are as good as real time. Each track row carries both times and the warp index, so a later tool can do better.
+Simpit sends no game time. The recorder keeps real time (`millis`), the warp index from FLIGHT_STATUS, and a **mission time** estimated by adding up real time × the warp rate: on rails 1, 5, 10, 50, 100, 1,000, 10,000, 100,000; physics warp 1, 2, 3, 4 while FLIGHT_STATUS's physics-warp flag is set. Times across long warps are therefore approximate; times within a burn, a launch or a landing are as good as real time. Each track row carries both times and the warp index, so a later tool can do better.
 
 The Teensy's real-time clock gives the date and time of day in the flight's header if it has been set (it is set from the PC by the Teensy loader, and kept only with a coin cell); otherwise the header says unknown.
 
@@ -101,11 +102,11 @@ The Teensy's real-time clock gives the date and time of day in the flight's head
 
 About 240 bytes a row: some 4.3 MB per hour. A 1 GB card holds over 200 hours.
 
-**In RAM for GRAPHS:** each line keeps 512 min/max pairs over the flight; when full, neighbours are merged and the time per pair doubles. Sixteen lines (eleven graphs, FUEL's five and SPEED's, Ap / Pe's and Δv's two each, PITCH's commanded pitch, ALTITUDE's radar altitude) at 4 KB: 64 KB, and the same for the last-10-minutes window.
+**In RAM for GRAPHS:** each line keeps 512 min/max pairs over the flight; when full, neighbours are merged and the time per pair doubles. Twenty lines (altitude and radar, surface, orbital and vertical speed, Ap and Pe, Mach, pitch and commanded pitch, g, q, heat, the five resources, stage and total Δv) at 4 KB: about 84 KB with the times. The last 10 minutes are a separate ring of 300 pairs of ten rows each (about 49 KB), shown with ENC push.
 
-**In RAM for PROFILES:** each keeps up to 512 points (X, Y, and for RE-ENTRY a second Y, and a flag byte for climbing or an event); when full, every other point is dropped and points are taken half as often, so a long phase still fits. About 30 KB for the four, and 2 KB for TOUCHDOWN's 110 rows.
+**In RAM for PROFILES:** each keeps up to 512 points (X, Y, and for RE-ENTRY a second Y, and a flag byte for climbing or an event); when full, every other point is dropped and points are taken half as often, so a long phase still fits. About 42 KB for the five (TOUCHDOWN is filled from a 100-row ring of the last 20 s, then 10 rows after).
 
-Some 160 KB in all, in the Teensy's second RAM bank (`DMAMEM`), which the expansion barely uses.
+Some 200 KB in all with the 200 events and the 16 KB write buffer, in the Teensy's second RAM bank (`DMAMEM`), which the expansion barely uses.
 
 ### 5a. Downrange
 
@@ -118,7 +119,8 @@ Simpit sends no latitude or longitude. Downrange is worked out from the surface 
 | Event | Detected from |
 |---|---|
 | LAUNCH | The start of a flight (§3) |
-| STAGE n | The stage's Δv or burn time jumps up while the total Δv does not rise (Simpit sends no stage number). A heuristic, to be checked on the bench; an empty decoupler stage may not show |
+| STAGE n | FLIGHT_STATUS's current stage going down (built 0.8.0; the Δv heuristic of 0.3 was not needed) |
+| EVA / EVA END | A crew member out and back (§3) |
 | MAX Q | Q falls below 80 % of its peak after passing 5 kPa: logged once, with the peak's value, altitude and speed |
 | ATMO EXIT / ENTRY | Altitude crossing the atmosphere's top |
 | SITUATION | Flying, sub-orbital, orbiting, escaping, landed, splashed: each change |
@@ -141,7 +143,7 @@ Peaks (§2 SUMMARY) are kept live and written with the summary.
 
 **Writing without stalling the keys:** rows and events go into a RAM ring buffer (16 KB) and are written from `loop()` in pieces of at most 512 bytes, one piece per loop; the files are flushed every 5 s and on each event. The summary is rewritten every 30 s and at the end, so a power cut loses at most a few seconds of track and half a minute of peaks. The card is shared with the display's assets; the single-threaded loop keeps their reads and the recorder's writes apart.
 
-**Room** (owner, 2026-12-26: delete the oldest): when the card has less than 64 MB free, the oldest flights are deleted, one at a time, before a new one starts. No card, or a full card with nothing left to delete: the page shows `NO CARD` and only the RAM copy (the graphs and the summary of the flight in progress) is kept.
+**Room** (owner, 2026-12-26: delete the oldest): when the card has less than 64 MB free, the oldest flights are deleted, one at a time, before a new one starts. No card shows `NO CARD`; a card with nothing left to delete and still too full shows `CARD FULL`; a card that fails a write shows `CARD FAILED`. In each case only the RAM copy (the graphs and the summary of the flight in progress) is kept.
 
 **Console commands** (the USB console, Serial):
 
@@ -163,7 +165,7 @@ A small host script in `tools/` (part of the build) saves a dump to files.
 | Master, I2C spec | No change |
 | Host tools | An SD stand-in (files in a temporary folder) for the selftest; `tools/recorder_dump.py` |
 | Selftest | A scripted launch, orbit and landing through the Simpit stand-in: start and end and their reasons, each graph's lines and each profile's span (ASCENT ending in orbit and in a hop, a second liftoff, a wave-off on LANDING, RE-ENTRY's speeds), downrange against a straight-line ascent worked in the test, FUEL without a resource, a vessel switch and back within 60 s, the peaks, MAX Q, a staging, touchdown figures, A/P engage and disconnect events, the track's rate changes, mission time under warp, the files and index, the ring buffer under a slow card, oldest-flight deletion, no card |
-| Expansion spec | §4.7 points here; E-43 to Design |
+| Expansion spec | §4.7 points here; E-43 to Design, then Built (0.23) |
 
 ---
 

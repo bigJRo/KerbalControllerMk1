@@ -4,6 +4,8 @@
      status               version, boot hold, master link, queue, frames, keypad, lights
      screen               the page as text (until the display pages are drawn)
      key NAME [NAME …]    press keys by name: PROG 8 1 ENTR, PRO, ENC+, ENC-, ENC, KEYREL …
+     flights              the recorder's index (0.8.0)
+     flight N summary|events|track|delete   a flight's file, between --- BEGIN and --- END
 ****************************************************************************************/
 #include "console.h"
 #include "simpit_link.h"
@@ -17,6 +19,7 @@
 #include "keys.h"
 #include "key_leds.h"
 #include "dsky.h"
+#include "recorder.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -54,7 +57,13 @@ static void cmdStatus() {
 static void run(char *s) {
   char *cmd = strtok(s, " ");
   if (!cmd) return;
-  if (!strcasecmp(cmd, "help")) { conLine("help | status | screen | key NAME [NAME ...] | tap X Y"); return; }
+  if (!strcasecmp(cmd, "help")) { conLine("help | status | screen | key NAME [NAME ...] | tap X Y | flights | flight N summary|events|track|delete"); return; }
+  if (!strcasecmp(cmd, "flights") || !strcasecmp(cmd, "flight")) {   // the recorder (0.8.0): restore the line strtok cut
+    char line[96]; snprintf(line, sizeof line, "%s", cmd);
+    for (char *t = strtok(nullptr, " "); t; t = strtok(nullptr, " ")) { strncat(line, " ", sizeof line - strlen(line) - 1); strncat(line, t, sizeof line - strlen(line) - 1); }
+    recConsole(line, conLine);
+    return;
+  }
   if (!strcasecmp(cmd, "status")) { cmdStatus(); return; }
   if (!strcasecmp(cmd, "screen")) { dskyDump(conLine); return; }
   if (!strcasecmp(cmd, "tap")) {                       // a touch at display pixels, as the panel would report it

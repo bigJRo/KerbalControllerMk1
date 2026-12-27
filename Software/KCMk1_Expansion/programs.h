@@ -55,6 +55,7 @@ void        progMarkText(uint8_t row, char *buf, size_t n);
 void        progChangeText(uint8_t row, char *buf, size_t n);
 bool        progMarked();
 const char *progBodyName();                // P40's destination ("" for none)
+float       progSurfaceGravity(const char *body);   // m/s² at the surface (0 an unknown body; the recorder's LANDING curve)
 float       progAtmosphere(const char *body);   // its atmosphere's top, m (0 none, −1 an unknown body; the checklist cautions)
 #if defined(KCM_HOST)
 struct BodyInfo { const char *name; const char *parent; double mu, radius, sma, atmo; };

@@ -20,6 +20,7 @@ uint8_t simpitStatusFlags() { return (g_k.connected ? 0x01 : 0) | (g_k.connected
 static void clearTelemetry() {
   g_k.altValid = g_k.velValid = g_k.airValid = g_k.apsValid = g_k.orbValid = false;
   g_k.rotValid = g_k.nodeValid = g_k.tgtValid = g_k.dvValid = g_k.burnValid = false;
+  g_k.atmoValid = g_k.heatValid = false; g_k.resValid = 0;
   g_k.hasTarget = false;
 }
 
@@ -56,10 +57,12 @@ static void onVesselChange(const byte *m, byte) {
 static void onFlightStatus(const byte *m, byte) {
   flightStatusMessage fs; memcpy(&fs, m, sizeof fs);
   g_k.situation = fs.vesselSituation; g_k.vesselType = fs.vesselType; g_k.hasTarget = fs.hasTarget();
+  g_k.flightFlags = fs.flightStatusFlags; g_k.warp = fs.currentTWIndex; g_k.stage = fs.currentStage;
+  g_k.statusRx++;
   if (!g_k.hasTarget) g_k.tgtValid = false;
   if (!g_k.flightScene) enterFlight();             // booted into a flight in progress
 }
-static void onName(const byte *m, byte n) { copyText(g_k.vesselName, sizeof g_k.vesselName, m, n); }
+static void onName(const byte *m, byte n) { copyText(g_k.vesselName, sizeof g_k.vesselName, m, n); g_k.nameRx++; }
 static void onSoi(const byte *m, byte n)  { copyText(g_k.soi, sizeof g_k.soi, m, n); }
 static void onAlt(const byte *m, byte) { altitudeMessage a; memcpy(&a, m, sizeof a); g_k.altitude = a.sealevel; g_k.radarAlt = a.surface; g_k.altValid = true; }
 static void onVel(const byte *m, byte) { velocityMessage v; memcpy(&v, m, sizeof v); g_k.orbitalVel = v.orbital; g_k.surfaceVel = v.surface; g_k.verticalVel = v.vertical; g_k.velValid = true; }
@@ -99,6 +102,25 @@ static void onTarget(const byte *m, byte) {
 static void onDv(const byte *m, byte) { deltaVMessage d; memcpy(&d, m, sizeof d); g_k.stageDv = d.stageDeltaV; g_k.totalDv = d.totalDeltaV; g_k.dvValid = true; }
 static void onBurn(const byte *m, byte) { burnTimeMessage b; memcpy(&b, m, sizeof b); g_k.stageBurn = b.stageBurnTime; g_k.totalBurn = b.totalBurnTime; g_k.burnValid = true; }
 
+static void onAtmo(const byte *m, byte) {
+  atmoConditionsMessage a; memcpy(&a, m, sizeof a);
+  g_k.airDensity = a.airDensity; g_k.inAtmo = a.isVesselInAtmosphere(); g_k.atmoValid = true;
+}
+static void onTemp(const byte *m, byte) {
+  tempLimitMessage t; memcpy(&t, m, sizeof t);
+  g_k.heatPct = t.tempLimitPercentage > t.skinTempLimitPercentage ? t.tempLimitPercentage : t.skinTempLimitPercentage;
+  g_k.heatValid = true;
+}
+static void onRes(uint8_t i, const byte *m) {
+  resourceMessage r; memcpy(&r, m, sizeof r);
+  g_k.resTotal[i] = r.total; g_k.resAvail[i] = r.available; g_k.resValid |= (uint8_t)(1u << i);
+}
+static void onLf(const byte *m, byte)   { onRes(KspData::RES_LF, m); }
+static void onOx(const byte *m, byte)   { onRes(KspData::RES_OX, m); }
+static void onSf(const byte *m, byte)   { onRes(KspData::RES_SF, m); }
+static void onMono(const byte *m, byte) { onRes(KspData::RES_MONO, m); }
+static void onEc(const byte *m, byte)   { onRes(KspData::RES_EC, m); }
+
 struct InboundRow { byte type; byte size; InboundFn fn; };   // size 0: any (text)
 static const InboundRow kInbound[] = {
   { SCENE_CHANGE_MESSAGE,  1,                             onScene },
@@ -117,6 +139,13 @@ static const InboundRow kInbound[] = {
   { TARGETINFO_MESSAGE,    sizeof(targetMessage),         onTarget },
   { DELTAV_MESSAGE,        sizeof(deltaVMessage),         onDv },
   { BURNTIME_MESSAGE,      sizeof(burnTimeMessage),       onBurn },
+  { ATMO_CONDITIONS_MESSAGE, sizeof(atmoConditionsMessage), onAtmo },   // 0.8.0: the recorder
+  { TEMP_LIMIT_MESSAGE,    sizeof(tempLimitMessage),      onTemp },
+  { LF_MESSAGE,            sizeof(resourceMessage),       onLf },
+  { OX_MESSAGE,            sizeof(resourceMessage),       onOx },
+  { SF_MESSAGE,            sizeof(resourceMessage),       onSf },
+  { MONO_MESSAGE,          sizeof(resourceMessage),       onMono },
+  { ELECTRIC_MESSAGE,      sizeof(resourceMessage),       onEc },
 };
 static const uint8_t kInboundN = sizeof kInbound / sizeof kInbound[0];
 

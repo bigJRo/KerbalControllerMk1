@@ -30,6 +30,7 @@
 #include "menu.h"
 #include "programs.h"
 #include "checklist.h"
+#include "recorder.h"
 #include "keys.h"
 #include "config.h"
 #include "ap_frames.h"
@@ -57,8 +58,9 @@ static const RowDef P00[] = {
   { "TARGET",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "PLANE CHANGE", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "CHECKLIST", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },   // 0.7.0 (E-42)
+  { "RECORDER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },    // 0.8.0 (E-43)
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1 };
+static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
 // inputs, kept on the expansion (OP_LOCAL), never sent
@@ -158,7 +160,7 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 14 },  { 1, "CHECKLIST", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, 15 },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
@@ -174,6 +176,10 @@ static const Page *pageOf(uint8_t id) { for (auto &p : PAGES) if (p.id == id) re
 // stands as a plain row here; the checklist module and screen.cpp do the rest.
 static const RowDef CL_ROW = { "", RK_DATA, 0, 0, 0, false, 0, 0, 0, "", false };
 static uint8_t g_clIndexHl;                 // the index's highlight while a list is open
+// P02 RECORDER (recorder.h): its rows are the view's; each view keeps its highlight, and
+// EVENTS follows the newest until scrolled back
+static uint8_t g_recHl[RV_COUNT];
+static bool    g_recFollow = true;
 
 /*-------------------------------------------------------------------------------------
   State
@@ -242,8 +248,11 @@ static void fixTop() {
 }
 
 static void syncRows() {
-  if (g_v.program != 1) return;
-  g_v.rowCount = clRows();
+  if (g_v.program == 1) g_v.rowCount = clRows();
+  else if (g_v.program == 2) {
+    g_v.rowCount = recRows();
+    if (recView() == RV_EVENTS && g_recFollow) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
+  } else return;
   if (g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
 }
 
@@ -251,6 +260,7 @@ const DskyView &dskyView() { syncRows(); fixTop(); return g_v; }
 uint8_t dskyProgram() { return g_v.program; }
 const RowDef *dskyRow(uint8_t program, uint8_t row) {
   if (program == 1) return row < clRows() ? &CL_ROW : nullptr;
+  if (program == 2) return row < recRows() ? &CL_ROW : nullptr;
   const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr;
 }
 
@@ -413,7 +423,7 @@ static void setProgram(uint8_t id) {
   g_hl[pageIndex(g_v.program)] = g_v.highlight;
   g_v.program = id;
   const Page *p = cur();
-  g_v.rowCount = id == 1 ? clRows() : p->count;
+  g_v.rowCount = id == 1 ? clRows() : id == 2 ? recRows() : p->count;
   g_v.highlight = g_hl[pageIndex(id)];
   if (g_v.highlight >= g_v.rowCount) g_v.highlight = 0;
 }
@@ -455,6 +465,7 @@ static void doPro() {
   if (!d) return;
   if (g_v.entryOpen) { oprErr(); return; }
   if (g_v.program == 1) { clKey(false); return; }
+  if (g_v.program == 2) return;                                  // P02: PRO does nothing (design §2)
   if (d->kind == RK_PROGRAM) { setProgram(P00_PROGRAM[g_v.highlight]); return; }
   if (d->kind == RK_DATA) { oprErr(); return; }
   if (d->proOp == OP_LOCAL) { progPro(g_v.program, g_v.highlight); return; }
@@ -590,6 +601,7 @@ void dskyCloseMenu() { g_v.menu = false; }
 void dskyTapRow(uint8_t row) {
   if (g_v.entryOpen || g_v.progOpen || g_v.nounOpen) return;   // a tap never abandons typing
   if (row < g_v.rowCount) g_v.highlight = row;
+  if (g_v.program == 2 && recView() == RV_EVENTS) g_recFollow = g_v.highlight + 1 >= g_v.rowCount;
 }
 
 void dskyKey(uint8_t k) {
@@ -613,18 +625,28 @@ void dskyKey(uint8_t k) {
     case K_KEYREL: closeEntries(); break;
     case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; clRset(); break;
     case K_VERB:   oprErr(); break;                            // reserved (owner, 2026-12-24: rows, as the autopilots)
-    case K_MARK:   if (g_v.program == 91) send(OP_MARK, 0.0f);
+    case K_MARK:   if (g_v.program == 91) { if (send(OP_MARK, 0.0f)) recMark(); }
                    else if (g_v.program == 20) progMark(20);
                    break;
     case K_INFO:   g_v.info = !g_v.info; break;
     case K_MENU:   g_v.menu = !g_v.menu; break;
     case K_PAGE:   if (g_v.program == 1 && clOpenList() >= 0) clBack();   // P01: a list back to the index
+                   else if (g_v.program == 2 && !g_v.entryOpen) {      // P02: the next view
+                     g_recHl[recView()] = g_v.highlight;
+                     recNextView();
+                     g_v.highlight = g_recHl[recView()]; g_v.top = 0;
+                     if (recView() == RV_EVENTS) g_recFollow = true;
+                     syncRows();
+                   }
                    break;                                      // autopilot pages have one view
     case K_HOLD:   if (progIs(g_v.program)) progHold(g_v.program); break;   // freezes an expansion program's values
     case K_ENC_CW:  doEncoder(1); break;
     case K_ENC_CCW: doEncoder(-1); break;
-    case K_ENC_PUSH: doEncPush(); break;
+    case K_ENC_PUSH: if (g_v.program == 2) { if (recView() == RV_GRAPHS) recToggleRecent(); }   // whole flight / last 10 min
+                     else doEncPush();
+                     break;
   }
+  if (g_v.program == 2 && recView() == RV_EVENTS) g_recFollow = g_v.highlight + 1 >= g_v.rowCount;
 }
 
 /*-------------------------------------------------------------------------------------
@@ -654,6 +676,7 @@ static void lights() {
     if (l < 0 || g_v.highlight == clRows() - 1) ledsSet(K_ENTR, WHITE);   // opens a list, or RESET LIST
     if (l >= 0) ledsSet(K_PAGE, WHITE);
   }
+  if (g_v.program == 2) ledsSet(K_PAGE, WHITE);                  // P02: the next view
   for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) if (val || typing) ledsSet(k, WHITE);
   if (val && d->sign) { ledsSet(K_PLUS, WHITE); ledsSet(K_MINUS, WHITE); }
   if (g_v.entryOpen || typing) { ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE); }
@@ -730,6 +753,7 @@ static void clDump(void (*line)(const char *)) {
 
 void dskyDump(void (*line)(const char *)) {
   if (g_v.program == 1) { clDump(line); return; }
+  if (g_v.program == 2) { recDump(line); return; }
   char b[96];
   const Page *p = cur();
   char prog[8], noun[8];

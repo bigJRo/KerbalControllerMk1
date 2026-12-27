@@ -44,6 +44,7 @@ static const BodyInfo *body(const char *name) {
   for (auto &b : BODIES) if (!strcmp(b.name, name)) return &b;
   return nullptr;
 }
+float progSurfaceGravity(const char *name) { const BodyInfo *b = body(name); return b ? (float)(b->mu / (b->radius * b->radius)) : 0.0f; }
 float progAtmosphere(const char *name) { const BodyInfo *b = body(name); return b ? (float)b->atmo : -1.0f; }
 #if defined(KCM_HOST)
 const BodyInfo *progBody(const char *name) { return body(name); }

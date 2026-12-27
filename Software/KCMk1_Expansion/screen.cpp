@@ -30,6 +30,7 @@
 #include "menu.h"
 #include "programs.h"
 #include "checklist.h"
+#include "recorder.h"
 #include "settings.h"
 #include "touch.h"
 #include "keypad.h"
@@ -343,6 +344,15 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
       col = done == cnt ? TFT_GREEN : TFT_WHITE;
       break;
     }
+    case 2: {
+      static const char *const CARD[] = { "", "  NO CARD", "  CARD FULL", "  CARD FAILED" };
+      char tt[20]; recTimeText(recMissionTime(), tt, sizeof tt);
+      const char *cd = recHasFlight() ? CARD[recCard() < 4 ? recCard() : 0] : "";
+      if (recRecording()) { snprintf(txt, n, "REC  %s%s", tt, cd); col = TFT_RED; }
+      else if (recHasFlight()) { snprintf(txt, n, "ENDED  %s%s", recEndName(recEndReason()), cd); col = TFT_LIGHT_GREY; }
+      else snprintf(txt, n, "NO FLIGHT");
+      break;
+    }
     case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42:
       if (progHeld(v.program)) { snprintf(txt, n, "HELD"); col = TFT_ORANGE; }
       else if (v.program == 40) { snprintf(txt, n, progRowState(40, 0).engaged == 1 ? "TO %s" : "TO AN ALTITUDE", progBodyName()); col = TFT_GREEN; }
@@ -365,13 +375,15 @@ static void drawTitle(const DskyView &v) {
   titleState(v, st, sizeof st, col);
   const char *name = dskyPageName(v.program);
   if (v.program == 1 && clOpenList() >= 0) name = clList((uint8_t)clOpenList())->name;
+  if (v.program == 2 && recHasFlight() && recVessel()[0]) name = recVessel();
   if (v.menu) { name = "MENU"; snprintf(st, sizeof st, "TOUCH TO CHOOSE"); col = TFT_LIGHT_GREY; }
   char sig[96]; snprintf(sig, sizeof sig, "%u|%s|%s|%u", v.program, name ? name : "", st, col);
   if (!changed(E_TITLE, sig)) return;
   box(TITLE_X, HDR_Y, TITLE_W, HDR_H, TFT_BLACK);
-  bool wide = name && getFontStringWidth(F_TITLE, name) > TITLE_W - 8;   // a long list name
-  tc(wide ? F_ROW : F_TITLE, TITLE_X, HDR_Y + 4, TITLE_W, 48, name ? name : "", TFT_WHITE, TFT_BLACK);
-  tc(F_ROW, TITLE_X, HDR_Y + 56, TITLE_W, 36, st, col, TFT_BLACK);
+  bool wide = name && getFontStringWidth(F_TITLE, name) > TITLE_W - 8;   // a long list or vessel name
+  bool wider = name && getFontStringWidth(F_ROW, name) > TITLE_W - 8;
+  tc(wider ? F_LAMP : wide ? F_ROW : F_TITLE, TITLE_X, HDR_Y + 4, TITLE_W, 48, name ? name : "", TFT_WHITE, TFT_BLACK);
+  tc(getFontStringWidth(F_ROW, st) > TITLE_W - 8 ? F_LAMP : F_ROW, TITLE_X, HDR_Y + 56, TITLE_W, 36, st, col, TFT_BLACK);
 }
 
 // A DSKY box: a lit label over two digits. While typed, the digits flash
@@ -415,8 +427,8 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "D
                                         "The atmosphere: when, how fast, how steep", "Impact time and speed, gravity",
                                         "dV and burn time against the orbit", "Hohmann to an altitude, a moon, a planet",
                                         "Distance, closure, time to", "To an inclination at the next node",
-                                        "The manual's configuration checklists" };
-static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1 };
+                                        "The manual's configuration checklists", "The flight: summary, events, graphs" };
+static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
 
 static void drawColHeader(const DskyView &v) {
   char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
@@ -463,7 +475,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   if (pending) { snprintf(chip, sizeof chip, "PENDING"); chipFg = C_PENDING; chipLine = C_PENDING; }
   else switch (d->kind) {
     case RK_PROGRAM:
-      if (v.program == 0 && (progIs(P00_PROG[r]) || P00_PROG[r] == 1)) {   // an expansion program: HELD, else nothing
+      if (v.program == 0 && (progIs(P00_PROG[r]) || P00_PROG[r] <= 2)) {   // an expansion program: HELD, else nothing
         if (s.text) { snprintf(chip, sizeof chip, "%s", s.text); chipFg = TFT_ORANGE; chipLine = TFT_ORANGE; }
         break;
       }
@@ -669,7 +681,328 @@ static void drawClRow(const DskyView &v, uint8_t slot) {
   if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
 }
 
+/*-------------------------------------------------------------------------------------
+  P02 RECORDER (recorder.h): SUMMARY and EVENTS as rows; GRAPHS and PROFILES drawn
+  across the body, redrawn at most once a second while a flight records
+-------------------------------------------------------------------------------------*/
+static bool recPlotView(const DskyView &v) { return v.program == 2 && recView() >= RV_GRAPHS; }
+
+// Axis numbers: thousands as k, millions as M, with as many decimals as the step needs
+static void axisText(float v, float step, float big, char *b, size_t n) {
+  float div = 1; const char *suf = "";
+  if (big >= 1e6f) { div = 1e6f; suf = "M"; } else if (big >= 1e4f) { div = 1e3f; suf = "k"; }
+  float s = step / div;
+  int dec = s >= 1 ? 0 : s >= 0.1f ? 1 : 2;
+  if (fabsf(v) < step * 1e-3f) { snprintf(b, n, "0"); return; }
+  snprintf(b, n, "%.*f%s", dec, (double)(v / div), suf);
+}
+static float niceStep(float span) {
+  if (!(span > 0)) return 1;
+  float e = powf(10, floorf(log10f(span))), f = span / e;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * e;
+}
+struct Axis { float lo, hi, step; };
+static Axis niceAxis(float lo, float hi, int ticks = 4) {
+  if (!(hi > lo)) { float c = isnan(lo) ? 0 : lo; float d = fabsf(c) * 0.1f + 1; lo = c - d; hi = c + d; }
+  float st = niceStep((hi - lo) / ticks);
+  return { floorf(lo / st) * st, ceilf(hi / st) * st, st };
+}
+
+static const int16_t PL_X0 = 100, PL_Y0 = ROW_Y0 + 8, PL_Y1 = 508;
+static int16_t plotX1(const DskyView &v) { return v.info ? INFO_X - 70 : SW - 70; }
+
+// The frame: grid, the left axis's numbers, and an optional right axis
+static void plotFrame(int16_t x0, int16_t y0, int16_t x1, int16_t y1, const Axis &ay, const Axis *ay2) {
+  outline(x0, y0, x1 - x0 + 1, y1 - y0 + 1, TFT_GREY);
+  float big = fmaxf(fabsf(ay.lo), fabsf(ay.hi));
+  for (float t = ay.lo; t <= ay.hi + ay.step * 0.01f; t += ay.step) {
+    int16_t y = (int16_t)(y1 - (t - ay.lo) / (ay.hi - ay.lo) * (y1 - y0));
+    if (y > y0 && y < y1) tft.drawFastHLine(x0 + 1, y, x1 - x0 - 1, TFT_OFF_BLACK + 0x0841);
+    char b[16]; axisText(t, ay.step, big, b, sizeof b);
+    tr(F_SMALL, 4, y - 10, x0 - 10, 20, b, TFT_LIGHT_GREY, TFT_BLACK);
+  }
+  if (ay2) {
+    float big2 = fmaxf(fabsf(ay2->lo), fabsf(ay2->hi));
+    for (float t = ay2->lo; t <= ay2->hi + ay2->step * 0.01f; t += ay2->step) {
+      int16_t y = (int16_t)(y1 - (t - ay2->lo) / (ay2->hi - ay2->lo) * (y1 - y0));
+      char b[16]; axisText(t, ay2->step, big2, b, sizeof b);
+      tl(F_SMALL, x1 + 8, y - 10, 60, 20, b, TFT_YELLOW, TFT_BLACK);
+    }
+  }
+}
+static int16_t mapY(float v, const Axis &a, int16_t y0, int16_t y1) {
+  float f = (v - a.lo) / (a.hi - a.lo);
+  if (f < 0) f = 0;
+  if (f > 1) f = 1;
+  return (int16_t)(y1 - f * (y1 - y0));
+}
+static int16_t mapX(float v, float lo, float hi, int16_t x0, int16_t x1) {
+  float f = hi > lo ? (v - lo) / (hi - lo) : 0;
+  if (f < 0) f = 0;
+  if (f > 1) f = 1;
+  return (int16_t)(x0 + f * (x1 - x0));
+}
+static void legend(int16_t x, const char *const *names, const uint16_t *cols, uint8_t n) {
+  for (uint8_t i = 0; i < n; i++) {
+    if (!names[i]) continue;
+    box(x, BODY_Y + 7, 14, 8, cols[i]);
+    x += 18;
+    int16_t w = getFontStringWidth(F_SMALL, names[i]);
+    tl(F_SMALL, x, BODY_Y, w + 8, COLHDR_H, names[i], TFT_LIGHT_GREY, TFT_BLACK);
+    x += w + 16;
+  }
+}
+
+struct GLine { uint8_t line; uint16_t col; const char *name; bool dashed; };
+struct GDef { const char *name, *units; uint8_t n; GLine l[5]; };
+static const GDef GRAPHS[RG_COUNT] = {
+  { "ALTITUDE", "m", 2, { { L_ALT, TFT_WHITE, "ALT", false }, { L_RADAR, TFT_ORANGE, "RADAR < 5 km", true } } },
+  { "SPEED", "m/s", 2, { { L_VSRF, TFT_WHITE, "SURFACE", false }, { L_VORB, TFT_CYAN, "ORBITAL", false } } },
+  { "VERT SPEED", "m/s", 1, { { L_VVERT, TFT_WHITE, "V/S", false } } },
+  { "Ap / Pe", "m", 2, { { L_AP, TFT_GREEN, "Ap", false }, { L_PE, TFT_ORANGE, "Pe", false } } },
+  { "MACH", "", 1, { { L_MACH, TFT_WHITE, "MACH", false } } },
+  { "PITCH", "deg", 2, { { L_PITCH, TFT_WHITE, "PITCH", false }, { L_CMDPITCH, TFT_CYAN, "ASCENT A/P", false } } },
+  { "g", "g", 1, { { L_G, TFT_WHITE, "g", false } } },
+  { "Q", "kPa", 1, { { L_Q, TFT_WHITE, "Q", false } } },
+  { "HEAT", "%", 1, { { L_HEAT, TFT_ORANGE, "HOTTEST PART", false } } },
+  { "FUEL", "%", 5, { { L_LF, TFT_ORANGE, "LF", false }, { L_OX, TFT_SKY, "OX", false }, { L_SF, TFT_YELLOW, "SF", false },
+                      { L_MONO, TFT_MAGENTA, "MONO", false }, { L_EC, TFT_GREEN, "EC", false } } },
+  { "dV", "m/s", 2, { { L_DVSTG, TFT_CYAN, "STAGE", false }, { L_DVTOT, TFT_WHITE, "TOTAL", false } } },
+};
+static const char *const PROFILE_NAME[RP_COUNT] = { "ASCENT", "ALT / SPEED", "LANDING", "RE-ENTRY", "TOUCHDOWN" };
+
+static void plotHeader(const char *title, const char *sub) {
+  box(0, BODY_Y, SW, COLHDR_H, TFT_BLACK);
+  tl(F_SMALL, C_N, BODY_Y, 360, COLHDR_H, title, TFT_WHITE, TFT_BLACK);
+  tl(F_SMALL, 300, BODY_Y, 200, COLHDR_H, sub, TFT_GREY, TFT_BLACK);
+}
+
+static void drawGraph(const DskyView &v, uint8_t gi) {
+  const GDef &d = GRAPHS[gi];
+  const bool recent = recRecent();
+  const int16_t x0 = PL_X0, x1 = plotX1(v), y0 = PL_Y0, y1 = PL_Y1;
+  char t[48]; snprintf(t, sizeof t, "N%02u  %s%s%s%s", gi + 1, d.name, d.units[0] ? "  (" : "", d.units[0] ? (strcmp(d.units, "deg") ? d.units : "\xB0") : "", d.units[0] ? ")" : "");
+  plotHeader(t, recent ? "LAST 10 MINUTES" : "WHOLE FLIGHT");
+  const char *names[5]; uint16_t cols[5];
+  for (uint8_t i = 0; i < d.n; i++) { names[i] = d.l[i].name; cols[i] = d.l[i].col; }
+  if (!v.info) legend(520, names, cols, d.n);
+  uint16_t n = recPairs(recent);
+  float lo = NAN, hi = NAN;
+  for (uint16_t i = 0; i < n; i++) for (uint8_t k = 0; k < d.n; k++) {
+    float mn, mx;
+    if (!recPair(recent, d.l[k].line, i, mn, mx)) continue;
+    if (isnan(lo) || mn < lo) lo = mn;
+    if (isnan(hi) || mx > hi) hi = mx;
+  }
+  float ref = NAN; uint16_t refCol = TFT_GREY;
+  if (gi == RG_VS) ref = 0;
+  else if (gi == RG_MACH) ref = 1;
+  else if (gi == RG_HEAT) ref = 100;
+  else if (gi == RG_APPE && recAtmoTop() > 0) { ref = recAtmoTop(); refCol = TFT_SKY; }
+  if (isnan(lo)) {
+    plotFrame(x0, y0, x1, y1, niceAxis(0, 1), nullptr);
+    tc(F_ROW, x0, y0, x1 - x0, y1 - y0, recHasFlight() ? "NO DATA" : "NO FLIGHT", C_DIM, TFT_BLACK);
+    return;
+  }
+  if (gi == RG_FUEL) { lo = 0; hi = 100; }
+  if (!isnan(ref) && gi != RG_APPE) { lo = fminf(lo, ref); hi = fmaxf(hi, ref); }
+  if (gi == RG_HEAT) lo = 0;
+  Axis ay = niceAxis(lo, hi);
+  plotFrame(x0, y0, x1, y1, ay, nullptr);
+  float t0 = recPairT(recent, 0), t1 = recPairT(recent, (uint16_t)(n - 1));
+  if (!(t1 > t0)) t1 = t0 + 1;
+  if (!isnan(ref) && ref >= ay.lo && ref <= ay.hi) {
+    int16_t y = mapY(ref, ay, y0, y1);
+    for (int16_t x = x0 + 1; x < x1; x += 8) tft.drawFastHLine(x, y, 4, refCol);
+  }
+  // events as ticks along the time axis
+  for (uint16_t e = 0; e < recEventCount(); e++) {
+    float et = recEvent(e).t;
+    if (et < t0 || et > t1) continue;
+    tft.drawFastVLine(mapX(et, t0, t1, x0, x1), y1 + 1, 6, TFT_LIGHT_GREY);
+  }
+  for (uint8_t k = 0; k < d.n; k++) {
+    int16_t px = -1, py = 0;
+    for (uint16_t i = 0; i < n; i++) {
+      float mn, mx;
+      if (!recPair(recent, d.l[k].line, i, mn, mx)) { px = -1; continue; }
+      int16_t x = mapX(recPairT(recent, i), t0, t1, x0 + 1, x1 - 1);
+      int16_t ya = mapY(mx, ay, y0 + 1, y1 - 1), yb = mapY(mn, ay, y0 + 1, y1 - 1), ym = (int16_t)((ya + yb) / 2);
+      bool ink = !d.l[k].dashed || (i / 4) % 2 == 0;
+      if (ink) {
+        if (yb > ya) tft.drawFastVLine(x, ya, yb - ya + 1, d.l[k].col);
+        if (px >= 0) tft.drawLine(px, py, x, ym, d.l[k].col);
+      }
+      px = x; py = ym;
+    }
+  }
+  // the time axis
+  for (uint8_t i = 0; i <= 4; i++) {
+    float tt = t0 + (t1 - t0) * i / 4;
+    char b[20]; recTimeText(tt, b, sizeof b);
+    int16_t x = mapX(tt, t0, t1, x0, x1);
+    tc(F_SMALL, x - 60, y1 + 8, 120, 20, b, TFT_LIGHT_GREY, TFT_BLACK);
+  }
+}
+
+// One profile: points against two axes, with its own colours and marks
+static void drawProfile(const DskyView &v, uint8_t p) {
+  const int16_t x0 = PL_X0, x1 = plotX1(v), y0 = PL_Y0, y1 = PL_Y1;
+  uint16_t n; const RecPoint *pt = recProfile(p, n);
+  char t[48]; snprintf(t, sizeof t, "N%02u  %s", p + 1, PROFILE_NAME[p]);
+  plotHeader(t, recProfileLive(p) ? "RECORDING" : n ? "THE LAST ONE" : "");
+  static const char *const LG[RP_COUNT][3] = { { "ALTITUDE vs DOWNRANGE", nullptr, nullptr }, { "CLIMBING", "DESCENDING", nullptr },
+                                               { "V/S vs RADAR ALT", "1 g STOP", nullptr }, { "HEAT %", "g (right)", nullptr },
+                                               { "V/S", "HORIZONTAL", "g (right)" } };
+  static const uint16_t LC[RP_COUNT][3] = { { TFT_WHITE, 0, 0 }, { TFT_WHITE, TFT_ORANGE, 0 }, { TFT_WHITE, TFT_GREY, 0 },
+                                            { TFT_ORANGE, TFT_YELLOW, 0 }, { TFT_WHITE, TFT_SKY, TFT_YELLOW } };
+  if (!v.info) legend(520, LG[p], LC[p], 3);
+  if (!n) {
+    plotFrame(x0, y0, x1, y1, niceAxis(0, 1), nullptr);
+    tc(F_ROW, x0, y0, x1 - x0, y1 - y0, "NOT FLOWN", C_DIM, TFT_BLACK);
+    return;
+  }
+  float xl = pt[0].x, xh = pt[0].x, yl = pt[0].y, yh = pt[0].y, y2h = 0;
+  for (uint16_t i = 0; i < n; i++) {
+    xl = fminf(xl, pt[i].x); xh = fmaxf(xh, pt[i].x);
+    float a = pt[i].y, b = p == RP_TOUCHDOWN ? pt[i].y2 : a;
+    yl = fminf(yl, fminf(a, b)); yh = fmaxf(yh, fmaxf(a, b));
+    float g2 = p == RP_TOUCHDOWN ? pt[i].y3 : pt[i].y2;
+    y2h = fmaxf(y2h, g2);
+  }
+  const char *xu = "";
+  bool rev = false;
+  switch (p) {
+    case RP_ASCENT: xl = 0; yl = 0; xu = "DOWNRANGE (m)"; break;
+    case RP_ALTSPD: xl = 0; yl = 0; xu = "SURFACE SPEED (m/s)"; break;
+    case RP_LANDING: xl = 0; yh = fmaxf(yh, 0); xu = "RADAR ALTITUDE (m)"; break;
+    case RP_REENTRY: xl = 0; xh = fmaxf(xh, recProfileRef(p)); rev = true; yl = 0; yh = fmaxf(yh, 100); xu = "ALTITUDE (m), the atmosphere's top on the left"; break;
+    case RP_TOUCHDOWN: xu = "SECONDS FROM TOUCHDOWN"; yh = fmaxf(yh, 0); break;
+  }
+  Axis ay = niceAxis(yl, yh), ax = niceAxis(xl, xh, 5), ay2 = niceAxis(0, fmaxf(y2h, 1));
+  bool two = p == RP_REENTRY || p == RP_TOUCHDOWN;
+  plotFrame(x0, y0, x1, y1, ay, two ? &ay2 : nullptr);
+  auto X = [&](float x) { return rev ? mapX(ax.hi - (x - ax.lo), ax.lo, ax.hi, x0 + 1, x1 - 1) : mapX(x, ax.lo, ax.hi, x0 + 1, x1 - 1); };
+  // the x axis's numbers
+  float bigx = fmaxf(fabsf(ax.lo), fabsf(ax.hi));
+  for (float xv = ax.lo; xv <= ax.hi + ax.step * 0.01f; xv += ax.step) {
+    char b[16]; axisText(xv, ax.step, bigx, b, sizeof b);
+    tc(F_SMALL, X(xv) - 40, y1 + 6, 80, 18, b, TFT_LIGHT_GREY, TFT_BLACK);
+  }
+  tc(F_SMALL, x0, y1 + 22, x1 - x0, 18, xu, TFT_GREY, TFT_BLACK);
+  if (p == RP_LANDING && recProfileRef(p) > 0) {          // v² = 2 g h: a stop at 1 g just reaching the ground
+    float gs = recProfileRef(p); int16_t px = -1, py = 0;
+    for (int16_t x = x0 + 1; x < x1; x += 3) {
+      float h = ax.lo + (float)(x - x0) / (x1 - x0) * (ax.hi - ax.lo);
+      float vv = -sqrtf(2 * gs * fmaxf(h, 0));
+      if (vv < ay.lo) { px = -1; continue; }           // off the scale: not drawn along its edge
+      int16_t y = mapY(vv, ay, y0 + 1, y1 - 1);
+      if (px >= 0 && ((x - x0) / 12) % 2 == 0) tft.drawLine(px, py, x, y, TFT_GREY);
+      px = x; py = y;
+    }
+  }
+  if (p == RP_TOUCHDOWN) { int16_t zx = X(0); for (int16_t y = y0 + 1; y < y1; y += 8) tft.drawFastVLine(zx, y, 4, TFT_GREY); }
+  if (p == RP_LANDING || p == RP_TOUCHDOWN) { int16_t zy = mapY(0, ay, y0 + 1, y1 - 1); tft.drawFastHLine(x0 + 1, zy, x1 - x0 - 1, TFT_DARK_GREY); }
+  // the lines
+  for (uint8_t series = 0; series < (p == RP_TOUCHDOWN ? 3 : two ? 2 : 1); series++) {
+    int16_t px = -1, py = 0;
+    for (uint16_t i = 0; i < n; i++) {
+      float yv = series == 0 ? pt[i].y : series == 1 ? (p == RP_TOUCHDOWN ? pt[i].y2 : pt[i].y2) : pt[i].y3;
+      bool right = (p == RP_REENTRY && series == 1) || (p == RP_TOUCHDOWN && series == 2);
+      int16_t x = X(pt[i].x), y = mapY(yv, right ? ay2 : ay, y0 + 1, y1 - 1);
+      uint16_t c = LC[p][series];
+      if (p == RP_ALTSPD) c = (pt[i].flags & RPF_DESC) ? TFT_ORANGE : TFT_WHITE;
+      if (px >= 0) tft.drawLine(px, py, x, y, c);
+      else tft.drawPixel(x, y, c);
+      px = x; py = y;
+    }
+  }
+  // events on the curve: S a staging, Q max Q, A the atmosphere's top, T touchdown
+  for (uint16_t i = 0; i < n; i++) {
+    uint8_t f = pt[i].flags & 0xF0;
+    if (!f) continue;
+    int16_t x = X(pt[i].x), y = mapY(pt[i].y, ay, y0 + 1, y1 - 1);
+    char m[8] = ""; uint16_t c = TFT_CYAN;
+    if (f & RPF_EV_STAGE) strcat(m, "S");
+    if (f & RPF_EV_MAXQ) { strcat(m, "Q"); c = TFT_ORANGE; }
+    if (f & RPF_EV_ATMO) { strcat(m, "A"); c = TFT_SKY; }
+    if (f & RPF_EV_TOUCH) { strcat(m, "T"); c = TFT_GREEN; }
+    box(x - 3 < x0 ? x0 : x - 3, y - 3 < y0 ? y0 : y - 3, 7, 7, c);
+    int16_t lx = x + 6, ly = y - 22;
+    if (lx > x1 - 30) lx = x - 36;
+    if (ly < y0 + 2) ly = y + 6;
+    tl(F_SMALL, lx, ly, 30, 18, m, c, TFT_BLACK);
+  }
+}
+
+static uint32_t g_plotVer, g_plotStamp, g_plotMs;
+static void drawRecPlot(const DskyView &v) {
+  uint32_t ms = millis();
+  if (recStamp() != g_plotStamp && ms - g_plotMs >= 1000) { g_plotStamp = recStamp(); g_plotMs = ms; g_plotVer++; }
+  char sig[64]; snprintf(sig, sizeof sig, "plot|%u|%u|%d|%d|%lu", recView(), v.highlight, recRecent(), v.info, (unsigned long)g_plotVer);
+  if (!changed(E_ROW0, sig)) return;
+  box(0, BODY_Y, v.info ? INFO_X : SW, BAN_Y - 4 - BODY_Y, TFT_BLACK);
+  if (recView() == RV_GRAPHS) drawGraph(v, v.highlight < RG_COUNT ? v.highlight : 0);
+  else drawProfile(v, v.highlight < RP_COUNT ? v.highlight : 0);
+}
+
+static void drawRecHeader(const DskyView &v) {
+  char sig[16]; snprintf(sig, sizeof sig, "rh|%u|%d", recView(), v.info);
+  if (!changed(E_COLHDR, sig)) return;
+  box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
+  uint16_t c = TFT_GREY;
+  tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
+  bool ev = recView() == RV_EVENTS;
+  tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, ev ? "TIME" : "SUMMARY", c, TFT_BLACK);
+  tl(F_SMALL, C_STATE, BODY_Y, 300, COLHDR_H, ev ? "EVENT" : "", c, TFT_BLACK);
+}
+
+static void drawRecRow(const DskyView &v, uint8_t slot) {
+  const uint8_t r = (uint8_t)(v.top + slot);
+  int16_t y = ROW_Y0 + slot * ROW_H, ih = ROW_H - 4, iy = y + 2, w = v.info ? INFO_X : SW;
+  g_sig[E_NOW0 + slot][0] = 1;
+  char name[24] = "", val[96] = "";
+  bool ev = recView() == RV_EVENTS;
+  bool any = r < v.rowCount;
+  if (ev) {
+    if (r < recEventCount()) { recTimeText(recEvent(r).t, name, sizeof name); snprintf(val, sizeof val, "%s", recEvent(r).text); }
+    else if (r == 0) snprintf(val, sizeof val, recHasFlight() ? "NO EVENTS" : "NO FLIGHT YET");
+    else any = false;
+  } else if (any) recSummaryRow(r, name, sizeof name, val, sizeof val);
+  bool hl = any && r == v.highlight;
+  char sig[160]; snprintf(sig, sizeof sig, "rr|%d|%u|%d|%s|%s|%d", ev, r, hl, name, val, v.info);
+  if (!changed(E_ROW0 + slot, sig)) return;
+  box(0, y, w, ROW_H, TFT_BLACK);
+  if (!any) return;
+  char n[8]; snprintf(n, sizeof n, "N%02u", (unsigned)(r + 1));
+  if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
+  else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
+  tl(ev ? F_LAMP : F_LAMP, C_NAME, iy, C_NAME_W, ih, name, ev ? TFT_LIGHT_GREY : (hl ? TFT_WHITE : TFT_LIGHT_GREY), TFT_BLACK);
+  char t[96]; fit(F_LAMP, val, w - 8 - C_STATE, t, sizeof t);
+  uint16_t vc = !strcmp(val, "---") || !strncmp(val, "NO ", 3) ? C_DIM : TFT_WHITE;
+  if (ev && (strstr(val, "OFF") || !strncmp(val, "END", 3))) vc = TFT_ORANGE;
+  tl(F_LAMP, C_STATE, iy, w - 8 - C_STATE, ih, t, vc, TFT_BLACK);
+  if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
+}
+
+static uint8_t g_bodyMode = 0xFF;                      // 0 rows, 1 a P02 plot: a change clears the body
+static void bodyMode(const DskyView &v) {
+  uint8_t m = recPlotView(v) ? 1 : 0;
+  if (m == g_bodyMode) return;
+  g_bodyMode = m;
+  box(0, BODY_Y, SW, BAN_Y - 4 - BODY_Y, TFT_BLACK);
+  g_sig[E_COLHDR][0] = 1; g_sig[E_INFO][0] = 1;
+  for (uint8_t i = 0; i < MAX_ROWS; i++) { g_sig[E_ROW0 + i][0] = 1; g_sig[E_NOW0 + i][0] = 1; }
+}
+
 static void drawBody(const DskyView &v) {
+  bodyMode(v);
+  if (v.program == 2) {
+    if (recPlotView(v)) { drawRecPlot(v); return; }
+    drawRecHeader(v);
+    for (uint8_t r = 0; r < MAX_ROWS; r++) drawRecRow(v, r);
+    return;
+  }
   if (v.program == 1) {
     drawClHeader(v);
     for (uint8_t r = 0; r < MAX_ROWS; r++) drawClRow(v, r);
@@ -700,7 +1033,8 @@ static void drawInfo(const DskyView &v) {
   const RowDef *d = dskyRow(v.program, v.highlight);
   char sig[96];
   snprintf(sig, sizeof sig, "%d|%u|%u|%u|%u|%d|%d|%u", v.info, v.program, v.highlight, v.reason, v.reasonProg, v.refused,
-           clOpenList(), v.program == 1 && clOpenList() >= 0 ? (unsigned)clItemState((uint8_t)clOpenList(), v.highlight) : 0u);
+           clOpenList(), v.program == 1 && clOpenList() >= 0 ? (unsigned)clItemState((uint8_t)clOpenList(), v.highlight)
+                         : v.program == 2 ? (unsigned)(recStamp() / 25) : 0u);
   if (!changed(E_INFO, sig) || !v.info) return;
   const int16_t x = INFO_X, y = BODY_Y, w = SW - 4 - x, h = ROW_Y0 + MAX_ROWS * ROW_H - BODY_Y;
   box(x, y, w, h, TFT_OFF_BLACK);
@@ -709,7 +1043,19 @@ static void drawInfo(const DskyView &v) {
   auto line = [&](const char *t, uint16_t c, const ILI9341_t3_font_t *f) { tl(f, x + 4, ly, w - 8, 28, t, c, TFT_OFF_BLACK); ly += 30; };
   char b[64];
   line("INFO", TFT_WHITE, F_ROW);
-  if (v.program == 1) {
+  if (v.program == 2) {
+    static const char *const CARD[] = { "OK", "NO CARD", "FULL", "FAILED" };
+    if (recHasFlight()) { snprintf(b, sizeof b, "FLIGHT %04lu", (unsigned long)recNumber()); line(b, TFT_WHITE, F_LAMP); line(recVessel(), TFT_LIGHT_GREY, F_SMALL); }
+    else line("No flight yet", TFT_LIGHT_GREY, F_SMALL);
+    snprintf(b, sizeof b, "Card: %s", CARD[recCard() < 4 ? recCard() : 0]); line(b, TFT_LIGHT_GREY, F_SMALL);
+    snprintf(b, sizeof b, "Events: %u   Rows lost: %lu", recEventCount(), (unsigned long)recDropped()); line(b, TFT_LIGHT_GREY, F_SMALL);
+    char t[20]; recTimeText(recMissionTime(), t, sizeof t);
+    unsigned long rs = (unsigned long)recRealTime();
+    snprintf(b, sizeof b, "Mission %s, real %lu:%02lu", t, rs / 60, rs % 60); line(b, TFT_LIGHT_GREY, F_SMALL);
+    line("Mission time is estimated", TFT_GREY, F_SMALL);
+    line("under warp (design 4)", TFT_GREY, F_SMALL);
+    line("Console: flights, flight N", TFT_GREY, F_SMALL);
+  } else if (v.program == 1) {
     int8_t l = clOpenList();
     if (l < 0 && v.highlight < clListCount()) {
       const ClList *c = clList(v.highlight);
@@ -833,6 +1179,12 @@ static void hint(const DskyView &v, char *b, size_t n) {
   if (v.nounOpen) { snprintf(b, n, "NOUN: two digits.  KEY REL abandons"); return; }
   if (v.entryOpen) { snprintf(b, n, v.entryBad ? "Out of range: CLR or KEY REL" : "ENTR sends.  CLR clears, KEY REL abandons"); return; }
   if (!d) return;
+  if (v.program == 2) {
+    static const char *const H[] = { "PAGE: EVENTS", "ENC scrolls.  PAGE: GRAPHS", "ENC chooses, push: whole / 10 min.  PAGE: PROFILES",
+                                     "ENC chooses.  PAGE: SUMMARY" };
+    snprintf(b, n, "%s", H[recView() < RV_COUNT ? recView() : 0]);
+    return;
+  }
   if (v.program == 1) {
     int8_t l = clOpenList();
     if (l < 0) { snprintf(b, n, "PRO or ENTR opens the list"); return; }
