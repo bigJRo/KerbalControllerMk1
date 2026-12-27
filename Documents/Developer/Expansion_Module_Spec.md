@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.24 (Draft)  
-**Date:** 2026-12-26  
+**Version:** 0.25 (Draft)  
+**Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
 ---
@@ -304,7 +304,7 @@ The model's stand screw 91772A158:5 duplicates :1 (same position); there are fou
 
 **VBUS:** unpowered. The Ctrl Module's USBC2 leaves it unconnected, so the 4218 and the external cable carry none; the expansion's lead should leave it unconnected too. The Teensy is powered through VIN, as in the main controller.
 
-**Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual's setup section is updated when the expansion is built.
+**Kerbal Simpit:** the expansion has one Simpit link, so `Settings.cfg` grows from five ports to six. The Technical Information Manual describes it in its section 7.4 and in chapter 10, Expansion Module Operation (accepted by the owner, 2026-12-27).
 
 The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It only listens: nothing goes to KSP from the expansion. It sets the status flags the master reads (bit 0 link, bit 1 flight scene), puts the vessel and its SOI on the status strip, and gives each autopilot row a **NOW** value beside its target (§8.2), such as the altitude beside ALT's target. The handshake is tried only while the PC has the port open, so a closed KSP does not stall the keys. The expansion programs (§4.5) take their data the same way.
 
@@ -748,3 +748,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.22 | 2026-12-26 | **§4.7, E-43:** the flight recorder's design 0.3: MACH, PITCH (with the ascent autopilot's commanded pitch) and FUEL graphs, and a PROFILES view (ASCENT, ALT / SPEED, LANDING, RE-ENTRY, TOUCHDOWN) (owner, 2026-12-26) |
 | 0.23 | 2026-12-27 | **§4.7, E-43:** the flight recorder built as P02 RECORDER (expansion firmware 0.8.0; design 0.4: staging from FLIGHT_STATUS's stage, physics warp from its flag, the EVA pause, CARD FULL); E-43 Built |
 | 0.24 | 2026-12-27 | **§8.4, E-21:** closed: TIM chapter 4 accepted by the owner (2026-12-26). **E-16:** the manual's step done; Information Display 2's rebuild with the switch on remains, after E-13, E-14 and E-26 |
+| 0.25 | 2026-12-27 | **§6 Kerbal Simpit:** the Technical Information Manual's chapter 10, Expansion Module Operation, accepted by the owner: setup, keyboard and display, the programs, the autopilot pages, checklists, the flight recorder, the touch menu, malfunctions and the console; the later chapters renumbered 11–28 |
