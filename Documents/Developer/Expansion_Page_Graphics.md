@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Page Graphics (Design)
 
 **Document:** design for expansion spec item E-44  
-**Version:** 0.1 (for the owner's review)  
+**Version:** 0.2 (owner's answers taken; ready to build)  
 **Date:** 2026-12-27  
-**Status:** Design only. The mockups are drawn over the expansion 0.8.0 renders; nothing is built  
+**Status:** Design. The mockups are drawn over the expansion 0.8.0 renders; nothing is built yet  
 
 ---
 
@@ -49,7 +49,7 @@ Drawing follows the screen's rule (screen.cpp): each element has a signature and
 | **P30 ORBITAL** | ORBIT | The orbit around the body (§5), with the armed burn's point and the planned orbit dashed cyan; a time-to-burn bar | Orbital frame, Simpit |
 | **P20 ORBIT DATA** | ORBIT | The orbit to scale with Ap, Pe and the vessel; the atmosphere as a ring; the MARK snapshot dashed grey | Simpit |
 | **P21 MANEUVER** | BURN | Time-to-start bar; node dV, stage dV and vessel dV as bars on one scale, with STAGING marked where the stage runs out; an attitude ball with the node's direction | Simpit |
-| **P22 ENTRY** | ENTRY TRAJ | Altitude against speed: the atmosphere's top, the predicted entry point and angle (yellow), the path down to Pe in cyan, and a corridor (§6) | Simpit |
+| **P22 ENTRY** | ENTRY | The Information Display's re-entry corridor tape (§6): periapsis on a tape whose zones are DANGER, SAFE, AEROBRAKE and NO RE-ENTRY, with Pe as the pointer and TGT Pe as a cyan bug; windows for Pe's zone, the entry angle, the entry speed and the time to the atmosphere | Simpit, `body_params.h` |
 | **P23 SURFACE** | SURFACE | Radar-altitude and vertical-speed tapes, a time-to-impact bar, and the ground track as a compass needle | Simpit |
 | **P24 DELTA-V** | DELTA-V BUDGET | The vessel's dV as one bar, split into this stage and later stages; below, what CIRC, the node and escape each take, and what is left; the stage's burn time against the vessel's | Simpit |
 | **P40 TRANSFER** | TRANSFER | The parking orbit, the destination's orbit, the transfer half-ellipse in cyan, burn 1's point, and the ideal phase angle as a magenta arc (not to scale: the parking orbit is drawn larger, and the label says so) | The program's own results |
@@ -65,15 +65,46 @@ Drawn over the expansion 0.8.0 renders, in the firmware's colours. Fonts and fin
 | ![P81](assets/Expansion_Gfx_P81.png) P81 AIRCRAFT | ![P63](assets/Expansion_Gfx_P63.png) P63 LANDING |
 | ![P20](assets/Expansion_Gfx_P20.png) P20 ORBIT DATA | ![P21](assets/Expansion_Gfx_P21.png) P21 MANEUVER |
 | ![P22](assets/Expansion_Gfx_P22.png) P22 ENTRY | ![P24](assets/Expansion_Gfx_P24.png) P24 DELTA-V |
+| ![P11](assets/Expansion_Gfx_P11.png) P11 ASCENT | ![P30](assets/Expansion_Gfx_P30.png) P30 ORBITAL |
+| ![P91](assets/Expansion_Gfx_P91.png) P91 ROVER | |
 | ![P40](assets/Expansion_Gfx_P40.png) P40 TRANSFER | ![P41](assets/Expansion_Gfx_P41.png) P41 TARGET |
 
 ## 5. Shared Drawing Parts
 
 Built once in a new `instruments.cpp` and used by every page: the digital window, the vertical tape, the compass card, the orbit (a conic from Ap, Pe and the body's radius, `body_params.h`), the bar meter and the framed plot with its axes (shared with P02's `plotFrame`). The orbit is drawn edge-on in the orbit's own plane, periapsis to the right, the vessel at its true anomaly; a hyperbolic orbit is drawn as its arc out to the panel's edge.
 
-## 6. Questions for the Owner
+## 6. The Entry Corridor
 
-1. **Default right side:** instruments on by default, with COLUMNS a setting (proposed), or the other way round?
-2. **P22's corridor:** the mockup's shaded corridor is illustrative. A real one needs entry limits for each body with an atmosphere. Either set them by hand for Kerbin, Eve, Duna, Laythe and Jool (proposed: from the entry angles that work in play, about −2° to −8° at Kerbin) or leave the corridor out and plot only the predicted entry point and angle.
-3. **P00 INDEX:** left as a menu (proposed), or a small status picture of the autopilots?
-4. **Order of building:** the autopilot pages first (P81, P63, P91, P11, P30), then the programs; or the programs first, whose right half is empty today?
+P22 uses the corridor the Information Display's RE-ENTRY screen already draws (`_reCorridor()` and `_rePeRegime()` in `Screen_LNDG_Reentry.ino`), so the two displays always agree on where a periapsis falls. Both read the same `Software/Common/body_params.h`. The rule, for a body with an atmosphere:
+
+| Zone | Periapsis | Colour |
+|---|---|---|
+| NO RE-ENTRY | at or above the atmosphere's top (`lowSpace`) | light grey |
+| AEROBRAKE | from `safeTop` to the top | cyan |
+| SAFE | from `dangerLine` to `safeTop` | dark green |
+| DANGER | below `dangerLine` | red |
+
+`dangerLine` is `flyHigh × vFac` and `safeTop` is `min(reentryAlt × vFac, 0.92 × top)`, where `vFac` is the surface speed over the low circular speed (escape speed / √2), held between 1 and 1.7: a faster arrival moves both lines up. At Kerbin, from orbit, the zones are 0–18 km, 18–45 km, 45–70 km and above. The function is moved into a shared header so the expansion includes the same code; an airless body shows no tape, only "NO ATMOSPHERE".
+
+## 7. The Planned Autopilot Modes
+
+The modes chosen for later (spec §4.6, E-31 to E-40) each draw on the same page, so each adds to its page's panel when it is built:
+
+| Mode | Page | Adds |
+|---|---|---|
+| E-37 Launch window | P11 | While holding on the pad: a ground track of the target's plane sweeping toward the pad, the launch azimuth on a compass card, and a countdown window |
+| E-35 TOGA / TAKEOFF | P81 | A Vr mark on the IAS tape, a rotate pitch bug, and the gear-up height on the ALT tape |
+| E-34 LAND (aircraft) | P81 | A glide-slope plot (height against distance to the runway) with the flare height marked, and the touchdown sink rate on the V/S window |
+| E-36 TGT (landing) | P63 | A top-down plot of the target's offset with the vessel at the centre, range rings and the drift vector |
+| E-39 Auto-chute, auto-gear | P63 | Marks on the radar-altitude tape for chute and gear heights, and a safe-speed mark on a speed window |
+| E-31 MATCH PLANE, E-38 TRANSFER | P30 | The target's orbit over the vessel's, the relative node, and the phase angle (as P40 and P42) |
+| E-32 KILL REL | P30 | The R against R-DOT plot from P41 |
+| E-33 CIRC | P30 | Nothing new: the planned orbit already shows it |
+| E-40 Event sequencer | its own page | A list page; a timeline strip of the rules that have fired could come later |
+
+## 8. Owner's Answers (2026-12-27)
+
+1. **Default right side:** instruments on by default; COLUMNS is the setting.
+2. **P22's corridor:** reuse the Information Display's (§6).
+3. **P00 INDEX:** stays a menu.
+4. **Order of building:** no preference; the shared parts (§5) come first, then the autopilot pages and the programs.
