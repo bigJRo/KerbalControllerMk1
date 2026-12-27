@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Page Graphics (Design)
 
 **Document:** design for expansion spec item E-44  
-**Version:** 0.3 (owner's answers taken; ready to build)  
+**Version:** 0.4 (owner's answers taken; for review: the flown path and chute safety)  
 **Date:** 2026-12-27  
 **Status:** Design. The mockups are drawn over the expansion 0.8.0 renders; nothing is built yet  
 
@@ -49,7 +49,7 @@ Drawing follows the screen's rule (screen.cpp): each element has a signature and
 | **P30 ORBITAL** | ORBIT | The orbit around the body (§5), with the armed burn's point and the planned orbit dashed cyan; a time-to-burn bar | Orbital frame, Simpit |
 | **P20 ORBIT DATA** | ORBIT | The orbit to scale with Ap, Pe and the vessel; the atmosphere as a ring; the MARK snapshot dashed grey | Simpit |
 | **P21 MANEUVER** | BURN | Time-to-start bar; node dV, stage dV and vessel dV as bars on one scale, with STAGING marked where the stage runs out; an attitude ball with the node's direction | Simpit |
-| **P22 ENTRY** | ENTRY CORRIDOR | A plot of periapsis against speed, shaded into the DANGER, SAFE, AEROBRAKE and NO RE-ENTRY zones by the Information Display's corridor rule (§6); the vessel as a yellow triangle at (speed, Pe) with a trail of its last samples, so a deorbit burn is seen dropping it into the band; TGT Pe as a dashed cyan line; the low circular speed marked ORBITAL | Simpit, `body_params.h` |
+| **P22 ENTRY** | ENTRY | Altitude against speed, in two scales (§6): ENTRY, with the corridor zones and the flown path in yellow, and TERMINAL, with the parachute speeds (§6.2) | Simpit, `body_params.h`, settings |
 | **P23 SURFACE** | SURFACE | Radar-altitude and vertical-speed tapes, a time-to-impact bar, and the ground track as a compass needle | Simpit |
 | **P24 DELTA-V** | DELTA-V BUDGET | The vessel's dV as one bar, split into this stage and later stages; below, what CIRC, the node and escape each take, and what is left; the stage's burn time against the vessel's | Simpit |
 | **P40 TRANSFER** | TRANSFER | The parking orbit, the destination's orbit, the transfer half-ellipse in cyan, burn 1's point, and the ideal phase angle as a magenta arc (not to scale: the parking orbit is drawn larger, and the label says so) | The program's own results |
@@ -64,7 +64,8 @@ Drawn over the expansion 0.8.0 renders, in the firmware's colours. Fonts and fin
 |---|---|
 | ![P81](assets/Expansion_Gfx_P81.png) P81 AIRCRAFT | ![P63](assets/Expansion_Gfx_P63.png) P63 LANDING |
 | ![P20](assets/Expansion_Gfx_P20.png) P20 ORBIT DATA | ![P21](assets/Expansion_Gfx_P21.png) P21 MANEUVER |
-| ![P22](assets/Expansion_Gfx_P22.png) P22 ENTRY | ![P24](assets/Expansion_Gfx_P24.png) P24 DELTA-V |
+| ![P22](assets/Expansion_Gfx_P22.png) P22 ENTRY, after the deorbit burn | ![P24](assets/Expansion_Gfx_P24.png) P24 DELTA-V |
+| ![P22 mid](assets/Expansion_Gfx_P22_mid.png) P22 ENTRY, inside the atmosphere | ![P22 terminal](assets/Expansion_Gfx_P22_term.png) P22 ENTRY, TERMINAL scale |
 | ![P11](assets/Expansion_Gfx_P11.png) P11 ASCENT | ![P30](assets/Expansion_Gfx_P30.png) P30 ORBITAL |
 | ![P91](assets/Expansion_Gfx_P91.png) P91 ROVER | |
 | ![P40](assets/Expansion_Gfx_P40.png) P40 TRANSFER | ![P41](assets/Expansion_Gfx_P41.png) P41 TARGET |
@@ -73,9 +74,16 @@ Drawn over the expansion 0.8.0 renders, in the firmware's colours. Fonts and fin
 
 Built once in a new `instruments.cpp` and used by every page: the digital window, the vertical tape, the compass card, the orbit (a conic from Ap, Pe and the body's radius, `body_params.h`), the bar meter and the framed plot with its axes (shared with P02's `plotFrame`). The orbit is drawn edge-on in the orbit's own plane, periapsis to the right, the vessel at its true anomaly; a hyperbolic orbit is drawn as its arc out to the panel's edge.
 
-## 6. The Entry Corridor
+## 6. The Entry Page
 
-P22 draws its corridor from the rule the Information Display's RE-ENTRY screen already uses (`_reCorridor()` and `_rePeRegime()` in `Screen_LNDG_Reentry.ino`), so the two displays always agree on where a periapsis falls. Both read the same `Software/Common/body_params.h`. The Information Display shows it as a tape for the present speed; P22 plots the same rule across every speed, so the boundaries become curves (owner, 2026-12-27: keep the plot, use the existing math). For a body with an atmosphere:
+### 6.1 The corridor and the flown path
+
+P22 plots **altitude against speed**. Two things are drawn on it:
+
+- **The flown path, a yellow line,** from samples the page keeps once a second while P22 or the recorder is running (the recorder's track is used when it holds the flight). The vessel is the yellow triangle at its head. A deorbit burn shows as a step to the left at constant altitude, the entry as the line falling and then swinging left as the air slows the vessel.
+- **The corridor,** from the rule the Information Display's RE-ENTRY screen already uses (`_reCorridor()` and `_rePeRegime()` in `Screen_LNDG_Reentry.ino`), so the two displays always agree on where a periapsis falls. Both read `Software/Common/body_params.h`. The corridor judges the **periapsis**, not the present altitude, so above the atmosphere the periapsis is drawn as a white diamond below the vessel, joined to it by a dashed line, and it is the diamond that sits in a zone. TGT Pe is a dashed cyan line.
+
+The Information Display shows the rule as a tape for the present speed; P22 evaluates it across every speed, so the boundaries become curves (owner, 2026-12-27: keep the plot, use the existing math):
 
 | Zone | Periapsis | Colour |
 |---|---|---|
@@ -84,9 +92,25 @@ P22 draws its corridor from the rule the Information Display's RE-ENTRY screen a
 | SAFE | from `dangerLine(v)` to `safeTop(v)` | green |
 | DANGER | below `dangerLine(v)` | red |
 
-`dangerLine(v) = flyHigh × vFac(v)` and `safeTop(v) = min(reentryAlt × vFac(v), 0.92 × top)`, held at or above `dangerLine`, where `vFac(v)` is the speed over the low circular speed (escape speed / √2), held between 1 and 1.7. Below orbital speed both lines are flat; above it they rise, so a faster arrival needs a higher periapsis; past 1.7 times orbital speed they are flat again. At Kerbin: flat at 18 and 45 km up to 2426 m/s, rising to 31 and 64 km by 4125 m/s.
+`dangerLine(v) = flyHigh × vFac(v)` and `safeTop(v) = min(reentryAlt × vFac(v), 0.92 × top)`, held at or above `dangerLine`, where `vFac(v)` is the speed over the low circular speed (escape speed / √2), held between 1 and 1.7. Below orbital speed both lines are flat; above it they rise, so a faster arrival needs a higher periapsis. At Kerbin: flat at 18 and 45 km up to 2426 m/s, rising to 31 and 64 km by 4125 m/s. The function moves into a shared header so the expansion includes the same code.
 
-The plot's x axis runs to 1.8 times orbital speed, its y axis to 1.15 times the atmosphere's top. The function is moved into a shared header so the expansion includes the same code; an airless body shows "NO ATMOSPHERE" in place of the plot.
+**Inside the atmosphere** the periapsis has no meaning left for the corridor, so the zones are dimmed to thin outlines and the diamond is dropped; only the path remains bright.
+
+### 6.2 The TERMINAL scale and parachute safety
+
+Below **1000 m/s and 25 km** (as the Shuttle's entry displays step to smaller scales), the plot changes to 0–1000 m/s and 0–25 km and the corridor gives way to the parachute speeds, as vertical bands:
+
+| Band | Speed | Colour |
+|---|---|---|
+| MAIN SAFE | below the main chute speed | green |
+| DROGUE ONLY | between the main and drogue speeds | amber |
+| NO CHUTES | above the drogue speed | red |
+
+A window shows the speed in the band's colour with `MAIN: OK / WAIT` and `DROGUE: OK / WAIT`.
+
+**Where the limits come from.** Simpit does not, as far as the protocol shows, send KSP's own safe / risky / unsafe parachute indicator, so the limits are **settings** on the expansion: MAIN SAFE default 250 m/s and DROGUE SAFE default 450 m/s, surface speed, to be checked in play and set per craft if need be. E-39's auto-chute uses the same two settings, so the page and the automation agree.
+
+**A caution.** Beside the existing `CHECK CHUTE` caution (Expansion_Checklists.md), a new one, **`CHUTE FAST`**: amber on the status strip when the CHUTE switch is at ARM, the vessel is descending inside the atmosphere, and the speed is above the main limit; it clears when the speed is below it. It informs only, like every caution: it does not block the chute buttons. Blocking them at the master (an interlock on the Vehicle Control's MAIN CHUTE above the limit) is possible but would act on the vessel, so it is left as a question (§8).
 
 ## 7. The Planned Autopilot Modes
 
@@ -105,6 +129,9 @@ The modes chosen for later (spec §4.6, E-31 to E-40) each draw on the same page
 | E-40 Event sequencer | its own page | A list page; a timeline strip of the rules that have fired could come later |
 
 ## 8. Owner's Answers (2026-12-27)
+
+Still open: should the master also hold back MAIN CHUTE above the main limit (§6.2), or the caution alone?
+
 
 1. **Default right side:** instruments on by default; COLUMNS is the setting.
 2. **P22's corridor:** reuse the Information Display's (§6).
