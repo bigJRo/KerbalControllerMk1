@@ -13,7 +13,8 @@
                   A low pulse (10 ms, at the master's start-up and on MSTR RESET)
                   restarts the I2C target and redraws (onRstPulse); no reboot.
 
-   Outbound packet (ResourceDisp -> Master), I2C_PACKET_SIZE = 5 bytes (4 before 3.18.0):
+   Outbound packet (ResourceDisp -> Master), I2C_PACKET_SIZE = 5 bytes (4 before 3.18.0,
+   and 4 when built with RESOURCE_DISP_EXPANSION 0):
      Byte 0  : 0xAD  -- sync/magic byte for framing validation
      Byte 1  : flags
                  bit 0 = simpitConnected
@@ -52,7 +53,11 @@
 
 #define I2C_SLAVE_ADDR   KCM_I2C_ADDR_RESDISP       // #3C from SystemConfig
 #define I2C_INT_PIN      KCM_I2C_INT_PIN             // #3C from SystemConfig
+#if RESOURCE_DISP_EXPANSION
 #define I2C_PACKET_SIZE  5      // outbound: ResourceDisp -> Master (panel-specific)
+#else
+#define I2C_PACKET_SIZE  4      // outbound: without byte 4, the preset (RESOURCE_DISP_EXPANSION 0)
+#endif
 #define I2C_CMD_SIZE     2      // inbound:  Master -> ResourceDisp (panel-specific)
 #define I2C_SYNC_BYTE    KCM_I2C_SYNC_RESDISP       // #3C from SystemConfig
 
@@ -98,7 +103,9 @@ static void fillI2CPacketBuffer(uint8_t *buf) {
   buf[1] = flags;
   buf[2] = slotCount;
   buf[3] = (uint8_t)worst;
+#if RESOURCE_DISP_EXPANSION
   buf[4] = presetMatch();
+#endif
 }
 
 /***************************************************************************************

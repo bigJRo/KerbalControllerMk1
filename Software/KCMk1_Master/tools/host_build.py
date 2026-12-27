@@ -12,6 +12,10 @@ Serial and the I2C bus.
   python3 tools/host_build.py --simpit DIR       # compile against the real KerbalSimpit src/
   python3 tools/host_build.py --test             # build and run the selftest (tools/tests/)
   python3 tools/host_build.py --all [--simpit DIR]   # both, plus the config check
+  python3 tools/host_build.py --no-expansion ...     # as above, built with KCM_EXPANSION 0
+
+--all builds and tests both ways: with the expansion link (KCM_EXPANSION 1, the default)
+and without it (KCM_EXPANSION 0).
 
 The config check compares the display addresses and sync bytes in config.h with
 Software/Displays/libraries/KCMk1_SystemConfig, and the sketch's copy of body_params.h
@@ -42,6 +46,11 @@ COPIES   = ["body_params.h"]                 # sketch copies of Software/Common 
 
 FLAGS = ["-std=gnu++17", "-Wall", "-Wextra", "-Werror", "-Wno-unused-parameter",
          "-Wno-format-truncation", "-DKCM_HOST=1"]
+
+
+def set_expansion(on):
+    global FLAGS
+    FLAGS = [f for f in FLAGS if not f.startswith("-DKCM_EXPANSION=")] + ["-DKCM_EXPANSION=%d" % (1 if on else 0)]
 
 
 def sketch_sources():
@@ -139,13 +148,19 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--simpit", help="KerbalSimpit library src/ directory (default: the stand-in)")
     ap.add_argument("--test", action="store_true", help="build and run the selftest")
-    ap.add_argument("--all", action="store_true", help="compile (stand-in, and --simpit if given), selftest, config check")
+    ap.add_argument("--all", action="store_true", help="compile (stand-in, and --simpit if given), selftest, config check; with and without the expansion")
+    ap.add_argument("--no-expansion", action="store_true", help="build with KCM_EXPANSION 0")
     a = ap.parse_args()
+    set_expansion(not a.no_expansion)
     if a.all:
         ok = build(None)
         if a.simpit:
             ok = build(a.simpit) and ok
         ok = config_check() and ok
+        ok = selftest() and ok
+        print("== KCM_EXPANSION 0")
+        set_expansion(False)
+        ok = build(None) and ok
         ok = selftest() and ok
     elif a.test:
         ok = selftest()

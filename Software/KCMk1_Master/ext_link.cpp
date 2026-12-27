@@ -34,6 +34,9 @@
    and it is re-probed every EXT_REPROBE_MS, with a stuck-bus recovery on EXT first. When
    it answers again its sequence number is reset and CONTROL and BACKLIGHT go out at
    once. Nothing here touches the main bus.
+
+   Built only with KCM_EXPANSION 1 (config.h, the default). Built with 0, for a controller
+   that will never have one, the functions below are empty and the `ext` command says so.
 ****************************************************************************************/
 #include "ext_link.h"
 #include "config.h"
@@ -46,6 +49,8 @@
 #include "cag.h"
 #include "panels.h"
 #include <string.h>
+
+#if KCM_EXPANSION
 
 static const uint8_t EXT_REQ_PROCEED  = 0x2;      // requestType (I2C spec §15.3)
 static const uint8_t EXT_OP_AP_OFF    = 0x12;
@@ -286,3 +291,22 @@ void extInit() {
   extBusInit();
   consoleRegister("ext", "the expansion: status, commands, EXT bus counts", cmdExt);
 }
+
+#else   // KCM_EXPANSION 0: a controller without the expansion. Nothing of the link is built.
+
+static ExtStatus g_ext;
+const ExtStatus &extStatus() { return g_ext; }
+bool extBoot(uint32_t) { return false; }
+void extService() {}
+void extSendBacklight(const uint8_t *, uint8_t) {}
+
+static void cmdExt(const char *) { conPrintf("expansion: not built (KCM_EXPANSION 0 in config.h)"); }
+
+void extInit() {
+  memset(&g_ext, 0, sizeof g_ext);
+  g_ext.program = 0xFF;
+  g_master.expansionPresent = false;
+  consoleRegister("ext", "the expansion: not built in this firmware", cmdExt);
+}
+
+#endif  // KCM_EXPANSION

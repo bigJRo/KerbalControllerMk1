@@ -118,6 +118,10 @@ static void stepDevices() {
 }
 
 static void stepExpansion() {
+#if !KCM_EXPANSION
+  bootLineS(SEV_INFO, "EXPANSION NOT BUILT", "EXPANSION  NOT BUILT (KCM_EXPANSION 0)");
+  return;
+#endif
   if (extBoot(CARRIER_BOOT_WAIT_MS)) {
     const ExtStatus &e = extStatus();
     bootLineS(SEV_OK, bootFmt("EXPANSION v%u.%u.%u", e.fw[0], e.fw[1], e.fw[2]),

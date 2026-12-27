@@ -9,6 +9,8 @@
 #include "infodisp_link.h"
 #include "switches.h"
 
+#if KCM_EXPANSION
+
 
 static const uint32_t SG1_AP = 1u << 21, SG1_ENGINE = 1u << 22;
 static const uint8_t  OP_AP_OFF = 0x12, OP_ENG_ALT = 0x23, OP_ENG_HDG = 0x25, OP_MARK = 0x60;
@@ -206,3 +208,23 @@ void runStage9() {
   testLink(b);
   testPanelState(b);
 }
+
+#else   // KCM_EXPANSION 0: nothing of the link is built
+
+static void preset(Bench &) { Wire1.log.clear(); }
+
+void runStage9() {
+  Bench b;
+  printf("expansion: not built (KCM_EXPANSION 0)\n");
+  powerOnBoot(b, 1, preset);
+  CHECK(b.rig.si.shows("EXPANSION NOT BUILT") && b.rig.si.sevOf("EXPANSION NOT BUILT") == 0,
+        "boot line EXPANSION NOT BUILT, as information");
+  CHECK(!Wire1.begun && Wire1.log.empty(), "Wire1 never started");
+  runFor(6000);
+  CHECK(Wire1.log.empty() && !extStatus().present && !g_master.expansionPresent, "no probe, no frames");
+  Serial.out.clear();
+  consoleExec("ext");
+  CHECK(Serial.out.find("not built") != std::string::npos, "the ext command says it is not built");
+}
+
+#endif

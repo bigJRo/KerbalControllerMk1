@@ -2,7 +2,7 @@
 
 # KCMk1_ResourceDisp
 
-**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.18.0
+**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.19.0
 Teensy 4.1 firmware for the KSP resource monitoring display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -146,6 +146,7 @@ Operating-mode tunables are in `AAA_Config.ino`; the slot/cache sizing constants
 
 | Constant | Location | Default | Description |
 |----------|----------|---------|-------------|
+| `RESOURCE_DISP_EXPANSION` | `KCMk1_ResourceDisp.h` | `1` | `1`: the status packet carries byte 4, the matching preset, for the Expansion Module's checklists. `0`: the 4-byte packet of 3.17.0, for a controller that will never have the expansion. The master takes either (3.19.0; `Expansion_Module_Spec.md` §4.4). |
 | `debugMode` | `AAA_Config.ino` | `false` | Enables Serial debug output (touch coordinates, screen transitions, Simpit messages). |
 | `demoMode` | `AAA_Config.ino` | `false` | `true` = sine-wave demo values, no KSP connection. Can also be toggled at runtime by the I2C master, and only by it: see **Demo Mode**. |
 | `DEMO_EVA` | `AAA_Config.ino` | `false` | With `demoMode`, start the demo on EVA: the fixed EVA slot set and the ring-gauge layout. Bench switch for the EVA screen; no effect in live mode. |
@@ -184,7 +185,7 @@ The Resource Display operates as an I2C slave at address **0x11** (`KCM_I2C_ADDR
 
 ### Outbound Packet — ResourceDisp → Master
 
-Size: **5 bytes** (4 before 3.18.0). Sent in response to `KCM_I2C_BUS.requestFrom(0x11, 5)` (Wire2) after INT asserts.
+Size: **5 bytes** (4 before 3.18.0, and 4 when built with `RESOURCE_DISP_EXPANSION` 0). Sent in response to `KCM_I2C_BUS.requestFrom(0x11, 5)` (Wire2) after INT asserts.
 
 | Byte | Field | Description |
 |------|-------|-------------|
@@ -360,6 +361,7 @@ The ResourceDisp follows the same deterministic startup handshake as the other K
 
 | Version | Notes |
 |---------|-------|
+| **3.19.0** | **The `RESOURCE_DISP_EXPANSION` switch** (`KCMk1_ResourceDisp.h`, default 1; expansion spec §4.4). Built with 0, status byte 4 is left out and the packet is the 4 bytes of 3.17.0, for a controller without the Expansion Module. `behaviour_selftest.py` checks both builds (`-D RESOURCE_DISP_EXPANSION=0`). |
 | **3.18.0** | **Status byte 4, the matching preset** (expansion spec E-42, the checklists; I2C spec v2.28). The status packet grows to 5 bytes; byte 4 names the preset the slot set equals (`presetMatch()` in `Resources.ino`, `lastPresetLoaded` set by the preset keys), so the master can tell the expansion's checklists which preset is up: the Technical Information Manual's lists want `Resource Display preset – SPC` and the like. The master accepts the 4-byte packet of older firmware. Checked by `tools/behaviour_selftest.py`. |
 | **3.17.0** | **Own standby screen** (owner, 2026-12-05). The standby screen is `/Standby_ResourceDisp_1024x600.bmp`, with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **3.16.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link and the bar layout carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |

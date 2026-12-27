@@ -3,6 +3,7 @@
 ****************************************************************************************/
 #pragma once
 #include <Arduino.h>
+#include "config.h"
 
 struct ExtStatus {
   bool     present;         // answering; false until the boot probe or a re-probe finds it
@@ -25,4 +26,6 @@ bool  extBoot(uint32_t waitMs);                    // boot: PROCEED, wait for it
 void  extService();                                // reads, commands, the 100 ms frames
 void  extSendBacklight(const uint8_t *frame, uint8_t n);   // carriers.cpp's BACKLIGHT frame (no-op while absent)
 const ExtStatus &extStatus();
+#if KCM_EXPANSION
 uint8_t extBuildPanelState(uint8_t *f);         // the 0xA3 frame into f (PANEL_STATE_LEN); its length
+#endif

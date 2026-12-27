@@ -84,7 +84,7 @@ The Module UI Reference v5.9 is **superseded** for button maps and switch groups
 | **Report** | Boot progress to the Sys Info Display; debug and a command console on Serial |
 | **Look after the board** | Fan, power monitor, watchdog, display reset |
 
-**Out of scope:** the expansion unit. Its pins (EXT bus, EXT_INT_1 / 2) are reserved and left idle.
+**The Expansion Module** (added after the eight stages, as stage 9; `Expansion_Module_Spec.md`): a second autopilot console on its own bus, EXT (Wire1), through the RJ45 link (I2C spec §15.5; `ext_link.cpp`). It is optional: built with `KCM_EXPANSION` 1 (the default) the master finds it at boot or later, and works without it. Built with 0 nothing of the link is built and the EXT pins are left idle.
 
 ## 4. Architecture
 
@@ -193,6 +193,7 @@ Software/KCMk1_Master/
 | 5 | Load the stored INT map (EEPROM) | `INT MAP: STORED / DEFAULT` | — |
 | 6 | Module discovery and INT learning (§6.2), then one read of the switch modules | one line per module: `0x24 VEHICLE  B_INT_4  OK` / MISSING / WRONG TYPE (Serial adds the module's versions, sketch then library, `OK  v2.3.0 / lib 2.5.0`, or one version for a standalone sketch, `OK  v2.5.0`, from master v0.10.5; the Sys Info short form stays `VEHICLE OK`); `SW GRP 1  ENGINE … A/P …`, `CTRL MODE …` | 50 ms per module |
 | 7 | Display carriers: PROCEED to each, wait for its status | one line per display: `ANNUNCIATOR  OK` / NO ANSWER | 500 ms each |
+| 7a | The Expansion Module on EXT: PROCEED, wait for its status *(stage 9)* | `EXPANSION v0.8.0` / `EXPANSION NONE` (information) / `EXPANSION NOT BUILT` (`KCM_EXPANSION` 0) | `CARRIER_BOOT_WAIT_MS` |
 | 8 | First Simpit handshake attempt | `KSP: CONNECTING …` | about 1 s (library) |
 | 9 | Start the watchdog (§12.3) | `WATCHDOG ON` | — |
 
@@ -766,6 +767,7 @@ The old sketch declares a watchdog but never starts it. This is the design (sett
 | **Info Display 1 0x12** | Control bytes; console summary | **Input test screen frames** while that screen is open (§13.1); BACKLIGHT frame |
 | **Info Display 2 0x13** | Control bytes; autopilot console frames and summary (unchanged protocol) | BACKLIGHT frame |
 | **Sys Info Display 0x14** | §14 | New |
+| **Expansion Module 0x15** (EXT) | CONTROL with PROCEED, the console summary and frames, the panel-state frame 0xA3, BACKLIGHT (I2C spec §15.5) | Stage 9; not built with `KCM_EXPANSION` 0 |
 
 **Backlight** (GitHub #47). The master sends each of the four 7" displays a 4-byte BACKLIGHT frame, `[0xB8, flight %, standby %, 0]` (I2C spec §15.3), to all four at once on a change and every 2 s (`CARRIER_BACKLIGHT_MS`), so a display that restarted gets it again. The levels start at `BL_FLIGHT_PCT` 70 % and `BL_STANDBY_PCT` 20 % (`config.h`; the host build checks them against `KCM_BL_BRIGHTNESS_PCT` / `KCM_BL_STANDBY_PCT` in KCMk1_SystemConfig), and the `backlight` console command changes them until a restart. A display uses the standby level while it shows its standby screen, clamps every level to its 5 % floor and ramps between levels over 300 ms. The Annunciator dims like the others.
 
@@ -828,6 +830,7 @@ One PR per stage.
 | 6 | **Remaining panels** | UI, Function, Time + Pre-Warp (availability), GPWS | All of §8 covered. **Built** |
 | 7 | **Autopilots** | Port (§11), authority rule, Info Display 2 consoles | Autopilot checks pass; consoles engage / disengage. **Built** |
 | 8 | **Board and cutover** | Fan, INA228, Sys Info status frame; delete `Controller_Main`; rewrite the Hardware Reference and Module UI Reference; update the test plan; close #89 | Nothing refers to `Controller_Main`. **Built** |
+| 9 | **Expansion Module** | `ext_link`: EXT bus, status read, commands through the console rules, frames, panel-state frame 0xA3; the `KCM_EXPANSION` switch | Selftest stage 9 passes with the switch on and off. **Built** (master 0.14.0–0.17.0) |
 
 The work outside the master (§17) runs alongside and is needed for full bench tests:
 - the Sys Info Display firmware, by stage 1's bench test;
@@ -900,8 +903,8 @@ The full pin map and wiring are in Inventory §1–§4. Summary for `config.h`:
 | 34 | B_INT_SAFE2 (B1) — unused (100 kΩ pull-down) |
 | 2 | RST out (7" displays): open drain, low pulse, released to an input |
 | 18 / 19 | `Wire` SDA / SCL (BUS) |
-| 17 / 16 | `Wire1` SDA / SCL (EXT) — reserved |
-| 33 / 32 | EXT_INT_1 in / EXT_INT_2 out — reserved |
+| 17 / 16 | `Wire1` SDA / SCL (EXT): the Expansion Module (idle with `KCM_EXPANSION` 0) |
+| 33 / 32 | EXT_INT_1 in (the expansion has a command) / EXT_INT_2 out (spare, left high) |
 | 0, 1, 3, 11, 12, 13, 24 | Not connected |
 
 **Board devices:**

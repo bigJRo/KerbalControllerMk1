@@ -6,7 +6,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 |---|---|
 | **Version** | 0.8.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` (keypad logic §7.6, pins §4.1) |
-| **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.15.0 `ext_link.cpp` |
+| **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.15.0 `ext_link.cpp` (0.16.0 for the checklists), built with `KCM_EXPANSION` 1, the default: a master built with 0 never answers, and the expansion stays on WAITING FOR THE MASTER |
 | **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
 | **Libraries** | WS2812Serial (Teensyduino), KerbalSimpit; from `Software/Displays/libraries`: KerbalDisplayCommon, KCM_Display, KCMk1_SystemConfig, with their TeensyRA8876-8080, TeensyRA8876-GFX-Common and ILI9341_fonts (`Software/Displays/PORTING_7inch_TFT.md`) |
 

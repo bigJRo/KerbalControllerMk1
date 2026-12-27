@@ -15,7 +15,7 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 16
+#define KCM_MASTER_VERSION_MINOR 17
 #define KCM_MASTER_VERSION_PATCH 0
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
@@ -114,6 +114,16 @@ static const uint8_t BL_STANDBY_PCT   = 20;
 #define KCM_I2C_100KHZ 0
 #endif
 static const uint32_t I2C_CLOCK_HZ    = KCM_I2C_100KHZ ? 100000 : 400000;
+
+// The Expansion Module (expansion spec §4.4, master 0.17.0). 1, the default: the EXT link
+// is built in, and the expansion is found at boot or later, or reported EXPANSION NONE, so
+// this build serves a controller with or without one. 0: a controller that will never have
+// one. Nothing of the link is built: Wire1 is not started, the EXT_INT lines are left as
+// inputs, no panel-state, summary or BACKLIGHT frame goes out, the boot line reads
+// EXPANSION NOT BUILT and the `ext` command says so. Build with -DKCM_EXPANSION=0.
+#ifndef KCM_EXPANSION
+#define KCM_EXPANSION 1
+#endif
 
 // The EXT clock, on its own flag: the Cat6 link to the expansion (expansion spec E-13)
 // is a different path from the BUS's ribbons. Build with -DKCM_EXT_100KHZ=1 to drop it.

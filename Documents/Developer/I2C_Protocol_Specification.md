@@ -1,11 +1,11 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.28  
+**Version:** 2.29  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Date:** 2026-12-23
+**Date:** 2026-12-27
 
 ---
 
@@ -574,7 +574,7 @@ Every carrier's outbound packet begins with **byte 0 = its sync byte** (per the 
 | Carrier | Packet size | Layout reference |
 |---------|-------------|------------------|
 | Annunciator (0x10) | 6 bytes (flags + all 25 C&W bits across 4 bytes) | `KCMk1_Annunciator/README.md` |
-| Resource Display (0x11) | 5 bytes; byte 4 is the preset the slots match (0 none, 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV: every slot in the preset and every other resource of the preset known absent; 0 on EVA), ResourceDisp 3.18.0. The master reads 5 and accepts 4 from an older display (preset unknown) | `KCMk1_ResourceDisp/README.md` |
+| Resource Display (0x11) | 5 bytes; byte 4 is the preset the slots match (0 none, 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV: every slot in the preset and every other resource of the preset known absent; 0 on EVA), ResourceDisp 3.18.0. The master reads 5 and accepts 4 from an older display, or one built with `RESOURCE_DISP_EXPANSION` 0 (3.19.0): preset unknown | `KCMk1_ResourceDisp/README.md` |
 | Info Display 1/2 (0x12/0x13) | 10 bytes (3 status + 7-byte Ascent-AP command frame). Status byte 1 bit 3: AUTO, the display chooses its own screen (InfoDisp 1.29.0; 0 from older firmware) | `KCMk1_InfoDisp/README.md`, `Ascent_Autopilot_Interface.md` |
 
 ### 15.3 Inbound Control Byte (Master → Carrier)
@@ -733,6 +733,7 @@ The Expansion Module (`Expansion_Module_Spec.md`) is the controller's autopilot 
 | Master side | `Wire1`, SDA 17 / SCL 16, through the Ctrl Module's second LTC4311, the 50-pin IDC, the Extension board and the RJ45 link (Hardware Reference §8.4, §10) |
 | Expansion side | `Wire2` (Teensy 4.1 SDA2 = 25, SCL2 = 24), target address **0x15** |
 | Clock | **400 kHz**, as the main bus. A build flag `KCM_EXT_100KHZ` drops it to 100 kHz if the Cat6 bench check (expansion spec E-13) fails |
+| Build | The master builds this link with `KCM_EXPANSION` 1 (`config.h`, the default; master 0.17.0). Built with 0, Wire1 is never started and the expansion is never addressed |
 | EXT_INT_1 | Expansion → master, master pin 33, **active low**: the expansion holds it low while it has a command queued |
 | EXT_INT_2 | Master → expansion, master pin 32: spare. The master leaves it high |
 | RST | The 7" displays' reset (master pin 2) reaches the expansion on RJ45 pin 6: the boot pulse restarts it with the displays (§3.1) |
@@ -852,6 +853,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.25 | 2026-12-05 | §15.3 input test frames: screen 18 on Information Display 2 is the ROVER MAP (InfoDisp 1.27.0); the input test meaning is Information Display 1's alone, as the master already reads it. No protocol change. |
 | 2.27 | 2026-12-26 | §15.3: the Information Display summary (0xAA) grows to 10 bytes; byte 9 counts the expansion's MARK presses mod 256 (the expansion's own summary stays 9 bytes). The aircraft frame also goes to Information Display 1 while an aircraft mode is engaged. **§15.5:** 0x60 MARK now feeds that count. Master 0.15.0, InfoDisp 1.28.0 (expansion spec E-22, E-23) |
 | 2.28 | 2026-12-26 | §15.2: Information Display status byte 1 bit 3 is AUTO (InfoDisp 1.29.0); the Resource Display's status grows to 5 bytes, byte 4 the preset its slots match (ResourceDisp 3.18.0; the master accepts 4). **§15.5:** the 21-byte panel-state frame 0xA3 to the expansion every cycle, for the checklists (master 0.16.0, expansion 0.7.0, expansion spec E-42) |
+| 2.29 | 2026-12-27 | §15.2: a Resource Display built with `RESOURCE_DISP_EXPANSION` 0 sends the 4-byte status (ResourceDisp 3.19.0). §15.5: the master's `KCM_EXPANSION` build switch (master 0.17.0) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |

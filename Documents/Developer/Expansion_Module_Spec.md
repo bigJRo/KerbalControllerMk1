@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.25 (Draft)  
+**Version:** 0.26 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -143,6 +143,16 @@ The master keeps every autopilot: its control laws, the arbiter, the interlocks 
 1. **Until the expansion passes its bench checks,** the consoles on Information Display 2 stay as they are. The master serves both: it takes commands from either and sends state to both.
 2. **Afterwards,** the consoles (ASC, ACAP, RVAP, ORAP, LDAP), the A/P sidebar key and the autopilot rules of the mission screen are removed from Information Display 2. Key 6 becomes MAP, the new ROVER MAP screen (§8.4). This is built as a compile-time switch (owner, 2026-12-26; InfoDisp 1.28.0): `INFO_DISP_EXPANSION_CONSOLE` in `KCMk1_InfoDisp.h`, 0 by default, keeps the consoles; built as 1, key 6 is MAP, the TGT key's ring loses MAP, and no key reaches a console. The mode annunciator and the screens' autopilot marks stay in both builds. Information Display 2 is rebuilt with 1 once the expansion passes its bench checks. The master keeps sending Information Display 2 the autopilot status frames, which now feed the graphics of §8.4 instead of the consoles. The Technical Information Manual (chapter 4) is updated to match.
 3. **Without the expansion,** the controller then has no autopilot console; HOLD still works, and the Information Displays still show what an engaged autopilot is doing.
+
+**Build switches** (owner, 2026-12-27: every firmware can be built with or without the expansion). Each firmware whose behaviour changes with the expansion has one switch, set in its header or with `-D`:
+
+| Firmware | Switch | Default | With the expansion (1) | Without (0) |
+|---|---|---|---|---|
+| Master | `KCM_EXPANSION` (`config.h`) | 1 | The EXT link: the expansion found at boot or later, EXPANSION NONE when absent, so this build also serves a controller without one | Nothing of the link built; Wire1 idle; boot line EXPANSION NOT BUILT (master 0.17.0) |
+| Information Display 2 | `INFO_DISP_EXPANSION_CONSOLE` (`KCMk1_InfoDisp.h`) | 0 | Key 6 is MAP; the five consoles are not reached (1.28.0) | The five consoles on key 6 (A/P) |
+| Resource Display | `RESOURCE_DISP_EXPANSION` (`KCMk1_ResourceDisp.h`) | 1 | Status byte 4, the preset, for the checklists | The 4-byte status of 3.17.0 (3.19.0) |
+
+The defaults build a controller that works with or without the expansion; Information Display 2 keeps its consoles until the expansion passes its bench checks (E-16). The Information Displays' AUTO bit and the ROVER MAP marks have no switch: without the expansion they cost nothing and nothing reads them. The Annunciator, the Systems Information Display and the panel modules do nothing for the expansion, so they have none.
 
 ### 4.5 Expansion Programs
 
@@ -749,3 +759,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.23 | 2026-12-27 | **§4.7, E-43:** the flight recorder built as P02 RECORDER (expansion firmware 0.8.0; design 0.4: staging from FLIGHT_STATUS's stage, physics warp from its flag, the EVA pause, CARD FULL); E-43 Built |
 | 0.24 | 2026-12-27 | **§8.4, E-21:** closed: TIM chapter 4 accepted by the owner (2026-12-26). **E-16:** the manual's step done; Information Display 2's rebuild with the switch on remains, after E-13, E-14 and E-26 |
 | 0.25 | 2026-12-27 | **§6 Kerbal Simpit:** the Technical Information Manual's chapter 10, Expansion Module Operation, accepted by the owner: setup, keyboard and display, the programs, the autopilot pages, checklists, the flight recorder, the touch menu, malfunctions and the console; the later chapters renumbered 11–28 |
+| 0.26 | 2026-12-27 | **§4.4:** the build switches, one per firmware the expansion changes: the master's `KCM_EXPANSION` (master 0.17.0), Information Display 2's `INFO_DISP_EXPANSION_CONSOLE` (1.28.0) and the Resource Display's `RESOURCE_DISP_EXPANSION` (3.19.0) (owner, 2026-12-27) |
