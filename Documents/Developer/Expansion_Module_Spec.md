@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.23 (Draft)  
+**Version:** 0.24 (Draft)  
 **Date:** 2026-12-26  
 **Document type:** Developer — Hardware Design Specification
 
@@ -630,7 +630,7 @@ The ASCENT, DESCENT, ORBIT and NAVIGATION changes can be made before the expansi
 - **ROVER MAP marks**, 1.28.0 (E-22): the master counts the expansion's MARK commands in a tenth byte of the Information Displays' summary (master 0.15.0); Information Display 2 drops a numbered orange cross at the rover's dead-reckoned position for each, keeping 16.
 - **AIRCRAFT**, 1.28.0 (E-23), Information Display 1: the master sends it the aircraft frame while a mode is engaged. The title bar names the engaged modes on every screen; the targets are sky blue: ATT on the pitch tape, HDG on the heading tape, V/S as a bracket on the VSI, ALT under ALT.SL and IAS or MACH under IAS.
 
-Every graphic of §8.4 is now built. The Technical Information Manual's chapter 4 is in the owner's review as a tracked draft (E-21).
+Every graphic of §8.4 is now built. The Technical Information Manual's chapter 4 describes them, accepted by the owner on 2026-12-26 (E-21).
 
 ---
 
@@ -679,12 +679,12 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable, the main enclosure's patch cord and the 30 cm lead of the expansion's Adafruit 4215): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
 | E-15 | Closed: the program list is built (§4.5). First set (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET. Second set (owner, 2026-12-26; firmware 0.6.0): P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE (to an inclination or into a target's plane). A later program is a new item | — |
-| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds in a tracked draft for the owner's review. Still to do: the manual accepted; Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
+| E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds (accepted by the owner, 2026-12-26). Still to do: Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
 | E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
-| E-21 | Information Display firmware for §8.4: done (InfoDisp 1.23.0–1.28.0, §8.4 status). TIM chapter 4 (the AIRCRAFT targets and the ROVER MAP's marks) in a tracked draft for the owner's review | Docs |
+| E-21 | Closed: the Information Display firmware for §8.4 (InfoDisp 1.23.0–1.28.0, §8.4 status), and TIM chapter 4 on the AIRCRAFT targets and the ROVER MAP's marks, accepted by the owner on 2026-12-26 | — |
 | E-22 | Closed: MARK reaches the ROVER MAP. Command 0x60 to the master (I2C spec §15.5), counted in byte 9 of the Information Displays' summary (master 0.15.0, I2C spec v2.27), drawn as numbered marks (InfoDisp 1.28.0) | — |
 | E-23 | Closed: the master sends Information Display 1 the aircraft frame 0xA6 while a mode is engaged (master 0.15.0); the AIRCRAFT screen draws the targets (InfoDisp 1.28.0) | — |
 | E-24 | Closed: the layouts are done (KC-01-2702 Rev B, KC-01-2712 Rev A); 5V and 5V_LED are separate nets and the resistor values match §5.1 | — |
@@ -747,3 +747,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.21 | 2026-12-26 | **§4.7, E-42:** the checklists built: P01 CHECKLIST (expansion 0.7.0), the 35 lists generated from the manual's chapter 9; the panel-state frame 0xA3 (master 0.16.0, I2C spec 2.28); InfoDisp 1.29.0 reports AUTO and ResourceDisp 3.18.0 its preset. The flight recorder's design 0.2 (5 Hz, eight graphs, oldest flights deleted) |
 | 0.22 | 2026-12-26 | **§4.7, E-43:** the flight recorder's design 0.3: MACH, PITCH (with the ascent autopilot's commanded pitch) and FUEL graphs, and a PROFILES view (ASCENT, ALT / SPEED, LANDING, RE-ENTRY, TOUCHDOWN) (owner, 2026-12-26) |
 | 0.23 | 2026-12-27 | **§4.7, E-43:** the flight recorder built as P02 RECORDER (expansion firmware 0.8.0; design 0.4: staging from FLIGHT_STATUS's stage, physics warp from its flag, the EVA pause, CARD FULL); E-43 Built |
+| 0.24 | 2026-12-27 | **§8.4, E-21:** closed: TIM chapter 4 accepted by the owner (2026-12-26). **E-16:** the manual's step done; Information Display 2's rebuild with the switch on remains, after E-13, E-14 and E-26 |
