@@ -1,0 +1,165 @@
+// Stage 9 selftest: the expansion on EXT (Wire1; I2C spec §15.5) — the boot probe and
+// its line, the status read, a command through the shared engage rules with its ACK
+// (and the fast read on EXT_INT_1), the frames by program and the every-fifth-cycle
+// frame of a different autopilot, demo, HOLD_AP_OFF and MARK, a bad checksum, the
+// BACKLIGHT frame, absence and the re-probe, and that nothing reaches the main bus.
+#include "harness.h"
+#include "ext_link.h"
+#include "hold_autopilot.h"
+#include "infodisp_link.h"
+
+
+static const uint32_t SG1_AP = 1u << 21, SG1_ENGINE = 1u << 22;
+static const uint8_t  OP_AP_OFF = 0x12, OP_ENG_ALT = 0x23, OP_ENG_HDG = 0x25, OP_MARK = 0x60;
+
+struct ExpansionSim : SimDevice {
+  uint8_t flags = 0x0B, program = 81, fw[3] = { 0, 3, 1 };
+  struct Cmd { uint8_t seq, op; float v; };
+  std::vector<Cmd> q;
+  uint8_t nextSeq = 1;
+  bool corrupt = false;                        // its reads carry a wrong checksum while set
+  int acked = 0;
+  std::vector<std::vector<uint8_t>> rx;
+  void intLine() { stubPin(PIN_EXT_INT_1) = q.empty() ? HIGH : LOW; }
+  void command(uint8_t op, float v) { q.push_back({ nextSeq, op, v }); nextSeq = nextSeq == 255 ? 1 : nextSeq + 1; intLine(); }
+  bool onWrite(const uint8_t *b, int n, bool) override {
+    rx.push_back(std::vector<uint8_t>(b, b + n));
+    if (n == 2 && !q.empty() && b[1] == q.front().seq) { q.erase(q.begin()); acked++; intLine(); }
+    return true;
+  }
+  int onRead(uint8_t *b, int n) override {
+    uint8_t p[EXP_STATUS_LEN] = { SYNC_EXPANSION, flags, program, (uint8_t)q.size() };
+    if (!q.empty()) { p[4] = q.front().seq; p[5] = q.front().op; memcpy(p + 6, &q.front().v, 4); }
+    for (int i = 4; i < 10; i++) p[10] ^= p[i];
+    if (corrupt) p[10] ^= 0xFF;
+    memcpy(p + 11, fw, 3);
+    int k = n < EXP_STATUS_LEN ? n : EXP_STATUS_LEN; memcpy(b, p, k); return k;
+  }
+  int count(uint8_t sync, int len) const { int c = 0; for (auto &f : rx) if ((int)f.size() == len && f[0] == sync) c++; return c; }
+  const std::vector<uint8_t> *last(uint8_t sync) const {
+    for (auto it = rx.rbegin(); it != rx.rend(); ++it) if (it->size() > 2 && (*it)[0] == sync) return &*it;
+    return nullptr;
+  }
+};
+
+static ExpansionSim g_exp;
+static bool g_attach;
+static void preset(Bench &b) {
+  b.m(MOD_FUNCTION).state = SG1_AP | SG1_ENGINE;
+  for (int a = 0; a < 128; a++) Wire1.detach(a);
+  if (g_attach) Wire1.attach(ADDR_EXPANSION, &g_exp);
+  Wire1.log.clear();
+  g_exp.rx.clear();
+  g_exp.intLine();
+}
+
+static void telemetry() {
+  flightStatusMessage fs = {};
+  fs.flightStatusFlags = FLIGHT_IN_FLIGHT; fs.vesselSituation = 8; fs.vesselType = 8;
+  inbound(FLIGHT_STATUS_MESSAGE, &fs, sizeof fs);
+  altitudeMessage alt = { 1500.0f, 1400.0f };           inbound(ALTITUDE_MESSAGE, &alt, sizeof alt);
+  velocityMessage vel = { 2300.0f, 120.0f, 0.0f };      inbound(VELOCITY_MESSAGE, &vel, sizeof vel);
+  airspeedMessage as = { 120.0f, 0.35f, 1.0f };         inbound(AIRSPEED_MESSAGE, &as, sizeof as);
+  vesselPointingMessage vp = { 90.0f, 2.0f, 0.0f, 90.0f, 0.0f, 90.0f, 0.0f };
+  inbound(ROTATION_DATA_MESSAGE, &vp, sizeof vp);
+  atmoConditionsMessage at = {}; at.atmoCharacteristics = HAS_ATMOSPHERE | IS_IN_ATMOSPHERE; at.airDensity = 1.0f;
+  inbound(ATMO_CONDITIONS_MESSAGE, &at, sizeof at);
+}
+static void fly(uint32_t ms) { for (uint32_t t = 0; t < ms; t += 50) { telemetry(); runFor(50); } }
+
+static bool mainBusTouched() { for (auto &r : Wire.log) if (r.addr == ADDR_EXPANSION) return true; return false; }
+
+static void testAbsent(Bench &b) {
+  printf("expansion: none at boot\n");
+  g_attach = false;
+  powerOnBoot(b, 1, preset);
+  CHECK(b.rig.si.shows("EXPANSION NONE") && b.rig.si.sevOf("EXPANSION NONE") == 0, "boot line EXPANSION NONE, as information");
+  CHECK(Wire1.begun && Wire1.clock == 400000, "EXT on Wire1 at 400 kHz");
+  CHECK(!extStatus().present && !g_master.expansionPresent && extStatus().badReads == 0, "absent, and no error counted");
+  Wire1.log.clear();
+  runFor(4000);
+  CHECK(Wire1.log.empty(), "nothing written while absent");
+  runFor(1100);
+  CHECK(!Wire1.log.empty() && Wire1.log.back().read, "re-probed after 5 s (a read only)");
+  CHECK(!mainBusTouched(), "the main bus never addresses 0x15");
+}
+
+static void testLink(Bench &b) {
+  printf("expansion: boot, status, frames\n");
+  g_attach = true; g_exp = ExpansionSim();
+  powerOnBoot(b, 1, preset);
+  CHECK(b.rig.si.shows("EXPANSION v0.3.1") && b.rig.si.sevOf("EXPANSION v0.3.1") == 1, "boot line EXPANSION v0.3.1");
+  CHECK(!g_exp.rx.empty() && g_exp.rx.front().size() == 2 && (g_exp.rx.front()[0] >> 4) == 0x2,
+        "first write is CONTROL with PROCEED (releases its boot hold)");
+  enterFlight();
+  fly(300);
+  const ExtStatus &e = extStatus();
+  CHECK(e.present && e.program == 81 && e.fw[1] == 3, "status read: program P81, firmware");
+  CHECK(g_exp.last(0xAA) && g_exp.last(0xAA)->size() == 9, "summary 0xAA");
+  CHECK(g_exp.last(0xA6) && g_exp.last(0xA6)->size() == 48, "P81: aircraft frame 0xA6");
+  CHECK(g_exp.last(SYNC_BACKLIGHT) && g_exp.last(SYNC_BACKLIGHT)->size() == BACKLIGHT_LEN, "BACKLIGHT frame");
+  g_panel.trim = true; fly(200);
+  bool bit2 = false; for (auto &f : g_exp.rx) if (f.size() == 2 && (f[0] & 0x04)) bit2 = true;
+  CHECK(!bit2, "control byte bit 2 (reserved) stays 0 with trim on");
+  g_panel.trim = false;
+
+  printf("expansion: a command through the engage rules, ACKed at once\n");
+  g_exp.command(OP_ENG_ALT, 1.0f);
+  telemetry(); runFor(25);
+  CHECK(hpGetStatus().pitchMode == HP_PITCH_ALT, "ENGAGE ALT from the expansion: the hold autopilot holds altitude");
+  CHECK(g_exp.acked == 1 && g_exp.q.empty() && stubPin(PIN_EXT_INT_1) == HIGH, "ACKed once, within 25 ms (read on EXT_INT_1)");
+  fly(300);
+  CHECK(e.commands == 1, "applied once");
+  b.rig.id2.command(OP_ENG_HDG, 1.0f); g_exp.command(OP_ENG_HDG, 0.0f);   // both consoles, seq 1 and 2
+  fly(200);
+  CHECK(b.rig.id2.acked == 1 && g_exp.acked == 2, "each console's sequence is its own");
+
+  printf("expansion: HOLD_AP_OFF ignored, MARK acknowledged\n");
+  g_exp.command(OP_AP_OFF, 0.0f); fly(150);
+  CHECK(hpAnyEngaged() && g_exp.acked == 3, "HOLD_AP_OFF: ACKed, nothing disengaged");
+  g_exp.command(OP_MARK, 0.0f); fly(150);
+  CHECK(hpAnyEngaged() && g_exp.acked == 4, "MARK: ACKed");
+
+  printf("expansion: a bad checksum is dropped, then read again\n");
+  uint32_t n = e.commands;
+  g_exp.corrupt = true; g_exp.command(OP_ENG_HDG, 1.0f);
+  fly(150);
+  CHECK(e.badXsum >= 2 && g_exp.acked == 4 && e.commands == n, "bad XOR: dropped on every read, not applied, not ACKed");
+  CHECK(e.present, "a bad checksum is not a bad read");
+  g_exp.corrupt = false; fly(150);
+  CHECK(e.commands == n + 1 && g_exp.acked == 5 && hpGetStatus().latMode == HP_LAT_HDG, "the next read applies it once");
+
+  printf("expansion: frames by program\n");
+  g_exp.program = 91; g_exp.rx.clear(); fly(1000);
+  int rover = g_exp.count(0xA7, 36), air = g_exp.count(0xA6, 48);
+  CHECK(rover >= 7 && air >= 1 && air <= 3, "P91 with the aircraft autopilot flying: rover frames, every fifth the aircraft's (%d / %d)", rover, air);
+  g_exp.program = 0; g_exp.rx.clear(); fly(500);
+  CHECK(g_exp.count(0xA6, 48) >= 4 && g_exp.count(0xA7, 36) == 0, "P00: the frame of the autopilot that is flying");
+  g_exp.flags |= EXT_FLAG_DEMO; fly(200); g_exp.rx.clear(); fly(500);
+  CHECK(g_exp.count(0xAA, 9) == 0 && g_exp.count(0xA6, 48) == 0 && !g_exp.rx.empty(), "demo: CONTROL only, no status frames");
+  g_exp.flags &= ~EXT_FLAG_DEMO;
+
+  printf("expansion: absent after three bad reads, back on the re-probe\n");
+  Wire1.detach(ADDR_EXPANSION);
+  fly(400);
+  CHECK(!e.present && !g_master.expansionPresent, "three failed reads: absent");
+  Wire1.log.clear(); fly(2000);
+  CHECK(Wire1.log.empty(), "nothing written while absent");
+  g_exp = ExpansionSim(); g_exp.nextSeq = 5;      // restarted; its next sequence number is one the master has used
+  Wire1.attach(ADDR_EXPANSION, &g_exp);
+  fly(3200);
+  CHECK(e.present, "answers the re-probe");
+  CHECK(g_exp.rx.size() >= 2 && g_exp.rx[0].size() == 2 && g_exp.rx[1].size() == BACKLIGHT_LEN && g_exp.rx[1][0] == SYNC_BACKLIGHT,
+        "CONTROL and BACKLIGHT at once");
+  g_exp.command(OP_ENG_HDG, 0.0f); fly(150);
+  CHECK(g_exp.acked == 1 && hpGetStatus().latMode != HP_LAT_HDG, "its sequence starts again (seq 5 applied)");
+  CHECK(!mainBusTouched(), "the main bus never addresses 0x15");
+  leaveFlight();
+  Wire1.detach(ADDR_EXPANSION);
+}
+
+void runStage9() {
+  Bench b;
+  testAbsent(b);
+  testLink(b);
+}

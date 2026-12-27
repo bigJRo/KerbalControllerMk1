@@ -32,6 +32,7 @@
    and RVR.
    Stage 8 (board): the 12 V power monitor, the fan from the board temperature, the Sys
    Info Display's status screen.
+   Stage 9 (expansion): the Expansion Module on EXT (Wire1), I2C spec §15.5.
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
    Written for Jeb's Controller Works.
@@ -54,6 +55,7 @@
 #include "panels.h"
 #include "ksp_frame.h"
 #include "autopilots.h"
+#include "ext_link.h"
 #include <strings.h>
 
 static void cmdStatus(const char *) {
@@ -116,6 +118,7 @@ void setup() {
   panelsInit();
   frameInit();
   autopilotsInit();
+  extInit();
   simpitInit();
   bootSequence();
   safeLinesInit();                  // after boot step 1 set the pins up; the level now is no edge

@@ -31,6 +31,10 @@
 
    Info Display 1 (0x12) never carries a command (its console is compiled out), so only
    the mission panel is polled.
+
+   The expansion (ext_link.cpp, I2C spec §15.5) is the second console: it sends the same
+   command frame, which goes through idlApply, and gets the same frames, built here by
+   idlBuildFrame, so the two consoles cannot disagree.
 ****************************************************************************************/
 #include "control_links.h"
 #include "ascent_autopilot.h"
@@ -52,17 +56,11 @@ static const uint32_t IDL_POLL_MS = 50;
 static const uint32_t IDL_PUSH_MS = 100;
 
 static const uint8_t IDL_SYNC_OUT      = 0xAE;   // InfoDisp -> master framing byte
-static const uint8_t IDL_SYNC_ASCENT   = 0xA5;
-static const uint8_t IDL_SYNC_AIRCRAFT = 0xA6;
-static const uint8_t IDL_SYNC_ROVER    = 0xA7;
-static const uint8_t IDL_SYNC_ORBITAL  = 0xA8;
-static const uint8_t IDL_SYNC_LANDING  = 0xA9;
 static const uint8_t IDL_LEN_ASCENT    = 40;
 static const uint8_t IDL_LEN_AIRCRAFT  = 48;   // grew from 44: gs angle (Mission_Autopilot.md §8.1)
 static const uint8_t IDL_LEN_ROVER     = 36;   // grew from 28: followRange, stopDist
 static const uint8_t IDL_LEN_ORBITAL   = 52;
 static const uint8_t IDL_LEN_LANDING   = 44;
-static const uint8_t IDL_SYNC_SUMMARY  = 0xAA;   // every cycle, both displays (#83)
 static const uint8_t IDL_LEN_SUMMARY   = 9;
 
 // InfoDisp ScreenType values for the three consoles (KCMk1_InfoDisp.h)
@@ -171,7 +169,7 @@ static bool idlAllowed(uint8_t op, float v) {
 /***************************************************************************************
    Apply one console command
 ****************************************************************************************/
-static void idlApply(uint8_t op, float v) {
+void idlApply(uint8_t op, float v) {
   if (!idlAllowed(op, v)) return;
   dbg(DBG_AP, "console command %02X %s", op, fstr(v, 2));
   switch (op) {
@@ -301,10 +299,9 @@ static uint8_t idlLandingFlags(const LandingStatus &s) {
 // 9-byte summary: [0] 0xAA, [1] ascent flags, [2] aircraft flags, [3] rover flags,
 // [4] orbital flags, [5] landing flags, [6] landing mode, [7] landing entry,
 // [8] control group 1–6 (the displays offset their CAG indicators by it, cag.h).
-static void idlPushSummary() {
+static uint8_t idlBuildSummary(uint8_t *st) {
   HoldStatus h = hpGetStatus();
   LandingStatus l = lpGetStatus();
-  uint8_t st[IDL_LEN_SUMMARY];
   st[0] = IDL_SYNC_SUMMARY;
   st[1] = idlAscentFlags(apGetStatus(), apGetConfig());
   st[2] = idlAircraftFlags(h);
@@ -314,67 +311,66 @@ static void idlPushSummary() {
   st[6] = l.mode;
   st[7] = l.entry ? 1 : 0;
   st[8] = (g_panel.ctrlGrp >= 1 && g_panel.ctrlGrp <= CAG_GROUPS) ? g_panel.ctrlGrp : 1;
-  idlWrite(ADDR_INFODISP_1,  st, IDL_LEN_SUMMARY);
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_SUMMARY);
+  return IDL_LEN_SUMMARY;
 }
 
-static void idlPushAscent() {
+static uint8_t idlBuildAscent(uint8_t *st) {
   AscentStatus s = apGetStatus();
   AscentConfig &c = apGetConfig();
-  uint8_t st[IDL_LEN_ASCENT] = {0};
+  memset(st, 0, IDL_LEN_ASCENT);
   st[0] = IDL_SYNC_ASCENT;
   st[1] = idlAscentFlags(s, c);
   st[2] = (uint8_t)s.phase;
   float f[9] = { c.targetApoapsis, c.targetInclination, c.loft, c.targetRoll, c.maxG,
                  s.cmdPitch, s.cmdHeading, s.cmdThrottle, s.dynPressure };
   memcpy(&st[4], f, sizeof(f));
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_ASCENT);
+  return IDL_LEN_ASCENT;
 }
 
-static void idlPushAircraft() {
+static uint8_t idlBuildAircraft(uint8_t *st) {
   HoldStatus s = hpGetStatus();
-  uint8_t st[IDL_LEN_AIRCRAFT] = {0};
+  memset(st, 0, IDL_LEN_AIRCRAFT);
   st[0] = IDL_SYNC_AIRCRAFT;
   st[1] = idlAircraftFlags(s);
   st[2] = s.pitchMode; st[3] = s.latMode; st[4] = s.thrMode;
   st[5] = s.reason;    st[6] = s.reasonAge; st[7] = 0;
   float f[10] = { s.att, s.aoa, s.vs, s.alt, s.roll, s.hdg, s.ias, s.mach, s.gs, s.cmdThrottle };
   memcpy(&st[8], f, sizeof(f));
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_AIRCRAFT);
+  return IDL_LEN_AIRCRAFT;
 }
 
-static void idlPushRover() {
+static uint8_t idlBuildRover(uint8_t *st) {
   HoldStatus s = hpGetStatus();
-  uint8_t st[IDL_LEN_ROVER] = {0};
+  memset(st, 0, IDL_LEN_ROVER);
   st[0] = IDL_SYNC_ROVER;
   st[1] = idlRoverFlags(s);
   st[2] = s.roverReason; st[3] = s.roverReasonAge;
   float f[8] = { s.cruiseSp, s.rhdgSp, s.maxSpeed, s.maxSlope, s.maxRoll, s.followRange, s.stopDist, s.cmdWheel };
   memcpy(&st[4], f, sizeof(f));
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_ROVER);
+  return IDL_LEN_ROVER;
 }
 
-static void idlPushOrbital() {
+static uint8_t idlBuildOrbital(uint8_t *st) {
   BurnStatus s = bpGetStatus();
-  uint8_t st[IDL_LEN_ORBITAL] = {0};
+  memset(st, 0, IDL_LEN_ORBITAL);
   st[0] = IDL_SYNC_ORBITAL;
   st[1] = idlOrbitalFlags(s);
   st[2] = s.mode; st[3] = s.phase; st[4] = s.reason; st[5] = s.reasonAge;
   float f[11] = { s.targetAp, s.targetPe, s.targetInc, s.apprRate, s.apprDist, s.dvTotal, s.dvRemaining,
                   s.tIgnition, s.burnDuration, s.accelEst, s.cmdThrottle };
   memcpy(&st[8], f, sizeof(f));
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_ORBITAL);
+  return IDL_LEN_ORBITAL;
 }
 
-static void idlPushLanding() {
+static uint8_t idlBuildLanding(uint8_t *st) {
   LandingStatus s = lpGetStatus();
-  uint8_t st[IDL_LEN_LANDING] = {0};
+  memset(st, 0, IDL_LEN_LANDING);
   st[0] = IDL_SYNC_LANDING;
   st[1] = idlLandingFlags(s);
   st[2] = s.mode; st[3] = s.entry ? 1 : 0; st[4] = s.reason; st[5] = s.reasonAge; st[6] = s.accelSource;
   float f[9] = { s.descRate, s.hovrAlt, s.twrOverride, s.margin, s.entryAoa, s.entryRoll, s.ignitionAlt, s.accelEst, s.cmdThrottle };
   memcpy(&st[8], f, sizeof(f));
-  idlWrite(ADDR_INFODISP_2, st, IDL_LEN_LANDING);
+  return IDL_LEN_LANDING;
 }
 
 // No console on screen: push the frame of the autopilot that is flying, if any (0.12.0).
@@ -384,13 +380,32 @@ static void idlPushLanding() {
 // targets and modes as well as the summary's flags. One frame per cycle, in the order
 // Info Display 2 picks the console for the A/P key: orbital, landing, aircraft, rover,
 // ascent.
-static void idlPushEngaged() {
-  if (idlOrbitalFlags(bpGetStatus()) & 0x43)               { idlPushOrbital();  return; }
-  if (idlLandingFlags(lpGetStatus()) & 0x01)               { idlPushLanding();  return; }
+uint8_t idlEngagedSync() {
+  if (idlOrbitalFlags(bpGetStatus()) & 0x43)               return IDL_SYNC_ORBITAL;
+  if (idlLandingFlags(lpGetStatus()) & 0x01)               return IDL_SYNC_LANDING;
   const HoldStatus h = hpGetStatus();
-  if (idlAircraftFlags(h) & 0x01)                          { idlPushAircraft(); return; }
-  if (idlRoverFlags(h) & 0x47)                             { idlPushRover();    return; }
-  if (idlAscentFlags(apGetStatus(), apGetConfig()) & 0x01) { idlPushAscent();   return; }
+  if (idlAircraftFlags(h) & 0x01)                          return IDL_SYNC_AIRCRAFT;
+  if (idlRoverFlags(h) & 0x47)                             return IDL_SYNC_ROVER;
+  if (idlAscentFlags(apGetStatus(), apGetConfig()) & 0x01) return IDL_SYNC_ASCENT;
+  return 0;
+}
+
+uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf) {
+  switch (sync) {
+    case IDL_SYNC_SUMMARY:  return idlBuildSummary(buf);
+    case IDL_SYNC_ASCENT:   return idlBuildAscent(buf);
+    case IDL_SYNC_AIRCRAFT: return idlBuildAircraft(buf);
+    case IDL_SYNC_ROVER:    return idlBuildRover(buf);
+    case IDL_SYNC_ORBITAL:  return idlBuildOrbital(buf);
+    case IDL_SYNC_LANDING:  return idlBuildLanding(buf);
+  }
+  return 0;
+}
+
+static void idlPush(uint8_t sync) {
+  uint8_t buf[IDL_FRAME_MAX];
+  uint8_t n = idlBuildFrame(sync, buf);
+  if (n) idlWrite(ADDR_INFODISP_2, buf, n);
 }
 
 void idlService() {
@@ -399,14 +414,17 @@ void idlService() {
   if (now - g_idlLastPushMs >= IDL_PUSH_MS) {
     g_idlLastPushMs = now;
     if (g_idlDemo) return;                       // display drives its own status in demo
-    idlPushSummary();                            // both displays, every cycle (#83)
+    uint8_t sum[IDL_LEN_SUMMARY];
+    idlBuildSummary(sum);                        // both displays, every cycle (#83)
+    idlWrite(ADDR_INFODISP_1, sum, IDL_LEN_SUMMARY);
+    idlWrite(ADDR_INFODISP_2, sum, IDL_LEN_SUMMARY);
     switch (g_idlScreen) {
-      case IDL_SCREEN_LNCHAP: idlPushAscent();   break;
-      case IDL_SCREEN_ACFTAP: idlPushAircraft(); break;
-      case IDL_SCREEN_ROVRAP: idlPushRover();    break;
-      case IDL_SCREEN_ORBTAP: idlPushOrbital();  break;
-      case IDL_SCREEN_LNDGAP: idlPushLanding();  break;
-      default:                idlPushEngaged();  break;   // a phase screen: its overlays
+      case IDL_SCREEN_LNCHAP: idlPush(IDL_SYNC_ASCENT);   break;
+      case IDL_SCREEN_ACFTAP: idlPush(IDL_SYNC_AIRCRAFT); break;
+      case IDL_SCREEN_ROVRAP: idlPush(IDL_SYNC_ROVER);    break;
+      case IDL_SCREEN_ORBTAP: idlPush(IDL_SYNC_ORBITAL);  break;
+      case IDL_SCREEN_LNDGAP: idlPush(IDL_SYNC_LANDING);  break;
+      default:                idlPush(idlEngagedSync());  break;   // a phase screen: its overlays
     }
   }
 }

@@ -259,13 +259,14 @@ def frame(s, f):
     s.text(tx + 10, py + 5.6, "PACKAGE", size=2.0, anchor="middle", weight="bold")
     base = f.get("dwg_no", "KC-01-0000")[:-1]
     docs = f.get("package_docs") or "01234"     # a package may have no assembly drawing
-    cw5 = (tw - 20) / len(docs)
-    for k, d in enumerate(docs):
-        code, name = doc_types(f)[d][:2]
-        cur = f.get("dwg_no", "").endswith(d)
+    # package_list: explicit [[dwg_no, code, name], ...] for a package that spans drawing families
+    cells = f.get("package_list") or [[base + d] + list(doc_types(f)[d][:2]) for d in docs]
+    cw5 = (tw - 20) / len(cells)
+    for k, (dno, code, name) in enumerate(cells):
+        cur = f.get("dwg_no", "") == dno
         cx = tx + 20 + k * cw5
         s.rect(cx, py, cw5, PKG_H, fill=CUR if cur else "none", sw=0.5 if cur else 0.25)
-        s.text(cx + cw5 / 2, py + 3.0, f"{base}{d} {code}", size=2.4, anchor="middle", weight="bold" if cur else "normal")
+        s.text(cx + cw5 / 2, py + 3.0, f"{dno} {code}", size=2.4 if len(cells) < 6 else 2.1, anchor="middle", weight="bold" if cur else "normal")
         s.text(cx + cw5 / 2, py + 5.7, name, size=1.7, anchor="middle", c=GREY)
     return {"x0": M_IN + 4, "y0": M_IN + 4, "x1": W - M_IN - 4, "y1": H - M_IN - 4,
             "tb_x": tx, "tb_y": py, "rev_x": rx, "rev_y": rev_bottom}

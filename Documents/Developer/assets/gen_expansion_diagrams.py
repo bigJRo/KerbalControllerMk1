@@ -96,19 +96,19 @@ class Svg:
 def block_diagram():
     s = Svg(1400, 890)
     s.t(30, 30, "KCMk1 Expansion Module: block diagram", size=19, weight="bold", anchor="start")
-    s.t(30, 50, "Expansion Module Specification v0.9, §4.1. One board, one Teensy 4.1: it draws the 7\" display, reads the keypad and is the master's EXT target.",
+    s.t(30, 50, "Expansion Module Specification v0.13, §4.1. One board, one Teensy 4.1: it draws the 7\" display, reads the keypad and is the master's EXT target.",
         size=12, anchor="start", fill="#607d8b")
 
     # Enclosure panel connectors
     s.rect(24, 96, 226, 800, fill="#fafafa", stroke="#90a4ae", sw=1.4, r=12, dash="8 5")
     s.t(36, 118, "Enclosure panel", size=14, weight="bold", anchor="start", fill="#37474f")
-    s.t(36, 135, "cable from the main controller", size=11, anchor="start", fill="#607d8b")
+    s.t(36, 135, "Cat6 from the main controller", size=11, anchor="start", fill="#607d8b")
     s.rect(42, 150, 208, 440, fill="#eceff1", stroke="#455a64", r=6)
-    s.t(125, 172, "GX16-10", size=14, weight="bold")
-    pins = [(196, "1–2", "V_12"), (216, "3–4", "GND"),
-            (268, "5", "SDA_EXT"), (288, "6", "SCL_EXT"),
-            (350, "7", "EXT_INT_1"), (370, "8", "EXT_INT_2"), (390, "9", "RST"),
-            (424, "10", "spare")]
+    s.t(125, 172, "RJ45 (CN1)", size=14, weight="bold")
+    pins = [(196, "4", "V_12"), (216, "2, 5", "GND"),
+            (268, "1", "SDA_EXT"), (288, "3", "SCL_EXT"),
+            (350, "7", "EXT_INT_1"), (370, "8", "EXT_INT_2"), (390, "6", "RST"),
+            (424, "shell", "GND")]
     for y, n, sig in pins:
         s.t(58, y, n, size=11.5, anchor="start", fill="#455a64")
         s.t(90, y, sig, size=11.5, anchor="start", weight="bold", fill="#263238")
@@ -122,9 +122,9 @@ def block_diagram():
     s.board(266, 96, 1112, 800, "Expansion Main Board", "KC-01-2701 (schematic) / 2702 (board)", fill="#e3f2fd")
     s.item(286, 150, 520, 262, ["Power", "Input: SS34 + polyfuse", "MPM3610 A: 5 V display, Teensy",
                                 "MPM3610 B: 5 V key LEDs", "AP2112K: 3.3 V logic"], size=11)
-    s.item(286, 268, 520, 318, ["SDA_EXT / SCL_EXT: passive", "pull-ups on the Ctrl Module"], size=11)
-    s.item(286, 336, 520, 434, ["Signal conditioning", "EXT_INT_1: 47 Ω series", "EXT_INT_2: 4.7 kΩ pull-up",
-                                "RST: 10 kΩ pull-up, 100 Ω + 100 nF"], size=11)
+    s.item(286, 268, 520, 318, ["SDA_EXT / SCL_EXT: ESD only", "pull-ups on the Ctrl Module"], size=11)
+    s.item(286, 336, 520, 454, ["Signal conditioning", "ESD clamps D2, D3 (all five)", "EXT_INT_1: 47 Ω series",
+                                "EXT_INT_2: 4.7 kΩ pull-up", "RST: 10 kΩ pull-up, 100 Ω + 100 nF"], size=11)
     s.t(403, 700, "USB: no hub, no conditioner", size=11, fill="#455a64", italic=True)
     s.t(403, 716, "(≈ 2 m from the Ctrl Module hub port)", size=11, fill="#455a64", italic=True)
 
@@ -132,16 +132,15 @@ def block_diagram():
                                 "Touch + keypad: software", "I2C on pins 4 / 5",
                                 "EXT target on Wire2", "(pins 24 / 25), 0x15",
                                 "EXT_INT_1 pin 0, RST pin 1", "EXT_INT_2 pin 11 (spare)",
-                                "Keypad INT pin 2, RESET pin 7", "Encoder pins 30, 29, 10", "LED data pin 28",
+                                "Keypad INT pin 2, RESET pin 7", "Encoder pins 29, 30, 10", "LED data pin 28",
                                 "microSD: assets",
                                 "Pages, programs, DSKY UI", "Own Kerbal Simpit link"],
            size=11, fill="#fff8e1", stroke="#f9a825")
 
     s.item(872, 150, 1092, 220, ["Panel header", "LT7683 bus, backlight,", "touch I2C"], size=10.5, fill="#eceff1", stroke="#455a64")
     s.item(872, 248, 1092, 318, ["TCA8418", "keypad scanner, 0x34", "debounce, event FIFO"], size=10.5)
-    s.item(872, 350, 1092, 420, ["CN2, 34-pin", "to the keyboard PCB", "rows, columns, LED, 5V_LED"], size=10.5, fill="#eceff1", stroke="#455a64")
+    s.item(872, 350, 1092, 420, ["CN2, 34-pin, to the keyboard", "rows, columns, LED, 5V_LED,", "encoder A, B, push, 3V3"], size=10.5, fill="#eceff1", stroke="#455a64")
     s.item(872, 450, 1092, 510, ["SN74AHCT1G125 + 470 Ω", "LED data 3.3 V → 5 V"], size=10.5)
-    s.item(872, 538, 1092, 592, ["Encoder header H4", "3V3, A, B, push, GND"], size=10.5, fill="#eceff1", stroke="#455a64")
 
     # Enclosure → board
     s.wire([(208, 206), (286, 206)], "pwr"); s.lbl(240, 199, "12 V", "pwr", size=10)
@@ -160,7 +159,7 @@ def block_diagram():
     s.wire([(982, 318), (982, 350)], "sig"); s.lbl(990, 338, "ROW_0–3, COL_0–6", "sig", anchor="start", size=10)
     s.wire([(812, 480), (872, 480)], "sig"); s.lbl(842, 473, "LED", "sig", size=10.5)
     s.wire([(982, 450), (982, 420)], "sig")
-    s.wire([(812, 565), (872, 565)], "sig"); s.lbl(842, 558, "ENC", "sig", size=10.5)
+    s.wire([(812, 565), (1120, 565), (1120, 405), (1092, 405)], "sig"); s.lbl(842, 558, "ENC", "sig", size=10.5)
 
     # Outside parts
     s.board(1160, 96, 1380, 300, "7\" panel", "ER-TFT070A2-6-5633")
@@ -173,13 +172,11 @@ def block_diagram():
 
     s.board(1160, 330, 1380, 520, "Keyboard Matrix PCB", "KC-01-2711 / 2712")
     for k, line in enumerate(["25 × Kailh Choc V1", "25 × 1N4148W (anode on row)", "25 × SK6812MINI-EA",
-                              "4 × 7 matrix, 21 mm grid", "100 µF bulk at the connector"]):
+                              "4 × 7 matrix, 21 mm grid", "100 µF bulk at the connector",
+                              "PEC11R encoder (SW26), push"]):
         s.t(1270, 400 + k * 18, line, size=11, fill="#37474f")
     s.wire([(1092, 385), (1160, 385)], "sig"); s.lbl(1136, 378, "ribbon", "sig", size=10)
 
-    s.board(1160, 545, 1380, 640, "Encoder", "KC-01-1851 / 1852 (existing)")
-    s.t(1270, 612, "PEC11R, 24 detents, push", size=11, fill="#37474f")
-    s.wire([(1092, 565), (1160, 565)], "sig")
 
 
     s.legend(30, 860, ["pwr", "i2c", "usb", "sig", "bus"])
@@ -212,7 +209,7 @@ def keypad():
     X0, Y0 = 150, 196
     s = Svg(1200, 740)
     s.t(30, 30, "KCMk1 Expansion Module: keypad layout", size=19, weight="bold", anchor="start")
-    s.t(30, 50, "Expansion Module Specification v0.9, §7.1. Seen from the front. 25 Kailh Choc V1 keys and one encoder on a 21 mm grid.",
+    s.t(30, 50, "Expansion Module Specification v0.13, §7.1. Seen from the front. 25 Kailh Choc V1 keys and one encoder on a 21 mm grid.",
         size=12, anchor="start", fill="#607d8b")
 
     # Board outline (KC-01-2712, 147 × 100 mm, drawn to the same scale as the grid)

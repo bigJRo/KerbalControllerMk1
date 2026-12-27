@@ -11,10 +11,10 @@ history. The released PDFs are in `Documents/Drawings`.
 |---|---|---|
 | `KC-01-1060.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, parts list and notes | both drawings |
 | `Top_Panel_Complete_2026-12-26.step` | The assembly model (owner, 2026-12-26): plate, 2 speakers, 8 screws and nuts | the assembly views |
-| `KC-01-1060_views.json` | View spec for `tools/kc_step_views.py` (mesh-based HLR, `poly`): front, side, top, isometric; rear, side, top, rear isometric; all at 1:4, isometrics at 0.235 | the assembly views PDF |
+| `KC-01-1060_views.json` | View spec for `tools/kc_step_pages.py` (mesh-based HLR, `poly`): front, side, top, isometric; rear, side, top, rear isometric; all at 1:4, isometrics at 0.235 | the assembly views PDF |
 | `KC-01-1060_Views_2026-12-26.pdf` | The assembly views projected from the STEP (page 1 from the front, page 2 from the rear). Replaces the Fusion assembly export of 2026-11-25, which is in git history | 1060 ASSY sheets 1–3 |
-| `KC-01-1061_views.json` | View spec for `tools/kc_step_views.py`: front, side and top at 1:3, isometric at 0.26 | the views PDF |
-| `KC-01-1061_Views_2026-12-26.pdf` | The plate's views projected from the STEP by `tools/kc_step_views.py` (replaces the Fusion plate drawing export of 2026-11-25, which is in git history) | 1061 PART sheet 1 (views) |
+| `KC-01-1061_views.json` | View spec for `tools/kc_step_pages.py`: front, side and top at 1:3, isometric at 0.26 | the views PDF |
+| `KC-01-1061_Views_2026-12-26.pdf` | The plate's views projected from the STEP by `tools/kc_step_pages.py` (replaces the Fusion plate drawing export of 2026-11-25, which is in git history) | 1061 PART sheet 1 (views) |
 | `Top_Cover_Plate_2026-12-26.step` | The plate model (owner, 2026-12-26): one body, the grilles drilled through the plate (the model of 2026-11-25, with each grille a separate body, is in git history) | the cut file |
 | `Top_Cover_Plate_Cut_2026-12-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer); the grille holes are cuts like the rest | 1061 PART sheet 2 (hole locations, hole table, detail A) |
 
@@ -40,7 +40,7 @@ history. The released PDFs are in `Documents/Drawings`.
   - The G1 and G2 tags moved below the hole fields.
 - **KC-01-1061 Rev B, sheet 1 (views from the model):**
   - The front, side, top and isometric views are projected from the STEP by the new
-    `tools/kc_step_views.py`, with no Fusion export.
+    `tools/kc_step_pages.py`, with no Fusion export.
   - The projection uses OpenCascade hidden-line removal and draws visible edges and
     silhouettes only.
   - The overall dimensions are re-anchored to the new views.
@@ -98,9 +98,9 @@ history. The released PDFs are in `Documents/Drawings`.
 ```
 python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
     Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-12-26.pdf
-python Documents/Drawings/tools/kc_step_views.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
+python Documents/Drawings/tools/kc_step_pages.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
     Documents/Drawings/source/KC-01-1060/KC-01-1061_views.json Documents/Drawings/source/KC-01-1060/KC-01-1061_Views_2026-12-26.pdf
-python Documents/Drawings/tools/kc_step_views.py Documents/Drawings/source/KC-01-1060/Top_Panel_Complete_2026-12-26.step \
+python Documents/Drawings/tools/kc_step_pages.py Documents/Drawings/source/KC-01-1060/Top_Panel_Complete_2026-12-26.step \
     Documents/Drawings/source/KC-01-1060/KC-01-1060_views.json Documents/Drawings/source/KC-01-1060/KC-01-1060_Views_2026-12-26.pdf
 python Documents/Drawings/tools/kc_holes.py  Documents/Drawings/source/KC-01-1060/KC-01-1060.json --doc 1 --write
 python Documents/Drawings/tools/kc_package.py \

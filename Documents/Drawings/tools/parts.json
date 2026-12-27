@@ -110,5 +110,8 @@
   "C2620": {"desc": "MOSFET, P-channel, -55 V, -74 A, 20 mΩ", "pkg": "D2PAK", "class": "Extended"},
   "C8545": {"desc": "MOSFET, N-channel, 60 V, 115 mA", "pkg": "SOT-23", "class": "Basic"},
   "C269108": {"desc": "Resettable fuse, PTC, 100 mA hold, 270 mA trip, 30 V", "pkg": "1206", "class": "Extended"},
-  "C25792": {"desc": "Resistor, 47 kΩ ±1 %, 1/16 W", "pkg": "0402", "class": "Basic"}
+  "C25792": {"desc": "Resistor, 47 kΩ ±1 %, 1/16 W", "pkg": "0402", "class": "Basic"},
+  "C25118": {"desc": "Resistor, 47 Ω ±1 %, 1/16 W", "pkg": "0402", "class": "Extended"},
+  "C386757": {"desc": "Connector, RJ45 8P8C jack, right angle, shielded, no magnetics", "pkg": "THT", "class": "Extended"},
+  "C138714": {"desc": "ESD protection, 4 channels, 5.5 V working, 0.5 pF", "pkg": "USON-10", "class": "Extended"}
 }
