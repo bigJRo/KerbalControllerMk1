@@ -123,8 +123,8 @@ The modes chosen for later (spec §4.6, E-31 to E-40) each draw on the same page
 | E-34 LAND (aircraft) | P81 | A glide-slope plot (height against distance to the runway) with the flare height marked, and the touchdown sink rate on the V/S window |
 | E-36 TGT (landing) | P63 | A top-down plot of the target's offset with the vessel at the centre, range rings and the drift vector |
 | E-39 Auto-chute, auto-gear | P63 | Marks on the radar-altitude tape for chute and gear heights, and a safe-speed mark on a speed window |
-| E-31 MATCH PLANE, E-38 TRANSFER | P30 | The target's orbit over the vessel's, the relative node, and the phase angle (as P40 and P42) |
-| E-32 KILL REL | P30 | The R against R-DOT plot from P41 |
+| E-31 MATCH PLANE, E-38 TRANSFER | P35 | The target's orbit over the vessel's, the relative node, and the phase angle (as P40 and P42) |
+| E-32 KILL REL | P35 | The R against R-DOT plot from P41 |
 | E-33 CIRC | P30 | Nothing new: the planned orbit already shows it |
 | E-40 Event sequencer | its own page | A list page; a timeline strip of the rules that have fired could come later |
 
