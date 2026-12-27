@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.4 (E-33 CIRC and E-31 MATCH PLANE: answers taken; E-39 AUTO CHUTE and AUTO GEAR for review)  
+**Version:** 0.5 (E-33, E-31 and E-39: answers taken; E-32 KILL REL for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -9,8 +9,8 @@
 |:-:|---|---|:-:|---|
 | 1 | E-33 | CIRC | P30 | §2, answers taken |
 | 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
-| 3 | E-39 | Auto-chute, auto-gear | P63 | §4, for review |
-| 4 | E-32 | KILL REL | P35 | to come |
+| 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
+| 4 | E-32 | KILL REL | P35 | §5, for review |
 | 5 | E-35 | TOGA / TAKEOFF | P81 | to come |
 | 6 | E-34 | LAND (aircraft) | P81 | to come |
 | 7 | E-37 | Launch window | P11 | to come |
@@ -261,9 +261,65 @@ The Information Display 2 LANDING console gains no buttons. Its banner shows `CH
 
 Master selftest: the drogue at the drogue limit and not before, the main only when GREEN and below MAIN AT; nothing with CHUTE SAFE, then firing when it goes to ARM; once each; a chute already deployed left alone; the gear below GEAR AT once, the SWITCH ERR exception and its end; disarming on landing, A/P INHIB and HOLD_AP_OFF; both running beside DESC. Expansion selftest: the rows, the echo, CHECK GEAR satisfied by the gear down and silent with AUTO GEAR armed, the panel bugs. The displays' existing chute selftests, after the move to `flight_rules.h`.
 
-### 4.9 Questions for the owner
+### 4.9 The owner's answers (2026-12-27)
 
-1. **The main's height (§4.2).** The main deploys when it is safe **and** below MAIN AT. Or as soon as it is safe, with MAIN AT only a floor? KSP's own chutes open fully at their set height whenever they are deployed, so an early deploy is usually harmless; MAIN AT gives the crew a say. The proposal is safe **and** below MAIN AT.
-2. **The GEAR switch (§4.3).** SWITCH ERR stays dark for GEAR until the crew sets the switch DOWN. Or should AUTO GEAR be refused unless the GEAR switch is already DOWN (so it never disagrees, and the option only covers a gear the crew forgot to send)? The proposal is the exception.
-3. **AUTO CHUTE at ARM (§4.2).** It waits for CHUTE at ARM. Should arming it with CHUTE at SAFE be refused instead (OPR ERR, `CHUTE SAFE`), so the crew sees at once that it will not fire? The proposal is to accept it and show `CHUTE SAFE` on the row, as a reminder through the descent.
+1. **The main's height:** when safe **and** below MAIN AT (§4.2).
+2. **The GEAR switch:** the SWITCH ERR exception until the crew sets the switch DOWN (§4.3).
+3. **AUTO CHUTE at SAFE:** accepted when armed, the row reading `CHUTE SAFE` until the switch goes to ARM (§4.2).
 
+---
+
+## 5. E-32 KILL REL (P35)
+
+### 5.1 What it does
+
+Cancels the speed relative to the target at the closest approach: the braking burn at the end of a rendezvous. Armed ahead, it works out when the two craft will be closest, turns the vessel against the relative velocity, waits (or warps), burns so the relative speed reaches zero at that point, and finishes with RCS. Today this is done by hand with the navball in target mode.
+
+### 5.2 When and where to stop
+
+The master has the target's line of sight and distance, and the relative velocity (TARGETINFO, as APPR uses). Taking the relative motion as a straight line, in the navball frame, with `r` the target's offset and `v` the relative velocity (the target's velocity relative to the vessel, so the offset changes as `r + v·t`):
+
+- the time to closest approach `t_ca = −(r·v)/|v|²`, and the miss distance `d_ca = |r + v·t_ca|`;
+- the **stop point** is the closest approach, unless that is nearer the target than HOLD AT (P35 N06): then it is where the straight line first comes within HOLD AT, `s = √(HOLD_AT² − d_ca²)` before the closest approach, at `t_s = t_ca − s/|v|`. A collision course (d_ca ≈ 0) stops HOLD AT short of the target;
+- **ignition** half the burn time before the stop point, `t_s − T/2`: a burn at constant thrust from speed |v| stops the vessel where it would have been, coasting, at mid-burn.
+
+The straight line is good while the approach is short against the orbit: the curvature of the two orbits moves the real closest approach. The plan is refused when `t_ca` is more than **1/8 of the orbital period** (`TOO FAR`), which is where TRANSFER (E-38) and KSP's own closest-approach marker take over. The plan is remade at every update until ignition (it is cheap), so the time and the miss distance follow the real motion as it comes closer; a change of more than 5 s or 10 % moves the executor back to PLANNED with `RE-PLANNED`, as the other burns do.
+
+**Opening.** If the craft are already moving apart (`t_ca` ≤ 0), the stop point is now: KILL REL burns at once after ALIGN (`KILL NOW` on the row).
+
+### 5.3 Pointing, burning and the finish
+
+- **Pointing.** Against the relative velocity: heading `tgtVelHeading + 180°`, pitch `−tgtVelPitch`. Stock SAS points there only in the navball's target mode, which the master cannot read back, so KILL REL steers with the master's own attitude loop (`attitude_controller.cpp`, `attSteerRocket`, SAS off), as the ascent autopilot does, holding the reference as the relative velocity turns. ALIGN completes on the executor's usual test (under 2°, settled 3 s); 30 s without it aborts with `ALIGN`.
+- **Burn.** The executor's throttle law on the remaining ΔV, here the relative speed `|v|`. The main engine cuts at **1 m/s** or the overshoot test (a small craft's 5 % throttle floor would overshoot below that).
+- **Finish with RCS.** If RCS is on, the APPR translation law (Mission_Autopilot.md §7.3) with a rate of zero then nulls what is left, on all three axes, until the relative speed is under 0.1 m/s or 30 s have passed. With RCS off, it ends at the engine's cut. Then DONE: the throttle cut, SAS back to stability assist.
+- **Close to the target.** The burn and the RCS finish stop if the range falls under HOLD AT / 2, with the reason `TOO CLOSE`, leaving the vessel to the crew.
+- **Lost target** in any phase: abort with `NO TARGET`, as MATCH.
+
+### 5.4 The expansion's P35
+
+The row is already there, N04 KILL REL, reading `LATER` until this is built (§3.4).
+
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N04 | KILL REL | *arm*: PRO arms and moves the highlight to EXEC | ARMED / SAFE / KILL NOW / TOO FAR | The closest approach and its time: `CA 240 m  T-04:12` |
+
+**Panel.** P35 draws P41's range against closure-rate plot while KILL REL is armed (§3.4), with the planned stop point marked and the ignition time in a window.
+
+### 5.5 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcode **`0x47` `ARM_KILL`**, payload 1 arm / 0 disarm, master call `bpArm(BP_MODE_KILL, on)` | Console command frame. 0x47 is free |
+| Orbital frame `0xA8` byte 2 **mode 7 = KILL**; floats [5] to [8] (ΔV total and remaining, ignition, duration) as for every burn; float [4], `apprDist`, is HOLD AT as now | Mission_Autopilot.md §8.1. The length stays 52 |
+
+The Information Display's ORBITAL AP console banner reads `KILL REL` (Information Display 1.30.0, with CIRC and MATCH).
+
+### 5.6 Checks
+
+Master selftest: t_ca and d_ca for crossing, head-on and opening cases; the stop point moved to HOLD AT on a collision course; ignition half the burn before it; TOO FAR beyond 1/8 of the period; re-plan on a moving closest approach; the pointing reference against the relative velocity; the engine cut at 1 m/s, the RCS finish to 0.1 m/s and its 30 s limit; TOO CLOSE; abort on a lost target.
+
+### 5.7 Questions for the owner
+
+1. **After the kill (§5.3).** End at DONE, the vessel stopped relative to the target at the stop point, and leave the next step to the crew? Or go on to **APPR** automatically (if its rate is set), closing to HOLD AT? The proposal is to end at DONE: APPR is one PRO away on the same page.
+2. **Too far (§5.2).** Refuse beyond 1/8 of an orbit, where the straight line is no longer trustworthy? Or allow it with a warning on the row? The proposal is to refuse.
+3. **Steering (§5.3).** The master's own attitude loop with SAS off, since stock SAS can only point against the relative velocity in the navball's target mode, which the master cannot read. Or cycle the navball to target mode and use SAS retrograde, trusting the cycle count? The proposal is the master's own loop.
