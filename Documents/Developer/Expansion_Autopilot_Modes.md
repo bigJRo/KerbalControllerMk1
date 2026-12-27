@@ -1,14 +1,14 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.1 (E-33 CIRC, for review)  
+**Version:** 0.2 (E-33 CIRC: the owner's answers taken; E-31 MATCH PLANE for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
-| 1 | E-33 | CIRC | P30 | §2, this version |
-| 2 | E-31 | MATCH PLANE | P30 | to come |
+| 1 | E-33 | CIRC | P30 | §2, answers taken |
+| 2 | E-31 | MATCH PLANE | P30 | §3, for review |
 | 3 | E-39 | Auto-chute, auto-gear | P63 | to come |
 | 4 | E-32 | KILL REL | P30 | to come |
 | 5 | E-35 | TOGA / TAKEOFF | P81 | to come |
@@ -41,14 +41,20 @@ The ascent autopilot already circularizes at the end of its own ascent (Ascent_A
 
 ### 2.2 Where it burns
 
-| Orbit | Burns at | Direction | Why |
+The operator chooses the apsis, on the row **CIRC AT** (§2.4); the rule below picks the choice it starts at (owner, 2026-12-27).
+
+| Orbit | The rule picks | Direction | Why |
 |---|---|---|---|
 | Closed, Pe above the safe height | The **next** apsis in time | Prograde at Ap (raises Pe), retrograde at Pe (lowers Ap) | The usual case: the sooner burn |
 | Closed, Pe below the safe height (sub-orbital, or into the atmosphere) | **Ap** | Prograde | Lowering Ap to a Pe in the ground or the air would be wrong. After a manual ascent this is the case |
 | Hyperbolic (no Ap: e ≥ 1, after an SOI arrival) | **Pe** | Retrograde | A capture straight into a circular orbit |
 | Pe already past | Refused (`REFUSED`) | — | As the Ap and Pe burns are now |
 
-The **safe height** is the top of the atmosphere, or 5 km above the surface for an airless body (the body table, `body_params.h`).
+**Starting value.** CIRC AT shows the rule's pick, in amber, while CIRC is not armed, and follows the rule as the orbit changes (a new apsis comes next, the vessel climbs out of the atmosphere). Once the operator flips it, it shows in white and stays where it was put until CIRC is disarmed after a burn, the program is left, or the vessel changes; then it follows the rule again. Arming freezes it.
+
+**What cannot be chosen.** Pe on a sub-orbital path (it would lower Ap into the ground or the air) and Ap on a hyperbola (there is none): PRO on CIRC AT leaves it on the other with OPR ERR, and the banner says why (`Pe IN ATMOSPHERE`, `NO Ap`).
+
+The **safe height** is the top of the atmosphere (`lowSpace`), or the highest terrain (`minSafe`) for an airless body, from the body table (`Common/body_params.h`).
 
 The circle's altitude is the burn apsis's altitude as it is when the plan is made: **no setpoint**. A circle at another altitude is what the Ap and Pe rows already do.
 
@@ -56,7 +62,7 @@ The circle's altitude is the burn apsis's altitude as it is when the plan is mad
 
 A new planner beside the four of Mission_Autopilot.md §7.1, `BP_MODE_CIRC`:
 
-- **Plan.** With r the radius of the burn apsis, the speed there is from vis-viva, `v = √(μ(2/r − 1/a))` (a is negative for a hyperbola, so the same formula serves), and the circular speed is `v_c = √(μ/r)`. ΔV = `v_c − v`: positive at Ap (prograde), negative at Pe (retrograde). Ignition at the apsis less half the burn time; warp to the apsis instant (`TIMEWARP_TO_APOAPSIS` / `_PERIAPSIS`) with the usual lead. Refused under 0.5 m/s ("already circular").
+- **Plan.** For the apsis chosen, with r its radius, the speed there is from vis-viva, `v = √(μ(2/r − 1/a))` (a is negative for a hyperbola, so the same formula serves), and the circular speed is `v_c = √(μ/r)`. ΔV = `v_c − v`: positive at Ap (prograde), negative at Pe (retrograde). Ignition at the apsis less half the burn time; warp to the apsis instant (`TIMEWARP_TO_APOAPSIS` / `_PERIAPSIS`) with the usual lead. Refused under 0.5 m/s ("already circular").
 - **Remaining ΔV for the cut.** Not the apsis error the Ap and Pe burns use: as the orbit passes through circular, Ap and Pe swap ends and that error jumps. Instead, the horizontal speed against the circular speed at the present radius: `|√(μ/r) − v_h|`, with `v_h = √(v² − v_vert²)` from the orbital and vertical speeds Simpit already sends. It falls smoothly to zero at circular whichever apsis it is. The throttle law, the 0.2 m/s cut and the overshoot test are the executor's own (§7.1).
 - **Re-plan.** As the other modes (§4.4): a move in the orbit past the thresholds re-plans, and the apsis's new altitude becomes the circle's.
 - **DONE.** As the other burns. The banner on P30 adds the eccentricity reached: `DONE  e 0.0008`.
@@ -65,13 +71,16 @@ Everything else, ALIGN, WARP READY, auto-stage, the abort tests, is the executor
 
 ### 2.4 The expansion's P30
 
-One new row, **N05 CIRC**, after INC, kind *arm* (as NODE, Ap, Pe and INC: PRO arms it and moves the highlight to EXEC, PRO again disarms). It takes no value. Arming any of NODE, Ap, Pe, INC or CIRC clears the others, as now.
+Two new rows after INC (owner, 2026-12-27: N05):
 
-| Row | Name | State | Value |
-|---|---|---|---|
-| N05 | CIRC | ARMED / SAFE | The circle's altitude and where it burns: `75,214 m AT Ap` |
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N05 | CIRC | *arm*, as NODE, Ap, Pe and INC: PRO arms it and moves the highlight to EXEC, PRO again disarms | ARMED / SAFE | The circle's altitude: `75,214 m` |
+| N06 | CIRC AT | *toggle*: PRO flips Ap / Pe (§2.2) | `Ap` or `Pe`; amber while it is the rule's pick, white once chosen | — |
 
-APPR, HOLD AT, WARP, STAGE and EXEC move down one (EXEC becomes N10). The rows are reached with the encoder or NOUN, and arming moves the highlight to EXEC, so the number seldom matters; the manual's Table 10-6 changes with it.
+Arming any of NODE, Ap, Pe, INC or CIRC clears the others, as now. Arming sends the choice with it (§2.5), so the master burns where the page says.
+
+APPR, HOLD AT, WARP, STAGE and EXEC move down two (EXEC becomes N11). The rows are reached with the encoder or NOUN, and arming moves the highlight to EXEC, so the number seldom matters; the manual's Table 10-6 changes with it.
 
 **Panel.** The ORBIT panel already draws the planned orbit for AP and PE mode (Expansion_Page_Graphics.md, P30); with CIRC armed it draws the circle, dashed, at the burn apsis's altitude, with the burn point marked.
 
@@ -79,8 +88,8 @@ APPR, HOLD AT, WARP, STAGE and EXEC move down one (EXEC becomes N10). The rows a
 
 | Change | Where |
 |---|---|
-| Opcode **`0x45` `ARM_CIRC`**, payload 1 arm / 0 disarm, master call `bpArm(BP_MODE_CIRC, on)` | Console command frame (I2C spec §15.5; Mission_Autopilot.md §8). 0x45 is free |
-| Orbital frame `0xA8` byte 2 **mode 5 = CIRC** | Mission_Autopilot.md §8.1. No new bytes: the frame's length stays 52. The expansion works out the altitude it shows from its own Simpit data (the burn apsis) |
+| Opcode **`0x45` `ARM_CIRC`**, payload 0 disarm, 1 arm at Ap, 2 arm at Pe; master call `bpArmCirc(at)`. The master checks the choice against the orbit as in §2.2 and refuses one that cannot be made | Console command frame (I2C spec §15.5; Mission_Autopilot.md §8). 0x45 is free |
+| Orbital frame `0xA8` byte 2 **mode 5 = CIRC**; byte 6 (reserved until now) **1 at Ap, 2 at Pe** while CIRC is armed, else 0 | Mission_Autopilot.md §8.1. The frame's length stays 52. The expansion works out the altitude it shows from its own Simpit data (the burn apsis) |
 
 ### 2.6 The Information Displays
 
@@ -89,14 +98,83 @@ The consoles gain no CIRC button (spec §4.6). Two places read the orbital frame
 - **ORBITAL AP console** (`Screen_ORBT_AP.ino`): the banner's mode name comes from a four-entry list indexed by the mode, so mode 5 would read past its end. It gains `CIRC`, and the four burn buttons show none armed.
 - **ORB screen's planned orbit** (`Screen_ORB.ino`, 1.26.0): draws for modes 1 to 4 only; mode 5 adds the circle.
 
-A patch version of the Information Display (1.29.2 or 1.30.0), display only.
+A minor version of the Information Display (1.30.0), display only (owner, 2026-12-27: yes). The banner reads `CIRC Ap` or `CIRC Pe`.
 
 ### 2.7 Checks
 
-Master selftest: the planner at Ap, at Pe, for a sub-orbital path (always Ap), for a hyperbola (Pe); refused when circular or the apsis is past; the cut through circular without a jump; re-plan. Expansion selftest: the row, the opcode, the echo with mode 5, the panel. Information Display selftest: mode 5 in the banner and on ORB.
+Master selftest: the planner at Ap, at Pe; Pe refused on a sub-orbital path and Ap on a hyperbola; refused when circular or the apsis is past; the cut through circular without a jump; re-plan. Expansion selftest: the rows, CIRC AT following the rule until flipped and after disarming, the refused choices, the opcode with its payload, the echo with mode 5, the panel. Information Display selftest: mode 5 in the banner and on ORB.
 
-### 2.8 Questions for the owner
+### 2.8 The owner's answers (2026-12-27)
 
-1. **Which apsis (§2.2).** The rule picks it: the next one, Ap when sub-orbital, Pe when hyperbolic. Or a toggle on the row as well, **AT: NEXT / Ap / Pe**, to choose the other one by hand? The proposal is the rule alone.
-2. **The row (§2.4).** N05, with EXEC moving to N10, keeps the burns together. Or at the end, N10, after EXEC, so no row moves?
-3. **The Information Displays (§2.6).** The proposed display-only patch, so a CIRC armed from the expansion shows on the ORBITAL AP console and on ORB. Or leave them showing a blank mode name?
+1. **Which apsis:** the operator chooses, on CIRC AT; the rule gives its starting value (§2.2).
+2. **The row:** N05.
+3. **The Information Displays:** the update, display only (§2.6).
+
+---
+
+## 3. E-31 MATCH PLANE (P30)
+
+### 3.1 What it does
+
+One plane-change burn that puts the vessel's orbit in the **target's** plane, at the next node where the two planes cross. P42 already works this out (REF TARGET: the relative inclination, the next node, the time to it, the Δv and the direction); MATCH PLANE flies it. It is the first step of a rendezvous, before E-38 TRANSFER.
+
+Both craft must orbit the same body. Simpit does not say which body the target orbits, so the master checks it (§3.3).
+
+### 3.2 The target's plane
+
+The master has what P42 uses: the target's direction and distance, and its velocity relative to the vessel (TARGETINFO, already ingested for APPR, `bpIngestTarget`), and the vessel's orbital velocity direction and speed (ROTATION_DATA and VELOCITY). In the navball frame (north, east, up) at the vessel:
+
+- the vessel's position `r = (0, 0, R + alt)` and velocity `v`;
+- the target's position `r_t = r + d·û_tgt` and velocity `v_t = v − v_rel`;
+- the two orbit normals `h = r × v`, `h_t = r_t × v_t`, normalized;
+- the **relative inclination** `Δi = acos(h · h_t)`;
+- the **line of nodes** `n = h × h_t`. The two nodes are where the vessel's position points along +n and −n; their true anomalies are the present one plus the angle from `r` to ±n in the direction of motion. The one whose crossing carries the vessel up through the target's plane is the AN.
+
+This is the expansion's P42 code (`programs.cpp`, `computePlane`), moved into the master as a planner. Taken in one instant, it needs no ephemeris: the two planes are fixed in space, and the nodes are fixed points of the vessel's orbit.
+
+### 3.3 The plan, the checks and the cut
+
+A planner `BP_MODE_MATCH` beside INC (Mission_Autopilot.md §7.1):
+
+- **Plan.** As INC: the nearer node in time, ΔV = `2·v_node·sin(Δi/2)` with `v_node` from vis-viva at the node's radius; NORMAL or ANTI-NORMAL by which side of the vessel's plane the target's normal lies at that node (P42's sign). Ignition at the node less half the burn time; warp by time delay as INC does.
+- **Pointing.** INC's own: the orbit normal from telemetry (Mission_Autopilot.md §4.3). Nothing new.
+- **Cut.** The remaining ΔV is `2·v·sin(Δi/2)` with Δi worked out again from the live target data at every update, so the cut follows the real relative inclination, not a planned one. The executor's taper, 0.2 m/s cut and overshoot test as usual.
+- **Re-plan.** INC's thresholds, plus Δi moving by more than 0.1°.
+- **Refused** with the banner's reason:
+  - `NO TARGET`: no target set, or its data older than the telemetry timeout.
+  - `TGT SOI`: the target's computed orbit is not bound to this body (its specific energy `v_t²/2 − μ/|r_t|` is not negative), or `|r_t|` is beyond the body's SOI (`soiAlt` in the body table). This catches a target about another body.
+  - `ALIGNED`: Δi under 0.05°.
+  - As every burn: no orbit (e ≥ 1), not enough Δv in the stage without auto-stage.
+- **Lost target.** If the target is cleared or its data goes stale during ALIGN, WARP READY or WARPING, the burn aborts with `NO TARGET`. During BURN the cut needs the live Δi, so it aborts the same way, leaving the throttle to the pilot as every abort does.
+
+### 3.4 The expansion's P30
+
+One new row after CIRC AT:
+
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N07 | MATCH | *arm*, as the other burns | ARMED / SAFE | The relative inclination and the node: `3.42° AT AN` (from P42's own calculation, so it shows before arming); `NO TARGET` without one |
+
+APPR, HOLD AT, WARP, STAGE and EXEC move down one more (EXEC becomes **N12**). Twelve rows are more than the page shows at once (11): the page scrolls, as P00 does, and arming still moves the highlight to EXEC.
+
+**Panel.** The ORBIT panel draws the target's orbit plane as P42's PLANE panel does: the line of nodes across the vessel's orbit, AN and DN marked, and the burn node highlighted.
+
+### 3.5 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcode **`0x46` `ARM_MATCH`**, payload 1 arm / 0 disarm, master call `bpArm(BP_MODE_MATCH, on)` | Console command frame. 0x46 is free |
+| Orbital frame `0xA8` byte 2 **mode 6 = MATCH**; float [2], `targetInc`, carries the relative inclination at the plan while MATCH is armed | Mission_Autopilot.md §8.1. The length stays 52 |
+
+### 3.6 The Information Displays
+
+As CIRC (§2.6): the ORBITAL AP console's banner reads `MATCH`; the ORB screen draws the planned orbit as the present one (a plane change does not change its shape). Part of the same Information Display 1.30.0.
+
+### 3.7 Checks
+
+Master selftest: the plane, nodes and Δv against P42's for the same inputs (the two must agree); the AN and DN and the direction on both sides; refused with no target, a target about another body, and Δi under 0.05°; the cut on a live Δi falling through zero; abort on a lost target in each phase.
+
+### 3.8 Questions for the owner
+
+1. **The page (§3.4).** P30 grows to 12 rows and scrolls, and KILL REL (E-32) and TRANSFER (E-38) would add two more. Keep every orbital burn on P30, or move the rendezvous modes (MATCH, KILL REL, TRANSFER, APPR, HOLD AT) to a new **P35 RENDEZVOUS** page that shares P30's executor rows (WARP, STAGE, EXEC)? The proposal is P35, decided now so MATCH is built in its final place.
+2. **Which node.** The nearer node, as INC. Or the node where the orbit is higher, which costs less Δv (slower there) but may be most of an orbit away? The proposal is the nearer, with the Δv at the other shown on the row's INFO, as P42 shows it.

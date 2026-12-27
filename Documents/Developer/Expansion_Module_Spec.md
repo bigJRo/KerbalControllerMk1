@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.29 (Draft)  
+**Version:** 0.30 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -704,9 +704,9 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
-| E-31 | MATCH PLANE on P30 (§4.6) | Design |
+| E-31 | MATCH PLANE on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §3 (0.2, for review): P42's target-plane math moved into the master as a planner beside INC; the nearer node; cut on the live relative inclination; refused for a target about another body; opcode 0x46, orbital frame mode 6 | Design |
 | E-32 | KILL REL on P30 (§4.6) | Design |
-| E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2 (0.1, for review): the next apsis (Ap when sub-orbital, Pe when hyperbolic), no setpoint, cut on the horizontal speed against circular; row N05, opcode 0x45, orbital frame mode 5 | Design |
+| E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT, opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
 | E-34 | Aircraft LAND on P81 (§4.6) | Design |
 | E-35 | Aircraft TOGA / TAKEOFF on P81 (§4.6) | Design |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
@@ -764,3 +764,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.27 | 2026-12-27 | **E-44 (new):** page graphics, design `Expansion_Page_Graphics.md` 0.4 |
 | 0.28 | 2026-12-27 | **E-44 built** (expansion 0.9.0): the page panels, the RIGHT SIDE setting, P22's corridor and TERMINAL scale, `CHUTE FAST` (warning only, the Annunciator's q rule); design 0.5 |
 | 0.29 | 2026-12-27 | §4.6: the planned modes are designed in `Expansion_Autopilot_Modes.md`, one at a time; E-33 CIRC first (0.1) |
+| 0.30 | 2026-12-27 | E-33 CIRC: the owner's answers (the apsis chosen on CIRC AT, row N05, the Information Display update); E-31 MATCH PLANE designed for review (`Expansion_Autopilot_Modes.md` 0.2) |
