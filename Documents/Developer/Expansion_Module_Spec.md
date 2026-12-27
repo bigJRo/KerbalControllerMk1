@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.37 (Draft)  
+**Version:** 0.38 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -711,7 +711,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-34 | Aircraft LAND on P82 (§4.6). Design `Expansion_Autopilot_Modes.md` §8, answers taken (owner, 2026-12-27): an automatic go-around if unstable at 50 m; APPROACH on GS and the runway centreline (the flag as threshold, RWY HDG rounded to 10° at engage), gear at 300 m, FLARE to a set sink, ROLLOUT on the centreline and the brakes to a stop; the stability check at 100 m; opcodes 0x1C–0x1F; P82's echo on a new 0xA2 frame, the aircraft frame staying 48 bytes | Design done |
 | E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
-| E-37 | Ascent launch window on P11 (§4.6) | Design |
+| E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9 (0.10, for review): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT, a WAIT phase with warp and LEAD; opcodes 0x3B–0x3C, ascent frame phase 12 | Design |
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design done |
 | E-40 | The event sequencer (§4.6) | Design |
@@ -719,7 +719,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
-| E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7 (0.9, for review): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design |
+| E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 
 ---
 
@@ -774,3 +774,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.35 | 2026-12-27 | E-35: the owner's answers (P82, idle on a rejected takeoff, P81's heading). **E-45 (new):** spaceplane ascent, runway to orbit, outlined (`Expansion_Autopilot_Modes.md` 0.7) |
 | 0.36 | 2026-12-27 | E-45: the owner's answers. E-34 LAND designed for review; TOGA's settings echo moved from the aircraft frame to a new P82 frame 0xA2 (`Expansion_Autopilot_Modes.md` 0.8) |
 | 0.37 | 2026-12-27 | E-34: the owner's answers (automatic go-around, rounded runway heading, full stop). E-45 designed in full for review (`Expansion_Autopilot_Modes.md` 0.9) |
+| 0.38 | 2026-12-27 | E-45: the owner's answers. E-37 LAUNCH WINDOW designed for review (`Expansion_Autopilot_Modes.md` 0.10) |

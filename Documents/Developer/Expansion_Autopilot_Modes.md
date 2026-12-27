@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.9 (E-33, E-31, E-39, E-32, E-35 and E-34: answers taken; E-45 SPACEPLANE ASCENT, full design for review)  
+**Version:** 0.10 (E-33, E-31, E-39, E-32, E-35, E-34 and E-45: answers taken; E-37 LAUNCH WINDOW for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -13,8 +13,8 @@
 | 4 | E-32 | KILL REL | P35 | §5, answers taken |
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
-| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, for review |
-| 8 | E-37 | Launch window | P11 | to come |
+| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
+| 8 | E-37 | Launch window | P11 | §9, for review |
 | 9 | E-36 | TGT (landing) | P63 | to come |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
 | 11 | E-40 | Event sequencer | new page | to come |
@@ -435,7 +435,7 @@ The master runs E-45 as a second **profile** of the ascent autopilot (`AP_PROFIL
   - **heating:** over 80 % of the skin temperature limit, the V/S command is raised by 10 m/s per 1 % over (it climbs out of the heat, the throttle stays full: a jet needs the speed); over 90 % for 3 s, ZOOM starts at once (reason `HEAT` on the banner, not an abort);
   - **the floor:** the V/S command is never below 0 under RUN ALT, so the run cannot dive back into the low air.
 - **The fade.** The acceleration along the flight path, `dv/dt` of the surface speed filtered over 1 s, with gravity's share taken out (`a + g·sin γ`, γ the flight-path angle), so a climb is not mistaken for a fade. When it is under **FADE ACCEL** (2 m/s²) for 3 s, or the surface speed passes **SWITCH SPEED** (backstop, 1,500 m/s), SPEED RUN ends.
-- **SWITCH.** Fires **ENGINE AG** (custom action group 1 to 10), then **INTAKE AG** if set, 0.5 s later. Then 5 s for the rockets: if the acceleration is not back over FADE ACCEL by then, the banner reads `NO THRUST` and the master aborts (§7.6). With **ENGINE AG at OFF** nothing is fired and SWITCH only marks the moment (for engines that switch themselves, such as a RAPIER left on automatic): question 1 (§7.10).
+- **SWITCH.** Fires **ENGINE AG** (custom action group 1 to 10), then **INTAKE AG** if set, 0.5 s later. Then 5 s for the rockets: if the acceleration is not back over FADE ACCEL by then, the banner reads `NO THRUST` and the master aborts (§7.6). With **ENGINE AG at OFF** nothing is fired and SWITCH only marks the moment, for engines that switch themselves, such as a RAPIER left on automatic; SPEED RUN still ends on the fade, so one rule covers both kinds of craft (owner, 2026-12-27).
 - **ZOOM.** Pitch raised at 2°/s to ZOOM PITCH and held until the flight-path angle reaches it, then the pitch follows the **surface prograde** down to the orbital prograde as q falls under 1 kPa, as the ascent autopilot's gravity turn ends; full throttle, the apoapsis taper and cutoff as the rocket profile (`apoTaperStart`). At Ap ≥ TGT Ap: COAST.
 - **COAST, CIRCULARIZE, COMPLETE** as the rocket profile.
 
@@ -454,7 +454,7 @@ The hand-over goes one way: once on the rocket loop, a rise of q (a dip back int
 ### 7.6 Aborts
 
 - **During TAKEOFF's roll:** TOGA's rejected takeoff (§6.3), the throttle to idle.
-- **After the roll,** any abort (A/P OFF, the stick past its deadband, telemetry lost, `NO THRUST`, the crew's DISARM) leaves the throttle where it is, as the ascent autopilot does. On the aircraft loop it also engages **LVL** (wings level, V/S 0) on the hold autopilot with the heading at the abort, so the aircraft is never left with nothing holding it low in the air; the crew takes it from there. On the rocket loop the ascent autopilot's own abort (control released, SAS stability) applies: question 3 (§7.10).
+- **After the roll,** any abort (A/P OFF, the stick past its deadband, telemetry lost, `NO THRUST`, the crew's DISARM) leaves the throttle where it is, as the ascent autopilot does. On the aircraft loop it also engages **LVL** (wings level, V/S 0) on the hold autopilot with the heading at the abort, so the aircraft is never left with nothing holding it low in the air; the crew takes it from there. On the rocket loop the ascent autopilot's own abort (control released, SAS stability) applies (owner, 2026-12-27): high in thin air LVL's wing-based holds cannot work.
 - **The arbiter.** E-45 is the ascent autopilot: it owns attitude and throttle, and every hold mode, burn or landing mode is refused while it is armed (`ASCENT ARMED`), as now.
 
 ### 7.7 P12 SPACEPLANE
@@ -492,11 +492,11 @@ TOGA's VR, ROTATE and GEAR UP are set on P82; the P12 title shows them in its ra
 
 Master selftest: the phases in order on a simulated ascent; arming refused in the air; CLIMB's turn onto the azimuth under 20° of bank; SPEED RUN's q law and its two guards; the fade with gravity's share removed (a steep climb at constant thrust is not a fade); SW SPEED as backstop; SWITCH firing ENGINE AG then INTAKE AG 0.5 s later; NO THRUST at 5 s; ENGINE AG OFF firing nothing; ZOOM's pitch-up and hand-over to prograde; the loop hand-over at 5 and 2 kPa with no step in the stick command and no return; aborts: RTO in the roll, LVL on the aircraft loop, the ascent abort on the rocket loop. Expansion selftest: P12's rows, the 0xA1 echo, P11 / P12 arming each other off, the panel's q line.
 
-### 7.10 Questions for the owner
+### 7.10 The owner's answers (2026-12-27)
 
-1. **Engines that switch themselves (§7.4).** A RAPIER left on automatic changes mode by itself. With ENGINE AG at OFF, should SPEED RUN still end on the fade (the automatic switch makes the acceleration dip, then recover), or on SW SPEED alone? The proposal: on the fade as usual, firing nothing, so one rule covers both kinds of craft.
-2. **The loop hand-over (§7.5).** By dynamic pressure, 5 kPa down to 2 kPa, one way only? Or by altitude (for example 25 km)? The proposal is dynamic pressure, which follows the wings' real authority on any body.
-3. **Abort on the rocket loop (§7.6).** Release control as the ascent autopilot does (SAS stability), or engage the hold autopilot's LVL there too? The proposal is the ascent autopilot's release: high in thin air LVL's wing-based holds cannot work.
+1. **Engines that switch themselves:** with ENGINE AG at OFF, SPEED RUN still ends on the fade, firing nothing (§7.4).
+2. **The loop hand-over:** by dynamic pressure, 5 kPa down to 2 kPa, one way only (§7.5).
+3. **Abort on the rocket loop:** the ascent autopilot's release, SAS stability (§7.6).
 
 ---
 
@@ -566,3 +566,64 @@ Master selftest: `x` and `a` either side of the threshold; RWY HDG rounded at en
 1. **Unstable at 100 m:** go around automatically (TOGA's go-around) if still unstable at 50 m (§8.4).
 2. **The runway heading:** the bearing to the flag at engage, rounded to 10°, editable on N09 (§8.2).
 3. **The rollout:** brake to a full stop and hold the brakes (§8.3).
+
+---
+
+## 9. E-37 LAUNCH WINDOW (P11)
+
+### 9.1 What it does
+
+For a launch to meet a target in orbit: on the pad, with a target set, P11 works out when the launch site will pass under the target's orbital plane, waits for that moment (warping if allowed), then launches on the azimuth that puts the vessel in that plane. The plane change saved in orbit (E-31's MATCH) is the reason: a few degrees of inclination cost hundreds of m/s up there and nothing on the pad.
+
+### 9.2 Where the plane is
+
+Everything is worked on the pad from what the master already receives:
+
+- **The target's plane**, as P42 works it for MATCH (`programs.cpp`, `computePlane`; §3): the target's position and velocity are the vessel's own plus the relative ones (TARGETINFO), and the target's orbit normal **n** = r_t × v_t, in the local east-north-up frame.
+- **The site.** On the pad the vessel's own orbit (ORBIT_INFO) is the ground's motion: its inclination is the site's latitude |φ|, the sign from `sin φ = sin i · sin(argPe + ν)`; and the body's spin rate is `ω = v_orb / ((R + alt) · cos φ)`. No table of rotation periods is needed, and it holds on any body.
+- **The spin axis** in the local frame is **Z** = (0, cos φ, sin φ). As the body turns, the site's up vector sweeps a circle about it: `up(θ) = sin φ·Z + cos θ·e1 + sin θ·e2`, with `e1 = up − sin φ·Z` and `e2 = Z × e1`, θ = ω·t.
+- **The windows** are where the plane contains the site, `n · up(θ) = 0`: `A cos θ + B sin θ + C = 0`, with A = n·e1, B = n·e2, C = sin φ (n·Z). Two solutions a day when `C² < A² + B²`, `θ = atan2(B, A) ± acos(−C / √(A² + B²))`, each turned into a time ahead, `t = θ / ω` (wrapped forward).
+- **Northerly or southerly.** At each window the launch direction is along the plane, the way the target goes, `d = n × up(θ)`: its north component says whether the window is the **AN** one (a north-easterly launch) or the **DN** one (south-easterly). The azimuth is `atan2(d_E, d_N)`, and P11's INC is set to the target's inclination `acos(n · Z)` with the ascent autopilot's `launchSoutherly` set for a DN window; its own azimuth law (`ascent_autopilot.cpp`) then flies it as now.
+- **No pass.** If the site's latitude is above the target's inclination (`C² ≥ A² + B²`), the plane never passes overhead: the best moment is where `|n · up|` is least, `θ = atan2(B, A) + π`, with the inclination left over shown. The row reads `NO PASS 1.2°` in amber: question 2 (§9.7).
+- **Any time.** A target in an equatorial orbit launched from the equator (`√(A² + B²)` under sin 0.05°): every moment is a window, and the row reads `ANY TIME`.
+
+The plan is remade every second while waiting, so it follows any drift; the master holds it fixed in the last 30 s.
+
+### 9.3 Waiting and launching
+
+- **Arming.** With WINDOW on, ARM arms the ascent autopilot into a new first phase, **WAIT**: no control taken except the throttle held at zero, the countdown running.
+- **The lead.** The launch goes **LEAD** seconds before the plane passes (P11 setting, default 0 s, −300 to +300). The vessel flies downrange along the plane, so 0 is right to first order; a craft whose ascent drifts can be trimmed by it, and any inclination left over is MATCH's job in orbit.
+- **Warp.** With the shared **WARP** setting on (P30 N07 / P35 N07), the master warps on the pad to 30 s before the launch (the burn executor's rails-warp steps), and drops to 1× there. With it off it waits at 1×.
+- **The launch.** At T−0: with P11's **LAUNCH** on, the ascent autopilot's own launch (`autoLaunch`, the stage fired); with it off, the banner reads `GO` and the crew stages, the ascent autopilot taking over at lift-off as it does now. A launch more than 20 s late (the crew did not stage) leaves the plan standing: the banner reads `LATE +25 s`, and the inclination left over grows as the row shows.
+- **Ends WAIT:** DISARM; the target lost (`NO TARGET`) or changed (the plan is redone, the countdown with it); the vessel no longer LANDED or PRELAUNCH.
+
+### 9.4 P11
+
+P11 gains three rows; it has seven:
+
+| Row | Name | Kind | Value |
+|---|---|---|---|
+| N04 | WINDOW | *mode*: PRO on / off; needs a target | The time to the window chosen: `T-1:23:45` |
+| N05 | WIN AT | *toggle*: AN / DN, starting at the nearer, in amber until flipped (as CIRC AT and MATCH AT) | The azimuth and the inclination: `AN  087.6°  6.0°` |
+| N06 | LEAD | *setting* | s (0; −300 to 300, step 5) |
+
+P11 then reads TGT Ap, INC, LAUNCH, WINDOW, WIN AT, LEAD, LOFT, ROLL, MAX-G, ARM: ten rows. INC reads `TGT` while WINDOW is on (the target's inclination is used). The P11 panel, while waiting, draws a small globe: the site, the target's ground track sweeping toward it, and the countdown in a window.
+
+### 9.5 The I2C contract
+
+| Change | Where |
+|---|---|
+| Opcodes **`0x3B` `SET_WINDOW`** (0 off, 1 AN, 2 DN, 3 the nearer) and **`0x3C` `SET_LEAD`** | Command set. 0x3B to 0x3F are free |
+| Ascent frame `0xA5`: **byte 1** bit 3 WINDOW on, bit 4 the DN window chosen, bit 5 NO PASS; **byte 2** phase **12 WAIT**; in WAIT, float [6] (`cmdHeading`) is the launch azimuth and float [8] (`dynPressure`, 0 on the pad) is the **time to launch**, s | Length stays 40. The Information Display's console shows `WINDOW T-1:23:45` (Information Display 1.30.0, with the other names) |
+| New reasons **`NO PASS`**, **`LATE`** | Mission_Autopilot.md §8.1 |
+
+### 9.6 Checks
+
+Master selftest: the site's latitude and spin rate from a pad orbit; the two windows for targets of several inclinations, against a brute-force sweep of θ; AN and DN told apart and the azimuth matching the ascent law's for the target's inclination; NO PASS and ANY TIME; the lead; the warp to T−30 s; the launch with LAUNCH on and the `GO` with it off; LATE; DISARM, NO TARGET and a changed target in WAIT. Expansion selftest: P11's three rows, WIN AT's amber start, INC reading TGT.
+
+### 9.7 Questions for the owner
+
+1. **Plane or plane and phase (§9.1).** Wait for the plane only, or also for the target to be at a set angle ahead, so the vessel arrives close to it? Phase and plane together come round rarely (days of waiting for a station in a low orbit); the proposal is the plane only, with the phasing done in orbit by TRANSFER (E-38).
+2. **No pass (§9.2).** When the site's latitude is above the target's inclination, offer the best moment, flagged amber and armed on a second PRO (as KILL REL's FAR), or refuse? The proposal is to offer it with the confirmation.
+3. **The spaceplane (§9.4).** P11 only? P12 is full at eleven rows, and a runway takeoff turns onto the azimuth only after the climb. The proposal is P11 only for now.
+
