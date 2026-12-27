@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Page Graphics (Design)
 
 **Document:** design for expansion spec item E-44  
-**Version:** 0.2 (owner's answers taken; ready to build)  
+**Version:** 0.3 (owner's answers taken; ready to build)  
 **Date:** 2026-12-27  
 **Status:** Design. The mockups are drawn over the expansion 0.8.0 renders; nothing is built yet  
 
@@ -49,7 +49,7 @@ Drawing follows the screen's rule (screen.cpp): each element has a signature and
 | **P30 ORBITAL** | ORBIT | The orbit around the body (§5), with the armed burn's point and the planned orbit dashed cyan; a time-to-burn bar | Orbital frame, Simpit |
 | **P20 ORBIT DATA** | ORBIT | The orbit to scale with Ap, Pe and the vessel; the atmosphere as a ring; the MARK snapshot dashed grey | Simpit |
 | **P21 MANEUVER** | BURN | Time-to-start bar; node dV, stage dV and vessel dV as bars on one scale, with STAGING marked where the stage runs out; an attitude ball with the node's direction | Simpit |
-| **P22 ENTRY** | ENTRY | The Information Display's re-entry corridor tape (§6): periapsis on a tape whose zones are DANGER, SAFE, AEROBRAKE and NO RE-ENTRY, with Pe as the pointer and TGT Pe as a cyan bug; windows for Pe's zone, the entry angle, the entry speed and the time to the atmosphere | Simpit, `body_params.h` |
+| **P22 ENTRY** | ENTRY CORRIDOR | A plot of periapsis against speed, shaded into the DANGER, SAFE, AEROBRAKE and NO RE-ENTRY zones by the Information Display's corridor rule (§6); the vessel as a yellow triangle at (speed, Pe) with a trail of its last samples, so a deorbit burn is seen dropping it into the band; TGT Pe as a dashed cyan line; the low circular speed marked ORBITAL | Simpit, `body_params.h` |
 | **P23 SURFACE** | SURFACE | Radar-altitude and vertical-speed tapes, a time-to-impact bar, and the ground track as a compass needle | Simpit |
 | **P24 DELTA-V** | DELTA-V BUDGET | The vessel's dV as one bar, split into this stage and later stages; below, what CIRC, the node and escape each take, and what is left; the stage's burn time against the vessel's | Simpit |
 | **P40 TRANSFER** | TRANSFER | The parking orbit, the destination's orbit, the transfer half-ellipse in cyan, burn 1's point, and the ideal phase angle as a magenta arc (not to scale: the parking orbit is drawn larger, and the label says so) | The program's own results |
@@ -75,16 +75,18 @@ Built once in a new `instruments.cpp` and used by every page: the digital window
 
 ## 6. The Entry Corridor
 
-P22 uses the corridor the Information Display's RE-ENTRY screen already draws (`_reCorridor()` and `_rePeRegime()` in `Screen_LNDG_Reentry.ino`), so the two displays always agree on where a periapsis falls. Both read the same `Software/Common/body_params.h`. The rule, for a body with an atmosphere:
+P22 draws its corridor from the rule the Information Display's RE-ENTRY screen already uses (`_reCorridor()` and `_rePeRegime()` in `Screen_LNDG_Reentry.ino`), so the two displays always agree on where a periapsis falls. Both read the same `Software/Common/body_params.h`. The Information Display shows it as a tape for the present speed; P22 plots the same rule across every speed, so the boundaries become curves (owner, 2026-12-27: keep the plot, use the existing math). For a body with an atmosphere:
 
 | Zone | Periapsis | Colour |
 |---|---|---|
-| NO RE-ENTRY | at or above the atmosphere's top (`lowSpace`) | light grey |
-| AEROBRAKE | from `safeTop` to the top | cyan |
-| SAFE | from `dangerLine` to `safeTop` | dark green |
-| DANGER | below `dangerLine` | red |
+| NO RE-ENTRY | at or above the atmosphere's top (`lowSpace`) | grey |
+| AEROBRAKE | from `safeTop(v)` to the top | cyan |
+| SAFE | from `dangerLine(v)` to `safeTop(v)` | green |
+| DANGER | below `dangerLine(v)` | red |
 
-`dangerLine` is `flyHigh × vFac` and `safeTop` is `min(reentryAlt × vFac, 0.92 × top)`, where `vFac` is the surface speed over the low circular speed (escape speed / √2), held between 1 and 1.7: a faster arrival moves both lines up. At Kerbin, from orbit, the zones are 0–18 km, 18–45 km, 45–70 km and above. The function is moved into a shared header so the expansion includes the same code; an airless body shows no tape, only "NO ATMOSPHERE".
+`dangerLine(v) = flyHigh × vFac(v)` and `safeTop(v) = min(reentryAlt × vFac(v), 0.92 × top)`, held at or above `dangerLine`, where `vFac(v)` is the speed over the low circular speed (escape speed / √2), held between 1 and 1.7. Below orbital speed both lines are flat; above it they rise, so a faster arrival needs a higher periapsis; past 1.7 times orbital speed they are flat again. At Kerbin: flat at 18 and 45 km up to 2426 m/s, rising to 31 and 64 km by 4125 m/s.
+
+The plot's x axis runs to 1.8 times orbital speed, its y axis to 1.15 times the atmosphere's top. The function is moved into a shared header so the expansion includes the same code; an airless body shows "NO ATMOSPHERE" in place of the plot.
 
 ## 7. The Planned Autopilot Modes
 
