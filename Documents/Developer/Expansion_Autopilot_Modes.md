@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.7 (E-33, E-31, E-39, E-32 and E-35: answers taken; E-45 SPACEPLANE ASCENT added, outline for review)  
+**Version:** 0.8 (E-33, E-31, E-39, E-32, E-35 and E-45: answers taken; E-34 LAND for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -12,8 +12,8 @@
 | 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
 | 4 | E-32 | KILL REL | P35 | §5, answers taken |
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
-| 6 | E-34 | LAND (aircraft) | P82 | to come |
-| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 (proposed) | §7, outline for review |
+| 6 | E-34 | LAND (aircraft) | P82 | §8, for review |
+| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, outline, answers taken |
 | 8 | E-37 | Launch window | P11 | to come |
 | 9 | E-36 | TGT (landing) | P63 | to come |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
@@ -377,7 +377,8 @@ ALT, HDG and IAS stay on P81, where HANDOVER takes their setpoints from. The P00
 | Change | Where |
 |---|---|
 | Opcodes **`0x17` `ENGAGE_TOGA`** (1/0), **`0x18` `SET_VR`**, **`0x19` `SET_ROTATE`**, **`0x1A` `SET_CLIMB_VS`**, **`0x1B` `SET_GEAR_UP`** | Console command frame. 0x17 to 0x1B are free |
-| Aircraft frame `0xA6`: a TOGA phase (0 off, 1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER) and the four settings for the rows' echo | The frame grows 48 → 64 bytes (four floats and the phase in a header byte), within the Information Displays' 64-byte buffer; the build checks that they take it. Information Display 1's AIRCRAFT screen and Information Display 2's console show `TOGA ROLL` and the like in their mode annunciators (Information Display 1.30.0) |
+| Aircraft frame `0xA6`: **byte 7** (reserved now) carries the TOGA phase in bits 0–2 (0 off, 1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER) and LAND's in bits 4–6 (§8.6) | The length stays **48**. Information Display 1's AIRCRAFT screen and Information Display 2's console show `TOGA ROLL` and the like in their mode annunciators (Information Display 1.30.0). *Revised in 0.8: the first draft grew the frame to 64 bytes for the settings' echo, which LAND's settings would have overflowed; the echo moved to the P82 frame below* |
+| New **P82 frame**, sync **`0xA2`** (free), master to the expansion only, every 100 ms while P82 is shown: the settings' echo for P82's rows (VR, ROTATE, CLIMB, GEAR UP, and LAND's FLARE, SINK, RWY HDG) and LAND's live numbers (§8.6) | Expansion I2C contract (spec §6); the Information Displays never see it |
 | New reason **`RTO`** | Mission_Autopilot.md §8.1 reasons |
 
 ### 6.6 Checks
@@ -417,8 +418,79 @@ Steering is the aircraft attitude loop (`attSteerAircraft`) while the wings work
 - **The master.** A new ascent profile inside the ascent autopilot (the same owner of attitude and throttle, the same ARM, the same COAST and CIRCULARIZE), not a new module: its first phases come from TOGA's code.
 - **Aborts.** TOGA's rejected takeoff during the roll; after that, as the ascent autopilot (the throttle left where it is). A SPEED RUN that overheats (TEMP_LIMIT over 90 %) pulls up into ZOOM early rather than holding.
 
-### 7.3 Questions for the owner (they set the design)
+### 7.3 The owner's answers (2026-12-27)
 
-1. **The engine change (§7.1).** Triggered by the jets fading (the acceleration falling) or by a set speed and altitude? Fired as a custom action group the crew sets up on the craft (ENGINE AG, INTAKE AG), or by staging? The proposal: by the acceleration, with SWITCH SPEED as a backstop, firing ENGINE AG (and INTAKE AG if set).
-2. **The speed run (§7.1).** Hold a dynamic pressure (the proposal: it adapts to any craft and body) or a fixed altitude band, or a fixed pitch?
-3. **The page (§7.2).** A new P12 SPACEPLANE beside P11, or a profile toggle on P11 (ROCKET / SPACEPLANE) that changes which rows it shows?
+1. **The engine change:** when the jets fade, by the acceleration (§7.1), firing ENGINE AG (and INTAKE AG if set); SWITCH SPEED stays as the backstop.
+2. **The speed run:** holds the dynamic pressure, RUN Q (§7.1).
+3. **The page:** a new page, **P12 SPACEPLANE**, beside P11 (§7.2).
+
+The full design (rows, frame, the hand-over between the two attitude loops) follows once TOGA's and LAND's are settled, since it is built from them.
+
+---
+
+## 8. E-34 LAND (aircraft)
+
+### 8.1 What it does
+
+Flies an approach the crew has set up with a target on the runway (a flag on the threshold, as GS and NAV use today, Mission_Autopilot.md §6) down to a stop on the centreline: on the glide slope, lined up with the runway, the gear down, a flare at a set height, the touchdown, then the rollout on the brakes. It is the end of a flight that TOGA (§6) starts, on the same page, P82.
+
+### 8.2 The runway
+
+One flag gives a point but not a direction. LAND holds a runway heading, **RWY HDG** (P82 N09): when LAND is engaged it is set to the bearing to the target **rounded to the nearest 10°**, which is how runways are numbered (the KSC runway is 090 / 270), and the crew can change it. With the target as the threshold and RWY HDG as the direction, the master has the runway's centreline:
+
+- the cross-track error, `x = −dist·sin(bearing − RWY HDG)`, positive right of the centreline, the same before and after the threshold (it is worked from the vessel's position, not the bearing);
+- the distance along the runway, `a = −dist·cos(bearing − RWY HDG)`, negative before the threshold.
+
+Engaging is refused if the vessel is more than 30° off RWY HDG's line as seen from the threshold (`NOT LINED UP`): LAND flies a straight-in approach, not a circuit.
+
+### 8.3 The phases
+
+| Phase | Starts | Does | Ends |
+|---|---|---|---|
+| **APPROACH** | PRO on P82 N06 in the air | GS for the glide slope (it engages it if off), and the lateral loop on the **centreline** in place of NAV's bearing: the bank toward the line from `x` and its rate, as NAV's HDG cascade with the cross-track as the outer loop; IAS holds P81's IAS setpoint as the approach speed. GS does **not** disconnect at 200 m as it does alone: LAND keeps the slope down to FLARE | Radar altitude ≤ FLARE |
+| **GEAR** | Inside APPROACH, radar under 300 m | The gear down if up (GEAR action), the SWITCH ERR exception of AUTO GEAR (§4.3) until the switch is DOWN | — |
+| **FLARE** | Radar ≤ **FLARE** (15 m) | The throttle to idle; V/S commanded from the current sink down to **SINK** (1 m/s) in proportion to the radar height, so it reaches SINK at the wheels; wings level, the rudder on the centreline; the crab taken out in the last 5 m (yaw to RWY HDG) | LANDED |
+| **ROLLOUT** | LANDED | The nose down (pitch held at its ground attitude), the throttle idle, the wheel steering and rudder on the centreline (the rover's steering loop on `x`); after 2 s the brakes, through the brake hold (`vehicleBrakeHold`, a new source BRAKE_SRC_LAND, so SWITCH ERR stays dark as it does for the BRAKES button) | Ground speed under 1 m/s |
+| **DONE** | Stopped | The brakes held (the source stays until the crew sets the BRAKE switch to LOCK or presses BRAKES, then hands over), the throttle at idle, every hold mode off, reason `LANDED` | — |
+
+### 8.4 Stable and unstable
+
+At **100 m radar** the master checks the approach: cross-track within 20 m, on the slope within 1°, the sink under 6 m/s, IAS within 10 m/s of the setpoint, the gear down. If it is not stable the banner reads `UNSTABLE` with the first failing item and a caution sounds on the expansion's strip. What happens then is question 1 (§8.8).
+
+### 8.5 Rules and aborts
+
+- **Needs** A/P at ENAB, ENGINE at ARM (the autothrottle), a target, an atmosphere, fresh telemetry; in the air, under 50 km from the target; lined up (§8.2).
+- **Exclusive** with every other aircraft mode: engaging LAND takes GS and IAS into itself and drops NAV, HDG, ROLL, ALT, V/S, ATT and AOA; the status strip shows LAND, GS and IAS.
+- **Go-around:** TOGA's PRO (P82 N01) at any point before LANDED drops LAND and flies the go-around (§6.2).
+- **Lost target:** before FLARE, abort with `NO TARGET`, the aircraft left wings level on RWY HDG in V/S 0 (LVL with the heading), never with nothing holding it at low height. From FLARE on, the target is no longer needed: the flare and rollout use the radar and RWY HDG, and go on.
+- **Crew input:** the stick past its deadband or A/P OFF disconnects as for every hold mode; in ROLLOUT the brakes stay held until the crew takes them, as at DONE.
+
+### 8.6 The page and the frames
+
+P82 gains its last three rows (§6.4):
+
+| Row | Name | Kind | Value (default) |
+|---|---|---|---|
+| N06 | LAND | *mode*: PRO engages, PRO again disengages | The phase, and the distance to the threshold: `APPR 4.2 km` |
+| N07 | FLARE | *setting* | Radar m (15; 5 to 50) |
+| N08 | SINK | *setting* | Touchdown sink, m/s (1.0; 0.3 to 3.0, step 0.1) |
+| N09 | RWY HDG | *setting* | °, step 10 (set at engage; 0 to 350) |
+
+**Panel.** While LAND is engaged P82 draws the approach in two views: a profile, the glide slope from the threshold with the flare height and the vessel's track, as P22's corridor draws the entry; and a plan, the centreline and the vessel's cross-track. Below them the 100 m stability items, green or amber.
+
+**Frames.**
+
+- Aircraft frame `0xA6` byte 7, bits 4–6: LAND's phase (0 off, 1 APPROACH, 2 FLARE, 3 ROLLOUT, 4 DONE); bit 7 UNSTABLE. The Information Displays show `LAND FLARE` and the like (Information Display 1.30.0).
+- P82 frame `0xA2` (§6.5), 44 bytes: sync, TOGA phase, LAND phase and flags, one reserved byte, then ten float32: VR, ROTATE, CLIMB, GEAR UP, FLARE, SINK, RWY HDG, the distance along the runway `a`, the cross-track `x`, the slope error (°).
+- Opcodes **`0x1C` `ENGAGE_LAND`** (1/0), **`0x1D` `SET_FLARE`**, **`0x1E` `SET_SINK`**, **`0x1F` `SET_RWY_HDG`**: free.
+- New reasons **`LANDED`**, **`NOT LINED UP`**, **`UNSTABLE`** (Mission_Autopilot.md §8.1).
+
+### 8.7 Checks
+
+Master selftest: `x` and `a` either side of the threshold; RWY HDG rounded at engage; NOT LINED UP; GS kept below 200 m; the gear at 300 m; the flare's sink law reaching SINK at the wheels; the decrab; the rollout steering on `x`; the brakes after 2 s through BRAKE_SRC_LAND, held at DONE and handed back; the stability check at 100 m on each item; the lost target before and after FLARE; TOGA dropping LAND. Expansion selftest: P82's rows N06 to N09, the 0xA2 frame, the panel.
+
+### 8.8 Questions for the owner
+
+1. **Unstable at 100 m (§8.4).** Go around automatically (TOGA's go-around) if still unstable at 50 m, or only warn and leave the decision to the crew? The proposal is to go around automatically: an unstable approach close to the ground is the one case where waiting for the crew costs the most.
+2. **The runway heading (§8.2).** Taken at engage from the bearing to the flag, rounded to 10°, and editable on N09? Or always entered by the crew before LAND engages? The proposal is the rounded bearing, which is right for any runway lined up with the approach.
+3. **The rollout (§8.3).** Brake to a full stop and hold the brakes (DONE), or let go at taxi speed (5 m/s) with the brakes off so the crew taxis on? The proposal is the full stop.
