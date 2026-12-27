@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.28 (Draft)  
+**Version:** 0.29 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -182,7 +182,7 @@ Built in expansion firmware 0.6.0. The data adds Simpit's burn time channel and 
 
 ### 4.6 Planned Autopilot Modes and the Event Sequencer
 
-Chosen by the owner on 2026-12-26 (E-31 to E-40). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
+Chosen by the owner on 2026-12-26 (E-31 to E-40); designed one at a time, smallest first, in `Expansion_Autopilot_Modes.md` (owner, 2026-12-27). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
 
 | # | Mode | Page | Does | Data and controls | Notes |
 |---|---|:-:|---|---|---|
@@ -706,7 +706,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
 | E-31 | MATCH PLANE on P30 (§4.6) | Design |
 | E-32 | KILL REL on P30 (§4.6) | Design |
-| E-33 | CIRC on P30 (§4.6) | Design |
+| E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2 (0.1, for review): the next apsis (Ap when sub-orbital, Pe when hyperbolic), no setpoint, cut on the horizontal speed against circular; row N05, opcode 0x45, orbital frame mode 5 | Design |
 | E-34 | Aircraft LAND on P81 (§4.6) | Design |
 | E-35 | Aircraft TOGA / TAKEOFF on P81 (§4.6) | Design |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
@@ -763,3 +763,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.26 | 2026-12-27 | **§4.4:** the build switches, one per firmware the expansion changes: the master's `KCM_EXPANSION` (master 0.17.0), Information Display 2's `INFO_DISP_EXPANSION_CONSOLE` (1.28.0) and the Resource Display's `RESOURCE_DISP_EXPANSION` (3.19.0) (owner, 2026-12-27) |
 | 0.27 | 2026-12-27 | **E-44 (new):** page graphics, design `Expansion_Page_Graphics.md` 0.4 |
 | 0.28 | 2026-12-27 | **E-44 built** (expansion 0.9.0): the page panels, the RIGHT SIDE setting, P22's corridor and TERMINAL scale, `CHUTE FAST` (warning only, the Annunciator's q rule); design 0.5 |
+| 0.29 | 2026-12-27 | §4.6: the planned modes are designed in `Expansion_Autopilot_Modes.md`, one at a time; E-33 CIRC first (0.1) |
