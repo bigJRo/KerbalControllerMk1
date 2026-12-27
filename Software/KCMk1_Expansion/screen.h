@@ -14,6 +14,11 @@ void screenBegin();                // the panel up, the boot screen
 void screenBoot(const char *line); // the boot screen's status line (the boot hold)
 void screenService();              // every loop(): redraws what changed, at most every SCREEN_FRAME_MS
 void screenInvalidate();           // redraw everything on the next pass
+// For panels.cpp (0.9.0): the panel, and the fonts by size (0: 12, 1: 16, 2: 20, 3: 24 px)
+#include <KCM_Display.h>
+#include "fonts_ili/kcm_ili9341_font.h"
+KCM_TFT &screenTft();
+const ILI9341_t3_font_t *screenFont(uint8_t i);
 
 #if defined(KCM_HOST)
 bool screenWritePPM(const char *path);   // the host renders (tools/tests)

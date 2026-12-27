@@ -2,7 +2,7 @@
 #define KERBAL_DISPLAY_COMMON_H
 
 #define KDC_VERSION_MAJOR 3
-#define KDC_VERSION_MINOR 13
+#define KDC_VERSION_MINOR 14
 #define KDC_VERSION_PATCH 0
 
 /***************************************************************************************
@@ -11,6 +11,12 @@
    in Kerbal Controller Mk1. Provides button drawing, text rendering, value
    formatting, and threshold coloring.
 
+   v3.14.0 — Shared flight rules, one implementation for every display that judges the
+            same thing: the re-entry corridor (kdcReCorridor / kdcRePeRegime, moved in
+            from the InfoDisp RE-ENTRY screen) and the chute deployment envelope by
+            dynamic pressure (kdcDynPressure / kdcChuteSafeSpeed / kdcChuteEnvelope,
+            the Annunciator's CW_CHUTE_ENV rule against KCM_CHUTE_*_MAX_Q). Used by the
+            InfoDisp, the Annunciator and the Expansion Module's P22 ENTRY page.
    v3.12.0 — kdcBoardInputsBegin() / kdcRstPulseTaken(): the 7" driver's RST input from
             the master (pin 1) and the DFPlayer's AUDIO_BUSY (pin 11) both get
             INPUT_PULLUP, and a low pulse on RST of at least KDC_RST_MIN_US is latched
@@ -954,6 +960,58 @@ enum VesselSituation : uint8_t {
 //
 // Usage is unchanged: BodyParams b = getBodyParams("Kerbin");  (see that header).
 #include "C:\Dev\KerbalControllerMk1\Software\Common\body_params.h"
+
+// =============================================================================
+// --- Shared flight rules (v3.14.0) ---
+// =============================================================================
+// Re-entry corridor (metres ASL) for a periapsis, velocity-adjusted: the faster the
+// arrival (surface speed against the low circular speed, escape speed / sqrt 2, held
+// to 1..1.7) the higher both lines. Bands: DANGER below dangerLine, SAFE to safeTop,
+// AEROBRAKE to the atmosphere's top, NO RE-ENTRY above. valid false for an airless body.
+struct ReCorridor { float dangerLine, safeTop, atmoTop; bool valid; };
+static inline ReCorridor kdcReCorridor(const BodyParams &b, float surfaceVel) {
+  ReCorridor c; c.valid = false; c.dangerLine = c.safeTop = c.atmoTop = 0.0f;
+  float atmoTop = b.lowSpace;
+  if (!b.hasAtmo || atmoTop <= 0.0f) return c;
+  float escV  = b.escapeVelocity;
+  float vCirc = (escV > 1.0f) ? escV / 1.41421356f : 1.0f;
+  float vFac  = surfaceVel / vCirc;
+  if (vFac < 1.0f) vFac = 1.0f;
+  if (vFac > 1.7f) vFac = 1.7f;
+  c.dangerLine = b.flyHigh * vFac;
+  c.safeTop    = b.reentryAlt * vFac;
+  if (c.safeTop > 0.92f * atmoTop) c.safeTop = 0.92f * atmoTop;
+  if (c.safeTop < c.dangerLine) c.safeTop = c.dangerLine;
+  c.atmoTop = atmoTop;
+  c.valid   = true;
+  return c;
+}
+// A periapsis (ASL) against the corridor: 0 danger, 1 safe, 2 aerobrake, 3 no re-entry, -1 n/a.
+static inline int8_t kdcRePeRegime(const ReCorridor &c, float pe) {
+  if (!c.valid) return -1;
+  if (pe >= c.atmoTop)    return 3;
+  if (pe >= c.safeTop)    return 2;
+  if (pe >= c.dangerLine) return 1;
+  return 0;
+}
+// Chute deployment by dynamic pressure q = 0.5 rho v^2 (Pa), against the body-independent
+// limits KCM_CHUTE_MAIN_MAX_Q and KCM_CHUTE_DROGUE_MAX_Q (KCMk1_SystemConfig.h).
+static inline float kdcDynPressure(float rho, float v) { return 0.5f * rho * v * v; }
+// The fastest safe deployment for a chute of the given max q at this air density, m/s;
+// effectively unlimited in near vacuum.
+static inline float kdcChuteSafeSpeed(float maxQ, float rho) {
+  return (rho > 1e-6f) ? sqrtf(2.0f * maxQ / rho) : 1.0e6f;
+}
+// The Annunciator's CW_CHUTE_ENV: OFF outside the atmosphere, RED above the drogue limit,
+// YELLOW drogue only, GREEN both safe.
+enum : uint8_t { KDC_CHUTE_OFF = 0, KDC_CHUTE_RED, KDC_CHUTE_YELLOW, KDC_CHUTE_GREEN };
+static inline uint8_t kdcChuteEnvelope(bool inAtmo, float rho, float v) {
+  if (!inAtmo) return KDC_CHUTE_OFF;
+  float q = kdcDynPressure(rho, v);
+  if (q > KCM_CHUTE_DROGUE_MAX_Q) return KDC_CHUTE_RED;
+  if (q > KCM_CHUTE_MAIN_MAX_Q)   return KDC_CHUTE_YELLOW;
+  return KDC_CHUTE_GREEN;
+}
 
 // =============================================================================
 // --- Capacitive touch ---

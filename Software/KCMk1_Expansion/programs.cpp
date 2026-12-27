@@ -46,6 +46,16 @@ static const BodyInfo *body(const char *name) {
 }
 float progSurfaceGravity(const char *name) { const BodyInfo *b = body(name); return b ? (float)(b->mu / (b->radius * b->radius)) : 0.0f; }
 float progAtmosphere(const char *name) { const BodyInfo *b = body(name); return b ? (float)b->atmo : -1.0f; }
+bool progBodyMu(const char *name, double &mu, double &radius, double &atmo) {
+  const BodyInfo *b = body(name);
+  if (!b) return false;
+  mu = b->mu; radius = b->radius; atmo = b->atmo;
+  return true;
+}
+static ProgTransferGfx g_tx;
+static ProgPlaneGfx    g_pl;
+const ProgTransferGfx &progTransferGfx() { return g_tx; }
+const ProgPlaneGfx &progPlaneGfx() { return g_pl; }
 #if defined(KCM_HOST)
 const BodyInfo *progBody(const char *name) { return body(name); }
 #endif
@@ -86,6 +96,12 @@ bool progIs(uint8_t p) { return idx(p) >= 0; }
 bool progHeld(uint8_t p) { int8_t i = idx(p); return i >= 0 && g_p[i].held; }
 bool progHasData(uint8_t p) { int8_t i = idx(p); return i >= 0 && g_p[i].has; }
 bool progMarked() { return g_marked; }
+bool progMarkApPe(float &ap, float &pe) {
+  if (!g_marked || !g_markOk[O_AP]) return false;
+  ap = g_mark[O_AP]; pe = g_mark[O_PE];
+  return true;
+}
+float progTgtPe() { return g_tgtPe; }
 const char *progBodyName() { return g_dest >= 0 ? BODIES[g_dest].name : ""; }
 
 /*-------------------------------------------------------------------------------------
@@ -353,6 +369,7 @@ static void navDir(float hdgDeg, float pitchDeg, double *o) {     // (east, nort
 }
 
 static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
+  g_pl.ok = false;
   setAll(p, I_N, "---");
   snprintf(p.text[I_REF], 24, "%s", g_planeTgt ? "TARGET" : "EQUATOR");
   if (!g_planeTgt) snprintf(p.text[I_TGT], 24, "%.1f\xB0", (double)g_tgtInc);
@@ -405,6 +422,9 @@ static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
   }
   const int nx = t[0] <= t[1] ? 0 : 1;
   snprintf(p.text[I_NODE], 24, "%s%s", name[nx], g_planeTgt ? " (TGT)" : "");
+  g_pl.ok = true; g_pl.change = (float)di; g_pl.next = (uint8_t)nx; g_pl.tNext = (float)t[nx];
+  for (int i = 0; i < 2; i++) { g_pl.nuNode[i] = (float)nuNode[i]; g_pl.name[i] = name[i]; }
+  g_pl.dir = fabs(di) < 0.05 ? 0 : (normalSign[nx] > 0 ? 1 : -1);
   fCount((float)t[nx], p.text[I_IN], 24);
   { const double r = pp / (1.0 + e * cos(nuNode[nx])); fSpeed((float)(sqrt(mu * pp) / r), p.text[I_SPEED], 24); }
   fSpeed((float)dv[nx], p.text[I_DV], 24);
@@ -415,6 +435,7 @@ static void computePlane(Prog &p, const KspData &k, const BodyInfo *b) {
 }
 
 static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
+  g_tx.ok = false;
   setAll(p, T_N, "");
   snprintf(p.text[T_MODE], 24, "%s", g_toBody ? "BODY" : "ALT");
   if (!g_toBody) fDist(g_tgtAlt, p.text[T_ALT], 24);
@@ -433,6 +454,8 @@ static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
     fSpeed((float)(fabs(d1) + fabs(d2)), p.text[T_TOTAL], 24);
     fDur((float)hohmannTime(b->mu, r1, r2), p.text[T_TIME], 24);
     snprintf(p.text[T_PHASE], 24, "---");
+    g_tx = { true, false, r1, r2, b->radius, NAN, "", "" };
+    snprintf(g_tx.centre, sizeof g_tx.centre, "%s", b->name);
     return;
   }
   if (g_dest < 0) { for (uint8_t r = T_BURN1; r < T_FROM; r++) snprintf(p.text[r], 24, "---"); return; }
@@ -444,6 +467,8 @@ static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
     fSpeed((float)fabs(dv), p.text[T_TOTAL], 24);
     fDur((float)hohmannTime(b->mu, r1, d.sma), p.text[T_TIME], 24);
     fDeg((float)phaseAngle(b->mu, r1, d.sma), p.text[T_PHASE], 24);
+    g_tx = { true, false, r1, d.sma, b->radius, (float)phaseAngle(b->mu, r1, d.sma), "", "" };
+    snprintf(g_tx.centre, sizeof g_tx.centre, "%s", b->name); snprintf(g_tx.dest, sizeof g_tx.dest, "%s", d.name);
   } else {                                           // another planet: ejection from this orbit
     const BodyInfo *sun = &BODIES[0];
     double R1 = b->sma, R2 = d.sma;
@@ -453,6 +478,8 @@ static void computeTransfer(Prog &p, const KspData &k, const BodyInfo *b) {
     fSpeed((float)dv, p.text[T_TOTAL], 24);
     fDur((float)hohmannTime(sun->mu, R1, R2), p.text[T_TIME], 24);
     fDeg((float)phaseAngle(sun->mu, R1, R2), p.text[T_PHASE], 24);
+    g_tx = { true, true, R1, R2, sun->radius, (float)phaseAngle(sun->mu, R1, R2), "", "" };
+    snprintf(g_tx.centre, sizeof g_tx.centre, "%s", b->name); snprintf(g_tx.dest, sizeof g_tx.dest, "%s", d.name);
   }
 }
 

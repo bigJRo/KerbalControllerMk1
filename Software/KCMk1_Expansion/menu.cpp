@@ -17,7 +17,7 @@ static const MenuRect R[MB_COUNT] = {
   { 520, TOP,        48, 52 },  { 638, TOP,        48, 52 },      // key lights − + (the value between)
   { 520, TOP + 62,   48, 52 },  { 638, TOP + 62,   48, 52 },      // panel − +
   { 520, TOP + 124, 166, 52 },                                    // encoder
-  { 520, TOP + 186, 166, 52 },                                    // NOW column
+  { 520, TOP + 186, 166, 52 },                                    // RIGHT SIDE
   { 520, TOP + 248, 166, 52 },                                    // tap rows
   { 346, TOP + 310, 340, 46 },                                    // defaults
   { 702, TOP + 248, 314, 52 },                                    // lamp test
@@ -62,7 +62,11 @@ void menuTap(int16_t x, int16_t y) {
     case MB_PANEL_DN: step(s.panelPct, -10); break;
     case MB_PANEL_UP: step(s.panelPct, 10); break;
     case MB_ENC:      s.encReverse = !s.encReverse; break;
-    case MB_NOW:      s.showNow = !s.showNow; break;
+    case MB_NOW:                                      // RIGHT SIDE: INSTRUMENTS, NOW COLUMN, RANGE ONLY, round
+      if (s.instruments) { s.instruments = false; s.showNow = true; }
+      else if (s.showNow) s.showNow = false;
+      else { s.instruments = true; s.showNow = true; }
+      break;
     case MB_TAP:      s.tapRows = !s.tapRows; break;
     case MB_DEFAULTS: settingsDefaults(); return;
     case MB_LAMP:     g_lamp = true; g_lampMs = millis(); return;

@@ -21,7 +21,9 @@
 #include "touch.h"
 #include <EEPROM.h>
 #include "programs.h"
+#include "panels.h"
 #include "../../../Common/body_params.h"
+#include <KerbalDisplayCommon.h>   // the shared rules (0.9.0)
 #include <KerbalSimpit.h>
 #include <string>
 
@@ -527,7 +529,14 @@ static void testSimpit() {
   uint32_t r0 = screenRedraws();
   stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 4391.0f, 4110 });
   tick(400);
-  CHECK(screenRedraws() - r0 == 1, "a new altitude redraws only ALT's NOW cell (%u)", (unsigned)(screenRedraws() - r0));
+  CHECK(screenRedraws() - r0 == 0, "with the instruments (0.9.0): a new altitude redraws no row (%u)", (unsigned)(screenRedraws() - r0));
+  settingsEdit().instruments = false; tick(400);           // the columns: NOW and RANGE
+  shot("P81_Columns");
+  r0 = screenRedraws();
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 4402.0f, 4120 });
+  tick(400);
+  CHECK(screenRedraws() - r0 == 1, "with the columns: a new altitude redraws only ALT's NOW cell (%u)", (unsigned)(screenRedraws() - r0));
+  settingsEdit().instruments = true; tick(400);
 
   // P30: apsides, node, the target closing
   keys({ K_PROG, K_3, K_0, K_ENTR });
@@ -635,9 +644,14 @@ static void testTouch() {
   CHECK(rev != 0 && rev == -fwd, "REVERSED turns the same detent the other way (%d, %d)", rev, fwd);
 
   // the NOW column hidden
-  press(K_MENU); tick(); tapButton(MB_NOW); press(K_MENU); tick(400);
-  CHECK(!settings().showNow && !strcmp(screenNowText(3), ""), "NOW HIDE: no NOW values");
+  // RIGHT SIDE (0.9.0): INSTRUMENTS, NOW COLUMN, RANGE ONLY, round
+  CHECK(settings().instruments && settings().showNow, "RIGHT SIDE: INSTRUMENTS by default");
   press(K_MENU); tick(); tapButton(MB_NOW);
+  CHECK(!settings().instruments && settings().showNow, "RIGHT SIDE: then NOW COLUMN");
+  tapButton(MB_NOW); press(K_MENU); tick(400);
+  CHECK(!settings().instruments && !settings().showNow && !strcmp(screenNowText(3), ""), "RIGHT SIDE: RANGE ONLY, no NOW values");
+  press(K_MENU); tick(); tapButton(MB_NOW);
+  CHECK(settings().instruments && settings().showNow, "RIGHT SIDE: round to INSTRUMENTS");
 
   // tap rows off
   tapButton(MB_TAP); press(K_MENU); tick();
@@ -660,7 +674,15 @@ static void testTouch() {
   CHECK(!dskyView().menu, "CLOSE");
   tick(2100);
   settingsBegin();
-  CHECK(settingsLoadedFromEeprom() && settings().keyPct == 90 && settings().panelPct == 90 && settings().showNow, "settings read back from EEPROM");
+  CHECK(settingsLoadedFromEeprom() && settings().keyPct == 90 && settings().panelPct == 90 && settings().showNow && settings().instruments, "settings read back from EEPROM");
+  {                                                          // a layout 1 record (0.8.0): read, with the instruments
+    uint8_t *e = stubEeprom(), keep[11]; memcpy(keep, e, 11);
+    uint8_t old[10] = { 'K', 'X', 1, 5, 70, 60, 0, 0, 1, 0 }; for (int i = 0; i < 9; i++) old[9] ^= old[i];
+    memcpy(e, old, 10);
+    settingsBegin();
+    CHECK(settingsLoadedFromEeprom() && settings().keyPct == 70 && settings().panelPct == 60 && !settings().showNow && settings().instruments, "a 0.8.0 record read, the instruments on");
+    memcpy(e, keep, 11); settingsBegin();
+  }
   stubEeprom()[5] ^= 0x40;
   settingsBegin();
   CHECK(!settingsLoadedFromEeprom() && settings().keyPct == 100, "a corrupt record: the defaults");
@@ -1088,6 +1110,22 @@ static void testChecklists() {
   control(); tick(200);
   setSw(f, 9, true); sendPanel(f); tick(300);
   CHECK(clCautions() == 0, "CHUTE ARM: cleared");
+  // CHUTE FAST (0.9.0): CHUTE ARM, descending in the air, q past the mains' limit (the Annunciator's rule)
+  { atmoConditionsMessage am{}; am.atmoCharacteristics = 5; am.airDensity = 0.3f; stubSimpitDeliver(ATMO_CONDITIONS_MESSAGE, am); }
+  tick(300);
+  CHECK(clCautions() == 0 && panelChuteState() == KDC_CHUTE_GREEN, "380 m/s at 0.3 kg/m3: q 21.7 kPa, mains safe, no caution");
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 620, 600, -80 }); sendPanel(f); tick(300);
+  CHECK(clCautions() == CAU_CHUTE_FAST && panelChuteState() == KDC_CHUTE_YELLOW, "600 m/s: q 54 kPa, drogue only: CHUTE FAST");
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 1100, 1050, -80 }); sendPanel(f); tick(300);
+  CHECK(clCautions() == CAU_CHUTE_FAST && panelChuteState() == KDC_CHUTE_RED, "1,050 m/s: q 165 kPa, no chute: CHUTE FAST (%u %u)", clCautions(), panelChuteState());
+  shot("P01_ChuteFast");
+  setSw(f, 9, false); sendPanel(f); tick(300);
+  CHECK(!(clCautions() & CAU_CHUTE_FAST), "CHUTE SAFE: no CHUTE FAST");
+  setSw(f, 9, true); sendPanel(f);
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 400, 380, -60 });
+  { atmoConditionsMessage am{}; am.atmoCharacteristics = 1; am.airDensity = 0; stubSimpitDeliver(ATMO_CONDITIONS_MESSAGE, am); }
+  tick(300);
+  CHECK(clCautions() == 0, "out of the air: none");
   tick(1200);
   { char now[24]; clItemState(0, (uint8_t)ap, now, sizeof now);
     CHECK(!strcmp(now, "---"), "no frame for over 1 s: NOW --- again (%s)", now); }
@@ -1381,6 +1419,51 @@ static void testRecorder() {
   keys({ K_PROG, K_ENTR }); tick(200);
 }
 
+/*------------------------------------------------------------------------------------
+  0.9.0: the page graphics (E-44)
+------------------------------------------------------------------------------------*/
+static void testPanels() {
+  printf("panels: the page graphics (0.9.0)\n");
+  newFlight("Entry Test", 32);                              // in orbit
+  stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  F.alt = 80000; F.radar = 80000; F.vsrf = 2100; F.vorb = 2280; F.vv = 0; F.ap = 82000; F.pe = 78000; F.rho = 0;
+  keys({ K_PROG, K_2, K_2, K_ENTR });
+  for (int i = 0; i < 6; i++) step(1000);
+  CHECK(panelEntryScale() == 0 && panelTrailCount() >= 5, "P22 in orbit: the ENTRY scale, the trail sampled (%u)", panelTrailCount());
+  F.pe = 30000; F.vsrf = 2050;                              // after the deorbit burn
+  for (int i = 0; i < 3; i++) step(1000);
+  shot("P22_Deorbit");
+  CHECK(kdcRePeRegime(kdcReCorridor(getBodyParams("Kerbin"), 2050), 30000) == 1, "Pe 30 km at 2,050 m/s: SAFE by the shared rule");
+  CHECK(kdcRePeRegime(kdcReCorridor(getBodyParams("Kerbin"), 2050), 10000) == 0 &&
+        kdcRePeRegime(kdcReCorridor(getBodyParams("Kerbin"), 2050), 50000) == 2 &&
+        kdcRePeRegime(kdcReCorridor(getBodyParams("Kerbin"), 2050), 75000) == 3, "DANGER, AEROBRAKE, NO RE-ENTRY at 10, 50, 75 km");
+  CHECK(kdcReCorridor(getBodyParams("Kerbin"), 3800).dangerLine > 18000 * 1.5f, "a faster arrival raises the corridor");
+  // down through the air
+  F.pe = -300000;
+  const float path[][3] = { { 76000, 2100, 0 }, { 70000, 2150, 0.0001f }, { 60000, 2200, 0.0005f }, { 50000, 2150, 0.002f }, { 42000, 1900, 0.006f },
+                            { 35000, 1500, 0.012f }, { 30000, 1150, 0.02f }, { 26000, 900, 0.035f } };
+  for (auto &p : path) { F.alt = F.radar = p[0]; F.vsrf = p[1]; F.vv = -150; F.rho = p[2]; step(1000); step(1000); }
+  CHECK(panelEntryScale() == 0, "26 km at 900 m/s: still ENTRY (above 25 km)");
+  shot("P22_Inside");
+  const float low[][3] = { { 22000, 700, 0.06f }, { 18000, 560, 0.1f }, { 14000, 460, 0.18f }, { 11000, 400, 0.28f }, { 8000, 440, 0.42f }, { 6000, 420, 0.55f } };
+  for (auto &p : low) { F.alt = F.radar = p[0]; F.vsrf = p[1]; F.vv = -120; F.rho = p[2]; step(1000); step(1000); }
+  CHECK(panelEntryScale() == 1, "6 km at 420 m/s: the TERMINAL scale");
+  CHECK(panelChuteState() == KDC_CHUTE_YELLOW, "420 m/s at 0.55 kg/m3: q 48.5 kPa, drogue only (%u)", panelChuteState());
+  shot("P22_Terminal");
+  F.vsrf = 200; step(1000); step(1000);
+  CHECK(panelChuteState() == KDC_CHUTE_GREEN, "200 m/s: mains safe");
+  // the right side: COLUMNS takes the panel away
+  settingsEdit().instruments = false; tick(400);
+  CHECK(!panelShown(dskyView()), "RIGHT SIDE not INSTRUMENTS: no panel");
+  settingsEdit().instruments = true; tick(400);
+  CHECK(panelShown(dskyView()), "INSTRUMENTS: the panel");
+  press(K_INFO); tick(200);
+  CHECK(!panelShown(dskyView()), "INFO open: INFO keeps the right side");
+  press(K_INFO); tick(200);
+  keys({ K_PROG, K_ENTR }); tick(200);
+  CHECK(!panelShown(dskyView()) && !panelHas(0) && !panelHas(1) && !panelHas(2), "P00, P01, P02: no panel");
+}
+
 int main() {
   { std::string d = std::string(getenv("KCM_TMP") ? getenv("KCM_TMP") : "/tmp") + "/kcm_selftest_card"; rsHostReset(d.c_str()); }
   testBoot();
@@ -1394,6 +1477,7 @@ int main() {
   testPrograms();
   testChecklists();
   testRecorder();
+  testPanels();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

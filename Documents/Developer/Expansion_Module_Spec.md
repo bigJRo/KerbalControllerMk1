@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.27 (Draft)  
+**Version:** 0.28 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -606,7 +606,7 @@ Touch is secondary: settings (brightness, layout), the MENU key's menus, and sof
 |---|---|
 | MENU | Opens and closes the menu, which covers the page body. Any other key closes it and then does its own work, so a key never goes unseen behind it |
 | Programs | Six buttons, P00 to P91: open that page, as PROG nn ENTR |
-| Settings | Key lights and panel brightness, as a percentage of the master's levels (the key lights stay under the 0.9 A cap of §5.2); the encoder's direction; the NOW column shown or hidden (the "layout" setting); tap on rows on or off; DEFAULTS. Kept in the Teensy's EEPROM |
+| Settings | Key lights and panel brightness, as a percentage of the master's levels (the key lights stay under the 0.9 A cap of §5.2); the encoder's direction; the right side: instruments, the NOW column, or the range only (the "layout" setting; instruments from 0.9.0); tap on rows on or off; DEFAULTS. Kept in the Teensy's EEPROM |
 | Status | Firmware, the master and KSP links, keypad and touch present, the key light draw; LAMP TEST (every key white for 3 s); CLOSE |
 | On a page | A tap on a row moves the highlight there, as NOUN nn, never while PROG, NOUN or an entry is open |
 
@@ -717,7 +717,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
-| E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.4, with mockups; the owner's answers taken; P22 plots the flown path against the Information Display's re-entry corridor, and a TERMINAL scale with parachute speeds and a CHUTE FAST caution | Design |
+| E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 
 ---
 
@@ -762,3 +762,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.25 | 2026-12-27 | **§6 Kerbal Simpit:** the Technical Information Manual's chapter 10, Expansion Module Operation, accepted by the owner: setup, keyboard and display, the programs, the autopilot pages, checklists, the flight recorder, the touch menu, malfunctions and the console; the later chapters renumbered 11–28 |
 | 0.26 | 2026-12-27 | **§4.4:** the build switches, one per firmware the expansion changes: the master's `KCM_EXPANSION` (master 0.17.0), Information Display 2's `INFO_DISP_EXPANSION_CONSOLE` (1.28.0) and the Resource Display's `RESOURCE_DISP_EXPANSION` (3.19.0) (owner, 2026-12-27) |
 | 0.27 | 2026-12-27 | **E-44 (new):** page graphics, design `Expansion_Page_Graphics.md` 0.4 |
+| 0.28 | 2026-12-27 | **E-44 built** (expansion 0.9.0): the page panels, the RIGHT SIDE setting, P22's corridor and TERMINAL scale, `CHUTE FAST` (warning only, the Annunciator's q rule); design 0.5 |

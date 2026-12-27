@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Page Graphics (Design)
 
 **Document:** design for expansion spec item E-44  
-**Version:** 0.4 (owner's answers taken; for review: the flown path and chute safety)  
+**Version:** 0.5 (built: expansion 0.9.0; chute safety on the Annunciator's rule, warning only)  
 **Date:** 2026-12-27  
-**Status:** Design. The mockups are drawn over the expansion 0.8.0 renders; nothing is built yet  
+**Status:** Built in expansion 0.9.0 (`panels.cpp`). The mockups below were drawn over the 0.8.0 renders before the build; the host renders (`tools/host_build.py --test --shots`) show the pages as built  
 
 ---
 
@@ -34,7 +34,7 @@ One panel per page, **x 648 to 1016, y 154 to 546** (368 × 392 px), with a tab 
 
 - **Autopilot pages:** the panel takes the place of the NOW and RANGE columns. NOW moves into the instruments, as the values in their windows. RANGE is already shown by INFO.
 - **Expansion programs:** the right half of these pages is empty today (the values end at x 640), so the panel uses it. On P20 it takes the place of the MARK and CHANGE columns: the MARK becomes a dashed grey orbit, and the change from it stays in INFO.
-- **Choosing:** the touch menu's NOW COLUMN setting becomes **RIGHT SIDE: INSTRUMENTS / COLUMNS**, so either layout can be kept. INFO still covers the right side when it is open.
+- **Choosing:** the touch menu's NOW COLUMN setting becomes **RIGHT SIDE**, cycling **INSTRUMENTS / NOW COLUMN / RANGE ONLY** (the last two are the 0.8.0 layouts), so any of them can be kept. INFO still covers the right side when it is open. P00, P01 and P02 have no panel.
 
 Drawing follows the screen's rule (screen.cpp): each element has a signature and is repainted only when it changes. A tape or dial whose value moves repaints at most 5 times a second, the rate the recorder samples at; the plots add a point once a second.
 
@@ -106,11 +106,11 @@ Below **1000 m/s and 25 km** (as the Shuttle's entry displays step to smaller sc
 | DROGUE ONLY | between the main and drogue speeds | amber |
 | NO CHUTES | above the drogue speed | red |
 
-A window shows the speed in the band's colour with `MAIN: OK / WAIT` and `DROGUE: OK / WAIT`.
+Under the plot, the speed in the band's colour with `MAIN OK / WAIT` and `DROGUE OK / WAIT`.
 
-**Where the limits come from.** Simpit does not, as far as the protocol shows, send KSP's own safe / risky / unsafe parachute indicator, so the limits are **settings** on the expansion: MAIN SAFE default 250 m/s and DROGUE SAFE default 450 m/s, surface speed, to be checked in play and set per craft if need be. E-39's auto-chute uses the same two settings, so the page and the automation agree.
+**Where the limits come from: the Annunciator's rule** (owner, 2026-12-27: "use that commonly"). Simpit does not send KSP's own safe / risky / unsafe parachute indicator, so the Annunciator's CHUTE ENV lamp already judges it by dynamic pressure, q = ½ ρ v², against `KCM_CHUTE_MAIN_MAX_Q` (38.3 kPa) and `KCM_CHUTE_DROGUE_MAX_Q` (153 kPa) in `KCMk1_SystemConfig.h`. That rule is now one function in KerbalDisplayCommon 3.14.0, `kdcChuteEnvelope(inAtmo, ρ, v)` (OFF, RED, YELLOW, GREEN), used by the Annunciator, the expansion's page and its caution alike; there are no separate speed settings. Because the safe speed depends on the air's density, the bands are drawn for the density now (`kdcChuteSafeSpeed(maxQ, ρ)` = √(2 maxQ / ρ)), and dots trace where each band's edge stood at the densities already flown through. E-39's auto-chute, when it is built, uses the same function.
 
-**A caution.** Beside the existing `CHECK CHUTE` caution (Expansion_Checklists.md), a new one, **`CHUTE FAST`**: amber on the status strip when the CHUTE switch is at ARM, the vessel is descending inside the atmosphere, and the speed is above the main limit; it clears when the speed is below it. It informs only, like every caution: it does not block the chute buttons. Blocking them at the master (an interlock on the Vehicle Control's MAIN CHUTE above the limit) is possible but would act on the vessel, so it is left as a question (§8).
+**A caution.** Beside the existing `CHECK CHUTE` caution (Expansion_Checklists.md), a new one, **`CHUTE FAST`**: amber on the status strip when the CHUTE switch is at ARM, the vessel is descending inside the atmosphere, and the envelope is not GREEN (q above the mains' limit); it clears when it is. It **warns only** (owner, 2026-12-27): it does not block the chute buttons, and the master does not hold back MAIN CHUTE. With more than one caution raised, the strip shows each in turn, a second each.
 
 ## 7. The Planned Autopilot Modes
 
@@ -130,10 +130,9 @@ The modes chosen for later (spec §4.6, E-31 to E-40) each draw on the same page
 
 ## 8. Owner's Answers (2026-12-27)
 
-Still open: should the master also hold back MAIN CHUTE above the main limit (§6.2), or the caution alone?
-
-
 1. **Default right side:** instruments on by default; COLUMNS is the setting.
 2. **P22's corridor:** reuse the Information Display's (§6).
 3. **P00 INDEX:** stays a menu.
 4. **Order of building:** no preference; the shared parts (§5) come first, then the autopilot pages and the programs.
+5. **P22's look:** the original altitude-against-speed corridor plot, not a tape, with the Information Display's math; the flown path as a yellow line.
+6. **Chute safety:** warning only (`CHUTE FAST`); the master does not block MAIN CHUTE. The limits are the Annunciator's q rule, shared (§6.2), not new speed settings.

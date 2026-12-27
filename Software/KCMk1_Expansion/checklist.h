@@ -71,7 +71,7 @@ static const uint8_t SYNC_PANEL_STATE = 0xA3, LEN_PANEL_STATE = 21;
 static const uint32_t PANEL_STALE_MS = 1000;
 
 enum ClState : uint8_t { CS_DONE = 0, CS_OPEN, CS_ASREQ, CS_CHECK, CS_TICKED, CS_NA, CS_NOTCHECKED };
-enum : uint8_t { CAU_CHUTE = 0x01, CAU_GEAR = 0x02 };
+enum : uint8_t { CAU_CHUTE = 0x01, CAU_GEAR = 0x02, CAU_CHUTE_FAST = 0x04 };   // CHUTE FAST: 0.9.0
 
 void     clInit();
 void     clService();                       // vessel changes, cautions, the N/A file

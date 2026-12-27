@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.29.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.29.1
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -546,6 +546,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.29.1** | **The re-entry corridor from the library.** `ReCorridor` and its math (the danger line and safe top against surface speed, the Pe regime), the dynamic pressure and the chute-safe speed are in KerbalDisplayCommon 3.14.0, shared with the expansion's P22 page (owner, 2026-12-27). No change in behaviour. Requires KerbalDisplayCommon >= 3.14.0 |
 | **1.29.0** | **Status byte 1 bit 3, AUTO** (expansion spec E-42, the checklists; I2C spec v2.28). Set while no screen is latched by hand, so the master can tell the expansion whether the screen in byte 2 is the display's own choice: the Technical Information Manual's checklists want `Information Display 1 – AUTO (SPACECRAFT)` and the like. The packet stays 10 bytes. Checked by `tools/behaviour_selftest.py`. |
 | **1.28.0** | **The expansion's marks and targets** (Expansion_Module_Spec E-16, E-22, E-23). *AIRCRAFT* (Information Display 1): the aircraft autopilot's targets drawn in sky blue: ATT on the pitch tape, HDG on the heading tape, V/S as a bracket on the VSI, ALT and IAS or MACH as small values under their readouts; and the mode annunciator now runs on unit 1 too, on every screen. Needs master 0.15.0, which sends the aircraft frame to Information Display 1 while a mode is engaged. *ROVER MAP* (unit 2): numbered marks from the expansion's MARK key, counted in a tenth summary byte (`rovrMapMarks()`, 16 kept); 8-, 9- and 10-byte summaries all accepted. *`INFO_DISP_EXPANSION_CONSOLE`* (`KCMk1_InfoDisp.h`, default 0): built as 1, unit 2's key 6 becomes MAP, the TGT ring drops MAP, and the five consoles are no longer reached (`INFO_DISP_HAS_AP_CONSOLES`, `INFO_DISP_MAP_ON_KEY6`); the default build is unchanged. Render scenarios `MAPMARK`, `ACFTAPT`, `ACFTAPVS`, `ACFTAPATT`; host checks for the aircraft targets (unit 1), the marks, and both builds' key 6 |
 | **1.27.0** | **ROVER MAP** (Expansion_Module_Spec §8.4), Information Display 2. A new screen (index 18), north-up around the rover: the dead-reckoned trail and its start, the heading line, the target from its distance and bearing (hollow on the ring when beyond it), three auto-ranged rings; BRG, HOME, TRAIL and DRIFT beside it, and the rover autopilot's modes and held heading while it drives. Mission ladder rule 1a now gives it to a rover on the ground, with or without a target, in place of TARGET and VEHICLE INFO, which stay on their keys. It joins the TGT key's ring after NAV until the expansion frees key 6 (owner, 2026-12-05). `rovrMapService()` runs from `loop()` on every screen; the trail clears on a vessel or SOI change. New tab `Screen_ROVR_Map.ino`; render scenarios `MAP`, `MAPNOTGT`, `MAPAP`; 16 host checks, three ladder checks updated |
@@ -648,7 +649,7 @@ label-and-value rows elsewhere.
 - **`demoMode`** defaults to `false` (live Simpit telemetry). Set `true` for the sine-wave demo without KSP. At runtime only the master's flag changes it.
 - **Display rotation** — `DISPLAY_ROTATION = 2` for inverted mounting, `0` for production.
 - **Backlight** is on pin 9 (`KCM_TFT_BL`, PWM from the master's BACKLIGHT levels, `KCM_BL_BRIGHTNESS_PCT` / `KCM_BL_STANDBY_PCT` until the first frame; see **Backlight**); the master-alarm tone (`tone()` → PAM8302A amp) is on pin 29 (amp enable TONE_EN on pin 30) and the DFPlayer on Serial2 — all defined in `KCMk1_SystemConfig.h`.
-- **KerbalDisplayCommon ≥ 3.12.0** is required (3.12.0: the RST and AUDIO_BUSY inputs) (hardware rev 2 / `KCM_TFT`, `RA8876_t41_p`; 3.5.0 carries the shared reticle marker layer and the `kspBodyAxes` / `kspBoresightAngles` boresight projection). Do not downgrade.
+- **KerbalDisplayCommon ≥ 3.14.0** is required (3.14.0: the shared re-entry corridor; 3.12.0: the RST and AUDIO_BUSY inputs) (hardware rev 2 / `KCM_TFT`, `RA8876_t41_p`; 3.5.0 carries the shared reticle marker layer and the `kspBodyAxes` / `kspBoresightAngles` boresight projection). Do not downgrade.
 - **Closure velocity** — the TARGET and DOCKING screens both show closure as a signed **V.Close** value (negative = closing, positive = opening); the intercept-time rows (T+Int / T+Dock) are shown only while closing.
 - **EC** on the pre-launch board and Rover screen may require the Alternate Resource Panel (ARP) mod in KSP1.
 

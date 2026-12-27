@@ -57,6 +57,14 @@ bool        progMarked();
 const char *progBodyName();                // P40's destination ("" for none)
 float       progSurfaceGravity(const char *body);   // m/s² at the surface (0 an unknown body; the recorder's LANDING curve)
 float       progAtmosphere(const char *body);   // its atmosphere's top, m (0 none, −1 an unknown body; the checklist cautions)
+// For the page graphics (0.9.0, panels.cpp): the numbers behind the rows
+bool        progBodyMu(const char *body, double &mu, double &radius, double &atmo);   // false an unknown body
+bool        progMarkApPe(float &ap, float &pe);   // P20's MARK, when taken with Ap and Pe
+float       progTgtPe();                          // P22's TGT Pe, m
+struct ProgTransferGfx { bool ok, planet; double r1, r2, centreR; float phase; char centre[12], dest[12]; };
+const ProgTransferGfx &progTransferGfx();         // P40: the orbits (m from the centre), the phase angle (NAN none)
+struct ProgPlaneGfx { bool ok; float change; float nuNode[2]; const char *name[2]; uint8_t next; float tNext; int8_t dir; };
+const ProgPlaneGfx &progPlaneGfx();               // P42: the nodes' true anomalies (rad), the next one, the burn (+1 NORMAL)
 #if defined(KCM_HOST)
 struct BodyInfo { const char *name; const char *parent; double mu, radius, sma, atmo; };
 const BodyInfo *progBody(const char *name);   // the table, for the selftest's cross-check

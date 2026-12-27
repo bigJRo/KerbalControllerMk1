@@ -2,7 +2,7 @@
 
 # KCMk1_Annunciator
 
-**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.12.0
+**Kerbal Controller Mk1 — Annunciator Panel Sketch** · v3.12.1
 Teensy 4.1 firmware for the KSP annunciator display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -487,6 +487,7 @@ The Annunciator follows a deterministic startup handshake with the master before
 
 | Version | Notes |
 |---------|-------|
+| **3.12.1** | **CHUTE ENV from the library.** The chute envelope (q = ½ ρ v² against `KCM_CHUTE_MAIN_MAX_Q` and `KCM_CHUTE_DROGUE_MAX_Q`) is `kdcChuteEnvelope()` in KerbalDisplayCommon 3.14.0, shared with the expansion's P22 and CHUTE FAST caution (owner, 2026-12-27). No change in behaviour. Requires KerbalDisplayCommon >= 3.14.0 |
 | **3.12.0** | **Own standby screen** (owner, 2026-12-05). The standby screen is `/Standby_Annunciator_1024x600.bmp` (meatball, ANNUNCIATOR, STAND BY FOR LINK), with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **3.11.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and the DFPlayer's AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and resets the display state as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: Simpit, GPWS and the alarm audio carry on. **GPWS volume** at the DFPlayer cap, 8 of 30 (`KCM_DFP_VOLUME_MAX`, KerbalDisplayAudio 1.4.0; was 24), so a clip cannot sag the AP2112K's 3.3 V below the DFPlayer's minimum (7.3.1). Requires KerbalDisplayCommon ≥ 3.12.0 and KerbalDisplayAudio ≥ 1.4.0. |
 | **3.10.1** | **Mode tile 3 reads A/P ENAB** (was A/P ARM): the panel A2 switch is now engraved INHIB / ENAB, so it does not repeat ENGINE SAFE / ARM beside it. Same bit (`MF_AP_ARM`, 3); the test-mode entry is renamed to match. |

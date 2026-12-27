@@ -42,9 +42,9 @@ static void cmdStatus() {
   snprintf(b, sizeof b, "  keypad %s; key lights %.0f mA (cap scale %.2f), brightness %u %%",
            keypadPresent() ? "OK" : "MISSING", (double)ledsLastMa(), (double)ledsLastScale(), extBacklightPct());
   conLine(b);
-  snprintf(b, sizeof b, "  touch %s, %lu taps; settings: key lights %u %%, panel %u %%, encoder %s, NOW %s, tap rows %s",
+  snprintf(b, sizeof b, "  touch %s, %lu taps; settings: key lights %u %%, panel %u %%, encoder %s, right side %s, tap rows %s",
            touchPresent() ? "OK" : "MISSING", (unsigned long)touchTaps(), settings().keyPct, settings().panelPct,
-           settings().encReverse ? "reversed" : "normal", settings().showNow ? "on" : "off", settings().tapRows ? "on" : "off");
+           settings().encReverse ? "reversed" : "normal", settings().instruments ? "instruments" : settings().showNow ? "now column" : "range only", settings().tapRows ? "on" : "off");
   conLine(b);
   const KspData &k = ksp();
   snprintf(b, sizeof b, "  KSP: %s%s, %lu attempts, %lu messages (%lu bad), last %lu ms ago%s%s",

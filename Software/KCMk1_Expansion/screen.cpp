@@ -33,6 +33,7 @@
 #include "recorder.h"
 #include "settings.h"
 #include "touch.h"
+#include "panels.h"
 #include "keypad.h"
 #include "key_leds.h"
 #include <KerbalDisplayCommon.h>
@@ -284,8 +285,11 @@ static void drawStrip(const DskyView &v) {
   else if (!k.flightScene) snprintf(vessel, sizeof vessel, "KSP: NOT IN FLIGHT");
   else snprintf(vessel, sizeof vessel, "%s%s%s", k.vesselName, k.soi[0] ? "  \xB7  " : "", k.soi);
   uint8_t cau = clCautions();
-  const char *ctext = (cau & CAU_CHUTE) && (cau & CAU_GEAR) ? ((millis() / 1000) % 2 ? "CHECK GEAR" : "CHECK CHUTE")
-                    : (cau & CAU_CHUTE) ? "CHECK CHUTE" : (cau & CAU_GEAR) ? "CHECK GEAR" : "";
+  const char *ctexts[3]; uint8_t nc = 0;               // more than one: each in turn, a second each
+  if (cau & CAU_CHUTE) ctexts[nc++] = "CHECK CHUTE";
+  if (cau & CAU_CHUTE_FAST) ctexts[nc++] = "CHUTE FAST";
+  if (cau & CAU_GEAR) ctexts[nc++] = "CHECK GEAR";
+  const char *ctext = nc ? ctexts[(millis() / 1000) % nc] : "";
   char sig[128]; int o = snprintf(sig, sizeof sig, "%d|%s|%s|", v.masterSilent, ctext, vessel);
   for (uint8_t i = 0; i < n && o < (int)sizeof sig; i++) o += snprintf(sig + o, sizeof sig - o, "%s:%s|", it[i].tag, it[i].modes);
   if (!changed(E_STRIP, sig)) return;
@@ -431,15 +435,17 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns, approach", "D
 static const uint8_t P00_PROG[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
 
 static void drawColHeader(const DskyView &v) {
-  char sig[16]; snprintf(sig, sizeof sig, "%u|%d|%d", v.program, v.info, settings().showNow);
+  const bool gfx = panelShown(v);                      // the instruments take the right side (0.9.0)
+  char sig[24]; snprintf(sig, sizeof sig, "%u|%d|%d|%d", v.program, v.info, settings().showNow, gfx);
   if (!changed(E_COLHDR, sig)) return;
-  box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
+  box(0, BODY_Y, gfx ? PANEL_X0 - 4 : SW, ROW_Y0 - BODY_Y, TFT_BLACK);
   uint16_t c = TFT_GREY;
   tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
   tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PROGRAM" : "NAME", c, TFT_BLACK);
   tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
   if (progIs(v.program)) {                             // an expansion program
     tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "VALUE", c, TFT_BLACK);
+    if (gfx) return;
     if (!v.info && v.program == 20) {
       tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "MARK", c, TFT_BLACK);
       tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "CHANGE", c, TFT_BLACK);
@@ -448,7 +454,7 @@ static void drawColHeader(const DskyView &v) {
     return;
   }
   if (v.program) tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, "TARGET", c, TFT_BLACK);
-  if (v.program && !v.info) {
+  if (v.program && !v.info && !gfx) {
     if (settings().showNow) tr(F_SMALL, C_NOW, BODY_Y, C_NOW_W, COLHDR_H, "NOW", c, TFT_BLACK);
     tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, "RANGE", c, TFT_BLACK);
   }
@@ -458,8 +464,10 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   const uint8_t r = (uint8_t)(v.top + slot);           // the row in this slot (a long page scrolls)
   const RowDef *d = dskyRow(v.program, r);
   int16_t y = ROW_Y0 + slot * ROW_H;
+  const bool gfx = panelShown(v);
+  const int16_t w = gfx ? PANEL_X0 - 4 : v.info ? INFO_X : SW;   // the rows' width: up to the panel, or INFO
   if (!d) {
-    if (changed(E_ROW0 + slot, v.info ? "-i" : "-")) box(0, y, v.info ? INFO_X : SW, ROW_H, TFT_BLACK);
+    if (changed(E_ROW0 + slot, gfx ? "-g" : v.info ? "-i" : "-")) box(0, y, w, ROW_H, TFT_BLACK);
     return;
   }
   RowState s = dskyRowState(v.program, r);
@@ -517,10 +525,10 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   else rangeShort(d, range, sizeof range);
 
   char sig[128];
-  snprintf(sig, sizeof sig, "%u|%u|%d|%s|%u|%u|%s|%u|%d|%d|%s", v.program, r, hl, chip, chipFg, chipBg, val, valFg, on, v.info, range);
+  if (gfx && v.program != 0) range[0] = 0;
+  snprintf(sig, sizeof sig, "%u|%u|%d|%s|%u|%u|%s|%u|%d|%d|%d|%s", v.program, r, hl, chip, chipFg, chipBg, val, valFg, on, v.info, gfx, range);
   if (!changed(E_ROW0 + slot, sig)) return;
 
-  int16_t w = v.info ? INFO_X : SW;
   box(0, y, w, ROW_H, TFT_BLACK);
   int16_t ih = ROW_H - 4, iy = y + 2;
   // N box: inverted on the highlighted row
@@ -538,7 +546,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
     if (v.program != 0 && d->kind != RK_DATA) outline(C_VAL, iy, C_VAL_W, ih, entry ? C_ENTRY : sent ? C_SENT : C_DIM, entry ? 2 : 1);
   }
   g_sig[E_NOW0 + slot][0] = 1;                         // the NOW cell is redrawn on the cleared row
-  if (!v.info) {
+  if (!v.info && !gfx) {
     if (v.program == 0) tl(F_SMALL, C_NOW, iy, SW - 8 - C_NOW, ih, range, TFT_GREY, TFT_BLACK);   // P00: the description
     else tl(F_SMALL, C_RANGE, iy, C_RANGE_W, ih, range, v.program == 20 ? TFT_LIGHT_GREY : TFT_GREY, TFT_BLACK);
   }
@@ -552,7 +560,7 @@ static char g_now[MAX_ROWS][24];
 static uint32_t g_nowMs;
 
 static void drawNow(const DskyView &v, uint8_t slot) {
-  if (!v.program || v.info || !dskyRow(v.program, (uint8_t)(v.top + slot))) return;
+  if (!v.program || v.info || panelShown(v) || !dskyRow(v.program, (uint8_t)(v.top + slot))) return;
   const char *now = g_now[slot];
   if (!changed(E_NOW0 + slot, now)) return;
   int16_t y = ROW_Y0 + slot * ROW_H + 3, h = ROW_H - 6;
@@ -985,13 +993,14 @@ static void drawRecRow(const DskyView &v, uint8_t slot) {
   if (hl) outline(2, y, w - 4, ROW_H, TFT_WHITE);
 }
 
-static uint8_t g_bodyMode = 0xFF;                      // 0 rows, 1 a P02 plot: a change clears the body
+static bool g_panelClear;
+static uint8_t g_bodyMode = 0xFF;                      // 0 rows, 1 a P02 plot, 2 rows and a panel: a change clears the body
 static void bodyMode(const DskyView &v) {
-  uint8_t m = recPlotView(v) ? 1 : 0;
+  uint8_t m = recPlotView(v) ? 1 : panelShown(v) ? 2 : 0;
   if (m == g_bodyMode) return;
   g_bodyMode = m;
   box(0, BODY_Y, SW, BAN_Y - 4 - BODY_Y, TFT_BLACK);
-  g_sig[E_COLHDR][0] = 1; g_sig[E_INFO][0] = 1;
+  g_sig[E_COLHDR][0] = 1; g_sig[E_INFO][0] = 1; g_panelClear = true;
   for (uint8_t i = 0; i < MAX_ROWS; i++) { g_sig[E_ROW0 + i][0] = 1; g_sig[E_NOW0 + i][0] = 1; }
 }
 
@@ -1023,6 +1032,8 @@ static void drawBody(const DskyView &v) {
     }
   }
   for (uint8_t r = 0; r < MAX_ROWS; r++) { drawRow(v, r); drawNow(v, r); }
+  panelDraw(v, g_full || g_panelClear);
+  g_panelClear = false;
 }
 
 /*-------------------------------------------------------------------------------------
@@ -1129,7 +1140,7 @@ static void drawMenu(const DskyView &v) {
     tl(F_SMALL, 702, BODY_Y + 2, 300, COLHDR_H, "STATUS", TFT_GREY, TFT_BLACK);
     tft.drawFastVLine(338, BODY_Y + 4, BAN_Y - 16 - BODY_Y, TFT_DARK_GREY);
     tft.drawFastVLine(694, BODY_Y + 4, BAN_Y - 16 - BODY_Y, TFT_DARK_GREY);
-    static const char *const lbl[] = { "KEY LIGHTS", "PANEL", "ENCODER", "NOW COLUMN", "TAP ROWS" };
+    static const char *const lbl[] = { "KEY LIGHTS", "PANEL", "ENCODER", "RIGHT SIDE", "TAP ROWS" };
     static const uint8_t at[] = { MB_KEY_DN, MB_PANEL_DN, MB_ENC, MB_NOW, MB_TAP };
     for (uint8_t i = 0; i < 5; i++) { const MenuRect &r = menuRect(at[i]); tl(F_LAMP, 346, r.y, 170, r.h, lbl[i], TFT_LIGHT_GREY, TFT_BLACK); }
   }
@@ -1143,7 +1154,7 @@ static void drawMenu(const DskyView &v) {
   menuButton(MB_PANEL_DN, "-", nullptr, true, false); menuButton(MB_PANEL_UP, "+", nullptr, true, false);
   menuValue(0, st.keyPct); menuValue(1, st.panelPct);
   menuButton(MB_ENC, st.encReverse ? "REVERSED" : "NORMAL", nullptr, true, st.encReverse);
-  menuButton(MB_NOW, st.showNow ? "SHOW" : "HIDE", nullptr, true, st.showNow);
+  menuButton(MB_NOW, st.instruments ? "INSTRUMENTS" : st.showNow ? "NOW COLUMN" : "RANGE ONLY", nullptr, true, st.instruments || st.showNow);
   menuButton(MB_TAP, st.tapRows ? "ON" : "OFF", nullptr, true, st.tapRows);
   menuButton(MB_DEFAULTS, "DEFAULTS", nullptr, false, false);
   menuButton(MB_LAMP, menuLampTest() ? "LAMP TEST ON" : "LAMP TEST", nullptr, true, menuLampTest());
@@ -1265,6 +1276,11 @@ void screenBoot(const char *line) {
 }
 
 void screenInvalidate() { g_full = true; }
+KCM_TFT &screenTft() { return tft; }
+const ILI9341_t3_font_t *screenFont(uint8_t i) {
+  static const ILI9341_t3_font_t *const f[] = { &Roboto_Black_12, &Roboto_Black_16, &Roboto_Black_20, &Roboto_Black_24 };
+  return f[i < 4 ? i : 3];
+}
 
 void screenService() {
   kcmBacklightSetLevels((uint8_t)(extBacklightPct() * settings().panelPct / 100), extBacklightStandbyPct());

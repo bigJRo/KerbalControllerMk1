@@ -48,6 +48,7 @@
 #include "programs.h"
 #include "checklist.h"
 #include "recorder.h"
+#include "panels.h"
 
 static uint32_t g_lastLedMs;
 
@@ -102,6 +103,7 @@ void loop() {
   progService();
   clService();
   recService();
+  panelService();
   settingsService();
   screenService();
 }

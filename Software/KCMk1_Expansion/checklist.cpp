@@ -25,6 +25,7 @@
 #include "ext_target.h"
 #include "programs.h"
 #include "simpit_link.h"
+#include <KerbalDisplayCommon.h>   // kdcChuteEnvelope: the shared chute rule
 #include <stdio.h>
 #include <string.h>
 
@@ -296,6 +297,12 @@ uint8_t clCautions() {
   if (k.altValid && k.velValid && !swOn(SW_GEAR) && k.radarAlt < GEAR_BELOW_M && k.verticalVel < -1.0f && !grounded &&
       !naOnSwitch(SW_GEAR))
     c |= CAU_GEAR;
+  // CHUTE FAST (0.9.0, Expansion_Page_Graphics.md §6.2): CHUTE at ARM, descending in the
+  // air, the dynamic pressure past the main chute's limit. The rule is the Annunciator's
+  // CHUTE ENV (KerbalDisplayCommon kdcChuteEnvelope): GREEN is safe for the mains.
+  if (swOn(SW_CHUTE) && k.atmoValid && k.inAtmo && k.velValid && k.verticalVel < 0 && !grounded &&
+      kdcChuteEnvelope(true, k.airDensity, k.surfaceVel) != KDC_CHUTE_GREEN)
+    c |= CAU_CHUTE_FAST;
   return c;
 }
 

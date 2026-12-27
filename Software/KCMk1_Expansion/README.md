@@ -4,7 +4,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 
 | | |
 |---|---|
-| **Version** | 0.8.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
+| **Version** | 0.9.0 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` (keypad logic §7.6, pins §4.1) |
 | **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.15.0 `ext_link.cpp` (0.16.0 for the checklists), built with `KCM_EXPANSION` 1, the default: a master built with 0 never answers, and the expansion stays on WAITING FOR THE MASTER |
 | **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
@@ -61,7 +61,7 @@ Touch is secondary (spec §8.3): nothing on the touch screen flies the vessel or
 | Part | Files | Does |
 |---|---|---|
 | Touch | `touch.*` | The FT5316 (0x38) read through `local_i2c`, the same bit-bang the TCA8418 uses, so one driver owns pins 4 / 5 (KCM_Touch is not used). /RST on pin 3, pulsed at boot; polled every 20 ms; both axes inverted, as KCM_Touch's defaults for this panel. One tap per touch, where the finger lands; at least 150 ms between taps |
-| Menu | `menu.*` | MENU opens and closes it; any other key closes it and then does its own work, so no key goes unseen behind it. **Programs:** P00 … P91, as PROG nn ENTR. **Settings:** key lights and panel brightness (10–100 % and 20–100 % of the master's levels; the key lights stay under the 0.9 A cap), the encoder's direction (with the build flag), the NOW column, tap on rows, DEFAULTS. **Status:** firmware, master, KSP, keypad, touch, the key light draw, whether the settings are saved; LAMP TEST (every key white for 3 s); CLOSE. A tapped button shows pressed for 200 ms |
+| Menu | `menu.*` | MENU opens and closes it; any other key closes it and then does its own work, so no key goes unseen behind it. **Programs:** P00 … P91, as PROG nn ENTR. **Settings:** key lights and panel brightness (10–100 % and 20–100 % of the master's levels; the key lights stay under the 0.9 A cap), the encoder's direction (with the build flag), the RIGHT SIDE (INSTRUMENTS, NOW COLUMN or RANGE ONLY; 0.9.0), tap on rows, DEFAULTS. **Status:** firmware, master, KSP, keypad, touch, the key light draw, whether the settings are saved; LAMP TEST (every key white for 3 s); CLOSE. A tapped button shows pressed for 200 ms |
 | Rows | `menu.cpp`, `dsky.cpp` | On a page, a tap on a row moves the highlight there, as NOUN nn; never while PROG, NOUN or an entry is open |
 | Settings | `settings.*` | Kept in EEPROM at address 0 (magic, layout, the fields, XOR); written 2 s after the last change; a bad record means the defaults |
 | Console | `console.cpp` | `tap X Y` taps at display pixels; `status` adds touch and the settings |
@@ -128,6 +128,33 @@ P02 RECORDER (expansion spec E-43; design `Documents/Developer/Expansion_Flight_
 | **Console** | `flights` prints the index, `flight N summary|events|track` a file, between `--- BEGIN` and `--- END`; `flight N delete` deletes one (not the flight in progress). `tools/recorder_dump.py` saves them to a folder from the port or from a saved log |
 | **Channels** | Seven more Simpit channels (23 in all): ATMO_CONDITIONS, TEMP_LIMIT, LF, OX, SF, MONO and ELECTRIC |
 
+## Milestone 9 (0.9.0): the page graphics
+
+Shuttle-style instruments at the right of the pages (expansion spec E-44; design `Documents/Developer/Expansion_Page_Graphics.md`), in `panels.cpp`. The panel is x 648–1016, y 154–546; the rows stop at its edge. It replaces the NOW and RANGE columns (their values are in the instruments' windows; RANGE is in INFO). INFO still covers the right side when open; P00, P01 and P02 have none.
+
+| Page | Panel |
+|---|---|
+| P81 AIRCRAFT | IAS and ALT tapes with the targets as cyan bugs, a compass with the HDG bug, V/S and PITCH windows |
+| P63 LANDING | Radar and V/S tapes, and a plot of V/S against radar altitude with the 1 g stopping curve |
+| P11 ASCENT | Altitude against downrange (the recorder's ascent profile), an Ap tape, the g bar, PITCH and HDG windows |
+| P30 ORBITAL | The orbit and the planned one (AP or PE mode), the node, time to the burn and Δv left |
+| P91 ROVER | A speed tape, a compass with the heading bug, pitch and roll bars |
+| P20 ORBIT DATA | The orbit to scale with Ap, Pe, the atmosphere and the MARK (dashed grey) |
+| P21 MANEUVER | Time to the burn, Δv bars (node, stage, vessel) and the node's attitude |
+| P22 ENTRY | The Information Display's re-entry corridor (altitude against surface speed, `kdcReCorridor`), Pe, TGT Pe and the flown path in yellow; dimmed once inside. Below 1,000 m/s and 25 km, **TERMINAL**: the chute bands MAIN SAFE, DROGUE ONLY, NO CHUTES for the present air density by the Annunciator's q rule (`kdcChuteEnvelope`) |
+| P23 SURFACE | Radar and V/S tapes, a compass with the ground track, time to impact |
+| P24 DELTA-V | The vessel's Δv split by stage, what each manoeuvre takes, the burn time |
+| P40 TRANSFER | The two orbits (the inner drawn larger), the phase angle and burn 1 |
+| P41 TARGET | Log R against R-DOT with the 2-minutes-to-arrive line, the target from the nose |
+| P42 PLANE CHANGE | The orbit with AN and DN, the next node and the burn's direction |
+
+| | |
+|---|---|
+| **RIGHT SIDE** | A menu setting: INSTRUMENTS (default), NOW COLUMN, RANGE ONLY. Settings layout 2 in EEPROM (a 0.8.0 record is read, with INSTRUMENTS) |
+| **Drawing** | Each part has a signature and is redrawn only when it changes, at most 5 times a second; the plots sample once a second (a 240-point trail, halved when full) |
+| **CHUTE FAST** | A caution beside CHECK CHUTE and CHECK GEAR: CHUTE at ARM, descending in the atmosphere, the chute envelope not GREEN (q above the mains' limit, `KCM_CHUTE_MAIN_MAX_Q`). Warning only. More than one caution: each in turn on the strip |
+| **Shared** | KerbalDisplayCommon ≥ 3.14.0: the corridor and the chute limits are the Information Display's and the Annunciator's |
+
 ## Host tools
 
 ```
@@ -163,3 +190,4 @@ copies the recorder's files off the card through the console (see the file's hea
 8. **Touch:** a tap's position lands where the finger is (if not, the axes differ from KCM_Touch's defaults: `touch.cpp`); the menu's buttons answer; a brightness change survives a power cycle.
 9. **Checklists (0.7.0):** with the master 0.16.0, InfoDisp 1.29.0 and ResourceDisp 3.18.0: P01 BASELINE follows the switches within a quarter of a second; SOLAR ARRAY on the Vehicle panel opens its row; picking a screen by hand on an Information Display opens its AUTO row; N/A marks survive a power cycle with a card in, and `/CHECK/` holds one file per vessel with marks.
 10. **Recorder (0.8.0):** a launch from the pad shows `REC T+` on P02 within a second; staging, the atmosphere's edge and orbit appear in EVENTS; ×1000 warp moves T+ a thousand times faster; after recovery, `flights` on the console lists the flight as RECOVERED and `tools/recorder_dump.py` saves its three files; the TRACK rows show no gaps (`rows lost` 0 on the INFO panel) for a whole flight.
+11. **Page graphics (0.9.0):** P81 engaged in flight: the IAS and ALT tapes move with the vessel and the cyan bugs sit at the targets; RIGHT SIDE in the menu goes to NOW COLUMN and back. A re-entry: P22 shows the yellow path entering the corridor, then TERMINAL below 1,000 m/s and 25 km; with CHUTE at ARM, `CHUTE FAST` shows while the Annunciator's CHUTE ENV is not green, and clears with it.

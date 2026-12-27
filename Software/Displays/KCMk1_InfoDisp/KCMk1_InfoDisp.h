@@ -208,13 +208,13 @@ void switchToScreen(ScreenType s);
      MAJOR — incompatible structural changes (screen layout overhaul, new hardware)
      MINOR — new features added (new screen, new data source, new display element)
      PATCH — bug fixes, tuning, colour/label tweaks
-   This sketch requires KerbalDisplayCommon >= 3.13.0 (the standby screen with fallback; buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
+   This sketch requires KerbalDisplayCommon >= 3.14.0 (3.14.0: the shared flight rules; the standby screen with fallback; buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
    and KCMk1_SystemConfig >= 1.3.0 (KCM_HIGH_Q_PA; the backlight levels and BACKLIGHT frame),
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
 static const uint8_t SKETCH_VERSION_MINOR = 29;  // 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
-static const uint8_t SKETCH_VERSION_PATCH = 0;
+static const uint8_t SKETCH_VERSION_PATCH = 1;  // 1.29.1: the re-entry corridor from KerbalDisplayCommon 3.14.0
 
 
 /***************************************************************************************
@@ -506,10 +506,9 @@ void rovrEnduranceService();
 void rovrEnduranceReset();
 
 
-// Re-entry corridor boundaries (metres ASL), used by the RE-ENTRY screen. Declared
-// here (not in the .ino) so Arduino's auto-generated prototypes for the helpers that
-// return it see the type. See Screen_LNDG_Reentry.ino for how the bands are derived.
-struct ReCorridor { float dangerLine, safeTop, atmoTop; bool valid; };
+// Re-entry corridor boundaries (metres ASL), used by the RE-ENTRY screen: ReCorridor and
+// its rule are KerbalDisplayCommon's (v3.14.0, kdcReCorridor), shared with the Expansion
+// Module's P22 ENTRY page so the two can never disagree.
 
 // Apsis-tape frame (metres ASL) for the circularisation screen's convergence tape:
 // the altitudes at the top and bottom of the scale and the tick spacing between them.
