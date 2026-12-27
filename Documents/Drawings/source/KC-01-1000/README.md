@@ -12,8 +12,8 @@ them: parts 1 to 11 of the export, which fit every parts-list item. Rev A was re
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1000.json` | Package config: title, revision, status, view crops, placement and masks, parts list, step tables and notes | the drawing |
-| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf` | Fusion export part 1 (2 sheets): overall views, front and rear; rebuilt in Fusion on 2026-12-06 (the parts list sheet of the old export is dropped: the drawing's parts list comes from the config) | sheets 1 and 2 |
-| `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
+| `Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf` | Fusion export part 1 (2 sheets): overall views, front and rear; rebuilt in Fusion on 2026-12-06, re-exported 2026-12-26 for the new grilles (the parts list sheet of the old export is dropped: the drawing's parts list comes from the config) | sheets 1 and 2 |
+| `Fusion_KC-01-1000_Final_Assembly_Pt2_2026-11-26.pdf` to `_Pt11_` | Fusion export parts 2 to 11 (1 sheet each): one assembly step each, with its own parts list. Part 11 is the 2026-12-26 re-export (top cover plate grilles). Parts 6 and 7 are the 2026-11-28 re-exports (Control Module Rev D, DC1 screw terminal); the views sit where the 2026-11-26 ones did | sheets 4 to 13 |
 
 ## Assembly model errata (Fusion export of 2026-12-05)
 
@@ -48,6 +48,16 @@ in the cable and harness tables on sheet 4.
   centring marks are masked; each view is scaled (0.84 to 1.0) to fit. Steps 1 to 10: brackets;
   feet and internal brace; rear panel; standoffs; Control Module and Extension; panel brace and
   Panel A1; Panel A2; panel brace and Panel B1; Panel B2; top panel.
+
+## Rev G (2026-12-26)
+
+Top cover plate model of 2026-12-26 (`Preorder_Review.md` 14.14; plate drawing KC-01-1061 Rev B): each speaker
+grille is 73 × Ø3.175 holes on a staggered grid, in place of the obround opening with diamond holes.
+
+- **Pt1 and Pt11** re-exported (sheets 1, 2 and 14).
+- Compared with the previous exports, they differ only at the two grilles. The views have not moved (no measurable
+  shift on Pt1, under 0.3 mm on Pt11), so the crops, masks and drawn-back balloons are unchanged.
+- No parts-list change: the plate keeps its part number, KC-01-1061.
 
 ## Rev F (2026-12-06)
 

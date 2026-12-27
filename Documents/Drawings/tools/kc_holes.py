@@ -12,7 +12,8 @@ datum (lower-left corner of the panel outline, X right, Y up), tags the holes by
 
     python3 kc_holes.py CONFIG [--doc 1] [--write]
 
-The view's "hole_view" settings: {"max_dia": 8, "at": [x, y] (sheet mm, top-left of the
+The view's "hole_view" settings: {"max_dia": 8, "min_dia": 0 (smaller round holes, such as a
+grille's perforations, are left to a detail), "at": [x, y] (sheet mm, top-left of the
 tables), "split": 2 (hole table columns), "gap": 6, "summary_at": [x, y] (the size summary;
 default below the hole table)}. Tags and tables made by hand go in the view's "extra_tags" and
 the sheet's "extra_tables"; they are added to what this writes.
@@ -51,7 +52,7 @@ def paths(pdf, page):
     return out
 
 
-def holes(pdf, page, max_dia):
+def holes(pdf, page, max_dia, min_dia=0.0):
     ps = paths(pdf, page)
     outline = max(ps, key=lambda p: (p["box"][2] - p["box"][0]) * (p["box"][3] - p["box"][1]))
     ox0, oy0, ox1, oy1 = outline["box"]
@@ -60,7 +61,7 @@ def holes(pdf, page, max_dia):
     for p in ps:
         x0, y0, x1, y1 = p["box"]
         w, h = x1 - x0, y1 - y0
-        if p["red"] and p["curves"] == 4 and p["lines"] == 0 and abs(w - h) < 0.05 and w <= max_dia:
+        if p["red"] and p["curves"] == 4 and p["lines"] == 0 and abs(w - h) < 0.05 and min_dia <= w <= max_dia:
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             d = round(w / f, 2)
             if abs(d - round(d, 1)) < 0.015:      # a round size (3.2) stays round; 4.76 keeps its hundredths
@@ -89,7 +90,8 @@ def main():
             hv = v.get("hole_view")
             if not hv:
                 continue
-            found, datum, size = holes(os.path.join(cdir, v.get("pdf", vd["pdf"])), v["page"], hv.get("max_dia", 8))
+            found, datum, size = holes(os.path.join(cdir, v.get("pdf", vd["pdf"])), v["page"], hv.get("max_dia", 8),
+                                      hv.get("min_dia", 0.0))
             dias = sorted({h["dia"] for h in found})
             letter = {d: chr(ord("A") + i) for i, d in enumerate(dias)}
             rows, tags, summary = [], [], []

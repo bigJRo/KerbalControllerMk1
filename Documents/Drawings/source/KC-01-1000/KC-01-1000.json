@@ -3,10 +3,10 @@
   "name": "Final Assembly",
   "title": "Final Assembly",
   "subtitle": "Kerbal Controller Mk1 · Top-level assembly",
-  "rev": "F",
+  "rev": "G",
   "board_version": "Mk1",
   "version_label": "Unit",
-  "date": "2026-12-06",
+  "date": "2026-12-26",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -62,11 +62,17 @@
       "Views from the Fusion export of 2026-12-06; balloons for items 12, 25, 42",
       "2026-12-06",
       "J. Kerman"
+    ],
+    [
+      "G",
+      "Top cover plate grilles: 73 × Ø3.175 holes (Pt1 and Pt11 of 2026-12-26)",
+      "2026-12-26",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+      "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
       "line_scale": 0.35,
       "parts": [
         {
@@ -345,7 +351,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 1,
               "src": [
                 78.5,
@@ -361,7 +367,7 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 1,
               "src": [
                 210.6,
@@ -372,12 +378,12 @@
               "k": 1.042,
               "at": [
                 220.3,
-                56.0
+                62.0
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 1,
               "src": [
                 210.6,
@@ -388,12 +394,12 @@
               "k": 1.042,
               "at": [
                 220.3,
-                109.0
+                113.0
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 1,
               "src": [
                 25.6,
@@ -414,7 +420,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 2,
               "src": [
                 70.0,
@@ -430,7 +436,7 @@
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 2,
               "src": [
                 196.6,
@@ -441,12 +447,12 @@
               "k": 1.042,
               "at": [
                 220.3,
-                56.0
+                62.0
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 2,
               "src": [
                 196.6,
@@ -457,12 +463,12 @@
               "k": 1.042,
               "at": [
                 220.3,
-                108.8
+                112.8
               ],
               "masks": []
             },
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-06.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt1_2026-12-26.pdf",
               "page": 2,
               "src": [
                 31.0,
@@ -2141,7 +2147,7 @@
           "scale": null,
           "views": [
             {
-              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt11_2026-11-26.pdf",
+              "pdf": "Fusion_KC-01-1000_Final_Assembly_Pt11_2026-12-26.pdf",
               "page": 1,
               "src": [
                 100,

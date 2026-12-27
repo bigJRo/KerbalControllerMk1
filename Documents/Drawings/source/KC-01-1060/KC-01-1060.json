@@ -3,10 +3,10 @@
   "name": "Top Panel",
   "title": "Top Panel",
   "subtitle": "Kerbal Controller Mk1 · Main enclosure",
-  "rev": "A",
+  "rev": "B",
   "board_version": "Top",
   "version_label": "Panel",
-  "date": "2026-11-26",
+  "date": "2026-12-26",
   "status": "RELEASED",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -40,12 +40,18 @@
       "KC frame; speakers moved here from A1; plate renumbered KC-01-1061",
       "2026-11-26",
       "J. Kerman"
+    ],
+    [
+      "B",
+      "Views projected from the model of 2026-12-26 (grilles 73 × Ø3.175)",
+      "2026-12-26",
+      "J. Kerman"
     ]
   ],
   "view_docs": {
     "0": {
-      "pdf": "Fusion_KC-01-1060_Top_Panel_Complete_2026-11-25.pdf",
-      "line_scale": 0.35,
+      "pdf": "KC-01-1060_Views_2026-12-26.pdf",
+      "line_scale": 1.0,
       "sheets": [
         {
           "scale": 0.25,
@@ -53,77 +59,62 @@
             {
               "page": 1,
               "src": [
-                181.2,
-                53.8,
-                399.9,
-                76.6
+                38.0,
+                18.0,
+                257.5,
+                41.57
               ],
               "k": 1.0,
-              "label": "FRONT VIEW",
-              "auto_masks": true,
               "at": [
-                184,
-                52
+                183.6,
+                51.6
               ],
-              "masks": []
+              "label": "FRONT VIEW"
             },
             {
               "page": 1,
               "src": [
-                116.9,
-                53.8,
-                127.3,
-                76.6
+                18.0,
+                18.0,
+                29.04,
+                41.57
               ],
               "k": 1.0,
-              "label": "SIDE VIEW",
-              "auto_masks": true,
               "at": [
-                161.6,
-                52.0
+                161.3,
+                51.6
               ],
-              "masks": []
+              "label": "SIDE VIEW"
             },
             {
               "page": 1,
               "src": [
-                181.2,
-                165.4,
-                400.1,
-                175.8
+                38.0,
+                58.0,
+                257.5,
+                69.04
               ],
               "k": 1.0,
-              "label": "TOP VIEW",
-              "auto_masks": true,
               "at": [
-                184.0,
-                88.8
+                183.6,
+                88.5
               ],
-              "masks": []
+              "label": "TOP VIEW"
             },
             {
               "page": 1,
               "src": [
-                54.1,
-                145.6,
-                210.9,
-                253.3
+                38.0,
+                83.0,
+                198.24,
+                178.36
               ],
               "k": 1.0,
               "at": [
                 26,
-                104
+                108
               ],
-              "label": "ISOMETRIC VIEW",
-              "auto_masks": true,
-              "masks": [
-                [
-                  182.37,
-                  171.38,
-                  211.44,
-                  174.17
-                ]
-              ]
+              "label": "ISOMETRIC VIEW"
             }
           ],
           "notes": true
@@ -134,77 +125,62 @@
             {
               "page": 2,
               "src": [
-                177.2,
-                69.7,
-                395.9,
-                92.5
+                38.0,
+                18.0,
+                257.5,
+                41.57
               ],
               "k": 1.0,
-              "label": "REAR VIEW",
-              "auto_masks": true,
               "at": [
-                184,
-                52
+                183.6,
+                51.6
               ],
-              "masks": []
+              "label": "REAR VIEW"
             },
             {
               "page": 2,
               "src": [
-                108.5,
-                69.7,
-                118.9,
-                92.5
+                18.0,
+                18.0,
+                29.04,
+                41.57
               ],
               "k": 1.0,
-              "label": "SIDE VIEW",
-              "auto_masks": true,
               "at": [
-                161.6,
-                52.0
+                161.3,
+                51.6
               ],
-              "masks": []
+              "label": "SIDE VIEW"
             },
             {
               "page": 2,
               "src": [
-                177.2,
-                167.4,
-                395.9,
-                177.9
+                38.0,
+                58.0,
+                257.5,
+                69.04
               ],
               "k": 1.0,
-              "label": "TOP VIEW",
-              "auto_masks": true,
               "at": [
-                184.0,
-                88.8
+                183.6,
+                88.5
               ],
-              "masks": []
+              "label": "TOP VIEW"
             },
             {
               "page": 2,
               "src": [
-                33.7,
-                152.1,
-                190.5,
-                259.7
+                38.0,
+                83.0,
+                198.24,
+                178.36
               ],
               "k": 1.0,
               "at": [
                 26,
-                104
+                108
               ],
-              "label": "ISOMETRIC VIEW (REAR)",
-              "auto_masks": true,
-              "masks": [
-                [
-                  178.1,
-                  169.12,
-                  191.05,
-                  172.04
-                ]
-              ]
+              "label": "ISOMETRIC VIEW (REAR)"
             }
           ]
         },
@@ -213,35 +189,115 @@
           "parts_list": true,
           "views": [
             {
-              "page": 3,
+              "page": 1,
               "src": [
-                76.5,
-                79.7,
-                367.2,
-                134.2
+                38.0,
+                18.0,
+                257.5,
+                41.57
               ],
               "k": 1.0,
               "at": [
                 66,
-                88
+                106
               ],
-              "label": "FRONT"
+              "label": "FRONT",
+              "balloons": [
+                {
+                  "at": [
+                    190.0,
+                    22.067
+                  ],
+                  "c": [
+                    200,
+                    6
+                  ],
+                  "text": "1"
+                },
+                {
+                  "at": [
+                    127.25,
+                    26.567
+                  ],
+                  "c": [
+                    130,
+                    6
+                  ],
+                  "text": "2"
+                },
+                {
+                  "at": [
+                    119.55,
+                    24.985
+                  ],
+                  "c": [
+                    98,
+                    6
+                  ],
+                  "text": "3"
+                }
+              ]
             },
             {
-              "page": 4,
+              "page": 2,
               "src": [
-                68.7,
-                80.9,
-                359.4,
-                153.2
+                38.0,
+                18.0,
+                257.5,
+                41.57
               ],
               "k": 1.0,
               "at": [
                 66,
-                152
+                170
               ],
               "label": "REAR",
-              "label_y": 134.0
+              "balloons": [
+                {
+                  "at": [
+                    180.5,
+                    22.067
+                  ],
+                  "c": [
+                    175,
+                    6
+                  ],
+                  "text": "1"
+                },
+                {
+                  "at": [
+                    127.25,
+                    26.567
+                  ],
+                  "c": [
+                    118,
+                    6
+                  ],
+                  "text": "2"
+                },
+                {
+                  "at": [
+                    135.25,
+                    25.285
+                  ],
+                  "c": [
+                    150,
+                    6
+                  ],
+                  "text": "3"
+                },
+                {
+                  "at": [
+                    135.975,
+                    31.285
+                  ],
+                  "c": [
+                    110,
+                    50
+                  ],
+                  "text": "4"
+                }
+              ]
             }
           ]
         }
@@ -280,7 +336,7 @@
       ]
     },
     "1": {
-      "pdf": "Fusion_KC-01-1061_Top_Cover_Plate_2026-11-25.pdf",
+      "pdf": "KC-01-1061_Views_2026-12-26.pdf",
       "line_scale": 0.35,
       "sheets": [
         {
@@ -289,109 +345,98 @@
             {
               "page": 1,
               "src": [
-                113.4,
-                61.4,
-                403.0,
-                89.5
+                38.0,
+                18.0,
+                329.33,
+                48.09
               ],
               "k": 1.0,
               "label": "FRONT VIEW",
               "at": [
-                112,
-                52
+                111.58,
+                51.62
               ],
               "dims": [
                 {
                   "h": [
-                    114.98,
-                    402.39,
-                    63.02
+                    40,
+                    327.33,
+                    20
                   ],
                   "off": -7,
                   "text": "862.00"
                 },
                 {
                   "v": [
-                    63.02,
-                    89.18,
-                    114.98
+                    20,
+                    46.09,
+                    40
                   ],
                   "off": -11,
                   "text": "78.27"
                 }
-              ]
+              ],
+              "line_scale": 1.0
             },
             {
               "page": 1,
               "src": [
-                63.7,
-                61.4,
-                69.0,
-                89.5
+                18.0,
+                18.0,
+                24.0,
+                48.09
               ],
               "k": 1.0,
               "label": "SIDE VIEW",
               "at": [
-                80.7,
-                52.0
+                80.27,
+                51.62
               ],
               "dims": [
                 {
                   "h": [
-                    65.27,
-                    67.3,
-                    63.02
+                    20,
+                    22,
+                    20
                   ],
                   "off": -7,
                   "text": "6.00"
                 }
-              ]
+              ],
+              "line_scale": 1.0
             },
             {
               "page": 1,
               "src": [
-                113.4,
-                158.6,
-                403.0,
-                163.9
+                38.0,
+                58.0,
+                329.33,
+                64.0
               ],
               "k": 1.0,
               "label": "TOP VIEW",
               "at": [
-                112.0,
+                111.58,
                 94.1
-              ]
+              ],
+              "line_scale": 1.0
             },
             {
               "page": 1,
               "src": [
-                21.5,
-                113,
-                227,
-                258
+                38.0,
+                78.0,
+                214.87,
+                183.08
               ],
-              "k": 0.75,
+              "k": 1.0,
               "at": [
-                40,
-                96
+                38.0,
+                94.0
               ],
               "label": "ISOMETRIC VIEW",
               "sublabel": "Not to scale",
-              "auto_masks": true,
-              "masks": [
-                [
-                  21.0,
-                  148.18,
-                  25.56,
-                  149.19
-                ],
-                [
-                  114.34,
-                  159.61,
-                  227.49,
-                  162.91
-                ]
-              ]
+              "line_scale": 1.0
             }
           ],
           "notes": true
@@ -400,7 +445,7 @@
           "scale": 0.3333333333333333,
           "views": [
             {
-              "pdf": "Top_Cover_Plate_Cut_2026-11-26.pdf",
+              "pdf": "Top_Cover_Plate_Cut_2026-12-26.pdf",
               "page": 1,
               "src": [
                 7.0,
@@ -436,8 +481,8 @@
               "extra_tags": [
                 {
                   "at": [
-                    353.0,
-                    40.925
+                    359.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G1",
@@ -445,8 +490,8 @@
                 },
                 {
                   "at": [
-                    517.0,
-                    40.925
+                    523.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G2",
@@ -464,7 +509,8 @@
                 "summary_at": [
                   316,
                   110
-                ]
+                ],
+                "min_dia": 3.3
               },
               "at": [
                 65.3,
@@ -585,8 +631,8 @@
                 },
                 {
                   "at": [
-                    353.0,
-                    40.925
+                    359.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G1",
@@ -594,8 +640,8 @@
                 },
                 {
                   "at": [
-                    517.0,
-                    40.925
+                    523.0,
+                    65.0
                   ],
                   "r": 0.0,
                   "text": "G2",
@@ -611,7 +657,7 @@
               }
             },
             {
-              "pdf": "Top_Cover_Plate_Cut_2026-11-26.pdf",
+              "pdf": "Top_Cover_Plate_Cut_2026-12-26.pdf",
               "page": 1,
               "src": [
                 329.5,
@@ -631,69 +677,58 @@
               "dims": [
                 {
                   "h": [
-                    331.5,
-                    386.5,
-                    28.792
+                    335,
+                    383,
+                    37.295
                   ],
-                  "off": -11,
-                  "text": "55.00"
+                  "off": -26,
+                  "text": "48.00"
                 },
                 {
                   "v": [
-                    28.792,
-                    57.792,
-                    386.5
+                    31.295,
+                    55.295,
+                    377
                   ],
-                  "off": 9,
-                  "text": "29.00"
+                  "off": 22,
+                  "text": "24.00"
                 },
                 {
                   "h": [
-                    358.976,
-                    361.451,
-                    28.792
+                    359,
+                    362,
+                    31.295
                   ],
-                  "off": -4,
-                  "text": "2.475",
+                  "off": -5,
+                  "text": "3.00",
                   "size": 2.3
                 },
                 {
                   "v": [
-                    43.292,
-                    40.817,
-                    331.5
+                    43.295,
+                    49.295,
+                    335
                   ],
                   "off": -7,
-                  "text": "2.475",
+                  "text": "6.00",
                   "size": 2.3
                 }
               ],
               "callouts": [
                 {
                   "at": [
-                    335.747,
-                    33.039
+                    384.12,
+                    42.175000000000004
                   ],
                   "to": [
-                    -6,
-                    -12
-                  ],
-                  "text": "R14.50 (2×)"
-                },
-                {
-                  "at": [
-                    375.826,
-                    45.767
-                  ],
-                  "to": [
-                    40,
+                    36,
                     22
                   ],
                   "text": [
-                    "100 × ◇ 4.00 across corners THRU,",
-                    "square at 45°; grid 2.475 × 2.475, alternate",
-                    "positions, centred on the grille; every",
-                    "diamond inside the obround (webs ≈ 0.67)"
+                    "73 × Ø3.175 (1/8\") THRU, staggered: columns 3.00 apart,",
+                    "holes 6.00 apart in a column, alternate columns",
+                    "offset 3.00 (pitch 4.24 at 45°, webs ≈ 1.07);",
+                    "17 columns of 3-4-5-4-…-5-4-3 holes, centred on the grille"
                   ],
                   "size": 2.2
                 }
@@ -734,13 +769,13 @@
                   "G1",
                   "349.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ],
                 [
                   "G2",
                   "513.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ]
               ],
               "size": 2.2
@@ -933,13 +968,13 @@
                   "G1",
                   "349.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ],
                 [
                   "G2",
                   "513.00",
                   "45.13",
-                  "55.00 × 29.00 obround grille, detail A"
+                  "73 × Ø3.175 perforated grille, detail A"
                 ]
               ],
               "size": 2.2
@@ -951,9 +986,31 @@
       "notes": [
         "1. Material: acrylic, opaque black, 6.00 mm. Supplier: TAP Plastics.",
         "2. Outline 862.00 × 78.27 × 6.00 mm. All edges machined.",
-        "3. Holes as the hole table (sheet 2): A Ø3.4 for the speaker screws, B Ø4.76 for the enclosure brackets. Speaker grilles G1 and G2 as detail A, cut through in one piece with the plate.",
+        "3. Holes as the hole table (sheet 2): A Ø3.4 for the speaker screws, B Ø4.76 for the enclosure brackets. Speaker grilles G1 and G2 as detail A (73 × Ø3.175 THRU each), cut through in one piece with the plate.",
         "4. Sheet 1 at 1:3 (isometric view not to scale); sheet 2 at 1:3, detail A at 2:1, on A3."
       ]
     }
+  },
+  "doc_rev": {
+    "1": "B"
+  },
+  "doc_date": {
+    "1": "2026-12-26"
+  },
+  "doc_revisions": {
+    "1": [
+      [
+        "A",
+        "KC frame; speakers moved here from A1; plate renumbered KC-01-1061",
+        "2026-11-26",
+        "J. Kerman"
+      ],
+      [
+        "B",
+        "Speaker grilles: 73 × Ø3.175 holes, staggered (model of 2026-12-26)",
+        "2026-12-26",
+        "J. Kerman"
+      ]
+    ]
   }
 }
