@@ -1,21 +1,21 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.2 (E-33 CIRC: the owner's answers taken; E-31 MATCH PLANE for review)  
+**Version:** 0.3 (E-33 CIRC and E-31 MATCH PLANE: the owner's answers taken; the P35 RENDEZVOUS page)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
 | 1 | E-33 | CIRC | P30 | §2, answers taken |
-| 2 | E-31 | MATCH PLANE | P30 | §3, for review |
+| 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
 | 3 | E-39 | Auto-chute, auto-gear | P63 | to come |
-| 4 | E-32 | KILL REL | P30 | to come |
+| 4 | E-32 | KILL REL | P35 | to come |
 | 5 | E-35 | TOGA / TAKEOFF | P81 | to come |
 | 6 | E-34 | LAND (aircraft) | P81 | to come |
 | 7 | E-37 | Launch window | P11 | to come |
 | 8 | E-36 | TGT (landing) | P63 | to come |
-| 9 | E-38 | Rendezvous TRANSFER | P30 | to come |
+| 9 | E-38 | Rendezvous TRANSFER | P35 | to come |
 | 10 | E-40 | Event sequencer | new page | to come |
 
 ---
@@ -80,7 +80,7 @@ Two new rows after INC (owner, 2026-12-27: N05):
 
 Arming any of NODE, Ap, Pe, INC or CIRC clears the others, as now. Arming sends the choice with it (§2.5), so the master burns where the page says.
 
-APPR, HOLD AT, WARP, STAGE and EXEC move down two (EXEC becomes N11). The rows are reached with the encoder or NOUN, and arming moves the highlight to EXEC, so the number seldom matters; the manual's Table 10-6 changes with it.
+APPR and HOLD AT move to the new P35 RENDEZVOUS page (§3.4), so P30 keeps nine rows and EXEC stays at N09: NODE, Ap, Pe, INC, CIRC, CIRC AT, WARP, STAGE, EXEC. The rows are reached with the encoder or NOUN, and arming moves the highlight to EXEC, so the number seldom matters; the manual's Table 10-6 changes with it.
 
 **Panel.** The ORBIT panel already draws the planned orbit for AP and PE mode (Expansion_Page_Graphics.md, P30); with CIRC armed it draws the circle, dashed, at the burn apsis's altitude, with the burn point marked.
 
@@ -112,7 +112,7 @@ Master selftest: the planner at Ap, at Pe; Pe refused on a sub-orbital path and 
 
 ---
 
-## 3. E-31 MATCH PLANE (P30)
+## 3. E-31 MATCH PLANE (P35)
 
 ### 3.1 What it does
 
@@ -136,7 +136,7 @@ This is the expansion's P42 code (`programs.cpp`, `computePlane`), moved into th
 
 A planner `BP_MODE_MATCH` beside INC (Mission_Autopilot.md §7.1):
 
-- **Plan.** As INC: the nearer node in time, ΔV = `2·v_node·sin(Δi/2)` with `v_node` from vis-viva at the node's radius; NORMAL or ANTI-NORMAL by which side of the vessel's plane the target's normal lies at that node (P42's sign). Ignition at the node less half the burn time; warp by time delay as INC does.
+- **Plan.** At the node chosen on MATCH AT (§3.4; the nearer in time unless the operator picks the other), ΔV = `2·v_node·sin(Δi/2)` with `v_node` from vis-viva at the node's radius; NORMAL or ANTI-NORMAL by which side of the vessel's plane the target's normal lies at that node (P42's sign). Ignition at the node less half the burn time; warp by time delay as INC does.
 - **Pointing.** INC's own: the orbit normal from telemetry (Mission_Autopilot.md §4.3). Nothing new.
 - **Cut.** The remaining ΔV is `2·v·sin(Δi/2)` with Δi worked out again from the live target data at every update, so the cut follows the real relative inclination, not a planned one. The executor's taper, 0.2 m/s cut and overshoot test as usual.
 - **Re-plan.** INC's thresholds, plus Δi moving by more than 0.1°.
@@ -147,34 +147,47 @@ A planner `BP_MODE_MATCH` beside INC (Mission_Autopilot.md §7.1):
   - As every burn: no orbit (e ≥ 1), not enough Δv in the stage without auto-stage.
 - **Lost target.** If the target is cleared or its data goes stale during ALIGN, WARP READY or WARPING, the burn aborts with `NO TARGET`. During BURN the cut needs the live Δi, so it aborts the same way, leaving the throttle to the pilot as every abort does.
 
-### 3.4 The expansion's P30
+### 3.4 The P35 RENDEZVOUS page
 
-One new row after CIRC AT:
+The rendezvous modes get a page of their own (owner, 2026-12-27), so P30 stays the page for changing one's own orbit. **P35 RENDEZVOUS** holds the modes that work against the target, in the order a rendezvous uses them. Rows for modes not built yet are on the page from the start, so no row number changes when they come; until then they read `LATER` and PRO on them is OPR ERR.
 
 | Row | Name | Kind | State | Value |
 |---|---|---|---|---|
-| N07 | MATCH | *arm*, as the other burns | ARMED / SAFE | The relative inclination and the node: `3.42° AT AN` (from P42's own calculation, so it shows before arming); `NO TARGET` without one |
+| N01 | MATCH | *arm*, as the burns on P30 | ARMED / SAFE | The relative inclination: `3.42°`; `NO TARGET` without one |
+| N02 | MATCH AT | *toggle*: PRO flips AN / DN | `AN` or `DN`; amber while it is the nearer node, white once chosen | The Δv there: `48.1 m/s` |
+| N03 | TRANSFER | *arm* (E-38) | `LATER` | |
+| N04 | KILL REL | *arm* (E-32) | `LATER` | |
+| N05 | APPR | *mode*, moved from P30 | ON / OFF | The closing rate |
+| N06 | HOLD AT | *setting*, moved from P30 | | The hold distance |
+| N07 | WARP | *toggle*, the same setting as P30's | AUTO / OFF | |
+| N08 | STAGE | *toggle*, the same setting as P30's | ON / OFF | |
+| N09 | EXEC | *action*, as P30's | | |
 
-APPR, HOLD AT, WARP, STAGE and EXEC move down one more (EXEC becomes **N12**). Twelve rows are more than the page shows at once (11): the page scrolls, as P00 does, and arming still moves the highlight to EXEC.
+- **One executor.** P30 and P35 drive the same burn executor on the master. Arming a burn on either page clears one armed on the other, and WARP and STAGE are one setting shown on both. The title of each page shows a burn armed on the other: `Ap ARMED ON P30`.
+- **MATCH AT** works as CIRC AT (§2.2): it starts at the **nearer** node and follows it while MATCH is not armed; once flipped it stays until MATCH is disarmed after a burn, the program is left, or the vessel or the target changes. Its value shows the Δv at the node it shows, so the dearer and cheaper nodes can be compared by flipping it (owner, 2026-12-27: the near node by default, selectable).
+- **The index and the menu.** P00 lists P35 between P30 and P40; the touch menu's PROGRAMS gains it. HOLD does not freeze P35: it is an autopilot page, as P30.
+- **The Information Display 2 consoles** keep their APPR and HOLD AT buttons on the ORBITAL AP console: the master is unchanged there.
 
-**Panel.** The ORBIT panel draws the target's orbit plane as P42's PLANE panel does: the line of nodes across the vessel's orbit, AN and DN marked, and the burn node highlighted.
+**Panel.** P35's panel shows the plane while MATCH is armed or nothing is: the vessel's orbit, the line of nodes, AN and DN, the chosen one highlighted (P42's PLANE drawing). While APPR or KILL REL is engaged, P41's range against closure-rate plot.
 
 ### 3.5 The I2C contract
 
 | Change | Where |
 |---|---|
-| Opcode **`0x46` `ARM_MATCH`**, payload 1 arm / 0 disarm, master call `bpArm(BP_MODE_MATCH, on)` | Console command frame. 0x46 is free |
-| Orbital frame `0xA8` byte 2 **mode 6 = MATCH**; float [2], `targetInc`, carries the relative inclination at the plan while MATCH is armed | Mission_Autopilot.md §8.1. The length stays 52 |
+| Opcode **`0x46` `ARM_MATCH`**, payload 0 disarm, 1 arm at the AN, 2 arm at the DN; master call `bpArmMatch(at)`. The master works out both nodes itself and burns at the one named | Console command frame. 0x46 is free |
+| Orbital frame `0xA8` byte 2 **mode 6 = MATCH**; byte 6 1 AN, 2 DN (as CIRC uses it); float [2], `targetInc`, carries the relative inclination at the plan while MATCH is armed | Mission_Autopilot.md §8.1. The length stays 52 |
 
 ### 3.6 The Information Displays
 
-As CIRC (§2.6): the ORBITAL AP console's banner reads `MATCH`; the ORB screen draws the planned orbit as the present one (a plane change does not change its shape). Part of the same Information Display 1.30.0.
+As CIRC (§2.6): the ORBITAL AP console's banner reads `MATCH AN` or `MATCH DN`; the ORB screen draws the planned orbit as the present one (a plane change does not change its shape). Part of the same Information Display 1.30.0.
 
 ### 3.7 Checks
 
-Master selftest: the plane, nodes and Δv against P42's for the same inputs (the two must agree); the AN and DN and the direction on both sides; refused with no target, a target about another body, and Δi under 0.05°; the cut on a live Δi falling through zero; abort on a lost target in each phase.
+Master selftest: the plane, nodes and Δv against P42's for the same inputs (the two must agree); the AN and DN and the direction on both sides, armed at either; refused with no target, a target about another body, and Δi under 0.05°; the cut on a live Δi falling through zero; abort on a lost target in each phase.
 
-### 3.8 Questions for the owner
+### 3.8 The owner's answers (2026-12-27)
 
-1. **The page (§3.4).** P30 grows to 12 rows and scrolls, and KILL REL (E-32) and TRANSFER (E-38) would add two more. Keep every orbital burn on P30, or move the rendezvous modes (MATCH, KILL REL, TRANSFER, APPR, HOLD AT) to a new **P35 RENDEZVOUS** page that shares P30's executor rows (WARP, STAGE, EXEC)? The proposal is P35, decided now so MATCH is built in its final place.
-2. **Which node.** The nearer node, as INC. Or the node where the orbit is higher, which costs less Δv (slower there) but may be most of an orbit away? The proposal is the nearer, with the Δv at the other shown on the row's INFO, as P42 shows it.
+1. **The page:** the rendezvous modes move to a new P35 RENDEZVOUS page (§3.4); APPR and HOLD AT go with them.
+2. **Which node:** the nearer by default, selectable on MATCH AT (§3.4).
+
+Expansion selftest for P35: the rows, LATER rows refusing PRO, MATCH AT following the nearer node until flipped, a burn armed on one page shown and cleared on the other, WARP and STAGE shared, APPR and HOLD AT working as they did on P30.

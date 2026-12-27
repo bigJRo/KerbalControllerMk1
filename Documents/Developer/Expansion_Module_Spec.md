@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.30 (Draft)  
+**Version:** 0.31 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -186,14 +186,14 @@ Chosen by the owner on 2026-12-26 (E-31 to E-40); designed one at a time, smalle
 
 | # | Mode | Page | Does | Data and controls | Notes |
 |---|---|:-:|---|---|---|
-| E-31 | **MATCH PLANE** | P30 | An INC burn into the target's plane, at the nearer relative node | The target's plane from its direction, distance and relative velocity with the vessel's orbital velocity, as P42 REF TARGET (§4.5); SAS normal / anti-normal, throttle, warp-to | The burn executor's INC path with a different input. Both craft about the same body |
-| E-32 | **KILL REL** | P30 | Point anti-target and burn until the relative speed is under a threshold, then hand to APPR if armed | Target speed and direction (Simpit target); SAS anti-target, throttle | Fires at closest approach when armed ahead: the time to it from the relative position and velocity, taken as straight-line |
+| E-31 | **MATCH PLANE** | P35 | An INC burn into the target's plane, at the nearer relative node | The target's plane from its direction, distance and relative velocity with the vessel's orbital velocity, as P42 REF TARGET (§4.5); SAS normal / anti-normal, throttle, warp-to | The burn executor's INC path with a different input. Both craft about the same body |
+| E-32 | **KILL REL** | P35 | Point anti-target and burn until the relative speed is under a threshold, then hand to APPR if armed | Target speed and direction (Simpit target); SAS anti-target, throttle | Fires at closest approach when armed ahead: the time to it from the relative position and velocity, taken as straight-line |
 | E-33 | **CIRC** | P30 | Circularise at the next apsis | Ap, Pe, their times; as the Ap and Pe burns | One PRO, in place of setting Ap or Pe to the other apsis |
 | E-34 | **LAND** (aircraft) | P81 | After NAV and GS: flare at a radar height to a sink rate, throttle to idle at touchdown, wheel brakes and wings level to a stop | Radar altitude, V/S, IAS, situation; pitch, roll, throttle, brakes | Settings: flare height, touchdown sink rate. Disconnects to the pilot on a go-around (throttle forward) |
 | E-35 | **TOGA / TAKEOFF** (aircraft) | P81 | Full throttle, wings level on the runway heading, rotate at Vr to a pitch, climb at a V/S; gear up above a radar height | IAS, radar altitude, heading; pitch, roll, throttle, gear | Settings: Vr, rotate pitch, climb V/S, gear-up height. Hands over to ALT / HDG / IAS once the climb is set |
 | E-36 | **TGT** (landing) | P63 | DESC / HOVR with a lateral loop: tilts to translate toward the target flag or vessel and settle over it | Target distance and bearing; attitude loop, throttle | The only way to say where to land without coordinates. Tilt limit and approach speed as settings |
 | E-37 | **Launch window** (ascent) | P11 | Holds on the pad until the target's plane passes overhead, then launches with the azimuth that matches it | The target's plane as E-31, from the pad; the ascent autopilot | Shows the time to the window; ARM waits for it |
-| E-38 | **Rendezvous TRANSFER** | P30 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
+| E-38 | **Rendezvous TRANSFER** | P35 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
 | E-39 | **Auto-chute, auto-gear** (landing options) | P63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
 | E-40 | **Event sequencer** | new page | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
 
@@ -704,9 +704,9 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-28 | Closed by KC-01-2702 Rev A: EN 100 kΩ pull-ups R3, R6; 10 µF inputs C5, C7; 22 µF outputs C4, C6 (§5.1) | — |
 | E-29 | Closed by KC-01-2702 Rev A: RJ45 jack CN1 to Hardware Reference §10.2, shell to GND, ESD clamps D2, D3, input fuse F1 and diode D1 (§3.1). The panel side moves to E-12 | — |
 | E-30 | Closed (owner, 2026-12-24): no nut on the encoder; the keyboard PCB's standoffs locate it, with its bushing in the panel hole (§7.5) | — |
-| E-31 | MATCH PLANE on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §3 (0.2, for review): P42's target-plane math moved into the master as a planner beside INC; the nearer node; cut on the live relative inclination; refused for a target about another body; opcode 0x46, orbital frame mode 6 | Design |
+| E-31 | MATCH PLANE (§4.6). Design `Expansion_Autopilot_Modes.md` §3, answers taken (owner, 2026-12-27): on a new **P35 RENDEZVOUS** page with KILL REL, TRANSFER, APPR and HOLD AT (P30 keeps its own orbit's burns, EXEC at N09); the node chosen on MATCH AT, starting at the nearer; P42's target-plane math as a master planner beside INC; cut on the live relative inclination; opcode 0x46, orbital frame mode 6 | Design done |
 | E-32 | KILL REL on P30 (§4.6) | Design |
-| E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT, opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
+| E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT (EXEC stays N09, APPR and HOLD AT having moved to P35), opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
 | E-34 | Aircraft LAND on P81 (§4.6) | Design |
 | E-35 | Aircraft TOGA / TAKEOFF on P81 (§4.6) | Design |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
@@ -765,3 +765,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.28 | 2026-12-27 | **E-44 built** (expansion 0.9.0): the page panels, the RIGHT SIDE setting, P22's corridor and TERMINAL scale, `CHUTE FAST` (warning only, the Annunciator's q rule); design 0.5 |
 | 0.29 | 2026-12-27 | §4.6: the planned modes are designed in `Expansion_Autopilot_Modes.md`, one at a time; E-33 CIRC first (0.1) |
 | 0.30 | 2026-12-27 | E-33 CIRC: the owner's answers (the apsis chosen on CIRC AT, row N05, the Information Display update); E-31 MATCH PLANE designed for review (`Expansion_Autopilot_Modes.md` 0.2) |
+| 0.31 | 2026-12-27 | E-31 MATCH PLANE: the owner's answers; the P35 RENDEZVOUS page for MATCH, TRANSFER, KILL REL, APPR and HOLD AT; MATCH AT (`Expansion_Autopilot_Modes.md` 0.3) |
