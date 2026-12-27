@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.34 (Draft)  
+**Version:** 0.35 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -182,7 +182,7 @@ Built in expansion firmware 0.6.0. The data adds Simpit's burn time channel and 
 
 ### 4.6 Planned Autopilot Modes and the Event Sequencer
 
-Chosen by the owner on 2026-12-26 (E-31 to E-40); designed one at a time, smallest first, in `Expansion_Autopilot_Modes.md` (owner, 2026-12-27). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
+Chosen by the owner on 2026-12-26 (E-31 to E-40), with E-45 added on 2026-12-27; designed one at a time, smallest first, in `Expansion_Autopilot_Modes.md` (owner, 2026-12-27). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
 
 | # | Mode | Page | Does | Data and controls | Notes |
 |---|---|:-:|---|---|---|
@@ -195,6 +195,7 @@ Chosen by the owner on 2026-12-26 (E-31 to E-40); designed one at a time, smalle
 | E-37 | **Launch window** (ascent) | P11 | Holds on the pad until the target's plane passes overhead, then launches with the azimuth that matches it | The target's plane as E-31, from the pad; the ascent autopilot | Shows the time to the window; ARM waits for it |
 | E-38 | **Rendezvous TRANSFER** | P35 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
 | E-39 | **Auto-chute, auto-gear** (landing options) | P63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
+| E-45 | **SPACEPLANE ASCENT** (owner, 2026-12-27) | P12 (proposed) | From the runway to orbit: TOGA's takeoff, a climb, a speed run on the jets, the engine change, a zoom climb on rockets, then the ascent autopilot's coast and circularization | Pitch, heading, throttle, gear; custom action groups for the engine change and the intakes; acceleration, q, heating | A profile of the ascent autopilot built from TOGA (E-35). Outline in `Expansion_Autopilot_Modes.md` §7 |
 | E-40 | **Event sequencer** | new page | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
 
 **The event sequencer (E-40).** A list of rules, each *when* a condition *then* an action, fired once when the condition first holds while the rule is armed. It replaces a set of small special modes: drop the fairings at 55 km, deploy antennas once in orbit, arm chutes on entry, stage a drop tank at 5 %.
@@ -708,7 +709,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-32 | KILL REL on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §5, answers taken (owner, 2026-12-27): ends at DONE; the closest approach by straight-line relative motion, the stop point held off at HOLD AT, ignition half the burn before it; the master's own attitude loop against the relative velocity; engine to 1 m/s then RCS to 0.1 m/s; beyond 1/8 of an orbit flagged FAR and armed only on a second PRO; opcode 0x47, orbital frame mode 7 | Design done |
 | E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT (EXEC stays N09, APPR and HOLD AT having moved to P35), opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
 | E-34 | Aircraft LAND on P81 (§4.6) | Design |
-| E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6 (0.6, for review): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; proposed on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design |
+| E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
 | E-36 | Landing TGT on P63 (§4.6) | Design |
 | E-37 | Ascent launch window on P11 (§4.6) | Design |
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
@@ -718,6 +719,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
+| E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Outline `Expansion_Autopilot_Modes.md` §7 (0.7): TAKEOFF, CLIMB, SPEED RUN, SWITCH, ZOOM, COAST / CIRC; three questions set the design | Design |
 
 ---
 
@@ -769,3 +771,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.32 | 2026-12-27 | E-39 AUTO CHUTE and AUTO GEAR designed for review (`Expansion_Autopilot_Modes.md` 0.4) |
 | 0.33 | 2026-12-27 | E-39: the owner's answers; E-32 KILL REL designed for review (`Expansion_Autopilot_Modes.md` 0.5) |
 | 0.34 | 2026-12-27 | E-32: the owner's answers (FAR flagged and confirmed, not refused); E-35 TOGA / TAKEOFF designed for review (`Expansion_Autopilot_Modes.md` 0.6) |
+| 0.35 | 2026-12-27 | E-35: the owner's answers (P82, idle on a rejected takeoff, P81's heading). **E-45 (new):** spaceplane ascent, runway to orbit, outlined (`Expansion_Autopilot_Modes.md` 0.7) |

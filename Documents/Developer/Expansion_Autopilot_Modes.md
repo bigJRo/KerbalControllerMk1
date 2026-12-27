@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
-**Document:** design for expansion spec items E-31 to E-40 (spec §4.6)  
-**Version:** 0.6 (E-33, E-31, E-39 and E-32: answers taken; E-35 TOGA / TAKEOFF for review)  
+**Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
+**Version:** 0.7 (E-33, E-31, E-39, E-32 and E-35: answers taken; E-45 SPACEPLANE ASCENT added, outline for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -11,12 +11,13 @@
 | 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
 | 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
 | 4 | E-32 | KILL REL | P35 | §5, answers taken |
-| 5 | E-35 | TOGA / TAKEOFF | P82 (proposed) | §6, for review |
-| 6 | E-34 | LAND (aircraft) | P82 (proposed) | to come |
-| 7 | E-37 | Launch window | P11 | to come |
-| 8 | E-36 | TGT (landing) | P63 | to come |
-| 9 | E-38 | Rendezvous TRANSFER | P35 | to come |
-| 10 | E-40 | Event sequencer | new page | to come |
+| 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
+| 6 | E-34 | LAND (aircraft) | P82 | to come |
+| 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 (proposed) | §7, outline for review |
+| 8 | E-37 | Launch window | P11 | to come |
+| 9 | E-36 | TGT (landing) | P63 | to come |
+| 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
+| 11 | E-40 | Event sequencer | new page | to come |
 
 ---
 
@@ -354,7 +355,7 @@ From the runway, one PRO takes off: full throttle, the runway heading held, rota
 
 ### 6.4 The page
 
-TOGA needs four settings, and LAND (E-34) brings two more and its own mode. P81 has eleven rows already. As P35 did for the rendezvous modes, the proposal is a page of their own, **P82 TAKEOFF & LANDING**:
+TOGA needs four settings, and LAND (E-34) brings two more and its own mode. P81 has eleven rows already, so they get a page of their own (owner, 2026-12-27), as P35 did for the rendezvous modes, **P82 TAKEOFF & LANDING**:
 
 | Row | Name | Kind | Value (default) |
 |---|---|---|---|
@@ -383,8 +384,41 @@ ALT, HDG and IAS stay on P81, where HANDOVER takes their setpoints from. The P00
 
 Master selftest: the phases in order on a simulated takeoff; VR, ROTATE's 3°/s, the 10 m and GEAR UP heights; HANDOVER engaging ALT, HDG and IAS at P81's setpoints; the go-around from the air, dropping GS; refusals; RTO on each of brakes, lever, A/P OFF and a stalled IAS, with the throttle to idle; aborts after ROLL leaving the throttle; the GEAR SWITCH ERR exception. Expansion selftest: P82's rows, the echo, the phase strip.
 
-### 6.7 Questions for the owner
+### 6.7 The owner's answers (2026-12-27)
 
-1. **The page (§6.4).** A new P82 TAKEOFF & LANDING for TOGA and LAND, as P35 did for the rendezvous modes? Or on P81, which grows to 19 rows with LAND and scrolls? The proposal is P82.
-2. **The rejected takeoff (§6.3).** Throttle to idle on an abort during ROLL, the one exception to leaving the throttle where it is? The proposal is yes.
-3. **HANDOVER's heading (§6.2).** HDG takes P81's HDG setpoint, so the aircraft turns onto it after gear-up. Or HDG holds the runway heading, and the crew turns it? The proposal is P81's setpoint, so a departure heading can be set before the roll.
+1. **The page:** P82 TAKEOFF & LANDING (§6.4).
+2. **The rejected takeoff:** the throttle to idle on an abort during ROLL (§6.3).
+3. **HANDOVER's heading:** P81's HDG setpoint (§6.2).
+
+---
+
+## 7. E-45 SPACEPLANE ASCENT (outline)
+
+Added by the owner on 2026-12-27: a spaceplane's takeoff from the runway to orbit, in one mode. It joins the list after LAND, because it is built from TOGA (§6) and the ascent autopilot's last phases (Ascent_Autopilot.md). This is an outline, to settle its shape before the full design.
+
+### 7.1 The profile
+
+An air-breathing spaceplane (in KSP, RAPIER or Whiplash engines, then rockets or the RAPIER's closed cycle) flies a different ascent from a rocket: it takes off as an aircraft, climbs, gathers speed low in the air while the jets still give thrust, then pulls up and goes to rockets for the last of the climb.
+
+| Phase | Does | Ends |
+|---|---|---|
+| **TAKEOFF** | TOGA's ROLL and ROTATE (§6.2), gear up at GEAR UP | Gear up |
+| **CLIMB** | Pitch at **CLIMB PITCH** (default 15°), on the launch heading for the target inclination (as P11's INC) | Altitude **RUN ALT** (default 10 km) |
+| **SPEED RUN** | A shallow climb that keeps the vessel accelerating: V/S held so the dynamic pressure stays near **RUN Q** (default 40 kPa), within the heating limit (TEMP_LIMIT under 80 %) | The jets fade: the acceleration falls under **SWITCH ACCEL** (default 2 m/s²) for 3 s, or the speed passes **SWITCH SPEED** |
+| **SWITCH** | The engine change: activates the custom action group **ENGINE AG** (the RAPIER's mode toggle, or the rocket engines on), and **INTAKE AG** if set (close the intakes) | At once |
+| **ZOOM** | Pitch up to **ZOOM PITCH** (default 25°), full throttle, then follow the orbital prograde down as the ascent autopilot's gravity turn does | Ap reaches **TGT Ap** |
+| **COAST / CIRC** | The ascent autopilot's own COAST and CIRCULARIZE (throttle off, prograde, the burn at Ap) | Pe at TGT Ap: COMPLETE |
+
+Steering is the aircraft attitude loop (`attSteerAircraft`) while the wings work (below 25 km or while q is over 5 kPa) and the rocket loop (`attSteerRocket`, the ascent autopilot's) above. The ascent autopilot uses only the rocket loop today; the hand-over between the two, with their different gain sets, is new and part of the design.
+
+### 7.2 Its place
+
+- **The page.** A page of its own beside P11 ASCENT, **P12 SPACEPLANE**: TGT Ap, INC, the phase, and the settings above. A page shared with P11 would mix two profiles' settings on one list.
+- **The master.** A new ascent profile inside the ascent autopilot (the same owner of attitude and throttle, the same ARM, the same COAST and CIRCULARIZE), not a new module: its first phases come from TOGA's code.
+- **Aborts.** TOGA's rejected takeoff during the roll; after that, as the ascent autopilot (the throttle left where it is). A SPEED RUN that overheats (TEMP_LIMIT over 90 %) pulls up into ZOOM early rather than holding.
+
+### 7.3 Questions for the owner (they set the design)
+
+1. **The engine change (§7.1).** Triggered by the jets fading (the acceleration falling) or by a set speed and altitude? Fired as a custom action group the crew sets up on the craft (ENGINE AG, INTAKE AG), or by staging? The proposal: by the acceleration, with SWITCH SPEED as a backstop, firing ENGINE AG (and INTAKE AG if set).
+2. **The speed run (§7.1).** Hold a dynamic pressure (the proposal: it adapts to any craft and body) or a fixed altitude band, or a fixed pitch?
+3. **The page (§7.2).** A new P12 SPACEPLANE beside P11, or a profile toggle on P11 (ROCKET / SPACEPLANE) that changes which rows it shows?
