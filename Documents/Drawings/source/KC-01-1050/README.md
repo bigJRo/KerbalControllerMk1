@@ -11,7 +11,16 @@ in git history. The released PDFs are in `Documents/Drawings`.
 | `KC-01-1050.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, masks over stray parts, balloon relabels, parts list, hole table and notes | both drawings |
 | `Fusion_KC-01-1050_Panel_B2_Complete_2026-11-29.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1050 ASSY |
 | `Fusion_KC-01-1051_Panel_B2_Base_2026-11-29.pdf` | Fusion base plate drawing export (2 sheets): views and overall dimensions | 1051 PART sheet 1 |
-| `Panel_B2_Production_2026-11-29.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
+| `Panel_B2_Production_2026-12-28.ai` | Ponoko production (cut and engrave) file, Illustrator, artwork at 1:1 (red = cut, black = panel outline, also cut: map black to cut at the Ponoko upload and check the preview, blue = engrave) | 1051 PART sheets 2 (preview) and 3 (hole table); fabrication |
+
+## Rev E of KC-01-1051 (2026-12-28)
+
+Production file of 2026-12-28 from the owner (`Documents/Developer/Preorder_Review.md` 18.5): the THC/RHC upper legend
+is engraved NORM (was OFF), as the manual and the developer documents name the switch (NORM / PREC). Checked against the
+file of 2026-11-29: after a uniform shift of the artwork on the page (0.14 mm left, 0.06 mm up; the panel and its
+features moved together), the one difference is that word; cut paths, holes and the rest of the engraving are
+unchanged, and the hole table of sheet 3 is the same. Sheet 2 is drawn at 3:5 (was 2:3) to clear the revision block's
+new row and the title block. KC-01-1050 stays at Rev E: its views come from the Fusion model.
 
 ## Rev E of KC-01-1050 and Rev D of KC-01-1051 (2026-12-06)
 

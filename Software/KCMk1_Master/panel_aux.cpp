@@ -2,7 +2,7 @@
    panel_aux.cpp — AUX CTRL (0x26) (Inventory §10.1, design §8.9).
 
      [EVA] B0 LIGHTS U, B1 JET PACK R, B2 BOARD B, B3 CONST I, B4 JUMP / LET GO Space,
-           B5 GRAB F, B6 EVA CHUTE P, B7 HELM O, B9 FLAG G: a key tap each; dark outside
+           B5 GRAB F, B6 EVA CHUTE P, B7 HELMET O, B9 FLAG G: a key tap each; dark outside
            EVA, and ignored. KSP reports none of them, so each flashes on a press.
      B8    UN DOCK: CAG 37 toggle, lit while active.
      B10   [CTRL PT] PRI: CAG 35 } mutually exclusive: a press deactivates the other's

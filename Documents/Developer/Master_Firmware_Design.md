@@ -353,8 +353,8 @@ The button maps, labels and layouts are in **Inventory §10** and are not repeat
 
 | Input | Switch | Type | Does |
 |---|---|---|---|
-| B16 | MSTR OPER / RESET | Momentary | Master reset: `CMD_RESET` all modules (then each is returned to the wanted lifecycle and LEDs), requestType `DISPLAY_RESET` to the four 7" displays, all autopilots and HOLD off. RST is kept for a display that stops answering |
-| B17 | DISP OPER / CLR | Momentary | Zero the GPWS and Pre-Warp displays (`CMD_SET_VALUE` 0); reset the screens to default (`DISPLAY_RESET`) |
+| B16 | MSTR OPER / RST | Momentary | Master reset: `CMD_RESET` all modules (then each is returned to the wanted lifecycle and LEDs), requestType `DISPLAY_RESET` to the four 7" displays, all autopilots and HOLD off. RST is kept for a display that stops answering |
+| B17 | DISPL OPER / CLR | Momentary | Zero the GPWS and Pre-Warp displays (`CMD_SET_VALUE` 0); reset the screens to default (`DISPLAY_RESET`) |
 | B18 | SCE NORM / AUX | Latching | Demo mode off / on (§10.1) |
 | B19 | UPTLM INHIB / XMIT | Latching | Debug mode off / on (§10.2) |
 | B20 | LTG NORM / TEST | Momentary | Bulb test while held |
@@ -436,7 +436,7 @@ Current mode and availability come from Simpit `SAS_MODE_INFO` (mode 255 = SAS o
 *(stage 4)* **HOLD as built:**
 - **SPC:** turns SAS on and sets Stability Assist. On release SAS goes back to what it was: off, or its previous mode.
 - **PLN and RVR need the hold autopilot,** ported in stage 7. Until then HOLD is dark in those modes and its press is ignored.
-- **Also released by:** leaving the flight or the link dropping, EVA, a vessel change, a control-mode change, demo, and MSTR RESET. Not released by A/P INHIB or ENGINE SAFE.
+- **Also released by:** leaving the flight or the link dropping, EVA, a vessel change, a control-mode change, demo, and MSTR RST. Not released by A/P INHIB or ENGINE SAFE.
 - **While engaged,** SWITCH ERR does not check SAS.
 - **A/P disconnect:** the rotation stick button (stage 5) calls `holdRelease()`.
 
@@ -692,7 +692,7 @@ The STICK / LEVER disconnect reasons go unused. The autopilot design docs are up
   - A/P INHIB drops every console autopilot, but not HOLD's own hold modes.
   - ENGINE SAFE drops the throttle-using modes: the ascent, a planned or running burn, IAS / MACH, CRUISE / FOLLOW, and the landing DESC / HOVR / BRAKE. Attitude modes stay.
   - The A/P disconnect drops everything.
-  - Demo and MSTR RESET drop everything silently.
+  - Demo and MSTR RST drop everything silently.
   - A vessel switch, including going EVA, or a scene change drops every autopilot silently and disarms the ascent autopilot (`SCENE_CHANGE` and `VESSEL_CHANGE` messages, 0.10.1).
 - **New reasons** appended to `HpReason`, so the existing values keep their meaning on the wire: 22 A/P INHIB, 23 ENG SAFE, 24 A/P DISC. The Info Displays need their names (§17).
 - **HOLD through the hold autopilot:**
@@ -725,7 +725,7 @@ The STICK / LEVER disconnect reasons go unused. The autopilot design docs are up
   - The curve goes up at 25 / 30 / 40 / 50 °C and down only 2 °C below each threshold.
 - **Sys Info STATUS frame:** every 500 ms after BOOT_DONE, from these readings. A device that is missing, or a reading that fails, clears its valid bit.
 - **Console:** the `board` command.
-| **Display reset** (pin 2) | *(master v0.11.0, `Preorder_Review.md` 7.3.2)* Open drain: the master pulls RST low for 10 ms (`RST_PULSE_MS`) at start-up (boot step 1) and on MSTR RESET, then releases it by making the pin an input; it never drives it high. The four 7" displays read it with `INPUT_PULLUP`, which holds the line high, and on a pulse restart their I2C target and redraw as for DISPLAY_RESET, without rebooting (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). DISP CLR sends the I2C DISPLAY_RESET only. The Sys Info Display and the ATtiny modules do not have RST connected |
+| **Display reset** (pin 2) | *(master v0.11.0, `Preorder_Review.md` 7.3.2)* Open drain: the master pulls RST low for 10 ms (`RST_PULSE_MS`) at start-up (boot step 1) and on MSTR RST, then releases it by making the pin an input; it never drives it high. The four 7" displays read it with `INPUT_PULLUP`, which holds the line high, and on a pulse restart their I2C target and redraw as for DISPLAY_RESET, without rebooting (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). DISPL CLR sends the I2C DISPLAY_RESET only. The Sys Info Display and the ATtiny modules do not have RST connected |
 
 ### 12.2 Status outputs
 
@@ -880,7 +880,7 @@ From Inventory §11:
 | 17 | Bench: the displays' backlight shows no flicker at low duty, and the 5 % floor (`KCM_BL_MIN_PCT`) is still readable on the real panel; the standby level dims each display on its standby screen (§13) | Display bench test |
 | 18 | Bench: the input test screen opens and closes with the gesture on Info Display 1 and follows every input (§13.1) | Display bench test |
 | 19 | Bench: the Sys Info Display: pin map, ST7789 at 62.5 MHz, upright in portrait, readable at the eye distance, backlight floor, splash card, power-on order, watchdog, image sticking, power draw (`Sys_Info_Display_Design.md` §9.3) | Display bench test |
-| 20 | Bench: RST: one 10 ms low pulse at power-on and on MSTR RESET, the line held high by the displays' pull-ups, each display restarting its I2C target (§12.1); the SDA_BUS / SCL_BUS rise times at the far slots, with `KCM_I2C_100KHZ` = 1 (100 kHz) if they are poor (Hardware Reference §15 item 13) | Bench test |
+| 20 | Bench: RST: one 10 ms low pulse at power-on and on MSTR RST, the line held high by the displays' pull-ups, each display restarting its I2C target (§12.1); the SDA_BUS / SCL_BUS rise times at the far slots, with `KCM_I2C_100KHZ` = 1 (100 kHz) if they are poor (Hardware Reference §15 item 13) | Bench test |
 
 ---
 
