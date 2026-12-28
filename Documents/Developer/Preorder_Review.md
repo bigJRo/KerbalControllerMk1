@@ -398,3 +398,14 @@ the new boards. Not built.
 | 16.2 | Check of the exports: both IPC netlists match their schematics; the 34-pin connector is the same pin for pin at both ends (CN2 pin 6, LED_DOUT, is open on the main board, as before); against Rev A the main board changes only on CN2 and H1 pins 21 / 22 (ENC_A, ENC_B swapped: now Teensy pins 29, 30) and loses H4; keyboard outline 147 × 100 mm with R3 corners and six mounting holes (the Rev - notch is gone), outline closed as before. DRC (owner, 2026-12-24): main board no errors; keyboard 100 errors, all the LED pads 0.10 mm from their own cutouts (4 pads × 25 LEDs against the 0.152 mm rule), by design and accepted as in Rev - (PWB note 8) | KC-01-2700, 2710 sources | Done |
 | 16.3 | Fit in the enclosure model of 2026-12-24: no interferences; encoder on the old axis within 0.25 mm, 0.5 mm radial clearance in its Ø7.5 hole; RJ45 and USB-C panel mounts 10 mm further back (about 40 mm free in front of them); Teensy USB clear for 35 mm. About 1 mm of bushing thread shows through the 3 mm panel, too little for the nut: no nut, the keyboard standoffs locate the encoder (owner, 2026-12-24; spec E-30 closed) | Expansion enclosure | Done |
 
+## 17. Module Tester Rev A (2026-12-28)
+
+The owner's EasyEDA export of 2026-12-28 (board V2.0), released as Rev A of KC-01-9001 to 9004 (schematic, PWB, BOM,
+placement; no KC-01-9000 assembly drawing). A bench fixture, not part of the controller or the order of 2026-12-06.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 17.1 | Check of the export: BOM 30 lines, 36 parts, the same designators as the pick-and-place file; P1 matches the module connector (Hardware Reference §12) pin for pin; INA228 at 0x40; 4 layers (GND plane, switched 12 V plane), JLC04161H-7628 | KC-01-9001 to 9004 | Done |
+| 17.2 | **Released as drawn (owner, 2026-12-28).** The board keeps what the controller's boards were changed for: MPM3610 EN tied to VIN without the 100 kΩ pull-up (1.1) and a 4.7 µF input (1.2); C10 straight to Q1's gate without the 1 kΩ series resistor (13.1); no I2C pull-ups of its own | KC-01-9000 README | Decided |
+| 17.3 | Fab choices as the other 4-layer boards: lead-free HASL, green, vias tented or plugged (owner, 2026-12-28) | KC-01-9002 notes | Decided |
+| 17.4 | `parts.json` gives C2832270 (PM254V-11-07-H85) as a male header; it is a female socket. KC-01-9003 overrides it; the released KC-01-1903 BOM takes the fix at its next revision | `parts.json`, KC-01-1903 | Open (next revision) |

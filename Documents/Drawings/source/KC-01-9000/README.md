@@ -52,10 +52,14 @@ First issue, from the owner's EasyEDA export of 2026-12-28 (board V2.0). Checked
 36 designators as the pick-and-place file; 160 vias, 70 header holes, 4 mounting holes (Ø3.2 plated, no net);
 DC1's pins 1 and 2 are routed 0.9 mm slots. The schematic's title blocks keep their EasyEDA dates (2026-05-23/24).
 
-Not changed on this board (the pre-order review changes made on the controller's boards; for the owner to decide):
+Released as drawn (owner, 2026-12-28; `Documents/Developer/Preorder_Review.md` 17). The pre-order review changes made on the
+controller's boards are not on this board:
 
 - U1 EN (pin 17) is tied straight to IN, without the 100 kΩ pull-up (`Preorder_Review.md` 1.1), and C1 is 4.7 µF,
   not 10 µF (1.2).
 - C10 drives Q1's gate directly, without the 1 kΩ series resistor added on the Control Module (13.1).
 - No I2C pull-ups on SDA_BUS / SCL_BUS: the Control Module has 4.7 kΩ to 3.3 V; here the bus relies on the XIAO, the
   display or the module under test.
+
+Fab choices as the other 4-layer boards (owner, 2026-12-28): FR-4 1.6 mm, lead-free HASL, green solder mask, vias
+tented or plugged, none in a pad.
