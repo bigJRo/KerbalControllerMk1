@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Module Verbs (Design)
 
 **Document:** design for expansion spec item E-46 (the VERB key)  
-**Version:** 0.2 (for the owner's review)  
+**Version:** 0.3 (the owner's answers taken; the extras in §4.4 under discussion)  
 **Date:** 2026-12-28  
-**Status:** Design. Nothing is built. The questions in §9 are open.
+**Status:** Design. Nothing is built. The owner answered §9 on 2026-12-28 (§9.1); §4.4, the extra verbs, is being discussed.
 
 Since the keypad was designed (expansion spec D11, 2026-12-24), VERB has been reserved: it lights OPR ERR on every page. The work Apollo's verbs did (display, load, proceed) went to the highlight-and-PRO model. A row is picked with NOUN or the encoder, a value is set with digits and ENTR, and PRO does what the row does. This design gives VERB the jobs that model cannot do. It does not repeat what PRO and the rows already do.
 
@@ -99,18 +99,22 @@ The nouns are global: the same number means the same thing on every page. Apollo
 | **V90** | Out-of-plane display (R36) | `V16 N90` from any page | Before MATCH or TRANSFER |
 | **V91** | Display bank sum | Every unit's firmware version, three at a time: the master, both Information Displays, the Annunciator, the Resource Display, the System Info Display and the expansion; the encoder steps through | What Table 25-1 asks for, without the master's menu |
 
-### 4.2 Options for discussion
+### 4.2 Options (the owner's choice, 2026-12-28)
 
-| Verb | Apollo | Here | Needs |
-|:-:|---|---|---|
-| **V46** | Establish G&C control (activate the DAP) | Two sets of autopilot limits, A and B (TWR, MAX-G, roll limit, rates), switched with `V46`; the status strip shows which. The Shuttle's DAP A / DAP B | The master stores two sets; a new opcode |
-| **V48** | DAP data load (R03) | Step through the active set's limits in R1 to R3 and load them | With V46 |
-| **V49** | Crew-defined maneuver (R62) | Hold an attitude typed in R1 to R3 (pitch, heading, roll) with the master's own attitude loop, the one KILL REL uses | The master; a new hold mode |
-| **V50 N25** | Please perform checklist | A request: a checklist for the flight phase now has open items. PRO opens it; V34 dismisses it for this phase (§5) | Expansion only |
-| **V64** | S-band antenna routine | CommNet: signal strength and the control state | If Simpit sends them (not checked) |
-| **V96** | Terminate integration, go to P00 | Disconnect every autopilot, after a flashing `V96` asks for PRO: what `HOLD_AP_OFF` does | The A/P switch already does it. Offered only as a keyboard backup |
-| **V97** | Perform engine-fail procedure | After a burn aborts on `FUEL` or a flameout, stage and finish it: a flashing `V97 N40` asks for PRO, then the master stages and re-plans the remaining ΔV | The master; works with AUTO STAGE off |
-| **V99** | Please enable engine | Ignition GO: with the GO setting on, the master holds at T−5 s with the engine ready and waits for PRO; V34 aborts the burn | The master; a new setting and phase (question 4) |
+| Verb | Apollo | Here | Needs | Decision |
+|:-:|---|---|---|---|
+| **V46** | Establish G&C control (activate the DAP) | Two sets of autopilot limits, A and B (TWR, MAX-G, roll limit, rates), switched with `V46`; the status strip shows which. The Shuttle's DAP A / DAP B | The master stores two sets; a new opcode | Build |
+| **V48** | DAP data load (R03) | Step through the active set's limits in R1 to R3 and load them | With V46 | Build |
+| **V49** | Crew-defined maneuver (R62) | Hold an attitude typed in R1 to R3 (pitch, heading, roll) with the master's own attitude loop, the one KILL REL uses | The master; a new hold mode | Build |
+| **V50 N25** | Please perform checklist | A request: a checklist for the flight phase now has open items. PRO opens it; V34 dismisses it for this phase (§5) | Expansion only | Build |
+| **V64** | S-band antenna routine | CommNet: signal strength and the control state | If Simpit sends them (not checked) | Build: Simpit's flight status carries the CommNet signal strength (per cent) and the control level (none, partial unmanned, partial manned, full) |
+| **V96** | Terminate integration, go to P00 | Disconnect every autopilot, after a flashing `V96` asks for PRO: what `HOLD_AP_OFF` does | The A/P switch already does it. Offered only as a keyboard backup | Skip: the A/P switch does it |
+| **V97** | Perform engine-fail procedure | After a burn aborts on `FUEL` or a flameout, stage and finish it: a flashing `V97 N40` asks for PRO, then the master stages and re-plans the remaining ΔV | The master; works with AUTO STAGE off | Build |
+| **V99** | Please enable engine | Ignition GO: with the GO setting on, the master holds at T−5 s with the engine ready and waits for PRO; V34 aborts the burn | The master; a new setting and phase (question 4) | Skip |
+
+### 4.4 Extras under discussion
+
+Camera, action groups, SAS and navball modes, and keyboard shortcuts by verb: see the owner's review of 2026-12-28.
 
 ### 4.3 Not used
 
@@ -127,9 +131,9 @@ The nouns are global: the same number means the same thing on every page. Apollo
 |---|---|---|---|---|
 | `V50 N54` | KILL REL armed beyond an eighth of an orbit (FAR) | Arms with FAR confirmed (opcode `0x47` payload 2) | Does not arm | — |
 | `V50 N90` | TRANSFER armed with the planes more than 0.5° apart (MATCH FIRST) | Arms with MATCH FIRST confirmed (`0x62` payload 2) | Does not arm | — |
-| `V50 N25` | Option, §4.2 | Opens the checklist | Dismisses it for the flight phase | Asks again in 5 minutes |
-| `V36`, `V96` | After the verb is keyed | Does it | Cancels | — |
-| `V97 N40`, `V99 N40` | Options, §4.2 | Does it | Aborts the burn | Re-plans |
+| `V50 N25` | §4.2 | Opens the checklist | Dismisses it for the flight phase | Asks again in 5 minutes |
+| `V36` | After the verb is keyed | Does it | Cancels | — |
+| `V97 N40` | §4.2 | Stages and finishes the burn | Aborts it | Re-plans |
 
 The 5-second window goes: a request waits until it is answered, or until the thing it asks about goes (the target is cleared, the burn is disarmed). The FAR and MATCH FIRST warnings shown on the rows today stay.
 
@@ -192,7 +196,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 ### 7.2 Orion and Crew Dragon
 
 - **Orion (Artemis).** From NASA's *How to Fly NASA's Orion Spacecraft* (2025): Orion flies autonomously most of the time. The crew have rotational and translational hand controllers, three display screens worked with a **cursor control device** (usable under launch and entry loads, when the screens are out of reach), and a switch interface panel with a backup set of switches to fly the vehicle if a display or hand controller fails. The rest, from general knowledge: a glass cockpit with cursor control and display formats, few hard keys, and automated sequences run by the flight software with the crew monitoring. The event sequencer (E-40) is that idea here. A verb could start or stop the sequencer from any page (V40-series numbers are free once the IMU verbs are gone), but P03's rows already do that.
-- **Crew Dragon** (general knowledge, not checked). Touchscreens for nearly everything, with a few critical commands (abort among them) kept as guarded physical controls that take a deliberate second action. Its idea is kept here as the request pattern: a critical action on this panel always needs a deliberate PRO on a flashing verb (`V36`, `V96`, `V97`, `V99`).
+- **Crew Dragon** (general knowledge, not checked). Touchscreens for nearly everything, with a few critical commands (abort among them) kept as guarded physical controls that take a deliberate second action. Its idea is kept here as the request pattern: a critical action on this panel always needs a deliberate PRO on a flashing verb (`V36`, `V97`).
 
 ---
 
@@ -209,6 +213,17 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 
 ## 9. Questions for the Owner
 
+### 9.1 The owner's answers (2026-12-28)
+
+1. **Registers:** the top of the right panel.
+2. **COMP ACTY:** included.
+3. **V55:** through the master.
+4. **Options:** V50 N25, V97, V46 / V48, V49 and V64 built; V99 and V96 skipped. The extras (camera, action groups, SAS by verb) to be gone through one by one (§4.4).
+5. **V34:** back to the page before.
+6. **Auto program advance:** a menu setting, off by default; an entry being keyed holds the change until ENTR or CLR.
+
+### 9.2 The questions as asked
+
 1. **The register band.** I recommend 100 px at the top of the right panel, the instruments shrinking below it. The alternative is to put R1 to R3 in the banner line, which would push the banner's message aside while a monitor runs.
 2. **The COMP ACTY lamp.** I recommend adding it: the expansion sees every command it sends acknowledged. The alternative is to leave the header at five lamps (the four now and PROG).
 3. **V55 warp.** The master sends it, as for every command to KSP. I recommend V55 with the five Simpit instants and a typed time. A warp to a typed time needs a delay from now, which `TIMEWARP_TO_NOW` with a delay gives.
@@ -222,5 +237,6 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.3 | 2026-12-28 | The owner's answers (§9.1). V64 confirmed from Simpit's flight status. §4.4 opened for the extras |
 | 0.2 | 2026-12-28 | §7 rewritten from NASA sources (SP-504, the 1981 News Reference, *Wings in Orbit*, the Orion article), the unsourced points marked. V05 N09 with times; question 6, auto program advance |
 | 0.1 | 2026-12-28 | First draft for review: the recommended verbs, the data nouns, the requests in place of the second PRO, the Apollo verbs not used, and ideas from the Shuttle, Orion and Dragon |
