@@ -28,6 +28,11 @@ struct KspData {
   bool     hasTarget;
   uint8_t  flightFlags, warp, stage;               // FLIGHT_STATUS: its flags (EVA, physics warp), the warp index, the current stage (0.8.0)
   uint32_t statusRx, nameRx;                      // FLIGHT_STATUS and VESSEL_NAME received, counted: a scene's own, not the last one's (0.8.0)
+  // 0.11.0, for the verbs' nouns N92 and N93 (FLIGHT_STATUS) and V26 / V38 (CAGSTATUS)
+  uint8_t  crewCount, crewCapacity, commNet, controlLevel;   // commNet %, control level 0 none … 3 full
+  bool     recoverable;
+  bool     cagValid;                               // CAGSTATUS has spoken in this scene
+  uint8_t  cag[32];                                // bit n = custom action group n active (KSP's own report)
   // telemetry; each group valid once its channel has spoken in this scene
   bool     altValid, velValid, airValid, apsValid, orbValid, rotValid, nodeValid, tgtValid, dvValid, burnValid;
   float    altitude, radarAlt;                     // m (sea level, surface)

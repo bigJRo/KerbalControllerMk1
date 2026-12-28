@@ -15,12 +15,13 @@ static const MenuRect R[MB_COUNT] = {
   { 8,   TOP + 88,  157, 82 }, { 173, TOP + 88,  157, 82 },       // P30, P35
   { 8,   TOP + 176, 157, 82 }, { 173, TOP + 176, 157, 82 },       // P63, P81
   { 8,   TOP + 264, 157, 82 },                                    // P91
-  { 520, TOP,        48, 52 },  { 638, TOP,        48, 52 },      // key lights − + (the value between)
-  { 520, TOP + 62,   48, 52 },  { 638, TOP + 62,   48, 52 },      // panel − +
-  { 520, TOP + 124, 166, 52 },                                    // encoder
-  { 520, TOP + 186, 166, 52 },                                    // RIGHT SIDE
-  { 520, TOP + 248, 166, 52 },                                    // tap rows
-  { 346, TOP + 310, 340, 46 },                                    // defaults
+  { 520, TOP,        48, 46 },  { 638, TOP,        48, 46 },      // key lights − + (the value between); 0.11.0: rows of 52
+  { 520, TOP + 52,   48, 46 },  { 638, TOP + 52,   48, 46 },      // panel − +
+  { 520, TOP + 104, 166, 46 },                                    // encoder
+  { 520, TOP + 156, 166, 46 },                                    // RIGHT SIDE
+  { 520, TOP + 208, 166, 46 },                                    // tap rows
+  { 520, TOP + 260, 166, 46 },                                    // AUTO PROG (0.11.0)
+  { 346, TOP + 312, 340, 44 },                                    // defaults
   { 702, TOP + 248, 314, 52 },                                    // lamp test
   { 702, TOP + 310, 314, 46 },                                    // close
 };
@@ -69,6 +70,7 @@ void menuTap(int16_t x, int16_t y) {
       else { s.instruments = true; s.showNow = true; }
       break;
     case MB_TAP:      s.tapRows = !s.tapRows; break;
+    case MB_AUTO:     s.autoProg = !s.autoProg; break;
     case MB_DEFAULTS: settingsDefaults(); return;
     case MB_LAMP:     g_lamp = true; g_lampMs = millis(); return;
     case MB_CLOSE:    dskyCloseMenu(); return;

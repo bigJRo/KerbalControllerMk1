@@ -31,7 +31,69 @@ static const uint32_t TRAIL_MS = 1000;            // the flight trail: one sampl
 static const uint16_t TRAIL_N = 240;              // samples kept; halved when full (the whole flight, coarser)
 static const uint8_t  TGT_N = 60;                 // P41's trail: the last minute
 
-#define TFT (screenTft())
+/* The drawing goes through a clip (0.11.0): while the verbs' registers take the top of the
+   right side (screen.cpp), nothing above panelClipTop's y is drawn. Shapes that cross it
+   are cut there; text whose top is above it is left out. Each page keeps its layout. */
+static int16_t g_clipY;
+struct ClipGfx {
+  static KCM_TFT &t() { return screenTft(); }
+  static bool in(int16_t y) { return y >= g_clipY; }
+  void drawPixel(int16_t x, int16_t y, uint16_t c) { if (in(y)) t().drawPixel(x, y, c); }
+  void drawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c) { if (in(y)) t().drawFastHLine(x, y, w, c); }
+  void drawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t c) {
+    if (y < g_clipY) { h = (int16_t)(h - (g_clipY - y)); y = g_clipY; }
+    if (h > 0) t().drawFastVLine(x, y, h, c);
+  }
+  void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
+    if (y < g_clipY) { h = (int16_t)(h - (g_clipY - y)); y = g_clipY; }
+    if (w > 0 && h > 0) t().fillRect(x, y, w, h, c);
+  }
+  void drawRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) {
+    if (in(y)) { t().drawRect(x, y, w, h, c); return; }
+    drawFastHLine(x, (int16_t)(y + h - 1), w, c); drawFastVLine(x, y, h, c); drawFastVLine((int16_t)(x + w - 1), y, h, c);
+  }
+  void drawLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t c) {
+    if (in(y0) && in(y1)) { t().drawLine(x0, y0, x1, y1, c); return; }
+    if (!in(y0) && !in(y1)) return;
+    float f = (float)(g_clipY - y0) / (float)(y1 - y0);
+    int16_t xc = (int16_t)lrintf(x0 + f * (x1 - x0));
+    if (!in(y0)) t().drawLine(xc, g_clipY, x1, y1, c); else t().drawLine(x0, y0, xc, g_clipY, c);
+  }
+  void drawCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c) {
+    if (in((int16_t)(cy - r))) { t().drawCircle(cx, cy, r, c); return; }
+    if (!in((int16_t)(cy + r))) return;
+    for (int16_t i = 0; i < 4 * r + 8; i++) {          // a cut circle, point by point
+      float a = (float)i / (4 * r + 8) * 2.0f * (float)M_PI;
+      drawPixel((int16_t)lrintf(cx + r * cosf(a)), (int16_t)lrintf(cy + r * sinf(a)), c);
+    }
+  }
+  void fillCircle(int16_t cx, int16_t cy, int16_t r, uint16_t c) {
+    if (in((int16_t)(cy - r))) { t().fillCircle(cx, cy, r, c); return; }
+    for (int16_t dy = -r; dy <= r; dy++) {
+      int16_t hw = (int16_t)lrintf(sqrtf((float)(r * r - dy * dy)));
+      drawFastHLine((int16_t)(cx - hw), (int16_t)(cy + dy), (int16_t)(2 * hw + 1), c);
+    }
+  }
+  void fillTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c) {
+    if (in(y0) && in(y1) && in(y2)) { t().fillTriangle(x0, y0, x1, y1, x2, y2, c); return; }
+    int16_t ylo = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2), yhi = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+    for (int16_t y = ylo < g_clipY ? g_clipY : ylo; y <= yhi; y++) {   // scan lines below the cut
+      float xs[3]; uint8_t n = 0;
+      const int16_t P[3][2] = { { x0, y0 }, { x1, y1 }, { x2, y2 } };
+      for (uint8_t e = 0; e < 3; e++) {
+        const int16_t *a = P[e], *b = P[(e + 1) % 3];
+        if ((y >= a[1] && y < b[1]) || (y >= b[1] && y < a[1])) xs[n++] = a[0] + (float)(y - a[1]) * (b[0] - a[0]) / (float)(b[1] - a[1]);
+      }
+      if (n >= 2) { float l = fminf(xs[0], xs[1]), h = fmaxf(xs[0], xs[1]); t().drawFastHLine((int16_t)lrintf(l), y, (int16_t)(lrintf(h) - lrintf(l) + 1), c); }
+    }
+  }
+  void drawTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, uint16_t c) {
+    drawLine(x0, y0, x1, y1, c); drawLine(x1, y1, x2, y2, c); drawLine(x2, y2, x0, y0, c);
+  }
+};
+static ClipGfx g_gfx;
+void panelClipTop(int16_t y) { g_clipY = y; }
+#define TFT (g_gfx)
 static const ILI9341_t3_font_t *F12() { return screenFont(0); }
 static const ILI9341_t3_font_t *F16() { return screenFont(1); }
 static const ILI9341_t3_font_t *F20() { return screenFont(2); }
@@ -73,7 +135,8 @@ static void T(const ILI9341_t3_font_t *f, int16_t x, int16_t y, const char *s, u
   int16_t w = W(f, s);
   if (x + w > PANEL_X1 - 4) x = PANEL_X1 - 4 - w;
   if (x < 4) x = 4;
-  textLeft(TFT, f, (uint16_t)(x - TEXT_BORDER), (uint16_t)y, 1, f->cap_height, String(s), fg, bg);
+  if (y < g_clipY) return;                            // under the verbs' registers (0.11.0)
+  textLeft(screenTft(), f, (uint16_t)(x - TEXT_BORDER), (uint16_t)y, 1, f->cap_height, String(s), fg, bg);
 }
 static int16_t W(const ILI9341_t3_font_t *f, const char *s) { return getFontStringWidth(f, s); }
 static void TR(const ILI9341_t3_font_t *f, int16_t xr, int16_t y, const char *s, uint16_t fg, uint16_t bg = C_BG) { T(f, xr - W(f, s), y, s, fg, bg); }
@@ -91,7 +154,7 @@ static void vessel(int16_t x, int16_t y, uint16_t c = TFT_YELLOW) {   // the ves
   tri(x, y - 10, x + 9, y + 7, x - 9, y + 7, c);
   TFT.drawTriangle(x, y - 11, x + 10, y + 8, x - 10, y + 8, TFT_BLACK);
 }
-static void diamond(int16_t x, int16_t y, int16_t h, uint16_t c) { drawDiamondMarker(TFT, x, y, h, c); }
+static void diamond(int16_t x, int16_t y, int16_t h, uint16_t c) { if (y - h >= g_clipY) drawDiamondMarker(screenTft(), x, y, h, c); }
 
 // "12,300" for the scales and windows
 static void fmtNum(float v, uint8_t dec, char *b, size_t n, bool sign = false) {
@@ -212,7 +275,8 @@ static void compass(int16_t cx, int16_t cy, int16_t r, bool ok, float hdg, float
   auto at = [&](float b, float rr, float &x, float &y) { float a = (b - hdg - 90) * (float)M_PI / 180.0f; x = cx + rr * cosf(a); y = cy + rr * sinf(a); };
   if (ok && !isnan(course)) {
     float x1, y1, x2, y2; at(course, r - 34, x1, y1); at(course + 180, r - 34, x2, y2);
-    drawThickLine(TFT, (int16_t)x2, (int16_t)y2, (int16_t)x1, (int16_t)y1, 3, TFT_MAGENTA);
+    if (fminf(y1, y2) - 2 >= g_clipY) drawThickLine(screenTft(), (int16_t)x2, (int16_t)y2, (int16_t)x1, (int16_t)y1, 3, TFT_MAGENTA);
+    else for (int8_t o = -1; o <= 1; o++) TFT.drawLine((int16_t)x2 + o, (int16_t)y2, (int16_t)x1 + o, (int16_t)y1, TFT_MAGENTA);
     float hx, hy, lx, ly, rx, ry; at(course, r - 22, hx, hy); at(course - 9, r - 38, lx, ly); at(course + 9, r - 38, rx, ry);
     tri(hx, hy, lx, ly, rx, ry, TFT_MAGENTA);
   }

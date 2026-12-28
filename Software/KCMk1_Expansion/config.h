@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 10
+#define KCM_EXP_VERSION_MINOR 11
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -58,6 +58,7 @@ static const uint8_t SYNC_ROVER      = 0xA7, LEN_ROVER    = 36;
 static const uint8_t SYNC_ORBITAL    = 0xA8, LEN_ORBITAL  = 60, LEN_ORBITAL_OLD = 52;   // 60 from 0.10.0 (master 0.18.0)
 static const uint8_t SYNC_LANDING    = 0xA9, LEN_LANDING  = 44;
 static const uint8_t SYNC_SUMMARY    = 0xAA, LEN_SUMMARY  = 9;
+static const uint8_t SYNC_VERSIONS   = 0xAB, LEN_VERSIONS = 19;   // 0.11.0: the units' firmware versions (master 0.19.0; V91)
 static const uint8_t EXT_PUSH_MAX    = 64;    // the target's receive buffer
 
 static const uint8_t CMD_QUEUE_SLOTS = 16;    // 15 usable: one slot tells full from empty

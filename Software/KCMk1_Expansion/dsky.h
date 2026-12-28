@@ -48,9 +48,9 @@ struct DskyView {
   float   sentValue;
   uint8_t pendingProg, sentProg;   // the program the pending PRO / sent value belongs to
   uint8_t reason, reasonProg;  // a disconnect reason standing until RSET (HP_REASON_*, 0 none), and its page
-  int8_t  confirmRow;          // a second PRO wanted on this row (FAR, MATCH FIRST; −1 none), 0.10.0
+  int8_t  confirmRow;          // the row a FAR or MATCH FIRST request asks about (−1 none); 0.11.0: from verbs.h
   uint8_t confirmProg;
-  const char *confirmText;     // "FAR: PRO TO CONFIRM"
+  const char *confirmText;     // the request's line
 };
 
 // Disconnect / refusal reasons the frames carry (the master's hold_autopilot.h)
@@ -77,3 +77,9 @@ uint8_t     dskyBurnPage(uint8_t mode);     // the page a burn is armed from: 30
 uint8_t     dskyIndexProgram(uint8_t row);  // P00's row → its program
 uint8_t     dskyCircAt();                   // P30 CIRC AT: 1 Ap, 2 Pe (as shown)
 uint8_t     dskyMatchAt();                  // P35 MATCH AT: 1 AN, 2 DN (as shown)
+// For the verbs (0.11.0, verbs.cpp)
+void dskyOprErr();
+bool dskyBusy();                            // a value, PROG or NOUN being typed
+void dskyBack();                            // V34 with nothing to end: the page before
+void dskyOpenChecklist(uint8_t list);       // V50 N25 answered: P01 with that list open
+void dskyAnswer(uint8_t rq, bool yes, uint8_t prog, int8_t row);   // FAR, MATCH FIRST

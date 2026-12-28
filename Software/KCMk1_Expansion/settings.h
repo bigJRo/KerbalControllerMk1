@@ -13,6 +13,7 @@ struct Settings {
   bool    showNow;       // the pages' NOW column (with the columns, below)
   bool    instruments;   // RIGHT SIDE: the page graphics (0.9.0, E-44), else the NOW and RANGE columns
   bool    tapRows;       // a tap on a page row moves the highlight
+  bool    autoProg;      // AUTO PROG (0.11.0): an autopilot page follows its autopilot; off by default
 };
 
 void            settingsBegin();          // load, or the defaults if the EEPROM holds none

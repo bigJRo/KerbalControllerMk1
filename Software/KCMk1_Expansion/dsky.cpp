@@ -32,6 +32,15 @@
    FIRST) take a second PRO within 5 s; anything else cancels. Arming a burn on either
    page clears one armed on the other (the master has one executor).
 
+   0.11.0 (E-46, Expansion_Verbs.md): VERB is no longer reserved; the verbs are verbs.cpp's.
+   FAR and MATCH FIRST ask with a flashing request (V50 N54, V50 N90) in place of the
+   second PRO: PRO answers yes, V34 no, and it waits until answered or the target goes.
+   Each disconnect or refusal reason goes to the alarm history (V05 N09) and lights
+   PROG. V34 with nothing to end goes back to the page before. AUTO PROG (the menu,
+   off by default) lets an autopilot page follow its autopilot: P11 to P30 when the
+   ascent ends with a burn armed, P63 to P23 at touchdown; never while a value, PROG,
+   NOUN or a verb is being typed.
+
    Commands are refused (OPR ERR) while the master is silent or the queue is full.
    There is no A/P OFF (D8).
 ****************************************************************************************/
@@ -46,6 +55,8 @@
 #include "ext_target.h"
 #include "simpit_link.h"
 #include "key_leds.h"
+#include "verbs.h"
+#include "settings.h"
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -194,7 +205,6 @@ static const Page PAGES[] = {
 };
 static const uint8_t PAGE_COUNT = sizeof PAGES / sizeof PAGES[0];
 static const uint8_t OP_MARK = 0x60;
-static const uint32_t CONFIRM_MS = 5000;     // a second PRO's window (FAR, MATCH FIRST)
 static const uint8_t OP_DISARM = 0x11;
 static const float   ROLL_OFF = 1.0e9f;     // P11 ROLL off (Ascent_Autopilot_Interface.md §4)
 
@@ -220,7 +230,6 @@ static bool     g_neg;
 static int8_t   g_pendWant;                 // the state the pending PRO asked for
 static uint32_t g_pendMs, g_sentMs;
 static uint8_t  g_pendProg, g_sentProg;
-static uint32_t g_confirmMs;
 static bool     g_killXfer;                 // KILL REL armed by TRANSFER, last seen
 
 static const Page *cur() { return pageOf(g_v.program); }
@@ -258,6 +267,8 @@ const char *dskyReasonLabel(uint8_t r) {
 struct ReasonSeen { uint8_t reason; uint32_t setMs; };
 static ReasonSeen g_reasonSeen[4];            // aircraft, rover, orbital, landing
 
+static void raiseReason(uint8_t reason, uint8_t prog) { g_v.reason = reason; g_v.reasonProg = prog; vbAlarm(reason, prog); }   // 0.11.0: and to V05's history
+
 static void watchReasons(uint32_t now) {
   const ApFrames &f = apFrames();
   const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[4] = {
@@ -274,7 +285,7 @@ static void watchReasons(uint32_t now) {
     bool same = s.reason == src[i].reason && (int32_t)(setMs - s.setMs) < 1500 && (int32_t)(s.setMs - setMs) < 1500;
     if (same) continue;
     s.reason = src[i].reason; s.setMs = setMs;
-    g_v.reason = src[i].reason; g_v.reasonProg = src[i].prog;
+    raiseReason(src[i].reason, src[i].prog);
   }
 }
 static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0; }
@@ -297,7 +308,13 @@ static void syncRows() {
   if (g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
 }
 
-const DskyView &dskyView() { syncRows(); fixTop(); return g_v; }
+const DskyView &dskyView() {
+  syncRows(); fixTop();
+  const VerbView &vb = vbView();                 // 0.11.0: FAR and MATCH FIRST are requests (verbs.h)
+  bool rq = vb.request == RQ_FAR || vb.request == RQ_MATCH_FIRST;
+  g_v.confirmRow = rq ? vb.rqRow : (int8_t)-1; g_v.confirmProg = vb.rqProg; g_v.confirmText = rq ? vb.rqText : nullptr;
+  return g_v;
+}
 uint8_t dskyProgram() { return g_v.program; }
 const RowDef *dskyRow(uint8_t program, uint8_t row) {
   if (program == 1) return row < clRows() ? &CL_ROW : nullptr;
@@ -306,6 +323,7 @@ const RowDef *dskyRow(uint8_t program, uint8_t row) {
 }
 
 static void oprErr() { g_v.oprErr = true; }
+void dskyOprErr() { oprErr(); }
 
 static float pow10i(uint8_t d) { float f = 1; while (d--) f *= 10; return f; }
 static uint8_t maxDigits(const RowDef *d) {
@@ -571,11 +589,11 @@ static bool send(uint8_t op, float v) {
   return true;
 }
 
-static void cancelConfirm() { g_v.confirmRow = -1; g_v.confirmText = nullptr; }
+static uint8_t g_prevProg;                 // the page before (V34, 0.11.0)
 
 static void setProgram(uint8_t id) {
   closeEntries();
-  cancelConfirm();
+  if (id != g_v.program) g_prevProg = g_v.program;
   if (g_v.program == 30 && id != 30) g_circAt = 0;     // leaving the page: the choice follows the rule again
   if (g_v.program == 35 && id != 35) g_matchAt = 0;
   g_hl[pageIndex(g_v.program)] = g_v.highlight;
@@ -625,8 +643,8 @@ static void flipChoice() {
   if (g_v.program == 30) {
     if (burnArmed(BP_MODE_CIRC)) { oprErr(); return; }
     uint8_t to = dskyCircAt() == 1 ? 2 : 1;
-    if (to == 2 && g.circOk && !g.peOk) { oprErr(); g_v.reason = HP_REASON_PE_ATMO; g_v.reasonProg = 30; return; }
-    if (to == 1 && g.circOk && !g.apOk) { oprErr(); g_v.reason = HP_REASON_NO_AP; g_v.reasonProg = 30; return; }
+    if (to == 2 && g.circOk && !g.peOk) { oprErr(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
+    if (to == 1 && g.circOk && !g.apOk) { oprErr(); raiseReason(HP_REASON_NO_AP, 30); return; }
     g_circAt = to;
   } else {
     if (burnArmed(BP_MODE_MATCH)) { oprErr(); return; }
@@ -635,37 +653,49 @@ static void flipChoice() {
 }
 
 // A burn on P30 or P35: PRO arms with the choice in the payload, or disarms (payload 0).
-// FAR and MATCH FIRST want a second PRO; over 5° TRANSFER is refused here (§11.3).
+// FAR and MATCH FIRST ask with a flashing request (0.11.0: V50 N54, V50 N90; the answer
+// comes back through dskyAnswer); over 5° TRANSFER is refused here (§11.3).
 static void armBurn(const RowDef *d, const RowState &s) {
   const ProgRdv &g = progRdv();
-  if (s.engaged == 1) { cancelConfirm(); if (send(d->proOp, 0.0f)) pending(0); return; }
+  if (s.engaged == 1) { if (send(d->proOp, 0.0f)) pending(0); return; }
   float payload = 1.0f;
-  const char *ask = nullptr;
+  uint8_t ask = RQ_NONE;
   switch (d->proOp) {
     case 0x45: {
       uint8_t at = dskyCircAt();
-      if (g.circOk && at == 2 && !g.peOk) { oprErr(); g_v.reason = HP_REASON_PE_ATMO; g_v.reasonProg = 30; return; }
-      if (g.circOk && at == 1 && !g.apOk) { oprErr(); g_v.reason = HP_REASON_NO_AP; g_v.reasonProg = 30; return; }
+      if (g.circOk && at == 2 && !g.peOk) { oprErr(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
+      if (g.circOk && at == 1 && !g.apOk) { oprErr(); raiseReason(HP_REASON_NO_AP, 30); return; }
       payload = at;
       break;
     }
     case 0x46: payload = dskyMatchAt(); break;
-    case 0x47: if (g.killOk && g.killFar && !g.killOpening) ask = "FAR: PRO TO CONFIRM"; break;
+    case 0x47: if (g.killOk && g.killFar && !g.killOpening) ask = RQ_FAR; break;
     case 0x62:
-      if (g.planeOk && g.relInc > 5.0f) { oprErr(); g_v.reason = HP_REASON_MATCH_FIRST; g_v.reasonProg = 35; return; }
-      if (g.planeOk && g.relInc > 0.5f) ask = "MATCH FIRST: PRO TO CONFIRM";
+      if (g.planeOk && g.relInc > 5.0f) { oprErr(); raiseReason(HP_REASON_MATCH_FIRST, 35); return; }
+      if (g.planeOk && g.relInc > 0.5f) ask = RQ_MATCH_FIRST;
       break;
   }
-  bool confirmed = g_v.confirmRow == (int8_t)g_v.highlight && g_v.confirmProg == g_v.program;
-  if (ask && !confirmed) {
-    g_v.confirmRow = (int8_t)g_v.highlight; g_v.confirmProg = g_v.program; g_v.confirmText = ask; g_confirmMs = millis();
-    return;
-  }
-  if (confirmed) payload = 2.0f;
-  cancelConfirm();
+  if (ask) { if (!vbRequest(ask, g_v.program, (int8_t)g_v.highlight)) oprErr(); return; }
   if (!send(d->proOp, payload)) return;
   pending(1);
   g_v.highlight = ROW_EXEC;                             // to N09 EXEC
+}
+
+// The answer to FAR or MATCH FIRST (verbs.cpp): yes arms it confirmed (payload 2)
+void dskyAnswer(uint8_t rq, bool yes, uint8_t prog, int8_t row) {
+  if (!yes || row < 0) return;
+  const RowDef *d = dskyRow(prog, (uint8_t)row);
+  if (!d || (rq == RQ_FAR && d->proOp != 0x47) || (rq == RQ_MATCH_FIRST && d->proOp != 0x62)) return;
+  if (!send(d->proOp, 2.0f)) return;
+  g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis();
+  if (g_v.program == prog && !g_v.entryOpen) g_v.highlight = ROW_EXEC;
+}
+bool dskyBusy() { return g_v.entryOpen || g_v.progOpen || g_v.nounOpen; }
+void dskyBack() { if (pageOf(g_prevProg) && g_prevProg != g_v.program) setProgram(g_prevProg); }
+void dskyOpenChecklist(uint8_t list) {
+  if (g_v.program != 1) setProgram(1);
+  if (clOpenList() >= 0) clBack();
+  if (list < clListCount()) clOpenRow(list);
 }
 
 static void doPro() {
@@ -816,8 +846,8 @@ void dskyTapRow(uint8_t row) {
 void dskyKey(uint8_t k) {
   // The menu covers the page: any key but MENU closes it, then does its own work
   if (g_v.menu && k != K_MENU) g_v.menu = false;
-  if (k != K_PRO) cancelConfirm();                    // anything but the second PRO cancels it
   syncRows();
+  if (vbKey(k)) return;                              // 0.11.0: VERB, its noun, a request, a verb owning the keys
   int dg = keyDigit(k);
   if (dg >= 0) { doDigit(dg); return; }
   switch (k) {
@@ -826,7 +856,6 @@ void dskyKey(uint8_t k) {
                    g_v.nounOpen = true; g_v.nounN = 0; break;
     case K_ENTR:   doEntr(); break;
     case K_PRO:    if (g_v.progOpen || g_v.nounOpen) { oprErr(); break; }
-                   if (g_v.confirmRow >= 0 && (g_v.confirmRow != (int8_t)g_v.highlight || g_v.confirmProg != g_v.program)) cancelConfirm();
                    doPro(); break;
     case K_PLUS:   doSign(false); break;
     case K_MINUS:  doSign(true); break;
@@ -835,8 +864,7 @@ void dskyKey(uint8_t k) {
                    else if (g_v.nounOpen) g_v.nounN = 0;
                    break;
     case K_KEYREL: closeEntries(); break;
-    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; clRset(); break;
-    case K_VERB:   oprErr(); break;                            // reserved (owner, 2026-12-24: rows, as the autopilots)
+    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; clRset(); vbRset(); break;
     case K_MARK:   if (g_v.program == 91) { if (send(OP_MARK, 0.0f)) recMark(); }
                    else if (g_v.program == 20) progMark(20);
                    break;
@@ -881,7 +909,9 @@ static void lights() {
   else if (g_v.program == 1 && d) pro = WHITE;
   else if (d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) pro = GREEN;
   else if (d && d->kind != RK_SETTING && d->kind != RK_DATA) pro = WHITE;
-  if (g_v.confirmRow == (int8_t)g_v.highlight && g_v.confirmProg == g_v.program) pro = flashOn ? AMBER : OFF;   // the second PRO
+  const VerbView &vb = vbView();
+  if (vb.request) pro = flashOn ? AMBER : OFF;                 // 0.11.0: PRO answers the request
+  else if (vb.owns) pro = (vb.verb == 26 || vb.verb == 27 || vb.verb == 28 || vb.verb == 29 || vb.verb == 38 || vb.verb == 55) ? WHITE : OFF;
   ledsSet(K_PRO, pro);
   if (g_v.entryOpen) ledsSet(K_ENTR, AMBER);
   if (g_v.program == 1) {
@@ -897,18 +927,31 @@ static void lights() {
   if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
   else if (!g_v.progOpen && clCautionLit()) ledsSet(K_PROG, AMBER);    // a checklist caution (E-42 §6)
   if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
+  // VERB (0.11.0): flashing while typed, its NOUN too; white while a verb runs; amber flashing with a request
+  if (vb.verbOpen || vb.nounOpen) {
+    if (flashOn) ledsSet(vb.nounOpen ? K_NOUN : K_VERB, WHITE);
+    for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) ledsSet(k, WHITE);
+    ledsSet(K_ENTR, WHITE); ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE);
+    if (!vb.nounOpen) ledsSet(K_NOUN, WHITE);
+  } else if (vb.request) ledsSet(K_VERB, flashOn ? AMBER : OFF);
+  else ledsSet(K_VERB, vb.verb ? WHITE : DIM);
+  if (vb.owns) { ledsSet(K_KEYREL, WHITE); if (vb.verb != 5 && vb.verb != 91 && vb.verb != 28) { for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) ledsSet(k, WHITE); ledsSet(K_ENTR, WHITE); ledsSet(K_CLR, WHITE); } }
   if (g_v.program == 91 || g_v.program == 20) ledsSet(K_MARK, WHITE);
   if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : WHITE);
   ledsSet(K_MENU, g_v.menu ? WHITE : DIM);
   ledsSet(K_INFO, DIM);
   if (menuLampTest()) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
+  int8_t lk = vbLampKey();                                   // V35: all white, then each key in turn
+  if (lk == -1) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
+  else if (lk >= 0) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, k == lk ? Rgb{ 255, 255, 255 } : OFF);
 }
 
 // The choices' lifetimes (§2.2, §3.4), the confirmation's window, and TRANSFER's hand-over
 // to KILL REL (§11.4: the highlight to EXEC)
 static void watchChoices(uint32_t now) {
   const OrbitalFrame &o = apFrames().orbital;
-  if (g_v.confirmRow >= 0 && now - g_confirmMs >= CONFIRM_MS) cancelConfirm();
+  if (burnArmed(BP_MODE_KILL)) vbCancel(RQ_FAR);         // the thing asked about went (§5)
+  if (burnArmed(BP_MODE_TRANSFER) || !progRdv().planeOk) vbCancel(RQ_MATCH_FIRST);
   if (burnArmed(BP_MODE_CIRC)) { if (o.phase >= BP_PHASE_BURN) g_circRan = true; }
   else if (g_circRan) { g_circRan = false; g_circAt = 0; }
   if (burnArmed(BP_MODE_MATCH)) { if (o.phase >= BP_PHASE_BURN) g_matchRan = true; }
@@ -921,11 +964,30 @@ static void watchChoices(uint32_t now) {
   g_killXfer = kx;
 }
 
+// AUTO PROG (0.11.0, owner 2026-12-28; off by default): an autopilot page follows its
+// autopilot, as the Shuttle's major modes did. Held while anything is being typed.
+static bool    g_ascWas, g_grndWas, g_advSeen;
+static uint8_t g_advance;
+static void watchAdvance() {
+  const ApFrames &f = apFrames();
+  const KspData &k = ksp();
+  bool asc = f.summary.valid && (f.summary.ascent & ASC_ARMED);
+  bool grnd = k.connected && k.flightScene && (k.situation & 0x03);       // LANDED, SPLASHED
+  if (g_advSeen) {
+    if (g_v.program == 11 && g_ascWas && !asc && (f.orbital.flags & ORB_ARMED)) g_advance = 30;
+    if (g_v.program == 63 && !g_grndWas && grnd) g_advance = 23;
+  }
+  g_ascWas = asc; g_grndWas = grnd; g_advSeen = true;
+  if (!settings().autoProg) { g_advance = 0; return; }
+  if (g_advance && !dskyBusy() && !vbTyping() && !vbView().owns) { setProgram(g_advance); g_advance = 0; }
+}
+
 void dskyService() {
   uint32_t now = millis();
   g_v.masterSilent = extMasterSilent();
   watchReasons(now);
   watchChoices(now);
+  watchAdvance();
   if (g_v.pendingRow >= 0) {
     RowState s = dskyRowState(g_pendProg, (uint8_t)g_v.pendingRow);
     if (s.engaged == g_pendWant) g_v.pendingRow = -1;
@@ -947,6 +1009,7 @@ void dskyInit() {
   memset(g_reasonSeen, 0, sizeof g_reasonSeen);
   g_v.pendingRow = g_v.sentRow = -1;
   g_v.confirmRow = -1;
+  g_prevProg = 0; g_ascWas = g_grndWas = g_advSeen = false; g_advance = 0;
   g_circAt = g_matchAt = 0; g_circRan = g_matchRan = g_killXfer = false; g_vesselKey[0] = 0;
   g_v.program = 0;
   g_v.rowCount = PAGES[0].count;

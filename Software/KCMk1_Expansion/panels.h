@@ -23,6 +23,7 @@ bool     panelShown(const DskyView &v);      // on now: the setting, the page, I
 void     panelService();                     // every loop(): the trails the plots draw (1 Hz)
 void     panelDraw(const DskyView &v, bool full);   // screen.cpp, after the rows
 void     panelInvalidate();
+void     panelClipTop(int16_t y);            // 0.11.0: draw nothing above y (the verbs' registers' band); 0 none
 // For the selftest
 uint8_t  panelEntryScale();                  // P22: 0 ENTRY, 1 TERMINAL (as last drawn)
 uint16_t panelTrailCount();                  // samples in the flight trail

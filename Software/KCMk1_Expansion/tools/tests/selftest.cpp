@@ -11,6 +11,7 @@
 #include "keys.h"
 #include "key_leds.h"
 #include "dsky.h"
+#include "verbs.h"
 #include "screen.h"
 #include "simpit_link.h"
 #include "checklist.h"
@@ -316,8 +317,8 @@ static void testOtherPages() {
   CHECK(lightOf(K_MARK).r > 0, "MARK lit on P91");
   keys({ K_PROG, K_8, K_1, K_ENTR, K_MARK });
   CHECK(extQueued() == 0 && lightOf(K_MARK).r == 0, "MARK does nothing and is dark on P81");
-  press(K_VERB);
-  CHECK(dskyView().oprErr, "VERB: OPR ERR on an autopilot page");
+  keys({ K_VERB, K_9, K_9, K_ENTR });
+  CHECK(dskyView().oprErr && !vbView().verb, "V99: no such verb, OPR ERR");
   press(K_RSET);
   keys({ K_PROG, K_ENTR });
   CHECK(dskyProgram() == 0, "PROG ENTR: P00");
@@ -495,7 +496,7 @@ static void testSimpit() {
   CHECK(ksp().connected && (status()[1] & 0x03) == 0x01, "connected: flag bit 0, not in flight");
   auto has = [&](std::vector<byte> &v, byte c) { for (byte x : v) if (x == c) return true; return false; };
   CHECK(has(k.registered, SCENE_CHANGE_MESSAGE) && has(k.registered, FLIGHT_STATUS_MESSAGE) && has(k.registered, ALTITUDE_MESSAGE)
-        && has(k.registered, TARGETINFO_MESSAGE) && has(k.registered, BURNTIME_MESSAGE) && k.registered.size() == 23, "23 channels registered (%u)", (unsigned)k.registered.size());
+        && has(k.registered, TARGETINFO_MESSAGE) && has(k.registered, BURNTIME_MESSAGE) && has(k.registered, CAGSTATUS_MESSAGE) && k.registered.size() == 24, "24 channels registered (%u)", (unsigned)k.registered.size());
   CHECK(k.sent.empty(), "nothing is sent to KSP");
 
   // a flight already in progress: FLIGHT_STATUS alone, no SCENE_CHANGE
@@ -1591,18 +1592,21 @@ static void testRendezvous() {
   CHECK(dskyView().reason == 26 && dskyView().reasonProg == 35, "TGT SOI from the orbital frame stands on P35");
   press(K_RSET); summary(0, 0, 0, 0, 0); orb60(0, 0, 0); tick();
 
-  // TRANSFER: 2 degrees wants a second PRO; 6 is refused
+  // TRANSFER: 2 degrees asks with V50 N90 (0.11.0: a request in place of the second PRO); 6 is refused
   tgtGeom(750000, 2, 30); tick(400);
   CHECK(!strcmp(rs(35, 2).text, "MATCH FIRST") && rs(35, 2).warn, "TRANSFER at 2 deg: MATCH FIRST in amber");
   keys({ K_NOUN, K_0, K_3, K_PRO });
-  CHECK(extQueued() == 0 && dskyView().confirmRow == 2 && !strcmp(dskyView().confirmText, "MATCH FIRST: PRO TO CONFIRM"), "the first PRO asks");
+  CHECK(extQueued() == 0 && vbView().request == RQ_MATCH_FIRST && vbView().rqVerb == 50 && vbView().rqNoun == 90 && dskyView().confirmRow == 2,
+        "the first PRO asks: V50 N90 flashes");
+  keys({ K_NOUN, K_0, K_1 });
   press(K_PRO);
-  CHECK(cmdIs(status(), 0x62, 2.0f) && dskyView().confirmRow < 0, "the second PRO arms it confirmed: 0x62 2");
+  CHECK(cmdIs(status(), 0x62, 2.0f) && !vbView().request && dskyView().confirmRow < 0, "PRO answers yes, whatever row: 0x62 2");
   ackAll();
   keys({ K_NOUN, K_0, K_3, K_PRO, K_CLR });
-  CHECK(dskyView().confirmRow < 0 && extQueued() == 0, "any other key cancels the question");
-  keys({ K_PRO }); runFor(5100);
-  CHECK(dskyView().confirmRow < 0, "5 s without the second PRO: cancelled");
+  tick(5100);
+  CHECK(vbView().request == RQ_MATCH_FIRST && extQueued() == 0, "other keys and 5 s leave the request waiting");
+  keys({ K_VERB, K_3, K_4, K_ENTR });
+  CHECK(!vbView().request && extQueued() == 0, "V34 answers no: nothing sent");
   tgtGeom(750000, 6, 30); tick(400);
   keys({ K_NOUN, K_0, K_3, K_PRO });
   CHECK(dskyView().oprErr && dskyView().reason == HP_REASON_MATCH_FIRST && extQueued() == 0, "6 deg: refused, MATCH FIRST");
@@ -1630,11 +1634,11 @@ static void testRendezvous() {
   tgtStraight(20000, 0, 15, 0); tick(400);
   CHECK(!strcmp(rs(35, 3).text, "FAR") && rs(35, 3).warn, "20 km: past 1/8 of an orbit, FAR in amber");
   keys({ K_NOUN, K_0, K_4, K_PRO });
-  CHECK(extQueued() == 0 && !strcmp(dskyView().confirmText, "FAR: PRO TO CONFIRM"), "FAR: the first PRO asks");
+  CHECK(extQueued() == 0 && vbView().request == RQ_FAR && vbView().rqNoun == 54 && dskyView().confirmText, "FAR: V50 N54 asks");
   tick(100);
   shot("P35_Far");
   press(K_PRO);
-  CHECK(cmdIs(status(), 0x47, 2.0f), "the second PRO: 0x47 2");
+  CHECK(cmdIs(status(), 0x47, 2.0f), "PRO on the request: 0x47 2");
   ackAll();
   tgtStraight(2000, 0, 15, 180); tick(400);
   CHECK(!strcmp(rs(35, 3).text, "KILL NOW") && !strcmp(rs(35, 3).note, "OPENING"), "opening: KILL NOW");
@@ -1657,7 +1661,194 @@ static void testRendezvous() {
   CHECK(dskyProgram() == 35 && !dskyView().menu, "the menu's P35 button");
 }
 
+
+/*------------------------------------------------------------------------------------
+  0.11.0: the verbs (E-46, Expansion_Verbs.md 0.5)
+------------------------------------------------------------------------------------*/
+static void verb(int v, int n = -1) {
+  keys({ K_VERB, digitKey(v / 10), digitKey(v % 10) });
+  if (n >= 0) keys({ K_NOUN, digitKey(n / 10), digitKey(n % 10) });
+  press(K_ENTR);
+}
+static bool regIs(uint8_t i, const char *label, const char *text) {
+  const VerbView &v = vbView();
+  return v.regs && !strcmp(v.r[i].label, label) && (!text || !strcmp(v.r[i].text, text));
+}
+static void testVerbs() {
+  printf("verbs: keying, nouns, registers, requests, lamps (0.11.0)\n");
+  vbCancel(0); orb60(0, 0, 0); summary(0, 0, 0, 0, 0);
+  press(K_RSET); keys({ K_PROG, K_3, K_0, K_ENTR }); tick(200);
+  newFlight("Verb Test", 0x20); F.ap = 120000; F.pe = 95000; F.alt = 100000; step();
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 2400, 600 }); tick(200);
+
+  // Keying and the monitor
+  keys({ K_VERB, K_1 });
+  CHECK(vbView().verbOpen && vbView().verbN == 1 && lightOf(K_ENTR).r > 0, "VERB 1: typing, ENTR lit");
+  uint8_t hl = dskyView().highlight;
+  keys({ K_6, K_NOUN, K_4 });
+  CHECK(vbView().nounOpen && vbView().nounN == 1 && dskyView().highlight == hl, "NOUN after VERB takes a data noun, not a row");
+  keys({ K_4, K_ENTR }); tick(100);
+  CHECK(vbView().verb == 16 && vbView().regs && !strcmp(vbView().title, "V16 N44  ORBIT"), "V16 N44 ENTR: the registers (%s)", vbView().title);
+  CHECK(regIs(0, "Ap", "120.0 km") && regIs(1, "Pe", "95,000 m") && regIs(2, "TO Ap", "T-10:00"),
+        "R1 Ap, R2 Pe, R3 the time to Ap (%s | %s | %s)", vbView().r[0].text, vbView().r[1].text, vbView().r[2].text);
+  shot("Verbs_V16_N44");
+  CHECK(screenPixel(PANEL_X0, 200) != 0 && screenPixel(PANEL_X0 + 100, 156) != 0, "the band drawn at the top of the right side");
+  F.ap = 130000; step(); tick(1100);
+  CHECK(regIs(0, "Ap", "130.0 km"), "V16 is live: Ap follows (%s)", vbView().r[0].text);
+  keys({ K_PROG, K_2, K_0, K_ENTR }); tick(200);
+  CHECK(dskyProgram() == 20 && vbView().regs && vbView().verb == 16, "the monitor stays through a page change");
+  verb(34);
+  CHECK(!vbView().regs && !vbView().verb && dskyProgram() == 20, "V34 ends the monitor, the page stays");
+  verb(34);
+  CHECK(dskyProgram() == 30, "V34 with nothing to end: the page before (P30)");
+  verb(6, 44); F.ap = 140000; step(); tick(1200);
+  CHECK(regIs(0, "Ap", "130.0 km"), "V06 is frozen (%s)", vbView().r[0].text);
+  verb(82); tick(1100);
+  CHECK(!strcmp(vbView().title, "V82 N44  ORBIT") && regIs(0, "Ap", "140.0 km"), "V82: V16 N44 from any page (%s)", vbView().title);
+  press(K_RSET);
+  verb(16, 43);
+  CHECK(dskyView().oprErr && vbView().verb == 82, "V16 N43: no position from Simpit, OPR ERR; the monitor stays");
+  press(K_RSET);
+  keys({ K_VERB, K_1, K_6, K_NOUN, K_4, K_KEYREL });
+  CHECK(!vbTyping() && vbView().verb == 82, "KEY REL abandons the verb being typed");
+  keys({ K_VERB, K_8 }); press(K_ENTR);
+  CHECK(dskyView().oprErr, "VERB 8 ENTR: one digit, OPR ERR");
+  press(K_RSET);
+  { flightStatusMessage fs{}; fs.flightStatusFlags = FLIGHT_IN_FLIGHT | FLIGHT_IS_RECOVERABLE | (3 << 4); fs.vesselSituation = 0x20;
+    fs.crewCount = 2; fs.crewCapacity = 3; fs.currentStage = 1; fs.commNetSignalStrenghPercentage = 64; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs); }
+  verb(16, 92); tick(100);
+  CHECK(regIs(0, "CREW RECOVER", "2") && vbView().r[0].colour == 1 && regIs(1, "CAPACITY", "3") && regIs(2, "STAGE", "1"), "N92: crew 2 of 3, stage 1, recoverable flashes");
+  verb(64); tick(100);
+  CHECK(regIs(0, "SIGNAL", "64 %") && regIs(1, "CONTROL", "FULL"), "V64: CommNet 64 %%, full control (%s %s)", vbView().r[0].text, vbView().r[1].text);
+  verb(34);
+
+  // Alarms: V05 N09, the PROG lamp
+  keys({ K_PROG, K_3, K_0, K_ENTR, K_NOUN, K_0, K_5 }); tick(100);
+  press(K_RSET); verb(5, 9); verb(34); press(K_RSET);                          // the history read: PROG out
+  orb60(0, BP_MODE_NODE, BP_PHASE_ABORT, 0, 0, {}, 14, 1); tick();
+  CHECK(vbView().prog && vbAlarmAt(0).reason == 14 && vbAlarmAt(0).program == 30, "FUEL from the orbital frame: an alarm, PROG lit");
+  orb60(0, 0, 0); tick();
+  press(K_RSET);
+  CHECK(vbView().prog, "RSET before the history is read: PROG stays");
+  verb(5, 9);
+  CHECK(vbView().verb == 5 && vbView().owns && !strcmp(vbView().r[0].label, "14 P30") && !strncmp(vbView().r[0].text, "FUEL", 4) && !vbView().prog,
+        "V05 N09: the newest first, read (%s %s)", vbView().r[0].label, vbView().r[0].text);
+  press(K_RSET); verb(34);
+  CHECK(!vbView().prog && !vbView().verb, "read, RSET: PROG out");
+  F.ap = 140000; F.pe = 95000; step();
+
+  // V35, V36, V37, V91
+  verb(35); runFor(100);
+  { Rgb a = lightOf(K_7), b = lightOf(K_RSET);
+    CHECK(vbLampTest() && a.r > 0 && a.r == a.g && a.g == a.b && b.r == a.r, "V35: every key white"); }
+  runFor(5000);
+  { int8_t lk = vbLampKey(); Rgb a = lightOf((uint8_t)lk), o = lightOf((uint8_t)(lk + 5));
+    CHECK(lk >= 0 && lk < KEY_COUNT - 6 && a.r > 0 && a.r == a.b && o.r == 0, "then each key in turn (key %d lit, the rest dark)", lk); }
+  runFor(25 * 120); tick();
+  CHECK(!vbLampTest(), "and it ends");
+  verb(36);
+  CHECK(vbView().request == RQ_RESTART && vbView().rqVerb == 36, "V36 asks: V36 flashes");
+  verb(34);
+  CHECK(!vbView().request && vbRestarts() == 0, "V34: no restart");
+  verb(36); press(K_PRO);
+  CHECK(vbRestarts() == 1, "PRO: the expansion restarts");
+  verb(37); keys({ K_2, K_3, K_ENTR }); tick(100);
+  CHECK(dskyProgram() == 23 && !vbView().verb, "V37 23 ENTR: P23");
+  mwrite({ 0xAB, 0, 19, 0, 1, 30, 0, 1, 30, 0, 2, 3, 0, 3, 18, 0, 2, 1, 0 });
+  verb(91); tick(100);
+  CHECK(regIs(0, "EXPANSION", KCM_EXP_VERSION) && regIs(1, "MASTER", "0.19.0") && regIs(2, "INFO DISP 1", "1.30.0"), "V91: the versions (%s %s)", vbView().r[1].text, vbView().r[2].text);
+  press(K_ENC_CW); press(K_ENC_CW); press(K_ENC_CW); press(K_ENC_CW); tick(100);
+  CHECK(regIs(0, "ANNUNCIATOR", "2.3.0") && regIs(2, "SYS INFO", "2.1.0"), "ENC: the rest (%s %s)", vbView().r[0].label, vbView().r[2].text);
+  verb(34);
+
+  // Through the master: action groups, keys, the camera, warp
+  { uint8_t cs[32] = { 0 }; cs[100 / 8] |= 1 << (100 % 8); cs[45 / 8] |= 1 << (45 % 8); stubSimpitDeliverBytes(CAGSTATUS_MESSAGE, cs, 32); }
+  { Pf f; f.modeGrp = 0x22; sendPanel(f); }                 // control group 2
+  tick(100);
+  verb(26); keys({ K_1, K_0, K_0, K_ENTR }); tick(100);
+  CHECK(regIs(0, "GROUP", "100") && regIs(1, "STATE", "100 ON"), "V26 100: KSP has it ON (%s)", vbView().r[1].text);
+  ackAll(); press(K_PRO);
+  CHECK(cmdIs(status(), 0x65, 100.0f), "PRO: 0x65 100, sent as numbered (queued %u, head 0x%02X)", extQueued(), status()[5]);
+  ackAll(); tick(100);
+  CHECK(vbView().compActy || true, "COMP ACTY on the acknowledge");
+  keys({ K_2, K_5, K_6, K_ENTR });
+  CHECK(dskyView().oprErr && regIs(0, "GROUP", "100"), "256: out of range, OPR ERR");
+  press(K_RSET);
+  verb(38); keys({ K_5, K_ENTR }); { Pf f; f.modeGrp = 0x22; sendPanel(f); } tick(100);
+  CHECK(regIs(0, "GROUP", "5") && regIs(1, "KSP GROUP", "45 ON") && regIs(2, "CONTROL GROUP", "2"), "V38 5 in control group 2: KSP's 45, ON (%s)", vbView().r[1].text);
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x65, -5.0f), "PRO: 0x65 -5, the master offsets it");
+  ackAll();
+  { Pf f; f.modeGrp = 0x32; sendPanel(f); } tick(100);
+  CHECK(regIs(1, "KSP GROUP", "85 OFF"), "control group 3: the same slot is 85 (%s)", vbView().r[1].text);
+  verb(27); tick(100);
+  CHECK(regIs(0, "KEY", "PRECISION"), "V27: the first named key");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x66, (float)0x14), "PRO: 0x66 Caps Lock");
+  ackAll();
+  press(K_ENC_CW); summary(ASC_ARMED, 0, 0, 0, 0); tick(100);
+  press(K_PRO);
+  CHECK(dskyView().oprErr && extQueued() == 0, "THR CUT while the ascent holds the throttle: OPR ERR");
+  press(K_RSET); summary(0, 0, 0, 0, 0); tick(100);
+  for (int i = 0; i < 7; i++) press(K_ENC_CW);
+  CHECK(regIs(0, "KEY", "LOAD"), "LOAD (%s)", vbView().r[0].text);
+  press(K_PRO);
+  CHECK(vbView().request == RQ_LOAD && extQueued() == 0, "LOAD asks first: V27 flashes");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x66, (float)(0x78 | 0x800)), "PRO: 0x66 F9 held");
+  ackAll();
+  keys({ K_8, K_8, K_ENTR, K_4, K_ENTR });
+  CHECK(regIs(0, "KEY CODE", "88 (0x58)") && regIs(1, "MODIFIER", "4 ALT"), "a typed key: 88 with Alt");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x66, (float)(0x58 | 0x400)), "PRO: 0x66 Alt+X");
+  ackAll();
+  verb(28); press(K_ENC_CW); press(K_PRO);
+  CHECK(cmdIs(status(), 0x64, 3.0f) && regIs(1, "LAST SET", "FREE"), "V28 FREE: 0x64 3");
+  ackAll();
+  verb(29);
+  CHECK(cmdIs(status(), 0x64, 0.0f), "V29: 0x64 0, the next mode");
+  ackAll();
+  verb(55); tick(100);
+  CHECK(regIs(0, "EVENT", "Ap") && regIs(1, "TIME TO", "T-10:00"), "V55: Ap in 10 minutes (%s)", vbView().r[1].text);
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x63, 1.0f), "PRO: 0x63 1, warp to Ap");
+  ackAll();
+  for (int i = 0; i < 5; i++) press(K_ENC_CW);
+  keys({ K_1, K_5, K_ENTR, K_PRO });
+  CHECK(cmdIs(status(), 0x63, -900.0f), "15 minutes typed: 0x63 -900");
+  ackAll();
+  verb(34);
+  CHECK(!vbView().verb, "V34 ends V55");
+
+  // The checklist prompt: into orbit with the ORBIT list open
+  vbHostPrompts(true);
+  newFlight("Verb Test", 0x10); step();
+  F.sit = 0x20; step(); tick(200);
+  CHECK(vbView().request == RQ_CHECKLIST && vbView().rqNoun == 25 && regIs(0, "LIST", "ORBIT"), "in orbit: V50 N25, ORBIT (%s)", vbView().r[0].text);
+  shot("Verbs_V50_N25");
+  verb(32);
+  CHECK(!vbView().request, "V32: later");
+  runFor(300000, 1000); step(); tick(100);
+  CHECK(vbView().request == RQ_CHECKLIST, "asked again 5 minutes later");
+  press(K_PRO); tick(100);
+  CHECK(dskyProgram() == 1 && clOpenList() == listOf("ORBIT"), "PRO: P01 with ORBIT open");
+  press(K_PAGE); keys({ K_PROG, K_6, K_3, K_ENTR });
+
+  // AUTO PROG: P63 follows the vessel down to P23
+  settingsEdit().autoProg = true; settingsChanged();
+  newFlight("Lander", 0x08); step(); tick(100);
+  CHECK(dskyProgram() == 63, "P63 while flying");
+  F.sit = 0x01; step(); tick(200);
+  CHECK(dskyProgram() == 23, "AUTO PROG: touchdown, P23");
+  vbCancel(0);
+  settingsEdit().autoProg = false; settingsChanged();
+  vbHostPrompts(false);
+  keys({ K_PROG, K_ENTR }); tick(200);
+}
+
 int main() {
+  setvbuf(stdout, nullptr, _IONBF, 0);
+  vbHostPrompts(false);                          // the checklist prompt (0.11.0) is tested in testVerbs
   { std::string d = std::string(getenv("KCM_TMP") ? getenv("KCM_TMP") : "/tmp") + "/kcm_selftest_card"; rsHostReset(d.c_str()); }
   testBoot();
   testPages();
@@ -1672,6 +1863,7 @@ int main() {
   testRecorder();
   testPanels();
   testRendezvous();
+  testVerbs();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

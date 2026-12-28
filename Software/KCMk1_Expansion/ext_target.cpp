@@ -21,6 +21,7 @@
 #include "config.h"
 #include "ap_frames.h"
 #include "checklist.h"
+#include "verbs.h"
 #include <Wire.h>
 #include <string.h>
 
@@ -35,6 +36,7 @@ static volatile uint8_t g_bl[BACKLIGHT_LEN];
 static volatile bool    g_blReady;
 static Slot             g_frames[6];          // 0xA5 … 0xAA
 static Slot             g_panelSlot;          // 0xA3, the panel-state frame (0.7.0)
+static Slot             g_verSlot;            // 0xAB, the versions (0.11.0, master 0.19.0; V91)
 static volatile uint32_t g_ctlCount;          // CONTROL writes seen (ISR)
 
 static bool       g_released;
@@ -84,6 +86,9 @@ static void onReceive(int n) {
   } else if (n == LEN_PANEL_STATE && tmp[0] == SYNC_PANEL_STATE) {
     for (int i = 0; i < n; i++) g_panelSlot.b[i] = tmp[i];
     g_panelSlot.n = (uint8_t)n; g_panelSlot.ready = true;
+  } else if (n == LEN_VERSIONS && tmp[0] == SYNC_VERSIONS) {
+    for (int i = 0; i < n; i++) g_verSlot.b[i] = tmp[i];
+    g_verSlot.n = (uint8_t)n; g_verSlot.ready = true;
   } else if (n >= 3 && tmp[0] >= SYNC_ASCENT && tmp[0] <= SYNC_SUMMARY) {
     Slot &s = g_frames[tmp[0] - SYNC_ASCENT];
     for (int i = 0; i < n; i++) s.b[i] = tmp[i];
@@ -105,6 +110,7 @@ void extTargetBegin() {
   g_ctlReady = g_blReady = false;
   for (auto &s : g_frames) s.ready = false;
   g_panelSlot.ready = false;
+  g_verSlot.ready = false;
   interrupts();
   EXT_BUS.begin(ADDR_EXPANSION);
   EXT_BUS.onReceive(onReceive);
@@ -166,6 +172,14 @@ void extTargetService() {
     if (r) { n = g_panelSlot.n; for (int i = 0; i < n; i++) b[i] = g_panelSlot.b[i]; g_panelSlot.ready = false; }
     interrupts();
     if (r && clIngestPanel(b, n)) g_framesRx++;
+  }
+  {
+    uint8_t b[EXT_PUSH_MAX], n = 0; bool r;
+    noInterrupts();
+    r = g_verSlot.ready;
+    if (r) { n = g_verSlot.n; for (int i = 0; i < n; i++) b[i] = g_verSlot.b[i]; g_verSlot.ready = false; }
+    interrupts();
+    if (r && vbIngestVersions(b, n)) g_framesRx++;
   }
   publish();
 }
