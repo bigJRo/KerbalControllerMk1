@@ -1,0 +1,301 @@
+{
+  "base": "KC-01-900",
+  "name": "Module Tester",
+  "title": "Module Tester",
+  "subtitle": "Kerbal Controller Mk1 · Test fixture",
+  "rev": "A",
+  "board_version": "V2.0",
+  "date": "2026-12-28",
+  "status": "RELEASED",
+  "created_by": "J. Rostoker",
+  "approved_by": "J. Kerman",
+  "package_docs": "1234",
+  "doc_status": {
+    "1": "RELEASED",
+    "2": "RELEASED",
+    "3": "RELEASED",
+    "4": "RELEASED"
+  },
+  "revisions": [
+    [
+      "A",
+      "First issue: board V2.0, drawn in the KC drawing frame",
+      "2026-12-28",
+      "J. Kerman"
+    ]
+  ],
+  "sch_pdf": "SCH_KC-01-9001_Module_Tester_2026-12-28.pdf",
+  "gerber_zip": "Gerber_KC-01-9002_Module_Tester_PCB_2026-12-28.zip",
+  "bom_csv": "BOM_KC-01-9002_Module_Tester_PCB_2026-12-28.csv",
+  "pnp_csv": "PickAndPlace_KC-01-9002_Module_Tester_PCB_2026-12-28.csv",
+  "sch_scale": 0.45,
+  "sch_sheets": [
+    {
+      "rows": [
+        [
+          [
+            {
+              "page": 1,
+              "crop": [
+                22,
+                42,
+                718,
+                264
+              ],
+              "label": "12 V input (DC1), soft-latch power switch (Q1, Q2, SW1) and power monitor (U3, shunt R3)"
+            }
+          ],
+          [
+            {
+              "page": 1,
+              "crop": [
+                730,
+                76,
+                834,
+                192
+              ],
+              "label": "Power indicators (LED1, LED2)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "page": 1,
+              "crop": [
+                40,
+                300,
+                196,
+                432
+              ],
+              "label": "Regulators: 12 V to 5 V (U1), 5 V to 3.3 V (U2), sheet 2"
+            }
+          ],
+          [
+            {
+              "page": 1,
+              "crop": [
+                210,
+                316,
+                404,
+                400
+              ],
+              "label": "Module connector (P1)"
+            }
+          ],
+          [
+            {
+              "page": 1,
+              "crop": [
+                406,
+                272,
+                650,
+                400
+              ],
+              "label": "Microcontroller (Seeed XIAO RA4M1 on H2 / H3)"
+            }
+          ],
+          [
+            {
+              "page": 1,
+              "crop": [
+                676,
+                280,
+                838,
+                450
+              ],
+              "label": "Display connector (H1)"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "rows": [
+        [
+          [
+            {
+              "page": 2,
+              "crop": [
+                80,
+                76,
+                540,
+                240
+              ],
+              "label": "5 V converter (U1)"
+            }
+          ]
+        ],
+        [
+          [
+            {
+              "page": 3,
+              "crop": [
+                112,
+                116,
+                512,
+                200
+              ],
+              "label": "3.3 V regulator (U2)"
+            }
+          ]
+        ]
+      ]
+    }
+  ],
+  "pwb_scale": 1.25,
+  "layer_scale": 1.25,
+  "pwb_tables_sheet": true,
+  "pwb_outline_layer": true,
+  "place_scale": 1.5,
+  "stackup": [
+    {
+      "layer": "1",
+      "name": "Top Layer",
+      "material": "Copper 1 oz",
+      "thickness": "0.035",
+      "use": "All parts, signals, pours"
+    },
+    {
+      "layer": "",
+      "name": "Prepreg",
+      "material": "7628",
+      "thickness": "-",
+      "use": ""
+    },
+    {
+      "layer": "2",
+      "name": "GND PL 1",
+      "material": "Copper 0.5 oz",
+      "thickness": "0.015",
+      "use": "Ground plane (GND)"
+    },
+    {
+      "layer": "",
+      "name": "Core",
+      "material": "FR-4",
+      "thickness": "-",
+      "use": ""
+    },
+    {
+      "layer": "3",
+      "name": "12V PL",
+      "material": "Copper 0.5 oz",
+      "thickness": "0.015",
+      "use": "12 V plane (12V, after the shunt)"
+    },
+    {
+      "layer": "",
+      "name": "Prepreg",
+      "material": "7628",
+      "thickness": "-",
+      "use": ""
+    },
+    {
+      "layer": "4",
+      "name": "Bottom Layer",
+      "material": "Copper 1 oz",
+      "thickness": "0.035",
+      "use": "Signals, 3V3 pour"
+    }
+  ],
+  "stackup_note": "JLCPCB JLC04161H-7628: dielectric materials and thicknesses as that stackup. Finished thickness 1.6 mm ±10 %.",
+  "layers": [
+    {
+      "layer": "1",
+      "name": "Top Layer",
+      "file": "Gerber_TopLayer.GTL",
+      "net": "All parts, signals, pours",
+      "copper": "1 oz",
+      "color": "#c0392b",
+      "notes": [
+        "Component side: every part mounts here. Pours: VIN, VCC and 12V along the power path, 5V, 3V3 and GND."
+      ]
+    },
+    {
+      "layer": "2",
+      "name": "GND PL 1",
+      "file": "Gerber_InnerLayer1.G1",
+      "net": "Ground plane (GND)",
+      "copper": "0.5 oz",
+      "color": "#1e8449"
+    },
+    {
+      "layer": "3",
+      "name": "12V PL",
+      "file": "Gerber_InnerLayer2.G2",
+      "net": "12 V plane (12V)",
+      "copper": "0.5 oz",
+      "color": "#8e44ad",
+      "notes": [
+        "12V is the switched supply after the shunt R3: it feeds P1 pins 1–4 and the 5 V converter U1."
+      ]
+    },
+    {
+      "layer": "4",
+      "name": "Bottom Layer",
+      "file": "Gerber_BottomLayer.GBL",
+      "net": "Signals, 3V3 pour",
+      "copper": "1 oz",
+      "color": "#2e5fa8"
+    }
+  ],
+  "mount_hole_d": 3.2,
+  "mount_hole_note": "Ø4.80 pads, no net (isolated)",
+  "drill_use": {
+    "3.20 PTH": "Mounting holes",
+    "1.80 NPTH": "DC1 locating peg",
+    "1.50 PTH": "DC1 pin 3 (VIN, centre pin)",
+    "1.10 PTH": "H1–H3, P1 headers",
+    "0.90 PTH SLOT": "DC1 pins 1 and 2 (GND, sleeve)",
+    "0.30 PTH": "Via"
+  },
+  "fab_notes": [
+    "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 2 table).",
+    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
+    "3. Solder mask green, silkscreen white, both sides. Vias tented or plugged; none in a pad.",
+    "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
+    "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
+    "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
+    "7. Minimum trace width 0.20 mm. Smallest hole Ø0.30 (vias) on Ø0.61 pads: 0.15 mm annular ring.",
+    "8. Plated slots for the DC1 jack pins are routed; sizes in the drill chart (sheet 2).",
+    "9. The 4 plated mounting holes (M1–M4) are not connected to any net; keep them isolated on all layers.",
+    "10. No controlled impedance, castellations, edge plating or gold fingers."
+  ],
+  "bom_parts": {
+    "C2832270": {
+      "desc": "Socket header, female, 1×7, 2.54 mm pitch, vertical",
+      "pkg": "THT",
+      "mfr": "XFCN",
+      "mpn": "PM254V-11-07-H85",
+      "class": "Extended"
+    }
+  },
+  "bom_notes": [
+    "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
+    "2. PROCESS gives the assembly process and the side the part is on.",
+    "3. Not in this list: the Seeed XIAO RA4M1 (plugs into H2 / H3) and the display (plugs into H1), fitted by the builder.",
+    "4. Substitutes need the approval of the design authority."
+  ],
+  "assembler": "JLCPCB",
+  "after_delivery": [],
+  "place_polarised": [
+    "D1",
+    "LED1",
+    "LED2",
+    "C6"
+  ],
+  "place_label_size": 1.4,
+  "place_notes": [
+    "1. All parts are on the top side.",
+    "2. Red dot = pin 1 of every part with more than two pins, of D1 (cathode), LED1 and LED2 (anode) and of C6 (+). These match the silkscreen marks.",
+    "3. P1 (module connector, 2×8): 1–4 12V, 5–8 GND, 9 3V3, 10 GND, 11 SDA_BUS, 12 SCL_BUS, 13 INT, 14 RST, 15 GND, 16 not connected (Hardware Reference §12).",
+    "4. H2 / H3 take the Seeed XIAO RA4M1 and H1 the display; both are fitted by the builder.",
+    "5. Part centres, rotations and part numbers are in the placement table (last sheet), measured from the datum (top view)."
+  ],
+  "mount_callout": {
+    "index": 2,
+    "dx": 22,
+    "dy": -12
+  }
+}
