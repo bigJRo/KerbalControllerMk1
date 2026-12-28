@@ -16,7 +16,7 @@ void apfReset() { memset(&g_f, 0, sizeof g_f); }
 static void floats(float *dst, const uint8_t *src, int count) { memcpy(dst, src, 4 * count); }
 
 bool apfIngest(const uint8_t *b, uint8_t n) {
-  float f[11];
+  float f[13];
   switch (b[0]) {
     case SYNC_ASCENT: {
       if (n != LEN_ASCENT) return false;
@@ -49,13 +49,14 @@ bool apfIngest(const uint8_t *b, uint8_t n) {
       break;
     }
     case SYNC_ORBITAL: {
-      if (n != LEN_ORBITAL) return false;
+      if (n != LEN_ORBITAL && n != LEN_ORBITAL_OLD) return false;
       OrbitalFrame &o = g_f.orbital;
-      o.flags = b[1]; o.mode = b[2]; o.phase = b[3]; o.reason = b[4]; o.reasonAge = b[5];
-      floats(f, b + 8, 11);
+      o.flags = b[1]; o.mode = b[2]; o.phase = b[3]; o.reason = b[4]; o.reasonAge = b[5]; o.sub = b[6]; o.flags2 = b[7];
+      floats(f, b + 8, n == LEN_ORBITAL ? 13 : 11);
+      if (n != LEN_ORBITAL) f[11] = f[12] = 0;
       o.targetAp = f[0]; o.targetPe = f[1]; o.targetInc = f[2]; o.apprRate = f[3]; o.apprDist = f[4];
       o.dvTotal = f[5]; o.dvRemaining = f[6]; o.tIgnition = f[7]; o.burnDuration = f[8];
-      o.accelEst = f[9]; o.cmdThrottle = f[10];
+      o.accelEst = f[9]; o.cmdThrottle = f[10]; o.caDist = f[11]; o.caTime = f[12];
       o.valid = true;
       break;
     }

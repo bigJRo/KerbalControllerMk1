@@ -303,8 +303,9 @@ static void testOtherPages() {
   keys({ K_NOUN, K_0, K_2, K_1, K_ENTR });
   CHECK(dskyView().oprErr && extQueued() == 0, "no value changes while BURNING");
   press(K_KEYREL); press(K_RSET);
-  keys({ K_NOUN, K_0, K_6, K_PRO });
-  CHECK(dskyView().oprErr, "PRO on a setting (HOLD AT): OPR ERR");
+  keys({ K_PROG, K_3, K_5, K_ENTR, K_NOUN, K_0, K_6, K_PRO });
+  CHECK(dskyView().oprErr, "PRO on a setting (P35 HOLD AT): OPR ERR");
+  keys({ K_PROG, K_3, K_0, K_ENTR });
   press(K_RSET);
   keys({ K_NOUN, K_0, K_7, K_PRO });
   CHECK(cmdIs(status(), 0x4D, 1.0f), "WARP toggle: 0x4D 1");
@@ -321,12 +322,12 @@ static void testOtherPages() {
   keys({ K_PROG, K_ENTR });
   CHECK(dskyProgram() == 0, "PROG ENTR: P00");
   summary(0, ACF_ANY, 0, 0, 0); tick();
-  CHECK(dskyRowState(0, 3).engaged == 1, "P00 shows the aircraft autopilot engaged (summary)");
-  keys({ K_NOUN, K_0, K_5, K_PRO });
-  CHECK(dskyProgram() == 91, "P00: NOUN 05 PRO opens P91");
+  CHECK(dskyRowState(0, 4).engaged == 1, "P00 shows the aircraft autopilot engaged (summary)");
+  keys({ K_NOUN, K_0, K_6, K_PRO });
+  CHECK(dskyProgram() == 91, "P00: NOUN 06 PRO opens P91");
   keys({ K_PROG, K_ENTR });
-  CHECK(dskyView().highlight == 4, "P00 keeps its highlight (ROVER)");
-  keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENTR });
+  CHECK(dskyView().highlight == 5, "P00 keeps its highlight (ROVER)");
+  keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENTR });
   CHECK(dskyProgram() == 30, "P00: encoder and ENTR open P30");
   keys({ K_PROG, K_8, K_1, K_ENTR });
   CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
@@ -384,16 +385,16 @@ static void testScreens() {
   summary(ASC_ARMED, ACF_ANY, ROV_CRUISE | ROV_RHDG, 0, 0);
   aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
   keys({ K_PROG, K_ENTR });
-  keys({ K_NOUN, K_0, K_4 });
+  keys({ K_NOUN, K_0, K_5 });
   tick(200);
   shot("P00");
-  CHECK(screenPixel(20, 180 + 3 * 33 + 16) == C_WHITE, "P00: N04 boxed in white (highlighted)");
+  CHECK(screenPixel(20, 180 + 4 * 33 + 16) == C_WHITE, "P00: N05 boxed in white (highlighted)");
 
   keys({ K_PRO });                                       // opens P81
   { std::vector<uint8_t> b(LEN_AIRCRAFT, 0); }
   aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
   tick(200);
-  CHECK(dskyProgram() == 81, "PRO on P00 N04 opens P81");
+  CHECK(dskyProgram() == 81, "PRO on P00 N05 opens P81");
   keys({ K_NOUN, K_0, K_4 });
   tick(100);
   shot("P81");
@@ -548,9 +549,11 @@ static void testSimpit() {
   tick(400);
   CHECK(!strcmp(screenNowText(0), "T-12:34"), "NODE: time to the node (%s)", screenNowText(0));
   CHECK(!strcmp(screenNowText(1), "101,500 m") && !strcmp(screenNowText(2), "82,000 m"), "Ap and Pe");
-  CHECK(!strcmp(screenNowText(4), "-4.0 m/s"), "APPR: closing is negative (%s)", screenNowText(4));
-  CHECK(!strcmp(screenNowText(5), "1,520 m"), "HOLD AT: the target's distance (%s)", screenNowText(5));
   shot("P30_Live");
+  keys({ K_PROG, K_3, K_5, K_ENTR }); tick(400);
+  CHECK(!strcmp(screenNowText(4), "-4.0 m/s"), "P35 APPR: closing is negative (%s)", screenNowText(4));
+  CHECK(!strcmp(screenNowText(5), "1,520 m"), "P35 HOLD AT: the target's distance (%s)", screenNowText(5));
+  keys({ K_PROG, K_3, K_0, K_ENTR }); tick(100);
 
   // a vessel switch clears the old vessel's data; leaving flight clears NOW
   const uint8_t sw = 1; stubSimpitDeliverBytes(VESSEL_CHANGE_MESSAGE, &sw, 1);
@@ -717,6 +720,13 @@ static void testPrograms() {
     if (!b || fabs(b->atmo - want) > 1) { bad++; printf("  atmosphere %s %.0f, body_params %.0f\n", n, b ? b->atmo : -1.0, want); }
   }
   CHECK(bad == 0, "the atmospheres' tops match Common/body_params.h");
+  bad = 0;
+  for (const char *n : { "Kerbol", "Moho", "Eve", "Gilly", "Kerbin", "Mun", "Minmus", "Duna", "Ike", "Dres", "Jool", "Laythe", "Vall", "Tylo", "Bop", "Pol", "Eeloo" }) {
+    BodyParams p = getBodyParams(n);
+    double want = p.hasAtmo ? p.lowSpace : p.minSafe;
+    if (fabs(progSafeAlt(n) - want) > 1) { bad++; printf("  safe height %s %.0f, body_params %.0f\n", n, (double)progSafeAlt(n), want); }
+  }
+  CHECK(bad == 0, "CIRC's safe heights match Common/body_params.h (lowSpace, or minSafe airless; 0.10.0)");
 
   ackAll(); press(K_KEYREL); press(K_RSET);
   if (dskyView().menu) press(K_MENU);
@@ -796,9 +806,9 @@ static void testPrograms() {
   keys({ K_PROG, K_ENTR });
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 15, "P00 lists fifteen programs (P01 CHECKLIST, P02 RECORDER last, 0.8.0)");
-  keys({ K_NOUN, K_1, K_3 });
-  CHECK(dskyView().highlight == 12 && dskyView().top == 2, "N13 PLANE CHANGE: the list scrolls (top %u)", dskyView().top);
+  CHECK(dskyView().rowCount == 16, "P00 lists sixteen programs (P35 RENDEZVOUS third, 0.10.0; P01, P02 last)");
+  keys({ K_NOUN, K_1, K_4 });
+  CHECK(dskyView().highlight == 13 && dskyView().top == 3, "N14 PLANE CHANGE: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
   keys({ K_NOUN, K_0, K_1 });
   CHECK(dskyView().top == 0, "N01: back to the top");
@@ -1464,6 +1474,189 @@ static void testPanels() {
   CHECK(!panelShown(dskyView()) && !panelHas(0) && !panelHas(1) && !panelHas(2), "P00, P01, P02: no panel");
 }
 
+
+/*------------------------------------------------------------------------------------
+  0.10.0: P30 CIRC, P35 RENDEZVOUS (Expansion_Autopilot_Modes.md §2, §3, §5, §11)
+------------------------------------------------------------------------------------*/
+static void orb60(uint8_t flags, uint8_t mode, uint8_t phase, uint8_t sub = 0, uint8_t flags2 = 0,
+                  std::initializer_list<std::pair<int, float>> fl = {}, uint8_t reason = 0, uint8_t age = 0, int len = LEN_ORBITAL) {
+  std::vector<uint8_t> b(len, 0); b[0] = SYNC_ORBITAL; b[1] = flags; b[2] = mode; b[3] = phase; b[4] = reason; b[5] = age; b[6] = sub; b[7] = flags2;
+  for (auto &f : fl) memcpy(&b[8 + 4 * f.first], &f.second, 4);
+  mwrite(b);
+}
+static RowState rs(uint8_t p, uint8_t r) { return dskyRowState(p, r); }
+// The vessel equatorial and circular at rv (inertial: x up at the vessel, y east, z north);
+// the target circular at rt, inclined inc about a node line at lan, u past its node
+static void tgtGeom(double rt, double incDeg, double uDeg, double rv = 700000, double lanDeg = 60) {
+  const double mu = 3.5316e12, inc = incDeg * M_PI / 180, lan = lanDeg * M_PI / 180, u = uDeg * M_PI / 180;
+  auto rot = [&](double x, double y, double z, double *o) {
+    double y1 = y * cos(inc) - z * sin(inc), z1 = y * sin(inc) + z * cos(inc);
+    o[0] = x * cos(lan) - y1 * sin(lan); o[1] = x * sin(lan) + y1 * cos(lan); o[2] = z1; };
+  double Rt[3], Vt[3], vt = sqrt(mu / rt), vv = sqrt(mu / rv);
+  rot(rt * cos(u), rt * sin(u), 0, Rt); rot(-vt * sin(u), vt * cos(u), 0, Vt);
+  double Rv[3] = { rv, 0, 0 }, Vv[3] = { 0, vv, 0 };
+  double D[3], Vr[3]; for (int i = 0; i < 3; i++) { D[i] = Rt[i] - Rv[i]; Vr[i] = Vv[i] - Vt[i]; }
+  auto nav = [&](const double *v, float &h, float &p) {
+    double hz = sqrt(v[1] * v[1] + v[2] * v[2]);
+    h = (float)fmod(atan2(v[1], v[2]) * 180 / M_PI + 360, 360); p = (float)(atan2(v[0], hz) * 180 / M_PI); };
+  targetMessage tm{}; tm.distance = (float)sqrt(D[0] * D[0] + D[1] * D[1] + D[2] * D[2]);
+  tm.velocity = (float)sqrt(Vr[0] * Vr[0] + Vr[1] * Vr[1] + Vr[2] * Vr[2]);
+  nav(D, tm.heading, tm.pitch); nav(Vr, tm.velocityHeading, tm.velocityPitch);
+  flightStatusMessage ft{}; ft.flightStatusFlags = FLIGHT_IN_FLIGHT | FLIGHT_HAS_TARGET; ft.vesselSituation = 32; stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, ft);
+  stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+  vesselPointingMessage vp{}; vp.orbitalVelocityHeading = 90; vp.orbitalVelocityPitch = 0; stubSimpitDeliver(ROTATION_DATA_MESSAGE, vp);
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ (float)(rv - 600000), (float)(rv - 600000) });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ (float)vv, (float)vv, 0 });
+  orbitInfoMessage o2{}; o2.semiMajorAxis = (float)rv; o2.eccentricity = 0; o2.trueAnomaly = 0; o2.period = (float)(2 * M_PI * sqrt(rv * rv * rv / mu));
+  stubSimpitDeliver(ORBIT_MESSAGE, o2);
+  stubSimpitDeliver(APSIDES_MESSAGE, apsidesMessage{ (float)(rv - 600000), (float)(rv - 600000) });
+}
+static void tgtStraight(float dist, float hdg, float speed, float velHdg) {   // KILL REL: a target in the horizontal
+  targetMessage tm{}; tm.distance = dist; tm.heading = hdg; tm.velocity = speed; tm.velocityHeading = velHdg;
+  stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+}
+
+static void testRendezvous() {
+  printf("rendezvous: P30 CIRC, P35 (0.10.0)\n");
+  ackAll(); press(K_KEYREL); press(K_RSET);
+  newFlight("Rendezvous Test", 32);
+  stubSimpitDeliverBytes(SOI_MESSAGE, (const uint8_t *)"Kerbin", 6);
+  // an elliptic orbit 80 x 120 km, Ap next
+  F.alt = 90000; F.radar = 90000; F.vorb = 2250; F.vsrf = 2100; F.vv = 50; F.ap = 120000; F.pe = 80000; F.rho = 0;
+  orbitInfoMessage oi{}; oi.semiMajorAxis = 700000; oi.eccentricity = 0.02857f; oi.trueAnomaly = 1; oi.period = 3100;
+  stubSimpitDeliver(ORBIT_MESSAGE, oi);
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 1500, 600 });
+  orb60(0, 0, 0);
+  keys({ K_PROG, K_3, K_0, K_ENTR }); step(500); tick(400);
+  CHECK(!strcmp(rs(30, 5).text, "Ap") && rs(30, 5).warn, "CIRC AT: the rule's pick, Ap (next), in amber");
+  CHECK(!strcmp(rs(30, 4).note, "120,000 m"), "CIRC: the circle's altitude, Ap's (%s)", rs(30, 4).note);
+  keys({ K_NOUN, K_0, K_6, K_PRO }); tick();
+  CHECK(!strcmp(rs(30, 5).text, "Pe") && !rs(30, 5).warn && !strcmp(rs(30, 4).note, "80,000 m"), "PRO flips to Pe, in white; the value Pe's");
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 300, 900 }); tick(400);
+  CHECK(!strcmp(rs(30, 5).text, "Pe"), "once chosen it stays, whatever the rule");
+  keys({ K_PROG, K_3, K_5, K_ENTR, K_PROG, K_3, K_0, K_ENTR }); tick(400);
+  CHECK(!strcmp(rs(30, 5).text, "Pe") && rs(30, 5).warn, "leaving the page: back to the rule (Pe now next)");
+  // Pe in the atmosphere: the rule picks Ap, and Pe cannot be chosen
+  F.pe = 40000; step(500); tick(400);
+  CHECK(!strcmp(rs(30, 5).text, "Ap") && rs(30, 5).warn, "Pe 40 km on Kerbin: the rule picks Ap");
+  keys({ K_NOUN, K_0, K_6, K_PRO }); tick();
+  CHECK(dskyView().oprErr && dskyView().reason == HP_REASON_PE_ATMO && !strcmp(rs(30, 5).text, "Ap"), "Pe refused: OPR ERR, Pe IN ATMOSPHERE");
+  CHECK(!strcmp(dskyReasonLabel(HP_REASON_PE_ATMO), "Pe IN ATMOSPHERE") && !strcmp(dskyReasonLabel(25), "TOO CLOSE"), "the new reasons' labels");
+  press(K_RSET);
+  keys({ K_NOUN, K_0, K_5, K_PRO });
+  CHECK(cmdIs(status(), 0x45, 1.0f) && dskyView().highlight == 8, "PRO on CIRC: 0x45 1 (at Ap), to N09 EXEC");
+  ackAll();
+  orb60(ORB_ARMED, BP_MODE_CIRC, BP_PHASE_PLANNED, 1, 0, { { 5, 85.2f }, { 7, 290 } }); tick();
+  CHECK(rs(30, 4).engaged == 1 && dskyView().pendingRow < 0, "CIRC ARMED: the echo (mode 5)");
+  keys({ K_NOUN, K_0, K_6, K_PRO });
+  CHECK(dskyView().oprErr && extQueued() == 0, "CIRC AT frozen while armed: OPR ERR");
+  press(K_RSET);
+  settingsEdit().instruments = true; tick(400);
+  shot("P30_Circ");
+  orb60(ORB_ARMED | ORB_EXEC, BP_MODE_CIRC, BP_PHASE_BURN, 1); tick();
+  orb60(0, BP_MODE_CIRC, BP_PHASE_DONE, 1); tick();
+  F.pe = 118000; step(500); tick(400);
+  CHECK(rs(30, 4).engaged == 0 && rs(30, 5).warn, "after the burn CIRC AT follows the rule again");
+  // Pe chosen, then armed: the payload says so
+  stubSimpitDeliver(APSIDESTIME_MESSAGE, apsidesTimeMessage{ 1500, 600 }); tick(400);
+  keys({ K_NOUN, K_0, K_6, K_PRO, K_NOUN, K_0, K_5, K_PRO });
+  CHECK(cmdIs(status(), 0x45, 2.0f), "Pe chosen: 0x45 2");
+  ackAll(); orb60(ORB_ARMED, BP_MODE_CIRC, BP_PHASE_PLANNED, 2); tick();
+  keys({ K_NOUN, K_0, K_5, K_PRO });
+  CHECK(cmdIs(status(), 0x45, 0.0f), "PRO again disarms: 0x45 0");
+  ackAll(); orb60(0, 0, 0); tick();
+
+  // P35: the target 5 degrees out of plane
+  tgtGeom(710000, 5, 30); tick(400);
+  keys({ K_PROG, K_3, K_5, K_ENTR }); tick(400);
+  const double vv = sqrt(3.5316e12 / 700000), dv5 = 2 * vv * sin(2.5 * M_PI / 180);
+  CHECK(!strcmp(rs(35, 0).note, "5.00\xB0"), "MATCH: the relative inclination (%s)", rs(35, 0).note);
+  CHECK(!strcmp(rs(35, 1).text, "DN") && rs(35, 1).warn && fabs(atof(rs(35, 1).note) - dv5) < 0.3,
+        "MATCH AT: the nearer node, DN, in amber, %.1f m/s (%s)", dv5, rs(35, 1).note);
+  keys({ K_NOUN, K_0, K_2, K_PRO }); tick();
+  CHECK(!strcmp(rs(35, 1).text, "AN") && !rs(35, 1).warn, "PRO flips to the AN");
+  keys({ K_PRO }); tick();
+  keys({ K_NOUN, K_0, K_1, K_PRO });
+  CHECK(cmdIs(status(), 0x46, 2.0f) && dskyView().highlight == 8, "PRO on MATCH: 0x46 2 (the DN), to EXEC");
+  ackAll(); orb60(ORB_ARMED, BP_MODE_MATCH, BP_PHASE_PLANNED, 2, 0, { { 2, 5.0f }, { 5, (float)dv5 } });
+  summary(0, 0, 0, ORB_ARMED, 0); tick(400);
+  CHECK(rs(35, 0).engaged == 1 && rs(0, 2).engaged == 1 && rs(0, 1).engaged == 0, "MATCH ARMED; P00 shows it on RENDEZVOUS, not ORBITAL");
+  CHECK(rs(30, 4).engaged == 0 && dskyBurnPage(BP_MODE_MATCH) == 35 && !strcmp(dskyBurnName(BP_MODE_MATCH, 2), "MATCH DN"), "P30 shows nothing of its own armed");
+  shot("P35");
+  keys({ K_PROG, K_3, K_0, K_ENTR }); tick(200);
+  shot("P30_OtherArmed");
+  keys({ K_PROG, K_3, K_5, K_ENTR });
+  // a reason in a MATCH frame stands on P35
+  orb60(0, BP_MODE_MATCH, BP_PHASE_ABORT, 2, 0, {}, 26, 1); tick();
+  CHECK(dskyView().reason == 26 && dskyView().reasonProg == 35, "TGT SOI from the orbital frame stands on P35");
+  press(K_RSET); summary(0, 0, 0, 0, 0); orb60(0, 0, 0); tick();
+
+  // TRANSFER: 2 degrees wants a second PRO; 6 is refused
+  tgtGeom(750000, 2, 30); tick(400);
+  CHECK(!strcmp(rs(35, 2).text, "MATCH FIRST") && rs(35, 2).warn, "TRANSFER at 2 deg: MATCH FIRST in amber");
+  keys({ K_NOUN, K_0, K_3, K_PRO });
+  CHECK(extQueued() == 0 && dskyView().confirmRow == 2 && !strcmp(dskyView().confirmText, "MATCH FIRST: PRO TO CONFIRM"), "the first PRO asks");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x62, 2.0f) && dskyView().confirmRow < 0, "the second PRO arms it confirmed: 0x62 2");
+  ackAll();
+  keys({ K_NOUN, K_0, K_3, K_PRO, K_CLR });
+  CHECK(dskyView().confirmRow < 0 && extQueued() == 0, "any other key cancels the question");
+  keys({ K_PRO }); runFor(5100);
+  CHECK(dskyView().confirmRow < 0, "5 s without the second PRO: cancelled");
+  tgtGeom(750000, 6, 30); tick(400);
+  keys({ K_NOUN, K_0, K_3, K_PRO });
+  CHECK(dskyView().oprErr && dskyView().reason == HP_REASON_MATCH_FIRST && extQueued() == 0, "6 deg: refused, MATCH FIRST");
+  press(K_RSET);
+  tgtGeom(750000, 0.2, 30); tick(400);
+  keys({ K_NOUN, K_0, K_3, K_PRO });
+  CHECK(cmdIs(status(), 0x62, 1.0f), "in plane: 0x62 1 at once");
+  ackAll();
+  orb60(ORB_ARMED | ORB_WARP, BP_MODE_TRANSFER, BP_PHASE_PLANNED, 0, 0, { { 5, 33.1f }, { 7, 1450 }, { 11, 1200 }, { 12, 3200 } }); tick(400);
+  CHECK(rs(35, 2).engaged == 1 && !strcmp(rs(35, 2).note, "T-24:10  CA 1,200 m"), "TRANSFER ARMED: the time and the planned CA (%s)", rs(35, 2).note);
+  shot("P35_Transfer");
+  keys({ K_NOUN, K_0, K_1 });
+  orb60(ORB_ARMED, BP_MODE_KILL, BP_PHASE_PLANNED, 0, ORB2_KILL_BY_XFER, { { 4, 50 }, { 5, 12.3f }, { 7, 1500 }, { 11, 840 }, { 12, 1872 } }); tick();
+  CHECK(dskyView().highlight == 8 && rs(35, 3).engaged == 1, "TRANSFER done, KILL REL armed by it: the highlight to EXEC");
+  CHECK(!strcmp(rs(35, 2).note, "CA 840 m  T-31:12"), "TRANSFER: the CA as flown (%s)", rs(35, 2).note);
+  orb60(0, 0, 0); tick();
+
+  // KILL REL: 2 km ahead closing at 15 m/s; 20 km is FAR; opening is KILL NOW
+  tgtStraight(2000, 0, 15, 0); tick(400);
+  CHECK(!rs(35, 3).text && !strcmp(rs(35, 3).note, "CA 0 m  T-02:13"), "KILL REL: the straight line, CA in 133 s (%s)", rs(35, 3).note);
+  keys({ K_NOUN, K_0, K_4, K_PRO });
+  CHECK(cmdIs(status(), 0x47, 1.0f), "KILL REL near: 0x47 1");
+  ackAll();
+  orb60(ORB_ARMED, BP_MODE_KILL, BP_PHASE_PLANNED); tick(); orb60(0, 0, 0); tick();
+  tgtStraight(20000, 0, 15, 0); tick(400);
+  CHECK(!strcmp(rs(35, 3).text, "FAR") && rs(35, 3).warn, "20 km: past 1/8 of an orbit, FAR in amber");
+  keys({ K_NOUN, K_0, K_4, K_PRO });
+  CHECK(extQueued() == 0 && !strcmp(dskyView().confirmText, "FAR: PRO TO CONFIRM"), "FAR: the first PRO asks");
+  tick(100);
+  shot("P35_Far");
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x47, 2.0f), "the second PRO: 0x47 2");
+  ackAll();
+  tgtStraight(2000, 0, 15, 180); tick(400);
+  CHECK(!strcmp(rs(35, 3).text, "KILL NOW") && !strcmp(rs(35, 3).note, "OPENING"), "opening: KILL NOW");
+  tgtStraight(2000, 0, 15, 0);
+  orb60(ORB_ARMED, BP_MODE_KILL, BP_PHASE_PLANNED, ORB_KILL_FAR, 0, { { 4, 50 }, { 5, 15 }, { 7, 120 }, { 11, 240 }, { 12, 252 } }); tick(400);
+  CHECK(!strcmp(rs(35, 3).text, "FAR") && !strcmp(rs(35, 3).note, "CA 240 m  T-04:12"), "KILL REL ARMED, FAR from the master (%s)", rs(35, 3).note);
+  orb60(ORB_ARMED | ORB_APPR, BP_MODE_KILL, BP_PHASE_PLANNED, 0, 0, { { 3, -1.0f }, { 4, 50 }, { 5, 15 }, { 7, 120 }, { 11, 240 }, { 12, 252 } }); tick(400);
+  shot("P35_Kill");
+  CHECK(rs(35, 4).engaged == 1, "APPR on P35");
+  // a master before 0.18.0: its 52-byte frame is still read
+  uint32_t n = extFramesReceived();
+  orb60(ORB_ARMED, BP_MODE_AP, BP_PHASE_PLANNED, 0, 0, {}, 0, 0, LEN_ORBITAL_OLD); tick();
+  CHECK(extFramesReceived() == n + 1 && apFrames().orbital.mode == BP_MODE_AP && apFrames().orbital.caDist == 0, "a 52-byte orbital frame is read");
+  orb60(0, 0, 0); tick();
+  // the menu
+  keys({ K_PROG, K_3, K_0, K_ENTR });
+  press(K_MENU); tick(200);
+  shot("Menu_P35");
+  tapButton(MB_P35); tick();
+  CHECK(dskyProgram() == 35 && !dskyView().menu, "the menu's P35 button");
+}
+
 int main() {
   { std::string d = std::string(getenv("KCM_TMP") ? getenv("KCM_TMP") : "/tmp") + "/kcm_selftest_card"; rsHostReset(d.c_str()); }
   testBoot();
@@ -1478,6 +1671,7 @@ int main() {
   testChecklists();
   testRecorder();
   testPanels();
+  testRendezvous();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

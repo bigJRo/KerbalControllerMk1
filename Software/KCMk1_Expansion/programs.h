@@ -65,6 +65,29 @@ struct ProgTransferGfx { bool ok, planet; double r1, r2, centreR; float phase; c
 const ProgTransferGfx &progTransferGfx();         // P40: the orbits (m from the centre), the phase angle (NAN none)
 struct ProgPlaneGfx { bool ok; float change; float nuNode[2]; const char *name[2]; uint8_t next; float tNext; int8_t dir; };
 const ProgPlaneGfx &progPlaneGfx();               // P42: the nodes' true anomalies (rad), the next one, the burn (+1 NORMAL)
+// The rendezvous rows' own numbers (0.10.0: P30 CIRC, P35; Expansion_Autopilot_Modes.md
+// §2, §3, §5, §11), from the expansion's Simpit data, for what the rows show before a
+// burn is armed. The master makes its own plan when one is.
+struct ProgRdv {
+  bool    circOk;               // an orbit to circularise
+  uint8_t circRule;             // CIRC AT's starting value: 1 Ap, 2 Pe (§2.2)
+  bool    apOk, peOk;           // each can be chosen (no Ap on a hyperbola; Pe above the safe height)
+  float   circAlt[3];           // [1] Ap's, [2] Pe's altitude, m
+  float   safeAlt;              // the atmosphere's top, or the highest terrain, m
+  bool    planeOk;              // a target in this SOI, its plane worked out (§3.2)
+  float   relInc;               // deg
+  uint8_t nearNode;             // MATCH AT's starting value: 1 AN, 2 DN, the sooner
+  float   nodeT[3], nodeDv[3];  // [1] AN, [2] DN: time to (s), the burn (m/s)
+  float   nodeNu[3];            // their true anomalies (rad), for the panel
+  bool    killOk;               // a target with its relative motion
+  float   tCa, dCa;             // the straight-line closest approach (§5.2): s, m
+  bool    killFar, killOpening; // past 1/8 of an orbit; already opening
+  float   r1, tgtSma;           // the vessel's radius now and the target's semi-major axis, m (the P35 transfer view)
+  float   phase;                // the target's angle ahead of the vessel in its plane, deg, 0–360
+};
+const ProgRdv &progRdv();
+float       progSafeAlt(const char *body);   // §2.2's safe height (−1 an unknown body)
+
 #if defined(KCM_HOST)
 struct BodyInfo { const char *name; const char *parent; double mu, radius, sma, atmo; };
 const BodyInfo *progBody(const char *name);   // the table, for the selftest's cross-check

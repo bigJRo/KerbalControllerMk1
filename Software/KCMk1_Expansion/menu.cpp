@@ -7,13 +7,14 @@
 #include "touch.h"
 #include "settings.h"
 
-// Layout: the body area y 154–546. PROGRAMS 2 × 3 at the left, SETTINGS in the middle,
+// Layout: the body area y 154–546. PROGRAMS 2 × 4 at the left, SETTINGS in the middle,
 // STATUS at the right (its text is drawn by screen.cpp above LAMP TEST).
 static const int16_t TOP = 184;
 static const MenuRect R[MB_COUNT] = {
-  { 8,   TOP,       157, 104 }, { 173, TOP,       157, 104 },     // P00, P11
-  { 8,   TOP + 112, 157, 104 }, { 173, TOP + 112, 157, 104 },     // P30, P63
-  { 8,   TOP + 224, 157, 104 }, { 173, TOP + 224, 157, 104 },     // P81, P91
+  { 8,   TOP,       157, 82 }, { 173, TOP,       157, 82 },       // P00, P11 (0.10.0: four rows, for P35)
+  { 8,   TOP + 88,  157, 82 }, { 173, TOP + 88,  157, 82 },       // P30, P35
+  { 8,   TOP + 176, 157, 82 }, { 173, TOP + 176, 157, 82 },       // P63, P81
+  { 8,   TOP + 264, 157, 82 },                                    // P91
   { 520, TOP,        48, 52 },  { 638, TOP,        48, 52 },      // key lights − + (the value between)
   { 520, TOP + 62,   48, 52 },  { 638, TOP + 62,   48, 52 },      // panel − +
   { 520, TOP + 124, 166, 52 },                                    // encoder
@@ -23,7 +24,7 @@ static const MenuRect R[MB_COUNT] = {
   { 702, TOP + 248, 314, 52 },                                    // lamp test
   { 702, TOP + 310, 314, 46 },                                    // close
 };
-static const uint8_t PROG_OF[] = { 0, 11, 30, 63, 81, 91 };
+static const uint8_t PROG_OF[] = { 0, 11, 30, 35, 63, 81, 91 };
 
 static int8_t   g_pressed = -1;
 static uint32_t g_pressMs, g_lampMs;
@@ -55,7 +56,7 @@ void menuTap(int16_t x, int16_t y) {
   g_pressed = b; g_pressMs = millis();
   Settings &s = settingsEdit();
   switch (b) {
-    case MB_P00: case MB_P11: case MB_P30: case MB_P63: case MB_P81: case MB_P91:
+    case MB_P00: case MB_P11: case MB_P30: case MB_P35: case MB_P63: case MB_P81: case MB_P91:
       dskyGoProgram(PROG_OF[b]); dskyCloseMenu(); return;
     case MB_KEY_DN:   step(s.keyPct, -10); break;
     case MB_KEY_UP:   step(s.keyPct, 10); break;

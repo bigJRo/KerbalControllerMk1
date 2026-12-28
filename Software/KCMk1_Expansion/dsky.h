@@ -27,6 +27,8 @@ struct RowState {
   bool    hasValue;            // a value from the master to show
   float   value;
   const char *text;            // a toggle's word (N / S, AUTO / OFF, RETR / VERT), else nullptr
+  bool    warn;                // the word in amber: a rule's pick not yet chosen, FAR, MATCH FIRST (0.10.0)
+  char    note[28];            // the value as text, where the row has no setting (0.10.0: CIRC, P35)
 };
 
 static const uint8_t DSKY_ROWS_SHOWN = 11;   // rows on screen (screen.cpp MAX_ROWS); longer pages scroll
@@ -46,10 +48,14 @@ struct DskyView {
   float   sentValue;
   uint8_t pendingProg, sentProg;   // the program the pending PRO / sent value belongs to
   uint8_t reason, reasonProg;  // a disconnect reason standing until RSET (HP_REASON_*, 0 none), and its page
+  int8_t  confirmRow;          // a second PRO wanted on this row (FAR, MATCH FIRST; −1 none), 0.10.0
+  uint8_t confirmProg;
+  const char *confirmText;     // "FAR: PRO TO CONFIRM"
 };
 
 // Disconnect / refusal reasons the frames carry (the master's hold_autopilot.h)
-enum : uint8_t { HP_REASON_NONE = 0, HP_REASON_REFUSED = 9, HP_REASON_PILOT = 10 };
+enum : uint8_t { HP_REASON_NONE = 0, HP_REASON_REFUSED = 9, HP_REASON_PILOT = 10,
+                 HP_REASON_FAR = 28, HP_REASON_MATCH_FIRST = 29, HP_REASON_NO_AP = 31, HP_REASON_PE_ATMO = 32 };
 const char *dskyReasonLabel(uint8_t r);   // "STICK", "A/P INHIB", … ("" for none)
 
 void dskyInit();
@@ -66,3 +72,8 @@ void dskyFormatValue(const RowDef *d, float v, char *buf, uint8_t n);
 void dskyDump(void (*line)(const char *));  // the page as text (console `screen`)
 const char *dskyPageName(uint8_t program);  // "AIRCRAFT", … (nullptr for an unknown program)
 const char *dskyPhaseName(uint8_t phase);   // the orbital burn phase ("PLANNED", …; "" for idle)
+const char *dskyBurnName(uint8_t mode, uint8_t sub);   // "Ap", "CIRC Pe", "MATCH AN", "KILL REL", … ("" none)
+uint8_t     dskyBurnPage(uint8_t mode);     // the page a burn is armed from: 30 or 35 (0 none)
+uint8_t     dskyIndexProgram(uint8_t row);  // P00's row → its program
+uint8_t     dskyCircAt();                   // P30 CIRC AT: 1 Ap, 2 Pe (as shown)
+uint8_t     dskyMatchAt();                  // P35 MATCH AT: 1 AN, 2 DN (as shown)

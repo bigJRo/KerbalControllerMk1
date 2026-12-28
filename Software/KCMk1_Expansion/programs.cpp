@@ -38,6 +38,10 @@ static const BodyInfo BODIES[] = {
   { "Eeloo",  "Kerbol", 7.4410815e10,  210000,    90118820000.0,  0 },
 };
 static const uint8_t NBODIES = sizeof BODIES / sizeof BODIES[0];
+// The highest terrain, m (body_params.h minSafe), by BODIES' order: the safe height of an
+// airless body (0.10.0, CIRC). Checked against body_params.h by the selftest.
+static const float MIN_SAFE[] = { 1000000, 6900, 7600, 7500, 6800, 7100, 5800, 8300, 12800, 5700, 120000, 6100, 8000, 13000, 21800, 4900, 3800 };
+static_assert(sizeof MIN_SAFE / sizeof MIN_SAFE[0] == sizeof BODIES / sizeof BODIES[0], "MIN_SAFE follows BODIES");
 
 static const BodyInfo *body(const char *name) {
   if (!name || !name[0]) return nullptr;
@@ -45,6 +49,10 @@ static const BodyInfo *body(const char *name) {
   return nullptr;
 }
 float progSurfaceGravity(const char *name) { const BodyInfo *b = body(name); return b ? (float)(b->mu / (b->radius * b->radius)) : 0.0f; }
+float progSafeAlt(const char *name) {
+  for (uint8_t i = 0; i < NBODIES; i++) if (!strcmp(BODIES[i].name, name)) return BODIES[i].atmo > 0 ? (float)BODIES[i].atmo : MIN_SAFE[i];
+  return -1.0f;
+}
 float progAtmosphere(const char *name) { const BodyInfo *b = body(name); return b ? (float)b->atmo : -1.0f; }
 bool progBodyMu(const char *name, double &mu, double &radius, double &atmo) {
   const BodyInfo *b = body(name);
@@ -518,18 +526,94 @@ static void compute(uint8_t i) {
   }
 }
 
+
+/* The rendezvous rows (0.10.0). CIRC: §2.2's rule, as the master's bpCircRule. MATCH:
+   the target's plane as P42 REF TARGET finds it, its two nodes, the sooner one, and the
+   burn at each. KILL REL: the straight-line closest approach, the target's offset r and
+   its velocity relative to the vessel v (the opposite of KSP's ship_tgtVelocity):
+   t = −(r·v)/|v|², d = |r + v t|; FAR past 1/8 of the period, OPENING at t ≤ 0. */
+static ProgRdv g_rdv;
+const ProgRdv &progRdv() { return g_rdv; }
+
+static void computeRdv(const KspData &k, const BodyInfo *b) {
+  ProgRdv &g = g_rdv;
+  memset(&g, 0, sizeof g);
+  g.tCa = g.dCa = NAN;
+  if (!(k.connected && k.flightScene) || !b) return;
+  g.safeAlt = progSafeAlt(b->name);
+  if (k.apsValid && k.orbValid) {
+    const bool hyper = k.eccentricity >= 1.0f || k.sma <= 0;
+    g.circOk = true;
+    g.apOk = !hyper; g.peOk = k.periapsis >= g.safeAlt;
+    g.circRule = hyper ? 2 : !g.peOk ? 1 : (k.timeToAp <= k.timeToPe ? 1 : 2);
+    g.circAlt[1] = k.apoapsis; g.circAlt[2] = k.periapsis;
+  }
+  if (!(k.hasTarget && k.tgtValid && k.rotValid && k.velValid && k.altValid)) return;
+  double d[3], vr[3], rel[3];
+  navDir(k.tgtHeading, k.tgtPitch, d);
+  navDir(k.tgtVelHeading, k.tgtVelPitch, vr);
+  for (int i = 0; i < 3; i++) rel[i] = -k.tgtSpeed * vr[i];
+  // KILL REL
+  const double v2 = dot3(rel, rel);
+  if (v2 > 1e-6) {
+    double r[3]; for (int i = 0; i < 3; i++) r[i] = k.tgtDistance * d[i];
+    const double t = -dot3(r, rel) / v2;
+    double m[3]; for (int i = 0; i < 3; i++) m[i] = r[i] + rel[i] * t;
+    g.killOk = true; g.tCa = (float)t; g.dCa = (float)sqrt(dot3(m, m));
+    g.killOpening = t <= 0;
+    g.killFar = k.orbValid && k.period > 0 && t > k.period / 8.0f;
+  }
+  // MATCH: the two planes
+  if (!k.orbValid || k.eccentricity >= 1.0f || k.sma <= 0) return;
+  double rv[3], vv[3], rt[3], vt[3], hv[3], ht[3], nl[3];
+  v3(0, 0, b->radius + k.altitude, rv);
+  navDir(k.obtVelHeading, k.obtVelPitch, vv); for (double &c : vv) c *= k.orbitalVel;
+  for (int i = 0; i < 3; i++) { rt[i] = rv[i] + k.tgtDistance * d[i]; vt[i] = vv[i] + rel[i]; }
+  cross3(rv, vv, hv); cross3(rt, vt, ht);
+  if (unit3(hv) == 0 || unit3(ht) == 0) return;
+  {
+    const double rt2 = sqrt(dot3(rt, rt)), en = dot3(vt, vt) / 2 - b->mu / rt2;
+    if (en >= 0) return;                                // the target not in a closed orbit here
+    double c[3]; cross3(rv, rt, c);
+    g.r1 = (float)sqrt(dot3(rv, rv)); g.tgtSma = (float)(-b->mu / (2 * en));
+    g.phase = (float)(wrap2pi(atan2(dot3(c, hv), dot3(rv, rt))) * 180.0 / M_PI);
+  }
+  cross3(hv, ht, nl);
+  const double sn = unit3(nl);
+  g.relInc = (float)(atan2(sn, dot3(hv, ht)) * 180.0 / M_PI);
+  g.planeOk = true;
+  const double e = k.eccentricity, a = k.sma, mu = b->mu, pp = a * (1.0 - e * e), n = meanMotion(mu, a);
+  const double mNow = meanFromTrue(k.trueAnomaly, e);
+  double rh[3] = { rv[0], rv[1], rv[2] }; unit3(rh);
+  if (sn < 1e-9) { g.nearNode = 1; return; }
+  for (int s = 0; s < 2; s++) {
+    double nd[3] = { nl[0] * (s ? -1 : 1), nl[1] * (s ? -1 : 1), nl[2] * (s ? -1 : 1) }, x[3], vdir[3];
+    cross3(rh, nd, x);
+    const double nu = k.trueAnomaly + atan2(dot3(hv, x), dot3(rh, nd));
+    cross3(hv, nd, vdir);
+    const int which = dot3(vdir, ht) > 0 ? 1 : 2;       // crossing the target's plane upward: the AN
+    const double t = wrap2pi(meanFromTrue(wrap2pi(nu + M_PI) - M_PI, e) - mNow) / n;
+    const double r = pp / (1.0 + e * cos(nu));
+    g.nodeNu[which] = (float)wrap2pi(nu);
+    g.nodeT[which] = (float)t;
+    g.nodeDv[which] = (float)(2.0 * sqrt(mu * pp) / r * sin(g.relInc * M_PI / 360.0));
+  }
+  g.nearNode = g.nodeT[1] <= g.nodeT[2] ? 1 : 2;
+}
+
 void progService() {
   uint32_t now = millis();
   if (!g_first && now - g_lastMs < PROG_REFRESH_MS) return;
   g_first = false; g_lastMs = now;
   for (uint8_t i = 0; i < NPROGS; i++) if (!g_p[i].held) compute(i);
+  computeRdv(ksp(), body(ksp().soi));               // the rendezvous rows: never held (autopilot pages)
 }
 
 /*-------------------------------------------------------------------------------------
   Keys
 -------------------------------------------------------------------------------------*/
 RowState progRowState(uint8_t program, uint8_t row) {
-  RowState s = { -1, false, 0, nullptr };
+  RowState s{}; s.engaged = -1;
   if (program == 40) {
     if (row == T_MODE) { s.engaged = g_toBody; s.text = g_toBody ? "BODY" : "ALT"; }
     if (row == T_ALT)  { s.hasValue = true; s.value = g_tgtAlt; }

@@ -20,6 +20,7 @@
 #include "ap_frames.h"
 #include "programs.h"
 #include "recorder.h"
+#include "dsky.h"
 #include <KerbalDisplayCommon.h>
 #include <math.h>
 #include <stdio.h>
@@ -566,6 +567,9 @@ static void pageOrbital() {
   float pap = NAN, ppe = NAN; int8_t burnAt = -1;       // the plan; the burn at Pe (0) or Ap (1)
   if (armed && o.mode == BP_MODE_AP) { pap = o.targetAp; ppe = k.periapsis; burnAt = 0; }
   if (armed && o.mode == BP_MODE_PE) { pap = k.apoapsis; ppe = o.targetPe; burnAt = 1; }
+  if (armed && o.mode == BP_MODE_CIRC && k.apoapsis > 0) {        // 0.10.0: the circle at the burn apsis
+    bool atAp = o.sub != 2; pap = ppe = atAp ? k.apoapsis : k.periapsis; burnAt = atAp ? 1 : 0;
+  }
   snprintf(s, sizeof s, "o|%d|%.0f|%.0f|%.0f|%.0f|%d|%.2f", ok && body, (double)(k.apoapsis / 200), (double)(k.periapsis / 200), (double)pap, (double)ppe, burnAt, (double)(k.orbValid ? k.trueAnomaly : 0));
   if (!part(1, s)) return;
   clr(652, 178, PANEL_X1 - 1, 460);
@@ -901,6 +905,37 @@ static void pageTransfer() {
   if (kIn > 1.01) T(F12(), 658, 526, "not to scale: the inner orbit drawn larger", TFT_GREY);
 }
 
+// R against R-DOT: log range up, closing to the left, the last minute, a closure that
+// arrives in two minutes; on P35 the planned stop point (cyan, at R-DOT 0)
+static void rangePlot(float range, float closure, float stopAt) {
+  Plot p = { 664, 200, 840, 500, -20, 20, 0, 5 };
+  float rdmax = 20;
+  for (uint8_t i = 0; i < g_tgN; i++) rdmax = fmaxf(rdmax, fabsf(g_tg[i].rd) * 1.2f);
+  rdmax = niceUp(rdmax, 10); p.xlo = -rdmax; p.xhi = rdmax;
+  TC(F12(), 752, 184, "R  vs  R-DOT", C_LBL);
+  TFT.drawRect(p.x0, p.y0, p.x1 - p.x0 + 1, p.y1 - p.y0 + 1, C_FRAME);
+  TFT.drawFastVLine(PX(p, 0), p.y0 + 1, p.y1 - p.y0 - 1, TFT_DARK_GREY);
+  static const char *const lab[] = { "1 m", "10 m", "100 m", "1 km", "10 km", "100 km" };
+  for (int d = 1; d <= 4; d++) { int16_t y = PY(p, d); TFT.drawFastHLine(p.x0, y, 6, TFT_WHITE); T(F12(), p.x0 + 8, y - 6, lab[d], C_LBL); }
+  int16_t px = -1, py = 0;
+  for (int i = 0; i <= 50; i++) {
+    float lr = 5.0f * i / 50, rd = -fmaxf(powf(10, lr) / 120, 0.2f);
+    if (rd < p.xlo) { px = -1; continue; }
+    int16_t x = PX(p, rd), y = PY(p, lr);
+    if (px >= 0) TFT.drawLine(px, py, x, y, TFT_ORANGE);
+    px = x; py = y;
+  }
+  if (!isnan(stopAt) && stopAt > 0) { diamond(PX(p, 0), PY(p, log10f(fmaxf(stopAt, 1))), 9, TFT_CYAN); T(F12(), PX(p, 0) + 10, PY(p, log10f(fmaxf(stopAt, 1))) - 6, "STOP", TFT_CYAN); }
+  for (uint8_t i = 0; i < g_tgN; i++) {
+    bool last = i + 1 == g_tgN;
+    int16_t x = PX(p, g_tg[i].rd), y = PY(p, log10f(fmaxf(g_tg[i].r, 1)));
+    if (last) TFT.fillCircle(x, y, 6, TFT_GREEN); else TFT.fillRect(x - 1, y - 1, 3, 3, TFT_DARK_GREEN);
+  }
+  if (!g_tgN) TFT.fillCircle(PX(p, closure), PY(p, log10f(fmaxf(range, 1))), 6, TFT_GREEN);
+  T(F12(), p.x0 + 4, p.y1 - 16, "orange: 2 min to arrive", TFT_ORANGE);
+  TC(F12(), PX(p, -rdmax / 2), p.y1 + 6, "closing", C_LBL); TC(F12(), PX(p, rdmax / 2), p.y1 + 6, "opening", C_LBL);
+}
+
 // P41 TARGET: range (log) against range rate with the last minute, a safe closure line,
 // where the target lies from the nose, and the time to arrive
 static void pageTarget() {
@@ -913,33 +948,7 @@ static void pageTarget() {
   if (!part(1, s)) return;
   clr(652, 178, PANEL_X1 - 1, 542);
   if (!ok) { TC(F16(), 832, 340, k.hasTarget ? "NO TARGET DATA" : "NO TARGET", C_DIM_GREY()); return; }
-  // R against R-DOT: log range up, closing to the left
-  Plot p = { 664, 200, 840, 500, -20, 20, 0, 5 };
-  float rdmax = 20;
-  for (uint8_t i = 0; i < g_tgN; i++) rdmax = fmaxf(rdmax, fabsf(g_tg[i].rd) * 1.2f);
-  rdmax = niceUp(rdmax, 10); p.xlo = -rdmax; p.xhi = rdmax;
-  TC(F12(), 752, 184, "R  vs  R-DOT", C_LBL);
-  TFT.drawRect(p.x0, p.y0, p.x1 - p.x0 + 1, p.y1 - p.y0 + 1, C_FRAME);
-  TFT.drawFastVLine(PX(p, 0), p.y0 + 1, p.y1 - p.y0 - 1, TFT_DARK_GREY);
-  static const char *const lab[] = { "1 m", "10 m", "100 m", "1 km", "10 km", "100 km" };
-  for (int d = 1; d <= 4; d++) { int16_t y = PY(p, d); TFT.drawFastHLine(p.x0, y, 6, TFT_WHITE); T(F12(), p.x0 + 8, y - 6, lab[d], C_LBL); }
-  // a closure that arrives in two minutes or more: |R-DOT| <= R / 120
-  int16_t px = -1, py = 0;
-  for (int i = 0; i <= 50; i++) {
-    float lr = 5.0f * i / 50, rd = -fmaxf(powf(10, lr) / 120, 0.2f);
-    if (rd < p.xlo) { px = -1; continue; }
-    int16_t x = PX(p, rd), y = PY(p, lr);
-    if (px >= 0) TFT.drawLine(px, py, x, y, TFT_ORANGE);
-    px = x; py = y;
-  }
-  for (uint8_t i = 0; i < g_tgN; i++) {
-    bool last = i + 1 == g_tgN;
-    int16_t x = PX(p, g_tg[i].rd), y = PY(p, log10f(fmaxf(g_tg[i].r, 1)));
-    if (last) TFT.fillCircle(x, y, 6, TFT_GREEN); else TFT.fillRect(x - 1, y - 1, 3, 3, TFT_DARK_GREEN);
-  }
-  if (!g_tgN) TFT.fillCircle(PX(p, k.tgtClosure), PY(p, log10f(fmaxf(k.tgtDistance, 1))), 6, TFT_GREEN);
-  T(F12(), p.x0 + 4, p.y1 - 16, "orange: 2 min to arrive", TFT_ORANGE);
-  TC(F12(), PX(p, -rdmax / 2), p.y1 + 6, "closing", C_LBL); TC(F12(), PX(p, rdmax / 2), p.y1 + 6, "opening", C_LBL);
+  rangePlot(k.tgtDistance, k.tgtClosure, NAN);
   // where it lies from the nose: right and up, 90 degrees at the rim
   const int16_t cx = 928, cy = 304, r = 64;
   TC(F12(), cx, cy - r - 22, "FROM THE NOSE", C_LBL);
@@ -1010,11 +1019,135 @@ static void pagePlane() {
   T(F12(), 658, 526, "magenta: to the next node", TFT_MAGENTA);
 }
 
+
+// P35 RENDEZVOUS (0.10.0; Expansion_Autopilot_Modes.md §3.4, §5.4, §11.5). One panel,
+// three views by what the executor is doing: KILL REL armed or APPR on, P41's range
+// against closure with the planned stop point; TRANSFER armed, the two orbits from above
+// with the transfer, the burn, the arrival and where the target will be; otherwise the
+// plane: the orbit, the line of nodes, the node MATCH AT shows.
+static void rdvPlane(const ProgRdv &g, uint8_t at, bool armed) {
+  const KspData &k = ksp();
+  const int16_t cx = 780, cy = 336, r = 100;
+  TFT.drawCircle(cx, cy, r, TFT_GREEN); TFT.drawCircle(cx, cy, r - 1, TFT_GREEN);
+  TFT.fillCircle(cx, cy, 22, C_BODY); TFT.drawCircle(cx, cy, 22, TFT_SKY);
+  auto pos = [&](float nu, float rr, float &x, float &y) { x = cx + rr * cosf(nu); y = cy - rr * sinf(nu); };
+  float x0, y0, x1, y1; pos(g.nodeNu[1], r + 14, x0, y0); pos(g.nodeNu[2], r + 14, x1, y1);
+  for (int i = 0; i <= 20; i += 2) {
+    float xa = x0 + (x1 - x0) * i / 20, ya = y0 + (y1 - y0) * i / 20, xb = x0 + (x1 - x0) * (i + 1) / 20, yb = y0 + (y1 - y0) * (i + 1) / 20;
+    TFT.drawLine((int16_t)xa, (int16_t)ya, (int16_t)xb, (int16_t)yb, C_LBL);
+  }
+  float ahead = fmodf(g.nodeNu[at] - k.trueAnomaly + 4 * (float)M_PI, 2 * (float)M_PI);
+  for (int i = 0; i <= 60; i++) { float x, y; pos(k.trueAnomaly + ahead * i / 60, r + 6, x, y); TFT.fillRect((int16_t)x - 1, (int16_t)y - 1, 3, 3, TFT_MAGENTA); }
+  for (int i = 1; i <= 2; i++) {
+    float x, y; pos(g.nodeNu[i], r, x, y);
+    bool ch = i == at;
+    TFT.fillCircle((int16_t)x, (int16_t)y, ch ? 8 : 5, ch ? TFT_ORANGE : TFT_GREY);
+    float lx, ly; pos(g.nodeNu[i], r + 26, lx, ly);
+    TC(F12(), (int16_t)lx, (int16_t)ly - 6, i == 1 ? "AN" : "DN", ch ? TFT_ORANGE : TFT_GREY);
+  }
+  { float x, y; pos(k.trueAnomaly, r, x, y); vessel((int16_t)x, (int16_t)y); }
+  const int16_t tx = 950, ty = 250;
+  TC(F12(), tx, 190, "REL INC", C_LBL);
+  float shown = fmaxf(g.relInc, 5.0f) * (float)M_PI / 180.0f;
+  TFT.drawFastHLine(tx - 56, ty, 112, TFT_VIOLET);
+  TFT.drawLine(tx - (int16_t)(56 * cosf(shown)), ty + (int16_t)(56 * sinf(shown)), tx + (int16_t)(56 * cosf(shown)), ty - (int16_t)(56 * sinf(shown)), TFT_GREEN);
+  char b[24]; snprintf(b, sizeof b, "%.2f\xB0", (double)g.relInc); TC(F16(), tx, ty + 24, b, TFT_CYAN);
+  TC(F12(), tx, ty + 46, "violet: target", TFT_VIOLET);
+  fmtClock(g.nodeT[at], b, sizeof b);
+  window(880, 360, 120, at == 1 ? "TO THE AN" : "TO THE DN", b, armed ? TFT_GREEN : TFT_LIGHT_GREY);
+  snprintf(b, sizeof b, "%.1f", (double)g.nodeDv[at]);
+  window(880, 420, 120, "dV m/s", b, armed ? TFT_GREEN : TFT_LIGHT_GREY);
+  T(F12(), 658, 526, at == 1 ? "orange: the AN, MATCH AT" : "orange: the DN, MATCH AT", TFT_ORANGE);
+}
+
+static void rdvTransfer(const ProgRdv &g, const OrbitalFrame &o, double mu) {
+  const int16_t cx = 772, cy = 352;
+  double r1 = g.r1, r2 = g.tgtSma, outer = fmax(r1, r2), sc = 112.0 / outer;
+  int16_t p1 = (int16_t)(r1 * sc), p2 = (int16_t)(r2 * sc);
+  TFT.fillCircle(cx, cy, 16, C_BODY); TFT.drawCircle(cx, cy, 16, TFT_SKY);
+  TFT.drawCircle(cx, cy, p1, TFT_GREEN);
+  TFT.drawCircle(cx, cy, p2, TFT_VIOLET);
+  const double th0 = M_PI / 2, n1 = sqrt(mu / (r1 * r1 * r1)), n2 = sqrt(mu / (r2 * r2 * r2));
+  const double ax = (r1 + r2) / 2, tx = M_PI * sqrt(ax * ax * ax / mu);   // the transfer time
+  const bool before = o.phase < BP_PHASE_BURN;
+  const double tIgn = before ? fmax(0.0, o.tIgnition) : 0;
+  auto at = [&](double th, double rr, int16_t &x, int16_t &y) { x = (int16_t)(cx + rr * sc * cos(th)); y = (int16_t)(cy - rr * sc * sin(th)); };
+  int16_t x, y;
+  // the vessel, the target now
+  at(th0, r1, x, y); vessel(x, y);
+  double thT = th0 + g.phase * M_PI / 180.0;
+  at(thT, r2, x, y); diamond(x, y, 9, TFT_VIOLET);
+  // the burn, the half-ellipse, the arrival, the target then
+  double thB = th0 + n1 * tIgn, thA = thB + M_PI;
+  const double a = ax, e = fabs(r2 - r1) / (r1 + r2);
+  int16_t px = -1, py = 0;
+  for (int k = 0; k <= 60; k++) {
+    double nu = M_PI * k / 60, rr = a * (1 - e * e) / (1 + e * cos(r2 >= r1 ? nu : nu + M_PI));
+    at(thB + nu, rr, x, y);
+    if (px >= 0 && k % 2 == 0) { TFT.drawLine(px, py, x, y, TFT_YELLOW); }
+    px = x; py = y;
+  }
+  at(thB, r1, x, y); TFT.fillCircle(x, y, 6, TFT_ORANGE); T(F12(), x + 8, y - 6, "BURN", TFT_ORANGE);
+  at(thA, r2, x, y); TFT.fillCircle(x, y, 5, TFT_YELLOW); T(F12(), x + 8, y - 6, "ARRIVE", TFT_YELLOW);
+  at(thT + n2 * (tIgn + tx), r2, x, y); TFT.drawCircle(x, y, 7, TFT_VIOLET);
+  // the phase now against the one wanted
+  double want = fmod((M_PI - n2 * tx) * 180.0 / M_PI + 720.0, 360.0);
+  char b[24];
+  snprintf(b, sizeof b, "%.1f\xB0", (double)g.phase); window(902, 200, 100, "PHASE NOW", b, TFT_LIGHT_GREY);
+  snprintf(b, sizeof b, "%.1f\xB0", want); window(902, 260, 100, "WANTED", b, TFT_MAGENTA);
+  if (before) fmtClock(o.tIgnition, b, sizeof b); else snprintf(b, sizeof b, "%s", dskyPhaseName(o.phase));
+  window(902, 320, 100, "BURN", b, TFT_GREEN);
+  char d[16]; if (o.caDist >= 10000) snprintf(d, sizeof d, "%.1f km", (double)(o.caDist / 1000)); else snprintf(d, sizeof d, "%.0f m", (double)o.caDist);
+  window(902, 380, 100, before ? "CA PLANNED" : "CA", d, TFT_CYAN);
+  T(F12(), 658, 526, "yellow: the transfer   violet: the target", TFT_YELLOW);
+}
+
+static void pageRendezvous() {
+  const KspData &k = ksp(); const OrbitalFrame &o = apFrames().orbital; const ProgRdv &g = progRdv();
+  bool fr = o.valid && fresh(3);
+  bool armed = fr && (o.flags & ORB_ARMED);
+  bool kill = armed && o.mode == BP_MODE_KILL, appr = fr && (o.flags & ORB_APPR), xfer = armed && o.mode == BP_MODE_TRANSFER;
+  bool tgt = live() && k.hasTarget && k.tgtValid;
+  double mu = 0, R = 0, atmo = 0; bool body = progBodyMu(k.soi, mu, R, atmo);
+  uint8_t view = (kill || appr) ? 1 : xfer ? 2 : 0;
+  if (part(0, view == 1 ? "frame|R" : view == 2 ? "frame|X" : "frame|P")) frame(view == 1 ? "RNDZ" : view == 2 ? "TRANSFER" : "PLANE");
+  if (!g_liveTick && !g_force) return;
+  uint8_t at = dskyMatchAt();
+  char s[112];
+  if (view == 1) snprintf(s, sizeof s, "r|%d|%u|%.0f|%.1f|%.0f|%.0f|%u", tgt, g_tgN, (double)(tgt ? log10f(fmaxf(k.tgtDistance, 1)) * 50 : 0), (double)(tgt ? k.tgtClosure : 0),
+                          (double)(kill ? o.tIgnition : -1), (double)(kill ? o.caDist : o.apprDist), o.phase);
+  else if (view == 2) snprintf(s, sizeof s, "x|%d|%.0f|%.0f|%.1f|%.0f|%u|%.0f", g.planeOk && body, (double)(g.r1 / 1000), (double)(g.tgtSma / 1000), (double)g.phase, (double)o.tIgnition, o.phase, (double)o.caDist);
+  else snprintf(s, sizeof s, "p|%d|%.2f|%.2f|%.2f|%.2f|%u|%.0f|%d", g.planeOk && k.orbValid, (double)g.relInc, (double)g.nodeNu[1], (double)g.nodeNu[2], (double)(k.orbValid ? k.trueAnomaly : 0), at, (double)g.nodeT[at], armed);
+  if (!part(1, s)) return;
+  clr(652, 178, PANEL_X1 - 1, 542);
+  if (view == 1) {
+    if (!tgt) { TC(F16(), 832, 340, k.hasTarget ? "NO TARGET DATA" : "NO TARGET", C_DIM_GREY()); return; }
+    float stop = kill ? fmaxf(o.caDist, o.apprDist) : o.apprDist;
+    rangePlot(k.tgtDistance, k.tgtClosure, stop);
+    char b[24];
+    if (kill && o.phase < BP_PHASE_BURN) { fmtClock(o.tIgnition, b, sizeof b); window(868, 210, 130, "IGNITION", b, TFT_GREEN); }
+    else { snprintf(b, sizeof b, "%s", kill ? dskyPhaseName(o.phase) : "APPR"); window(868, 210, 130, kill ? "KILL REL" : "MODE", b, TFT_GREEN); }
+    if (kill) { snprintf(b, sizeof b, o.caDist >= 10000 ? "%.1f km" : "%.0f m", (double)(o.caDist >= 10000 ? o.caDist / 1000 : o.caDist)); window(868, 280, 130, "CLOSEST", b, TFT_CYAN); }
+    snprintf(b, sizeof b, "%.0f m", (double)o.apprDist); window(868, 350, 130, "HOLD AT", b, TFT_CYAN);
+    snprintf(b, sizeof b, "%.1f m/s", (double)k.tgtSpeed); window(868, 420, 130, "REL SPEED", b, k.tgtSpeed < 0.2f ? TFT_GREEN : TFT_LIGHT_GREY);
+    return;
+  }
+  if (view == 2) {
+    if (!(g.planeOk && body && g.r1 > 0 && g.tgtSma > 0)) { TC(F16(), 832, 340, "NO TARGET ORBIT", C_DIM_GREY()); return; }
+    rdvTransfer(g, o, mu);
+    return;
+  }
+  if (!live() || !k.orbValid) { TC(F16(), 832, 340, "NO ORBIT DATA", C_DIM_GREY()); return; }
+  if (!k.hasTarget) { TC(F16(), 832, 340, "NO TARGET", C_DIM_GREY()); return; }
+  if (!g.planeOk) { TC(F16(), 832, 340, "NO TARGET PLANE", C_DIM_GREY()); return; }
+  rdvPlane(g, at, armed && o.mode == BP_MODE_MATCH);
+}
+
 /*-------------------------------------------------------------------------------------
   API
 -------------------------------------------------------------------------------------*/
 bool panelHas(uint8_t p) {
-  switch (p) { case 11: case 30: case 63: case 81: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
+  switch (p) { case 11: case 30: case 35: case 63: case 81: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
   return false;
 }
 bool panelShown(const DskyView &v) { return settings().instruments && !v.menu && !v.info && panelHas(v.program); }
@@ -1033,6 +1166,7 @@ void panelDraw(const DskyView &v, bool full) {
     case 63: pageLanding(); break;
     case 11: pageAscent(); break;
     case 30: pageOrbital(); break;
+    case 35: pageRendezvous(); break;
     case 20: pageOrbitData(); break;
     case 21: pageManeuver(); break;
     case 22: pageEntry(); break;

@@ -23,6 +23,15 @@
    spec gives no timeout for values; this firmware uses the same 3 s and REFUSED).
    Arming a P30 burn moves the highlight to N09 EXEC.
 
+   0.10.0 (Expansion_Autopilot_Modes.md §2, §3, §5, §11): P30 gains CIRC and CIRC AT (N05,
+   N06); APPR and HOLD AT move to the new P35 RENDEZVOUS with MATCH, MATCH AT, TRANSFER
+   and KILL REL. CIRC AT and MATCH AT are kept here: they start at the rule's pick (in
+   amber) and follow it until flipped, then stay until the burn is disarmed after it ran,
+   the page is left or the vessel changes; arming sends the choice with the opcode. KILL
+   REL past 1/8 of an orbit (FAR) and TRANSFER over 0.5° of relative inclination (MATCH
+   FIRST) take a second PRO within 5 s; anything else cancels. Arming a burn on either
+   page clears one armed on the other (the master has one executor).
+
    Commands are refused (OPR ERR) while the master is silent or the queue is full.
    There is no A/P OFF (D8).
 ****************************************************************************************/
@@ -35,6 +44,7 @@
 #include "config.h"
 #include "ap_frames.h"
 #include "ext_target.h"
+#include "simpit_link.h"
 #include "key_leds.h"
 #include <math.h>
 #include <stdio.h>
@@ -46,6 +56,7 @@
 static const RowDef P00[] = {
   { "ASCENT",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "ORBITAL",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
+  { "RENDEZVOUS", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },  // 0.10.0
   { "LANDING",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "AIRCRAFT", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
   { "ROVER",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
@@ -60,7 +71,9 @@ static const RowDef P00[] = {
   { "CHECKLIST", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },   // 0.7.0 (E-42)
   { "RECORDER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },    // 0.8.0 (E-43)
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
+static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
+static const uint8_t P00_AUTOPILOTS = 6;      // the rows before the expansion programs
+uint8_t dskyIndexProgram(uint8_t row) { return row < sizeof P00_PROGRAM ? P00_PROGRAM[row] : 0; }
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
 // inputs, kept on the expansion (OP_LOCAL), never sent
@@ -113,17 +126,30 @@ static const RowDef P11[] = {
   { "MAX-G",  RK_SETTING, 0, 20,     1, false, 0.1f, 0,    0x06, "g",  false },
   { "ARM",    RK_ACTION,  0, 0,      0, false, 0,    0x10, 0,    "",   false },
 };
+static const uint8_t OP_CHOICE = 0xFE;      // a P30 / P35 choice kept here (CIRC AT, MATCH AT), not sent
 static const RowDef P30[] = {
   { "NODE",    RK_ARM,     0, 0,      0, false, 0,    0x40, 0,    "m/s", false },
   { "Ap",      RK_ARM,     0, 2.0e9f, 0, false, 1000, 0x41, 0x48, "m",   false },
   { "Pe",      RK_ARM,     0, 2.0e9f, 0, false, 1000, 0x42, 0x49, "m",   false },
   { "INC",     RK_ARM,     0, 180,    1, false, 0.1f, 0x43, 0x4A, "deg", false },
-  { "APPR",    RK_MODE,    -20, 5,    1, true,  0.1f, 0x44, 0x4B, "m/s", false },
-  { "HOLD AT", RK_SETTING, 5, 5000,   0, false, 5,    0,    0x4C, "m",   false },
+  { "CIRC",    RK_ARM,     0, 0,      0, false, 0,    0x45, 0,    "m",   false },   // 0.10.0 (E-33)
+  { "CIRC AT", RK_TOGGLE,  0, 0,      0, false, 0,    OP_CHOICE, 0, "",  false },
   { "WARP",    RK_TOGGLE,  0, 0,      0, false, 0,    0x4D, 0,    "",    false },
   { "STAGE",   RK_TOGGLE,  0, 0,      0, false, 0,    0x4E, 0,    "",    false },
   { "EXEC",    RK_ACTION,  0, 0,      0, false, 0,    0x4F, 0,    "",    false },
 };
+static const RowDef P35[] = {                // 0.10.0: P35 RENDEZVOUS (§3.4)
+  { "MATCH",    RK_ARM,     0, 0,    0, false, 0,    0x46, 0,    "deg", false },
+  { "MATCH AT", RK_TOGGLE,  0, 0,    0, false, 0,    OP_CHOICE, 0, "",  false },
+  { "TRANSFER", RK_ARM,     0, 0,    0, false, 0,    0x62, 0,    "",    false },
+  { "KILL REL", RK_ARM,     0, 0,    0, false, 0,    0x47, 0,    "",    false },
+  { "APPR",     RK_MODE,    -20, 5,  1, true,  0.1f, 0x44, 0x4B, "m/s", false },
+  { "HOLD AT",  RK_SETTING, 5, 5000, 0, false, 5,    0,    0x4C, "m",   false },
+  { "WARP",     RK_TOGGLE,  0, 0,    0, false, 0,    0x4D, 0,    "",    false },
+  { "STAGE",    RK_TOGGLE,  0, 0,    0, false, 0,    0x4E, 0,    "",    false },
+  { "EXEC",     RK_ACTION,  0, 0,    0, false, 0,    0x4F, 0,    "",    false },
+};
+static const uint8_t ROW_EXEC = 8;          // N09 on both
 static const RowDef P63[] = {
   { "DESC",    RK_MODE,    -50, 20,  1, true,  0.5f, 0x50, 0x58, "m/s", false },
   { "HOVR",    RK_MODE,    2, 5000,  0, false, 5,    0x51, 0x59, "m",   false },
@@ -160,13 +186,15 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 15 },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, 16 },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 35, "RENDEZVOUS", P35, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
 };
 static const uint8_t PAGE_COUNT = sizeof PAGES / sizeof PAGES[0];
 static const uint8_t OP_MARK = 0x60;
+static const uint32_t CONFIRM_MS = 5000;     // a second PRO's window (FAR, MATCH FIRST)
 static const uint8_t OP_DISARM = 0x11;
 static const float   ROLL_OFF = 1.0e9f;     // P11 ROLL off (Ascent_Autopilot_Interface.md §4)
 
@@ -192,9 +220,20 @@ static bool     g_neg;
 static int8_t   g_pendWant;                 // the state the pending PRO asked for
 static uint32_t g_pendMs, g_sentMs;
 static uint8_t  g_pendProg, g_sentProg;
+static uint32_t g_confirmMs;
+static bool     g_killXfer;                 // KILL REL armed by TRANSFER, last seen
 
 static const Page *cur() { return pageOf(g_v.program); }
 const char *dskyPageName(uint8_t program) { const Page *p = pageOf(program); return p ? p->name : nullptr; }
+
+const char *dskyBurnName(uint8_t mode, uint8_t sub) {
+  switch (mode) {
+    case BP_MODE_NODE: return "NODE"; case BP_MODE_AP: return "Ap"; case BP_MODE_PE: return "Pe"; case BP_MODE_INC: return "INC";
+    case BP_MODE_CIRC: return sub == 2 ? "CIRC Pe" : "CIRC Ap"; case BP_MODE_MATCH: return sub == 2 ? "MATCH DN" : "MATCH AN";
+    case BP_MODE_KILL: return "KILL REL"; case BP_MODE_TRANSFER: return "TRANSFER"; default: return "";
+  }
+}
+uint8_t dskyBurnPage(uint8_t mode) { return mode >= BP_MODE_MATCH && mode <= BP_MODE_TRANSFER ? 35 : mode ? 30 : 0; }
 
 const char *dskyPhaseName(uint8_t p) {
   switch (p) {
@@ -208,7 +247,8 @@ const char *dskyPhaseName(uint8_t p) {
 const char *dskyReasonLabel(uint8_t r) {
   static const char *const L[] = { "", "STICK", "A/T OFF: LEVER", "BRAKES", "AIRBORNE", "ROLL LIMIT", "NO ATMO",
     "TELEMETRY", "ASCENT ARMED", "REFUSED", "", "NO NODE", "NO TARGET", "SOI CHANGE", "FUEL", "LANDED", "OTHER AP",
-    "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC" };
+    "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC",
+    "TOO CLOSE", "TGT SOI", "ALIGNED", "FAR", "MATCH FIRST", "NO ORBIT", "NO Ap", "Pe IN ATMOSPHERE" };   // 25–32: 0.10.0
   return r < sizeof L / sizeof L[0] ? L[r] : "";
 }
 
@@ -223,7 +263,8 @@ static void watchReasons(uint32_t now) {
   const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[4] = {
     { 81, f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
     { 91, f.rover.valid,    f.rover.reason,    f.rover.reasonAge },
-    { 30, f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
+    { (uint8_t)(dskyBurnPage(f.orbital.mode) == 35 || (!f.orbital.mode && g_v.program == 35) ? 35 : 30),
+            f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
     { 63, f.landing.valid,  f.landing.reason,  f.landing.reasonAge },
   };
   for (uint8_t i = 0; i < 4; i++) {
@@ -278,17 +319,144 @@ static bool takesValue(const RowDef *d) { return d && d->setOp != 0; }
 /*-------------------------------------------------------------------------------------
   What the master says (from the frames)
 -------------------------------------------------------------------------------------*/
-static RowState st(int8_t e, bool hv = false, float v = 0, const char *t = nullptr) { RowState s = { e, hv, v, t }; return s; }
+static RowState st(int8_t e, bool hv = false, float v = 0, const char *t = nullptr) {
+  RowState s{}; s.engaged = e; s.hasValue = hv; s.value = v; s.text = t; return s;
+}
+
+/* The choices kept here (0.10.0): 0 follows the rule, else the operator's 1 / 2 */
+static uint8_t g_circAt, g_matchAt;
+static bool    g_circRan, g_matchRan;       // the armed burn has reached BURN: disarming then resets the choice
+static char    g_vesselKey[48];
+static bool    burnArmed(uint8_t mode) { const OrbitalFrame &o = apFrames().orbital; return (o.flags & ORB_ARMED) && o.mode == mode; }
+uint8_t dskyCircAt() {
+  if (burnArmed(BP_MODE_CIRC)) return apFrames().orbital.sub == 2 ? 2 : 1;
+  if (g_circAt) return g_circAt;
+  return progRdv().circRule ? progRdv().circRule : 1;
+}
+uint8_t dskyMatchAt() {
+  if (burnArmed(BP_MODE_MATCH)) return apFrames().orbital.sub == 2 ? 2 : 1;
+  if (g_matchAt) return g_matchAt;
+  return progRdv().nearNode ? progRdv().nearNode : 1;
+}
+
+static void fmtDist(float m, char *b, size_t n) {   // 75,214 m; 12,345 km past 10,000 km
+  if (isnan(m)) { snprintf(b, n, "---"); return; }
+  bool km = fabsf(m) >= 1.0e7f;
+  long v = lroundf(km ? m / 1000 : m), a = labs(v);
+  char t[24]; int o = 0; char d[16]; snprintf(d, sizeof d, "%ld", a);
+  int L = (int)strlen(d);
+  if (v < 0) t[o++] = '-';
+  for (int i = 0; i < L; i++) { t[o++] = d[i]; if ((L - i - 1) % 3 == 0 && i < L - 1) t[o++] = ','; }
+  t[o] = 0;
+  snprintf(b, n, "%s %s", t, km ? "km" : "m");
+}
+static void fmtT(float s, char *b, size_t n) {       // T-mm:ss, T-h:mm:ss, T-12d 03:10 (§11.3)
+  long t = (long)fabsf(s); char sg = s < 0 ? '+' : '-';
+  if (t >= 86400) snprintf(b, n, "T%c%ldd %02ld:%02ld", sg, t / 86400, (t / 3600) % 24, (t / 60) % 60);
+  else if (t >= 3600) snprintf(b, n, "T%c%ld:%02ld:%02ld", sg, t / 3600, (t / 60) % 60, t % 60);
+  else snprintf(b, n, "T%c%02ld:%02ld", sg, t / 60, t % 60);
+}
+static void caNote(float d, float t, char *b, size_t n) {   // "CA 240 m  T-04:12"
+  char dd[16], tt[20]; fmtDist(d, dd, sizeof dd); fmtT(t, tt, sizeof tt);
+  snprintf(b, n, "CA %s  %s", dd, tt);
+}
+
+static RowState orbitalRow(uint8_t program, uint8_t row) {
+  const OrbitalFrame &o = apFrames().orbital;
+  const ProgRdv &g = progRdv();
+  bool armed = o.flags & ORB_ARMED;
+  RowState s = st(-1);
+  auto onWarp = [&](uint8_t r) -> bool {               // WARP, STAGE, EXEC: the same on both pages
+    if (r == 6) { s = st((o.flags & ORB_WARP) ? 1 : 0, false, 0, (o.flags & ORB_WARP) ? "AUTO" : "OFF"); return true; }
+    if (r == 7) { s = st((o.flags & ORB_STAGE) ? 1 : 0, false, 0, (o.flags & ORB_STAGE) ? "AUTO" : "OFF"); return true; }
+    if (r == 8) { s = st(-1, false, 0, o.phase == BP_PHASE_WARP_READY ? "WARP" : nullptr); return true; }
+    return false;
+  };
+  if (onWarp(row)) return s;
+  if (program == 30) switch (row) {
+    case 0: return st(armed && o.mode == BP_MODE_NODE, o.valid, o.dvTotal);
+    case 1: return st(armed && o.mode == BP_MODE_AP, o.valid, o.targetAp);
+    case 2: return st(armed && o.mode == BP_MODE_PE, o.valid, o.targetPe);
+    case 3: return st(armed && o.mode == BP_MODE_INC, o.valid, o.targetInc);
+    case 4: {                                            // CIRC: the circle's altitude, the burn apsis's
+      s = st(armed && o.mode == BP_MODE_CIRC);
+      uint8_t at = dskyCircAt();
+      if (g.circOk && (at == 1 ? g.apOk : true)) fmtDist(g.circAlt[at], s.note, sizeof s.note);
+      else snprintf(s.note, sizeof s.note, "---");
+      return s;
+    }
+    case 5: {                                            // CIRC AT
+      uint8_t at = dskyCircAt();
+      s = st(-1, false, 0, at == 2 ? "Pe" : "Ap");
+      s.warn = !burnArmed(BP_MODE_CIRC) && !g_circAt;
+      return s;
+    }
+  }
+  if (program == 35) switch (row) {
+    case 0: {                                            // MATCH: the relative inclination
+      bool on = armed && o.mode == BP_MODE_MATCH;
+      s = st(on);
+      if (on) snprintf(s.note, sizeof s.note, "%.2f\xB0", (double)o.targetInc);
+      else if (!ksp().hasTarget) snprintf(s.note, sizeof s.note, "NO TARGET");
+      else if (g.planeOk) snprintf(s.note, sizeof s.note, "%.2f\xB0", (double)g.relInc);
+      else snprintf(s.note, sizeof s.note, "---");
+      return s;
+    }
+    case 1: {                                            // MATCH AT: the dV there
+      uint8_t at = dskyMatchAt();
+      s = st(-1, false, 0, at == 2 ? "DN" : "AN");
+      s.warn = !burnArmed(BP_MODE_MATCH) && !g_matchAt;
+      if (burnArmed(BP_MODE_MATCH) && o.dvTotal > 0) snprintf(s.note, sizeof s.note, "%.1f m/s", (double)o.dvTotal);
+      else if (g.planeOk) snprintf(s.note, sizeof s.note, "%.1f m/s", (double)g.nodeDv[at]);
+      return s;
+    }
+    case 2: {                                            // TRANSFER
+      bool on = armed && o.mode == BP_MODE_TRANSFER;
+      bool after = armed && o.mode == BP_MODE_KILL && (o.flags2 & ORB2_KILL_BY_XFER);
+      s = st(on);
+      if (on && o.phase >= BP_PHASE_BURN) caNote(o.caDist, o.caTime, s.note, sizeof s.note);
+      else if (on) { char t[20], d[16]; fmtT(o.tIgnition, t, sizeof t); fmtDist(o.caDist, d, sizeof d); snprintf(s.note, sizeof s.note, "%s  CA %s", t, d); }
+      else if (after) caNote(o.caDist, o.caTime, s.note, sizeof s.note);    // as flown, while KILL REL uses it
+      if ((on && (o.sub & ORB_XFER_MATCH_FIRST)) || (!on && g.planeOk && g.relInc > 0.5f)) { s.text = "MATCH FIRST"; s.warn = true; }
+      return s;
+    }
+    case 3: {                                            // KILL REL
+      bool on = armed && o.mode == BP_MODE_KILL;
+      s = st(on);
+      if (on) {
+        caNote(o.caDist, o.caTime, s.note, sizeof s.note);
+        if (o.sub & ORB_KILL_FAR) { s.text = "FAR"; s.warn = true; }
+        else if (o.sub & ORB_KILL_NOW) s.text = "KILL NOW";
+      } else if (g.killOk) {
+        caNote(g.killOpening ? NAN : g.dCa, g.killOpening ? 0 : g.tCa, s.note, sizeof s.note);
+        if (g.killOpening) { snprintf(s.note, sizeof s.note, "OPENING"); s.text = "KILL NOW"; }
+        else if (g.killFar) { s.text = "FAR"; s.warn = true; }
+      } else snprintf(s.note, sizeof s.note, ksp().hasTarget ? "---" : "NO TARGET");
+      return s;
+    }
+    case 4: return st((o.flags & ORB_APPR) ? 1 : 0, o.valid, o.apprRate);
+    case 5: return st(-1, o.valid, o.apprDist);
+  }
+  return s;
+}
 
 RowState dskyRowState(uint8_t program, uint8_t row) {
   const ApFrames &f = apFrames();
   switch (program) {
     case 0: {
       const SummaryFrame &s = f.summary;
-      static const uint8_t mask[5] = { ASC_ARMED, 0x43, LND_ENGAGED, ACF_ANY, 0x47 };
-      const uint8_t flags[5] = { s.ascent, s.orbital, s.landing, s.aircraft, s.rover };
-      if (row >= 5) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
-      return st((flags[row] & mask[row]) ? 1 : 0);
+      if (row >= P00_AUTOPILOTS) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
+      // P30 and P35 share the orbital flags: the burn's page from its mode, APPR on P35
+      uint8_t page = dskyBurnPage(f.orbital.mode);
+      bool burn = s.orbital & (ORB_ARMED | ORB_EXEC);
+      switch (row) {
+        case 0: return st((s.ascent & ASC_ARMED) ? 1 : 0);
+        case 1: return st(burn && page != 35 ? 1 : 0);
+        case 2: return st((burn && page == 35) || (s.orbital & ORB_APPR) ? 1 : 0);
+        case 3: return st((s.landing & LND_ENGAGED) ? 1 : 0);
+        case 4: return st((s.aircraft & ACF_ANY) ? 1 : 0);
+        default: return st((s.rover & 0x47) ? 1 : 0);
+      }
     }
     case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return progRowState(program, row);
     case 11: {
@@ -304,22 +472,7 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       }
       break;
     }
-    case 30: {
-      const OrbitalFrame &o = f.orbital;
-      bool armed = o.flags & ORB_ARMED;
-      switch (row) {
-        case 0: return st(armed && o.mode == BP_MODE_NODE, o.valid, o.dvTotal);
-        case 1: return st(armed && o.mode == BP_MODE_AP, o.valid, o.targetAp);
-        case 2: return st(armed && o.mode == BP_MODE_PE, o.valid, o.targetPe);
-        case 3: return st(armed && o.mode == BP_MODE_INC, o.valid, o.targetInc);
-        case 4: return st((o.flags & ORB_APPR) ? 1 : 0, o.valid, o.apprRate);
-        case 5: return st(-1, o.valid, o.apprDist);
-        case 6: return st((o.flags & ORB_WARP) ? 1 : 0, false, 0, (o.flags & ORB_WARP) ? "AUTO" : "OFF");
-        case 7: return st((o.flags & ORB_STAGE) ? 1 : 0, false, 0, (o.flags & ORB_STAGE) ? "AUTO" : "OFF");
-        case 8: return st(-1, false, 0, o.phase == BP_PHASE_WARP_READY ? "WARP" : nullptr);
-      }
-      break;
-    }
+    case 30: case 35: return orbitalRow(program, row);
     case 63: {
       const LandingFrame &l = f.landing;
       bool on = l.flags & LND_ENGAGED;
@@ -418,8 +571,13 @@ static bool send(uint8_t op, float v) {
   return true;
 }
 
+static void cancelConfirm() { g_v.confirmRow = -1; g_v.confirmText = nullptr; }
+
 static void setProgram(uint8_t id) {
   closeEntries();
+  cancelConfirm();
+  if (g_v.program == 30 && id != 30) g_circAt = 0;     // leaving the page: the choice follows the rule again
+  if (g_v.program == 35 && id != 35) g_matchAt = 0;
   g_hl[pageIndex(g_v.program)] = g_v.highlight;
   g_v.program = id;
   const Page *p = cur();
@@ -460,6 +618,56 @@ static void clKey(bool entr) {
   if (!(entr ? clEntr(row) : clPro(row))) oprErr();
 }
 
+// CIRC AT and MATCH AT (§2.2, §3.4): PRO flips, unless the burn is armed (frozen) or the
+// other cannot be chosen (OPR ERR, and the banner says why)
+static void flipChoice() {
+  const ProgRdv &g = progRdv();
+  if (g_v.program == 30) {
+    if (burnArmed(BP_MODE_CIRC)) { oprErr(); return; }
+    uint8_t to = dskyCircAt() == 1 ? 2 : 1;
+    if (to == 2 && g.circOk && !g.peOk) { oprErr(); g_v.reason = HP_REASON_PE_ATMO; g_v.reasonProg = 30; return; }
+    if (to == 1 && g.circOk && !g.apOk) { oprErr(); g_v.reason = HP_REASON_NO_AP; g_v.reasonProg = 30; return; }
+    g_circAt = to;
+  } else {
+    if (burnArmed(BP_MODE_MATCH)) { oprErr(); return; }
+    g_matchAt = dskyMatchAt() == 1 ? 2 : 1;
+  }
+}
+
+// A burn on P30 or P35: PRO arms with the choice in the payload, or disarms (payload 0).
+// FAR and MATCH FIRST want a second PRO; over 5° TRANSFER is refused here (§11.3).
+static void armBurn(const RowDef *d, const RowState &s) {
+  const ProgRdv &g = progRdv();
+  if (s.engaged == 1) { cancelConfirm(); if (send(d->proOp, 0.0f)) pending(0); return; }
+  float payload = 1.0f;
+  const char *ask = nullptr;
+  switch (d->proOp) {
+    case 0x45: {
+      uint8_t at = dskyCircAt();
+      if (g.circOk && at == 2 && !g.peOk) { oprErr(); g_v.reason = HP_REASON_PE_ATMO; g_v.reasonProg = 30; return; }
+      if (g.circOk && at == 1 && !g.apOk) { oprErr(); g_v.reason = HP_REASON_NO_AP; g_v.reasonProg = 30; return; }
+      payload = at;
+      break;
+    }
+    case 0x46: payload = dskyMatchAt(); break;
+    case 0x47: if (g.killOk && g.killFar && !g.killOpening) ask = "FAR: PRO TO CONFIRM"; break;
+    case 0x62:
+      if (g.planeOk && g.relInc > 5.0f) { oprErr(); g_v.reason = HP_REASON_MATCH_FIRST; g_v.reasonProg = 35; return; }
+      if (g.planeOk && g.relInc > 0.5f) ask = "MATCH FIRST: PRO TO CONFIRM";
+      break;
+  }
+  bool confirmed = g_v.confirmRow == (int8_t)g_v.highlight && g_v.confirmProg == g_v.program;
+  if (ask && !confirmed) {
+    g_v.confirmRow = (int8_t)g_v.highlight; g_v.confirmProg = g_v.program; g_v.confirmText = ask; g_confirmMs = millis();
+    return;
+  }
+  if (confirmed) payload = 2.0f;
+  cancelConfirm();
+  if (!send(d->proOp, payload)) return;
+  pending(1);
+  g_v.highlight = ROW_EXEC;                             // to N09 EXEC
+}
+
 static void doPro() {
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
   if (!d) return;
@@ -469,7 +677,9 @@ static void doPro() {
   if (d->kind == RK_PROGRAM) { setProgram(P00_PROGRAM[g_v.highlight]); return; }
   if (d->kind == RK_DATA) { oprErr(); return; }
   if (d->proOp == OP_LOCAL) { progPro(g_v.program, g_v.highlight); return; }
+  if (d->proOp == OP_CHOICE) { flipChoice(); return; }
   RowState s = dskyRowState(g_v.program, g_v.highlight);
+  if ((g_v.program == 30 || g_v.program == 35) && d->kind == RK_ARM) { armBurn(d, s); return; }
   switch (d->kind) {
     case RK_SETTING:
       oprErr();
@@ -494,7 +704,6 @@ static void doPro() {
       bool arming = !s.engaged;
       if (!send(d->proOp, arming ? 1.0f : 0.0f)) return;
       pending(arming ? 1 : 0);
-      if (g_v.program == 30 && d->kind == RK_ARM && arming) g_v.highlight = 8;   // to N09 EXEC
       return;
     }
   }
@@ -527,7 +736,7 @@ static void doEntr() {
     return;
   }
   if (g_v.masterSilent) { oprErr(); return; }
-  if (g_v.program == 30 && apFrames().orbital.phase == BP_PHASE_BURN) { oprErr(); return; }
+  if ((g_v.program == 30 || g_v.program == 35) && apFrames().orbital.phase == BP_PHASE_BURN) { oprErr(); return; }
   float v = entryValue(d);
   float eps = 0.5f / pow10i(d->dec);
   if (v < d->lo - eps * 0.01f || v > d->hi + eps * 0.01f) { g_v.entryBad = true; oprErr(); return; }
@@ -607,6 +816,7 @@ void dskyTapRow(uint8_t row) {
 void dskyKey(uint8_t k) {
   // The menu covers the page: any key but MENU closes it, then does its own work
   if (g_v.menu && k != K_MENU) g_v.menu = false;
+  if (k != K_PRO) cancelConfirm();                    // anything but the second PRO cancels it
   syncRows();
   int dg = keyDigit(k);
   if (dg >= 0) { doDigit(dg); return; }
@@ -615,7 +825,9 @@ void dskyKey(uint8_t k) {
     case K_NOUN:   if (g_v.entryOpen || g_v.progOpen) { oprErr(); break; }
                    g_v.nounOpen = true; g_v.nounN = 0; break;
     case K_ENTR:   doEntr(); break;
-    case K_PRO:    if (g_v.progOpen || g_v.nounOpen) { oprErr(); break; } doPro(); break;
+    case K_PRO:    if (g_v.progOpen || g_v.nounOpen) { oprErr(); break; }
+                   if (g_v.confirmRow >= 0 && (g_v.confirmRow != (int8_t)g_v.highlight || g_v.confirmProg != g_v.program)) cancelConfirm();
+                   doPro(); break;
     case K_PLUS:   doSign(false); break;
     case K_MINUS:  doSign(true); break;
     case K_CLR:    if (g_v.entryOpen) { g_digits = 0; g_nd = 0; g_v.entryBad = false; refreshEntryText(); }
@@ -669,6 +881,7 @@ static void lights() {
   else if (g_v.program == 1 && d) pro = WHITE;
   else if (d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) pro = GREEN;
   else if (d && d->kind != RK_SETTING && d->kind != RK_DATA) pro = WHITE;
+  if (g_v.confirmRow == (int8_t)g_v.highlight && g_v.confirmProg == g_v.program) pro = flashOn ? AMBER : OFF;   // the second PRO
   ledsSet(K_PRO, pro);
   if (g_v.entryOpen) ledsSet(K_ENTR, AMBER);
   if (g_v.program == 1) {
@@ -691,10 +904,28 @@ static void lights() {
   if (menuLampTest()) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
 }
 
+// The choices' lifetimes (§2.2, §3.4), the confirmation's window, and TRANSFER's hand-over
+// to KILL REL (§11.4: the highlight to EXEC)
+static void watchChoices(uint32_t now) {
+  const OrbitalFrame &o = apFrames().orbital;
+  if (g_v.confirmRow >= 0 && now - g_confirmMs >= CONFIRM_MS) cancelConfirm();
+  if (burnArmed(BP_MODE_CIRC)) { if (o.phase >= BP_PHASE_BURN) g_circRan = true; }
+  else if (g_circRan) { g_circRan = false; g_circAt = 0; }
+  if (burnArmed(BP_MODE_MATCH)) { if (o.phase >= BP_PHASE_BURN) g_matchRan = true; }
+  else if (g_matchRan) { g_matchRan = false; g_matchAt = 0; }
+  const KspData &k = ksp();
+  char key[48]; snprintf(key, sizeof key, "%s|%lu", k.vesselName, (unsigned long)k.nameRx);
+  if (strcmp(key, g_vesselKey)) { snprintf(g_vesselKey, sizeof g_vesselKey, "%s", key); g_circAt = g_matchAt = 0; }
+  bool kx = burnArmed(BP_MODE_KILL) && (o.flags2 & ORB2_KILL_BY_XFER);
+  if (kx && !g_killXfer && g_v.program == 35 && !g_v.entryOpen) g_v.highlight = ROW_EXEC;
+  g_killXfer = kx;
+}
+
 void dskyService() {
   uint32_t now = millis();
   g_v.masterSilent = extMasterSilent();
   watchReasons(now);
+  watchChoices(now);
   if (g_v.pendingRow >= 0) {
     RowState s = dskyRowState(g_pendProg, (uint8_t)g_v.pendingRow);
     if (s.engaged == g_pendWant) g_v.pendingRow = -1;
@@ -715,6 +946,8 @@ void dskyInit() {
   memset(g_hl, 0, sizeof g_hl);
   memset(g_reasonSeen, 0, sizeof g_reasonSeen);
   g_v.pendingRow = g_v.sentRow = -1;
+  g_v.confirmRow = -1;
+  g_circAt = g_matchAt = 0; g_circRan = g_matchRan = g_killXfer = false; g_vesselKey[0] = 0;
   g_v.program = 0;
   g_v.rowCount = PAGES[0].count;
   closeEntries();
@@ -754,7 +987,7 @@ static void clDump(void (*line)(const char *)) {
 void dskyDump(void (*line)(const char *)) {
   if (g_v.program == 1) { clDump(line); return; }
   if (g_v.program == 2) { recDump(line); return; }
-  char b[96];
+  char b[112];
   const Page *p = cur();
   char prog[8], noun[8];
   if (g_v.progOpen) snprintf(prog, sizeof prog, "P%c%c_", g_v.progN > 0 ? '0' + g_v.progDigits[0] : '_', g_v.progN > 1 ? '0' + g_v.progDigits[1] : '_');
@@ -767,10 +1000,11 @@ void dskyDump(void (*line)(const char *)) {
   for (uint8_t r = 0; r < p->count; r++) {
     const RowDef *d = &p->rows[r];
     RowState s = dskyRowState(p->id, r);
-    char val[24] = "";
+    char val[48] = "";
     if (g_v.entryOpen && r == g_v.highlight) snprintf(val, sizeof val, "%s%s", g_v.entryText, g_v.entryBad ? " !" : "_");
     else if (g_v.sentRow == (int8_t)r && g_sentProg == p->id) { dskyFormatValue(d, g_v.sentValue, val, sizeof val); strncat(val, " (sent)", sizeof val - strlen(val) - 1); }
     else if (d->kind == RK_DATA) progValueText(p->id, r, val, sizeof val);
+    else if (s.note[0]) snprintf(val, sizeof val, "%s%s%s", s.text ? s.text : "", s.text ? " " : "", s.note);
     else if (s.text) snprintf(val, sizeof val, "%s", s.text);
     else if (s.hasValue && d->kind != RK_PROGRAM) dskyFormatValue(d, s.value, val, sizeof val);
     const char *mark = s.engaged == 1 ? "ON " : (s.engaged == 0 ? "off" : "   ");
