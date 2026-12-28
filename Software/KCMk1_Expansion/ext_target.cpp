@@ -36,7 +36,7 @@ static volatile uint8_t g_bl[BACKLIGHT_LEN];
 static volatile bool    g_blReady;
 static Slot             g_frames[6];          // 0xA5 … 0xAA
 static Slot             g_panelSlot;          // 0xA3, the panel-state frame (0.7.0)
-static Slot             g_verSlot;            // 0xAB, the versions (0.11.0, master 0.19.0; V91)
+static Slot             g_verSlot;            // 0xA2, the versions (0.11.0, master 0.19.0; V91)
 static volatile uint32_t g_ctlCount;          // CONTROL writes seen (ISR)
 
 static bool       g_released;

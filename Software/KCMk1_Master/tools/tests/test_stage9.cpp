@@ -8,6 +8,9 @@
 #include "hold_autopilot.h"
 #include "infodisp_link.h"
 #include "switches.h"
+#include "sysinfo.h"
+#include "keys.h"
+#include "ksp_frame.h"
 
 #if KCM_EXPANSION
 
@@ -204,11 +207,88 @@ static void testPanelState(Bench &b) {
   Wire1.detach(ADDR_EXPANSION);
 }
 
+
+// The expansion's command verbs (0.19.0): opcodes 0x63-0x66 and the versions frame 0xA2
+static const SimpitSent *lastSent(byte type) {
+  auto &v = stubSimpit().sent;
+  for (auto it = v.rbegin(); it != v.rend(); ++it) if (it->type == type) return &*it;
+  return nullptr;
+}
+static size_t sentCount() { return stubSimpit().sent.size(); }
+static void testVerbs(Bench &b) {
+  printf("expansion: the verbs' opcodes 0x63-0x66, the versions frame (0.19.0)\n");
+  g_attach = true; g_exp = ExpansionSim();
+  powerOnBoot(b, 1, preset);
+  const auto *v = g_exp.last(SYNC_VERSIONS);
+  CHECK(v && v->size() == VERSIONS_LEN, "0xA2 on finding it, 19 bytes");
+  if (v) CHECK((*v)[1] == KCM_MASTER_VERSION_MAJOR && (*v)[2] == KCM_MASTER_VERSION_MINOR && (*v)[3] == KCM_MASTER_VERSION_PATCH
+               && (*v)[4] == 0xFF && (*v)[13] == 0xFF, "the master's own version; units it does not read 0xFF");
+  { uint8_t f[VERSIONS_LEN]; extBuildVersions(f);
+    uint8_t want[3] = { 0xFF, 0xFF, 0xFF }; const char *s = siFirmware();
+    if (s[0] >= '0' && s[0] <= '9') { unsigned a = 0, c = 0, d = 0; sscanf(s, "%u.%u.%u", &a, &c, &d); want[0] = a; want[1] = c; want[2] = d; }
+    CHECK(!memcmp(f + 16, want, 3), "the Sys Info Display's version (%s)", s); }
+  enterFlight(); g_exp.rx.clear(); fly(2100);
+  CHECK(g_exp.count(SYNC_VERSIONS, VERSIONS_LEN) == 1, "and every 2 s");
+
+  stubSimpit().sent.clear();
+  g_exp.command(0x63, 1.0f); fly(150);
+  const SimpitSent *s = lastSent(TIMEWARP_TO_MESSAGE);
+  CHECK(s && s->b.size() == 5 && s->b[0] == TIMEWARP_TO_APOAPSIS, "0x63 1: TIMEWARP_TO Ap");
+  g_exp.command(0x63, -900.0f); fly(150);
+  s = lastSent(TIMEWARP_TO_MESSAGE);
+  float d = 0; if (s) memcpy(&d, &s->b[1], 4);
+  CHECK(s && s->b[0] == TIMEWARP_TO_NOW && d == 900.0f, "0x63 -900: NOW + 900 s (%.0f)", d);
+  g_exp.command(0x64, 3.0f); fly(150);
+  s = lastSent(CAMERA_CONTROL_MODE);
+  CHECK(s && s->b.size() == 1 && s->b[0] == FLIGHT_CAMERA_FREE, "0x64 3: camera FREE");
+  g_exp.command(0x64, 0.0f); fly(150);
+  s = lastSent(CAMERA_CONTROL_MODE);
+  CHECK(s && s->b[0] == CAMERA_NEXT_MODE, "0x64 0: the next mode");
+  size_t n = sentCount();
+  g_exp.command(0x64, 9.0f); fly(150);
+  CHECK(sentCount() == n && g_exp.q.empty(), "0x64 9: no such mode, nothing sent, ACKed");
+  g_exp.command(0x65, 100.0f); fly(150);
+  s = lastSent(12);
+  CHECK(s && s->b[0] == 100, "0x65 100: CAG 100 toggled as numbered");
+  g_panel.ctrlGrp = 2;
+  g_exp.command(0x65, -5.0f); fly(150);
+  s = lastSent(12);
+  CHECK(s && s->b[0] == 45, "0x65 -5 in control group 2: CAG 45 (%u)", s ? s->b[0] : 0);
+  g_panel.ctrlGrp = 1;
+  n = sentCount();
+  g_exp.command(0x65, -41.0f); fly(150);
+  CHECK(sentCount() == n, "0x65 -41: outside a control group, nothing sent");
+  g_exp.command(0x66, (float)0x14); fly(150);
+  s = lastSent(KEYBOARD_EMULATOR);
+  CHECK(s && s->b.size() == 3 && s->b[0] == 0 && s->b[1] == 0x14, "0x66 Caps Lock: a tap");
+  g_exp.command(0x66, (float)(0x58 | 0x400)); fly(150);
+  s = lastSent(KEYBOARD_EMULATOR);
+  CHECK(s && s->b[0] == ALT_MOD && s->b[1] == 0x58, "0x66 Alt+X: the modifier");
+  thrAutoThrottle(THR_OWNER_HOLD, 0.5f); runFor(40);
+  n = sentCount();
+  g_exp.command(0x66, (float)0x58); fly(150);
+  bool key = false; for (size_t i = n; i < stubSimpit().sent.size(); i++) if (stubSimpit().sent[i].type == KEYBOARD_EMULATOR) key = true;
+  CHECK(!key, "0x66 X (THR CUT) refused while an autopilot holds the throttle");
+  thrAutoRelease(THR_OWNER_HOLD); runFor(40);
+  g_exp.command(0x66, (float)(0x78 | 0x800)); fly(150);
+  s = lastSent(KEYBOARD_EMULATOR);
+  CHECK(s && s->b[0] == KEY_DOWN_MOD && s->b[1] == 0x78 && keyHeld(0x78), "0x66 F9 held: KEY_DOWN");
+  fly(1000);
+  s = lastSent(KEYBOARD_EMULATOR);
+  CHECK(s && s->b[0] == KEY_UP_MOD && !keyHeld(0x78), "let go 1 s later: KEY_UP");
+  leaveFlight();
+  n = sentCount();
+  g_exp.command(0x65, 3.0f); runFor(200);
+  CHECK(sentCount() == n && g_exp.q.empty(), "out of flight: nothing sent, ACKed");
+  Wire1.detach(ADDR_EXPANSION);
+}
+
 void runStage9() {
   Bench b;
   testAbsent(b);
   testLink(b);
   testPanelState(b);
+  testVerbs(b);
 }
 
 #else   // KCM_EXPANSION 0: nothing of the link is built

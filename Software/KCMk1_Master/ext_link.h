@@ -27,5 +27,6 @@ void  extService();                                // reads, commands, the 100 m
 void  extSendBacklight(const uint8_t *frame, uint8_t n);   // carriers.cpp's BACKLIGHT frame (no-op while absent)
 const ExtStatus &extStatus();
 #if KCM_EXPANSION
+uint8_t extBuildVersions(uint8_t *f);           // the 0xA2 frame into f (VERSIONS_LEN); its length (0.19.0)
 uint8_t extBuildPanelState(uint8_t *f);         // the 0xA3 frame into f (PANEL_STATE_LEN); its length
 #endif

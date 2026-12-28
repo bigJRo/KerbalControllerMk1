@@ -179,6 +179,8 @@ def config_check():
         ("LEN_SUMMARY", midl, r"IDL_LEN_SUMMARY\s*=\s*(\d+)"),
         ("SYNC_PANEL_STATE", mcfg, r"\bSYNC_PANEL_STATE\s*=\s*(0x[0-9A-Fa-f]+)"),
         ("LEN_PANEL_STATE", mcfg, r"\bPANEL_STATE_LEN\s*=\s*(\d+)"),
+        ("SYNC_VERSIONS", mcfg, r"\bSYNC_VERSIONS\s*=\s*(0x[0-9A-Fa-f]+)"),
+        ("LEN_VERSIONS", mcfg, r"\bVERSIONS_LEN\s*=\s*(\d+)"),
     ]
     for name, text, pat in pairs:
         a = num(r"\b%s\s*=\s*(0x[0-9A-Fa-f]+|\d+)" % name, mine)

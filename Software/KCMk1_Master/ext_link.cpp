@@ -24,6 +24,21 @@
              the expansion's checklists read (Expansion_Checklists.md §7; 0.16.0).
      BACKLIGHT with the 7" displays' (carriers.cpp), at once on a change and every 2 s.
 
+     Versions every 20th cycle and on finding it: the 19-byte frame 0xA2, the firmware
+             versions this master knows (its own and the Sys Info Display's; 0xFF for a
+             unit it does not read) for the expansion's V91 (0.19.0).
+
+   Four opcodes are the expansion's own (its verbs, Expansion_Verbs.md §8; 0.19.0), sent
+   to KSP only in flight with the link up (never in demo), ACKed either way:
+     0x63 WARP_TO       v 1 Ap, 2 Pe, 3 the next node, 4 the SOI change, 5 morning; v < 0
+                        −seconds from now (TIMEWARP_TO)
+     0x64 CAMERA        v 0 the next mode, else Simpit's flight camera mode 2..6
+     0x65 ACTION_GROUP  v 1..255 toggles that custom action group; v −1..−40 toggles
+                        that group within the panel's control group (cagNumber)
+     0x66 KEY           v = vk | modifier << 8 | 0x800 for a 1 s hold; X and Z alone
+                        (THR CUT, THR FULL) are refused while an autopilot holds the
+                        throttle
+
    Two opcodes differ from Information Display 2: 0x12 HOLD_AP_OFF is ACKed and ignored
    (the expansion has no A/P OFF, expansion spec D8), and 0x60 MARK is counted in the
    Information Displays' summary (byte 9), which puts a mark on the ROVER MAP (expansion
@@ -48,7 +63,12 @@
 #include "switches.h"
 #include "cag.h"
 #include "panels.h"
+#include "ksp_out.h"
+#include "ksp_frame.h"
+#include "keys.h"
+#include "sysinfo.h"
 #include <string.h>
+#include <stdlib.h>
 
 #if KCM_EXPANSION
 
@@ -56,6 +76,13 @@ static const uint8_t EXT_REQ_PROCEED  = 0x2;      // requestType (I2C spec §15.
 static const uint8_t EXT_OP_AP_OFF    = 0x12;
 static const uint8_t EXT_OP_MARK      = 0x60;
 static const uint8_t EXT_ALT_EVERY    = 5;        // every fifth cycle: the flying autopilot's frame
+static const uint8_t EXT_OP_WARP_TO   = 0x63;     // the expansion's verbs (0.19.0)
+static const uint8_t EXT_OP_CAMERA    = 0x64;
+static const uint8_t EXT_OP_ACTION_GROUP = 0x65;
+static const uint8_t EXT_OP_KEY       = 0x66;
+static const uint8_t EXT_VERSIONS_EVERY = 20;     // cycles between versions frames (2 s)
+static const uint32_t EXT_KEY_HOLD_MS = 1000;     // V27's held keys (LOAD)
+static const uint8_t EXT_CTRL_GROUP_MAX = 40;     // V38's slots in a control group
 
 static ExtStatus g_ext;
 static uint8_t   g_lastSeq;
@@ -85,6 +112,8 @@ static bool readStatus(uint8_t *b) {
   return true;
 }
 
+static void pushVersions();
+
 static void becomePresent(const char *how) {
   g_ext.present = true;
   g_master.expansionPresent = true;
@@ -94,6 +123,7 @@ static void becomePresent(const char *how) {
   dbg(DBG_DISPLAY, "expansion %s, fw %u.%u.%u", how, g_ext.fw[0], g_ext.fw[1], g_ext.fw[2]);
   sendControl(0);
   if (g_haveBl) extBusWrite(ADDR_EXPANSION, g_bl, BACKLIGHT_LEN);
+  pushVersions();
 }
 
 static void becomeAbsent() {
@@ -105,9 +135,87 @@ static void becomeAbsent() {
          g_fails, (unsigned long)(EXT_REPROBE_MS / 1000));
 }
 
+static int16_t  g_heldKey = -1;                   // a V27 hold, let go after EXT_KEY_HOLD_MS
+static uint32_t g_heldKeyMs;
+
+static bool kspFlying() { return kspAllowed() && g_vessel.inFlight; }
+
+// The expansion's command verbs (0.19.0). False: not sent (logged).
+static bool applyVerb(uint8_t op, float v) {
+  if (!kspFlying()) { dbg(DBG_AP, "expansion: op %02X not sent (not in flight)", op); return false; }
+  long n = lrintf(v);
+  switch (op) {
+    case EXT_OP_WARP_TO: {
+      static const uint8_t INSTANT[] = { 0, TIMEWARP_TO_APOAPSIS, TIMEWARP_TO_PERIAPSIS, TIMEWARP_TO_NEXT_MANEUVER,
+                                         TIMEWARP_TO_NEXT_SOI, TIMEWARP_TO_NEXT_MORNING };
+      if (n >= 1 && n <= 5) return kspTimewarpTo(INSTANT[n], 0.0f);
+      if (n < 0) return kspTimewarpTo(TIMEWARP_TO_NOW, (float)-n);
+      return false;
+    }
+    case EXT_OP_CAMERA: {
+      if (n != 0 && (n < FLIGHT_CAMERA_AUTO || n > FLIGHT_CAMERA_LOCKED)) return false;
+      byte m = n == 0 ? (byte)CAMERA_NEXT_MODE : (byte)n;
+      return kspSend(CAMERA_CONTROL_MODE, m);
+    }
+    case EXT_OP_ACTION_GROUP:
+      if (n >= 1 && n <= 255) return kspCag(CAG_TOGGLE, (uint8_t)n);
+      if (n <= -1 && n >= -EXT_CTRL_GROUP_MAX) return kspCag(CAG_TOGGLE, cagNumber((uint8_t)-n));
+      return false;
+    case EXT_OP_KEY: {
+      if (n < 0 || n > 0xFFF) return false;
+      int16_t vk = (int16_t)(n & 0xFF);
+      uint8_t mod = (uint8_t)((n >> 8) & 0x07);
+      bool hold = n & 0x800;
+      if (!mod && (vk == 0x58 || vk == 0x5A) && thrAutoOwned()) {   // THR CUT, THR FULL
+        dbg(DBG_AP, "expansion: key %02X refused, an autopilot holds the throttle", vk);
+        return false;
+      }
+      if (!hold) return keyTap(vk, mod);
+      if (g_heldKey >= 0) keyHold(g_heldKey, false);
+      if (!keyHold(vk, true)) return false;
+      g_heldKey = vk; g_heldKeyMs = millis();
+      return true;
+    }
+  }
+  return false;
+}
+
+static void serviceHeldKey() {
+  if (g_heldKey >= 0 && millis() - g_heldKeyMs >= EXT_KEY_HOLD_MS) { keyHold(g_heldKey, false); g_heldKey = -1; }
+}
+
+static void versionOf(const char *s, uint8_t *out) {   // "X.Y.Z" into 3 bytes; 0xFF each if unknown
+  memset(out, 0xFF, 3);
+  if (!s || *s < '0' || *s > '9') return;
+  char *e;
+  for (uint8_t i = 0; i < 3; i++) {
+    long x = strtol(s, &e, 10);
+    if (e == s || x < 0 || x > 254) { memset(out, 0xFF, 3); return; }
+    out[i] = (uint8_t)x;
+    if (*e != '.') break;
+    s = e + 1;
+  }
+}
+
+uint8_t extBuildVersions(uint8_t *f) {
+  memset(f, 0xFF, VERSIONS_LEN);
+  f[0] = SYNC_VERSIONS;
+  f[1] = KCM_MASTER_VERSION_MAJOR; f[2] = KCM_MASTER_VERSION_MINOR; f[3] = KCM_MASTER_VERSION_PATCH;
+  versionOf(siFirmware(), f + 16);                   // the Information, Annunciator and Resource
+  return VERSIONS_LEN;                               // Displays' versions are not read: 0xFF
+}
+
+static void pushVersions() {
+  uint8_t f[VERSIONS_LEN];
+  extBusWrite(ADDR_EXPANSION, f, extBuildVersions(f));
+}
+
 static void applyCommand(uint8_t op, float v) {
   g_ext.commands++;
   switch (op) {
+    case EXT_OP_WARP_TO: case EXT_OP_CAMERA: case EXT_OP_ACTION_GROUP: case EXT_OP_KEY:
+      if (applyVerb(op, v)) dbg(DBG_AP, "expansion: op %02X %ld sent to KSP", op, lrintf(v));
+      return;
     case EXT_OP_AP_OFF:
       dbg(DBG_AP, "expansion: HOLD_AP_OFF ignored (no A/P OFF on the expansion)");
       return;
@@ -229,6 +337,7 @@ void extSendBacklight(const uint8_t *frame, uint8_t n) {
 
 void extService() {
   uint32_t now = millis();
+  serviceHeldKey();
   if (!g_ext.present) {
     if (now - g_lastProbeMs < EXT_REPROBE_MS) return;
     g_lastProbeMs = now;
@@ -243,6 +352,7 @@ void extService() {
     sendControl(0);
     pushPanelState();
     pushFrames();
+    if (g_cycle % EXT_VERSIONS_EVERY == EXT_VERSIONS_EVERY - 1) pushVersions();
     g_cycle++;
     return;
   }
