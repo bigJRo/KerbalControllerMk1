@@ -57,7 +57,7 @@ items (front 9 → 10, 10 → 11, 8 → 9, 6 → 7; rear 9 → 10, 11 → 12, 7 
 - The Ø3.8 mounting holes (C) are offset on purpose: 10.5 mm from the left edge, 19.6 mm and
   22.5 mm from the right, to suit the enclosure (owner).
 - Switch Group 1 is engraved MSTR · DISPL · SCE · UPTLM / LTG · A/P · ENGINE · THRTL (B16–B23).
-  DISPL and RST are the panel abbreviations of DISP and RESET (Module UI Reference §6.2).
+  The engraved DISPL and RST are the names used in the manual and the developer documents (owner, 2026-12-28).
 - The 22 mm cover over the ABORT button is part 90000002 (Fusion listed 90000001, which is the MBK keycap
   on the 7-Segment modules and the Expansion Keyboard).
 - The A/P switch is engraved INHIB / ENAB (renamed from ARM, 2026-11-25).
