@@ -775,7 +775,7 @@ All CAG numbers carry the control-group offset.
 | | C6 | C5 | C4 | C3 | C2 | C1 |
 |---|---|---|---|---|---|---|
 | **R1** | [CTRL PT] PRI | UN DOCK | [EVA] EVA CHUTE | [EVA] JUMP / LET GO | [EVA] BOARD | [EVA] EVA LIGHTS |
-| **R2** | [CTRL PT] ALT | [EVA] FLAG | [EVA] HELM | [EVA] GRAB | [EVA] CONST | [EVA] JET PACK |
+| **R2** | [CTRL PT] ALT | [EVA] FLAG | [EVA] HELMET | [EVA] GRAB | [EVA] CONST | [EVA] JET PACK |
 
 | Input | Label | Function | Active when | Action | LED | Colour today |
 |---|---|---|---|---|---|---|
@@ -786,7 +786,7 @@ All CAG numbers carry the control-group offset.
 | B4 | [EVA] JUMP / LET GO | Jump / let go | EVA | Key Space | As B0 | CHARTREUSE |
 | B5 | [EVA] GRAB | Grab | EVA | Key F | As B0 | SEAFOAM |
 | B6 | [EVA] EVA CHUTE | EVA parachute | EVA | Key P | As B0 | AMBER |
-| B7 | [EVA] HELM | Helmet toggle | EVA | Key O | As B0 | SKY |
+| B7 | [EVA] HELMET | Helmet toggle | EVA | Key O | As B0 | SKY |
 | B8 | UN DOCK (new label; artwork made, to be fitted) | Undock / decouple docking ports | Always | CAG 37 toggle | Lit while the group is active | GOLD |
 | B9 | [EVA] FLAG | Plant flag | EVA | Key G | As B0 | SEAFOAM |
 | B10 | [CTRL PT] PRI | Primary control point | Always | CAG 35 (below) | Lit while active | ROSE |
@@ -1093,4 +1093,4 @@ Superseded by the confirmed panel review (Inventory §10) and the master design.
 | 6.7 | 2026-11-27 | **§5.5:** the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no change on the modules). |
 | 6.8 | 2026-11-29 | **§5.3, §13: Dual Encoder as built (V2.1, KC-01-1860).** Both encoders are on the module: no Encoder boards (KC-01-1850 / 1851), no 5-pin encoder headers (H1 is the UPDI header) and no safe-switch terminal. The wiring diagram and its print figures (`assets/KCMk1_Wiring_Diagram`, `KCMk1_Wiring_SideB`, `KCMk1_Wiring_Overview`) are redrawn to match (pre-order review 3.2.5, 7.4.13). |
 | **6.9** | **2026-12-05** | **§5.5:** current versions after the pre-order firmware follow-ups (`Preorder_Review.md` 7.3.1, §5): KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0 and Kerbal7SegmentCore 2.2.0 cap every RGB channel at 96 of 255 (KerbalModuleCommon 1.10.0; the bulb test's white too), and the Throttle 2.6.0 stops its motor after 0.5 s against a stall. Master firmware v0.11.0. |
-| 6.10 | 2026-12-28 | **§6.2, §10, §11:** switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). |
+| 6.10 | 2026-12-28 | **§6.2, §10, §11:** switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). **§9.7:** AUX CTRL B7 is HELMET, written out as on the label and the panel render (owner, 2026-12-28; was HELM). |
