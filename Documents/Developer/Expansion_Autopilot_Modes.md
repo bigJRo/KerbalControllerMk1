@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.12 (E-33, E-31, E-39, E-32, E-35, E-34, E-45 and E-37: answers taken; E-36 TGT for review)  
+**Version:** 0.13 (E-33, E-31, E-39, E-32, E-35, E-34, E-45, E-37 and E-36: answers taken; E-38 TRANSFER for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -15,8 +15,8 @@
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
 | 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
-| 9 | E-36 | TGT (landing) | P63 | §10, for review |
-| 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
+| 9 | E-36 | TGT (landing) | P63 | §10, answers taken |
+| 10 | E-38 | Rendezvous TRANSFER | P35 | §11, for review |
 | 11 | E-40 | Event sequencer | new page | to come |
 
 ---
@@ -657,7 +657,7 @@ From TARGETINFO, as APPR and LAND use it: the distance `D`, the line of sight's 
 - the horizontal distance `d = D·cos ε`, toward `β`; the height difference `D·sin ε` is shown, not used (the vertical is DESC's or HOVR's, on the radar altitude);
 - the horizontal velocity from the surface velocity's speed, heading and pitch. The landing autopilot does not take the surface velocity's direction yet; it gets it from the same Simpit message the hold autopilot reads (`srfVelHeading`, `srfVelPitch`), a new `lpIngest…` argument.
 
-**A vessel, not a flag.** Simpit's target message does not say what the target is, so the crew chooses: TGT's row steps **OFF → ON → BESIDE**. ON lands on the target (a flag, which a lander can stand on). BESIDE lands **25 m** short of it, on the side approached from: the aim point is the target less 25 m along the horizontal line from the vessel to the target as it was at engage, held fixed against the target after that, so the aim does not swing round as the vessel closes. Question 3 (§10.8).
+**A vessel, not a flag.** Simpit's target message does not say what the target is, so the crew chooses: TGT's row steps **OFF → ON → BESIDE**. ON lands on the target (a flag, which a lander can stand on). BESIDE lands **25 m** short of it, on the side approached from: the aim point is the target less 25 m along the horizontal line from the vessel to the target as it was at engage, held fixed against the target after that, so the aim does not swing round as the vessel closes. (Owner, 2026-12-28.)
 
 ### 10.3 The lateral law
 
@@ -675,7 +675,7 @@ Three loops, outermost first, run at the landing autopilot's rate:
 
 ### 10.4 Near the ground
 
-- **Holding height.** Under **50 m** radar, if the aim is more than **10 m** away, DESC's rate is clamped at 0 (no descent) until it is within 10 m: the banner reads `TGT WAIT`. A lander never comes down off the target because the descent outran the translation. With HOVR this is already so (HOVR holds its height). Question 2 (§10.8).
+- **Holding height.** Under **50 m** radar, if the aim is more than **10 m** away, DESC's rate is clamped at 0 (no descent) until it is within 10 m: the banner reads `TGT WAIT`. A lander never comes down off the target because the descent outran the translation. With HOVR this is already so (HOVR holds its height). (Owner, 2026-12-28.)
 - **Over.** Within **3 m** and under **0.5 m/s** sideways: `OVER`, the row's state turns green.
 - **The last 10 m.** Under 10 m radar the position loop stops (loop 1 sets `v_want = 0`): only the sideways speed is nulled, the tilt limited to 5°, so the vessel lands upright, not leaning into a last correction.
 - **Touchdown.** LANDED ends TGT with DESC, as the landing autopilot ends now.
@@ -696,7 +696,7 @@ P63 has eight rows, and E-39 adds AUTO CHUTE and AUTO GEAR (N09, N10): ten. One 
 |---|---|---|---|---|
 | N11 | TGT | *mode*: PRO steps OFF → ON → BESIDE → OFF | ON / BESIDE / WAIT / OVER (green) / FAR (amber) | **APPR SPD**, m/s (10; 1 to 50) |
 
-TILT has no row: 20° in the master's landing config, changed over the master's serial console like its other tuning. Question 1 (§10.8).
+TILT has no row: 20° in the master's landing config, changed over the master's serial console like its other tuning (owner, 2026-12-28: TILT rarely changes per landing).
 
 **Panel.** While TGT is engaged, P63 draws a **plan view** in place of the radar tape: the aim at the centre with 3 m and 10 m rings, the vessel, its sideways velocity as an arrow, the target vessel's position when BESIDE, the distance and bearing, and a tilt gauge against TILT.
 
@@ -710,9 +710,67 @@ TILT has no row: 20° in the master's landing config, changed over the master's 
 
 Master selftest: `d` and the aim from the target's line of sight; BESIDE's aim 25 m short on the approach side and held against the target; the three loops (the speed profile, the acceleration cap at TILT, the tilted reference); the throttle feedforward; the holding height (DESC clamped at 0 under 50 m beyond 10 m); OVER; the last 10 m upright at 5°; HOVR engaged when nothing is; starting at BRAKE's hand-over; FAR and its confirmation; the lost target nulling the drift before ending; the stick ending TGT; ENTRY refusing it. Expansion selftest: N11's three states and the speed value, the plan view, the 64-byte frame.
 
-### 10.8 Questions for the owner
+### 10.8 The owner's answers (2026-12-28)
 
-1. **The rows (§10.6).** P63 has room for one more row. TGT as a mode with the approach speed as its value, and TILT fixed at 20° in the master's config? Or a page of its own (P64 LANDING TGT) with TILT as a row? The proposal is the one row: TILT rarely changes per landing.
-2. **Holding height (§10.4).** Stop the descent under 50 m until within 10 m of the aim? The proposal is yes: landing off the aim is worse than waiting.
-3. **Vessels (§10.2).** BESIDE as the row's third state, landing 25 m short of a vessel on the approach side? Or always on the aim, the crew planting a flag beside the base? The proposal is BESIDE.
+1. **The rows:** one row, TGT with APPR SPD as its value; TILT fixed at 20° in the master's config (§10.6).
+2. **Holding height:** the descent stops under 50 m until within 10 m of the aim (§10.4).
+3. **Vessels:** BESIDE as the row's third state, 25 m short on the approach side (§10.2).
 
+---
+
+## 11. E-38 TRANSFER (P35)
+
+### 11.1 What it does
+
+The middle of a rendezvous. With the planes matched (MATCH, §3), TRANSFER waits until the target is at the right angle ahead, then raises (or lowers) the orbit so that the vessel arrives at the target's orbit as the target does. The rest is the chain P35 already holds: KILL REL at the closest approach (§5), then APPR to HOLD AT.
+
+### 11.2 The plan
+
+- **The two orbits.** The vessel's from ORBIT_INFO. The target's from its state vector, as MATCH and the launch window work it (`computePlane`, §3, §9.2): `r_t = r + D·los`, `v_t = v − V·rel`, then its elements (a, e, the argument of periapsis and the true anomaly, in the vessel's plane).
+- **The transfer** is a half-orbit from the burn point at radius `r1` to the opposite point at `r2`, the target orbit's radius there: semi-major axis `a_x = (r1 + r2) / 2`, time `T = π·√(a_x³ / μ)`.
+- **The phase.** At the burn the target must be ahead by `θ = π − (the angle the target covers in T)`. The target's angle ahead now, `φ`, closes at the difference of the two angular rates, so the burn is at the first time `t_b` ahead where the angle ahead is θ.
+- **Elliptic orbits.** Neither orbit has to be circular: the master propagates both by Kepler's equation and solves for `t_b` by iteration (r1 at the burn, r2 at the arrival point, the target's angle covered in T, then again), three passes being enough for the near-circular orbits a rendezvous starts from. It is the same Kepler step as PHASE (§9.8).
+- **The burn** is prograde (r2 > r1) or retrograde, sized by vis-viva at r1 as `bpPlanApsis` sizes its burns, and the executor's usual live cut: it ends when the **opposite apsis** reaches r2 (the AP or PE mode's cut, the apsis being the one the transfer raises or lowers).
+- **The closest approach** after the burn: both orbits propagated over the transfer's last quarter in 200 steps, the least distance and its time. Shown before the burn (as planned) and after it (as flown).
+
+### 11.3 Refusals and warnings
+
+- **NO TARGET**, **TGT SOI** (the target not in the same sphere of influence): refused, as MATCH.
+- **Planes.** The plan assumes one plane. Over **0.5°** of relative inclination the row reads `MATCH FIRST` in amber and arming takes a **second PRO** (the pattern of FAR and NO PASS); over **5°** it is refused (`MATCH FIRST`), since the transfer cannot meet the target at all.
+- **Close orbits.** When the two orbits are within 1 % in radius, the phase closes so slowly that the wait runs to weeks: the row shows the wait in days (`T-12d 03:10`), and the crew can lower or raise the orbit first. Question 2 (§11.7).
+- **Hyperbolic** either orbit: refused (`NO ORBIT`).
+
+### 11.4 Waiting, the burn and after
+
+As every burn on P30 and P35: PLANNED shows the time to the burn, the ΔV and the planned closest approach; EXEC aligns; with WARP on, a second EXEC warps to the burn (the executor's own lead); the burn; DONE shows the closest approach as flown (`CA 840 m  T-31:12`).
+
+The plan is remade while PLANNED and ALIGN, as the others: a move of more than 5 s or 10 % returns to PLANNED with `RE-PLANNED`.
+
+**After DONE**, what follows is question 1 (§11.7): the owner chose for KILL REL that it ends at DONE and the crew presses the next PRO (§5.7).
+
+### 11.5 The row, the panel and the frames
+
+P35 N03, `LATER` until now:
+
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N03 | TRANSFER | *arm*: PRO arms and moves the highlight to EXEC; a second PRO over 0.5° (§11.3) | ARMED / SAFE / MATCH FIRST (amber) | Before the burn the time and the planned closest approach, `T-24:10  CA 1.2 km`; after it the closest approach as flown |
+
+**Panel.** P35 draws the two orbits from above, the vessel's and the target's, with the burn point, the transfer half-ellipse (yellow, as the other planned tracks), the arrival point and the target's position at arrival; the phase angle now against the one wanted in a window.
+
+**Frames.**
+
+- Orbital frame `0xA8` byte 2 **mode 8 = TRANSFER**; floats [5] to [8] as every burn; byte 6 bit 0 raising (0) or lowering (1), bit 1 MATCH FIRST.
+- The frame grows 52 → **60** bytes: float [11] the closest approach (m), [12] the time to it (s). Both are used by KILL REL as well, which can show the transfer's closest approach before its own plan takes over. Within the Information Displays' 64 bytes; their ORBITAL AP console banner reads `TRANSFER` (Information Display 1.30.0).
+- Opcode **`0x62` `ARM_TRANSFER`**: 0 disarm, 1 arm, 2 arm with MATCH FIRST confirmed; the expansion's, next to 0x61 (the consoles get no TRANSFER button). The master refuses 1 over 0.5°.
+- Reasons **`MATCH FIRST`**, **`NO ORBIT`**; `NO TARGET`, `TGT SOI`, `RE-PLANNED` as now.
+
+### 11.6 Checks
+
+Master selftest: the target's elements from its state vector against known orbits; the Hohmann time and phase on circular orbits against the closed form; the iteration on elliptic ones, checked by propagating both to the arrival; raising and lowering; the cut on the opposite apsis; the closest approach search; MATCH FIRST's warning and refusal; TGT SOI, NO ORBIT; the wait shown in days; re-planning. Expansion selftest: N03's states, the value before and after the burn, the 60-byte frame.
+
+### 11.7 Questions for the owner
+
+1. **After the transfer (§11.4).** End at DONE, the crew arming KILL REL with the next PRO (as you chose for KILL REL)? Or arm KILL REL automatically at DONE, so the chain runs on to the closest approach (it still waits for EXEC to align)? The proposal is to arm it automatically, the highlight on EXEC: the transfer has no other sensible next step, and EXEC keeps the crew's go-ahead.
+2. **Long waits (§11.3).** When the orbits are close and the wait is long, show the wait only, or add a phasing option that first moves the vessel to a lower or higher orbit to make the wait one or two orbits? The proposal is the wait only for now: a phasing option is a second planned burn on P35 and can be added later.
+3. **A correction on the way (§11.4).** Offer a small correction burn halfway, aimed by the closest approach as flown? Or leave a miss to KILL REL, which works from where the craft are? The proposal is no correction: KILL REL from a few kilometres away is the usual practice, and it needs no new mode.
