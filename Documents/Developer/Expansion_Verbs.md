@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Verbs (Design)
 
 **Document:** design for expansion spec item E-46 (the VERB key)  
-**Version:** 0.1 (for the owner's review)  
+**Version:** 0.2 (for the owner's review)  
 **Date:** 2026-12-28  
 **Status:** Design. Nothing is built. The questions in §9 are open.
 
@@ -12,7 +12,7 @@ Since the keypad was designed (expansion spec D11, 2026-12-24), VERB has been re
 - the command module's Comanche 055 (Apollo 11), `listings/Comanche055/ASSEMBLY_AND_OPERATION_INFORMATION.agc`;
 - the lunar module's Luminary 099, the same file under `listings/Luminary099/`.
 
-The notes on the Space Shuttle, Orion (Artemis) and Crew Dragon are from general knowledge, not from documents read for this design (§7).
+The Shuttle's structure and Orion's controls are from NASA documents (§7). The Shuttle's key names, and Crew Dragon, are from general knowledge and are marked so.
 
 ---
 
@@ -84,7 +84,7 @@ The nouns are global: the same number means the same thing on every page. Apollo
 
 | Verb | Apollo | Here | Notes |
 |:-:|---|---|---|
-| **V05** | Display octal | `V05 N09`: the last three disconnect and refusal reasons as codes, newest first, with their labels on the banner as each is selected with the encoder | The Shuttle's FAULT SUMM in Apollo form. The banner keeps only the last one today |
+| **V05** | Display octal | `V05 N09`: the last three disconnect and refusal reasons as codes, newest first, each with its MET; its label on the banner as each is selected with the encoder | The Shuttle's FAULT SUMM in Apollo form. The banner keeps only the last one today |
 | **V06** | Display decimal | Show a noun once, frozen. `V06 N42` | For reading off a value to write down |
 | **V16** | Monitor decimal | Show a noun live, once a second; it stays through page changes. `V16 N44` | The main reason for the verbs |
 | **V32** | Recycle | On a request, recycle: re-plan the armed burn (the master's REPLAN), or re-ask a checklist prompt later | Only where §5 says so |
@@ -151,17 +151,48 @@ The header's four lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED) gain the Apollo
 
 ## 7. Ideas From the Shuttle, Orion and Dragon
 
-These come from general knowledge of those cockpits, not from documents read for this design. With access to NASA's technical reports server (`ntrs.nasa.gov`) they could be checked against the flight software manuals and crew checklists.
+### 7.1 The Space Shuttle
 
-- **Space Shuttle (GPC keyboard and displays).**
-  - Flight phases were OPS and major modes (OPS 1 ascent, MM 101 to 106; OPS 2 on orbit; OPS 3 entry). The program numbers already work this way.
-  - **SPEC** displays opened over the current OPS without leaving it: the display verbs (V06, V16, V82, V83, V90) play that part here.
-  - **SYS SUMM** and **FAULT SUMM** became V91 and `V05 N09`.
-  - **ITEM** entries set a value by number and EXEC; NOUN and ENTR on a row already do that.
-  - **RESUME** went back to the last display: question 5 suggests it for V34.
-  - **DAP A / B** became the V46 option.
-- **Orion (Artemis).** A glass cockpit with cursor control and display formats, few hard keys, and automated sequences run by the flight software with the crew monitoring. The event sequencer (E-40) is that idea here. A verb could start or stop the sequencer from any page (V40-series numbers are free once the IMU verbs are gone), but P03's rows already do that.
-- **Crew Dragon.** Touchscreens for nearly everything, with a few critical commands (abort among them) kept as guarded physical controls that take a deliberate second action. Its idea is kept here as the request pattern: a critical action on this panel always needs a deliberate PRO on a flashing verb (`V36`, `V96`, `V97`, `V99`).
+**Sourced.** From *Space Shuttle Avionics System* (NASA SP-504, 1989, §4: NTRS 19900015844), *Space Shuttle News Reference* (1981, NTRS 19810022734) and *Wings in Orbit* (NASA, 2011, "Operating Software for Avionics System": NTRS 20110011792):
+
+- **The structure.** The flight software was divided into **operational sequences (OPS)**, each a memory load for a mission phase. Each OPS had one or more **major modes**, split into blocks tied to display pages. Moving from block to block, or from mode to mode, was keyed by the crew or, in some cases, made by the software on an event.
+- **The modes.** *Wings in Orbit* lists them as follows:
+
+  | OPS | Phase | Major modes |
+  |:-:|---|---|
+  | 9 | Pre-count / post-landing | 901 configuration monitor |
+  | 1 | Ascent | 101 terminal count, 102 first stage, 103 second stage, 104 OMS-1 insertion, 105 OMS-2, 106 insertion coast |
+  | 6 | Return to launch site | 601 |
+  | 2 | On orbit | 201 orbit coast, 202 maneuver execution |
+  | 8 | On-orbit checkout | 801 |
+  | 3 | Entry | 301 pre-deorbit coast, 302 deorbit execution, 303 pre-entry monitor, 304 entry, 305 landing |
+  | 2 / 4 (systems management) | Orbit | 201 orbit operations, 202 payload bay doors |
+- **Three kinds of display.** Major modes did the primary work of an OPS. **Specialist functions (SPEC)** were secondary or background work, called up only from the keyboard, with their own pages and item entries. **Display functions (DISP)** only showed data and did no processing of their own.
+- **The keyboard.** A display electronics unit, a CRT and a keyboard formed each multifunction display station. The 1981 reference gives each keyboard 32 keys with lit legends. SP-504 says keystrokes were shown on a message line at the bottom of the CRT, for the crew to check before execution. The keyboard unit checked a keyed message and sent its checksum to the computers.
+- **Caution and warning, and system management.** These ran in the computers on orbit, alongside the dedicated caution-and-warning panel.
+
+**Not found in these documents, from general knowledge.** The keys' names: digits and the hex letters A to F, +, −, decimal point, ITEM, EXEC, PRO, OPS, SPEC, RESUME, CLEAR, GPC/CRT, I/O RESET, SYS SUMM, FAULT SUMM, MSG RESET and ACK. That makes 32, which matches the count in the 1981 reference. The usual entries were:
+
+- `OPS 201 PRO` to change OPS or major mode;
+- `SPEC 18 PRO` to call a SPEC;
+- `ITEM 27 +5 EXEC` to set an item on a page;
+- RESUME to go back from a SPEC or DISP to the major mode's page.
+
+A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed the recent fault messages with their times. The DAP had A and B sets.
+
+**What this changes in the design:**
+
+- **SPEC and DISP fit the verbs.** The expansion's P20 to P42 are already DISP-like programs: they calculate but never fly. The verbs' registers (V06, V16) are a lighter DISP that does not leave the page.
+- **RESUME backs question 5.** A V34 with nothing to end goes back to the page before.
+- **The fault history should carry times.** `V05 N09` gains the MET of each reason, as FAULT SUMM had. The PROG lamp's two steps (it lights at once; RSET clears it after the history is read) match ACK and MSG RESET.
+- **Events can advance the mode.** The Shuttle moved from MM 102 to 103 on its own, at booster separation. Apollo did the same from P63 to P64. A new option, **auto program advance**: an autopilot page follows its autopilot, so P11 opens P30 when the ascent ends with a burn left, and P63 shows P23 after touchdown. This needs an owner decision (question 6).
+- **The keyed line is checked before it runs.** On the Shuttle, the keyed entry was shown on a message line before it was sent. Here the VERB and NOUN boxes show the entry in amber until ENTR, which does the same.
+- **ITEM … EXEC and PRO.** The Shuttle used EXEC to set an item and PRO to move to a new mode, as the expansion uses ENTR for a value and PRO for an action. No change.
+
+### 7.2 Orion and Crew Dragon
+
+- **Orion (Artemis).** From NASA's *How to Fly NASA's Orion Spacecraft* (2025): Orion flies autonomously most of the time. The crew have rotational and translational hand controllers, three display screens worked with a **cursor control device** (usable under launch and entry loads, when the screens are out of reach), and a switch interface panel with a backup set of switches to fly the vehicle if a display or hand controller fails. The rest, from general knowledge: a glass cockpit with cursor control and display formats, few hard keys, and automated sequences run by the flight software with the crew monitoring. The event sequencer (E-40) is that idea here. A verb could start or stop the sequencer from any page (V40-series numbers are free once the IMU verbs are gone), but P03's rows already do that.
+- **Crew Dragon** (general knowledge, not checked). Touchscreens for nearly everything, with a few critical commands (abort among them) kept as guarded physical controls that take a deliberate second action. Its idea is kept here as the request pattern: a critical action on this panel always needs a deliberate PRO on a flashing verb (`V36`, `V96`, `V97`, `V99`).
 
 ---
 
@@ -183,6 +214,7 @@ These come from general knowledge of those cockpits, not from documents read for
 3. **V55 warp.** The master sends it, as for every command to KSP. I recommend V55 with the five Simpit instants and a typed time. A warp to a typed time needs a delay from now, which `TIMEWARP_TO_NOW` with a delay gives.
 4. **Which of §4.2 to build.** I recommend V50 N25 (checklist prompts) and V97 (the engine-fail restart) first. The rest when you want them.
 5. **V34 on a page with nothing to terminate.** I recommend that it goes back to the page before, like the Shuttle's RESUME. The alternative is P00, as Apollo's V34 left a program.
+6. **Auto program advance (§7.1).** An autopilot page follows its autopilot to the next program on an event, as the Shuttle's major modes and Apollo's P63 to P64 did: P11 to P30 when the ascent leaves a burn, P63 to P23 at touchdown. I recommend making it a setting in the menu, off by default, so a page never changes under the pilot's hands unless asked.
 
 ---
 
@@ -190,4 +222,5 @@ These come from general knowledge of those cockpits, not from documents read for
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.2 | 2026-12-28 | §7 rewritten from NASA sources (SP-504, the 1981 News Reference, *Wings in Orbit*, the Orion article), the unsourced points marked. V05 N09 with times; question 6, auto program advance |
 | 0.1 | 2026-12-28 | First draft for review: the recommended verbs, the data nouns, the requests in place of the second PRO, the Apollo verbs not used, and ideas from the Shuttle, Orion and Dragon |
