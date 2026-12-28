@@ -112,16 +112,17 @@ The nouns are global: the same number means the same thing on every page. Apollo
 | **V97** | Perform engine-fail procedure | After a burn aborts on `FUEL` or a flameout, stage and finish it: a flashing `V97 N40` asks for PRO, then the master stages and re-plans the remaining ΔV | The master; works with AUTO STAGE off | Build |
 | **V99** | Please enable engine | Ignition GO: with the GO setting on, the master holds at T−5 s with the engine ready and waits for PRO; V34 aborts the burn | The master; a new setting and phase (question 4) | Skip |
 
-### 4.4 Extras under discussion
-
-Camera, action groups, SAS and navball modes, and keyboard shortcuts by verb: see the owner's review of 2026-12-28.
-
 ### 4.3 Not used
 
 - **V01 to V05 (octal), V11 to V15, V27 (fixed memory), V71 to V74 (uplink, erasable dump).** No machine memory to show; nothing is uplinked.
 - **V40 to V45 (IMU, CDU and surface flag), V51 to V54 and V57 to V60 (marks, landing radar), V65, V67, V75 to V81, V85 to V89, V92 to V95 (optics, AGS, state vector, W matrix, prelaunch).** KSP has no IMU, optics or state vectors to keep.
 - **V21 to V25 (load).** The rows load values; a second way would make two references.
 - **V30 and V31 (request executive / waitlist).** Test verbs inside the AGC.
+
+
+### 4.4 Extras under discussion
+
+Camera, action groups, SAS and navball modes, and keyboard shortcuts by verb: see the owner's review of 2026-12-28.
 
 ---
 
