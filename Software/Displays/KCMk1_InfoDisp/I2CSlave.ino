@@ -107,7 +107,8 @@
 #define I2C_HA_STATUS_SYNC 0xA6
 #define I2C_RA_STATUS_SIZE 36   // inbound:  Master -> InfoDisp rover hold-mode status push
 #define I2C_RA_STATUS_SYNC 0xA7
-#define I2C_OB_STATUS_SIZE 52   // inbound:  Master -> InfoDisp orbital autopilot status push
+#define I2C_OB_STATUS_SIZE 52   // inbound:  Master -> InfoDisp orbital autopilot status push (the master's first 52 bytes)
+#define I2C_OB_STATUS_SIZE_FULL 60   // the whole frame, as the expansion gets it (master 0.18.0); the rest unused here
 #define I2C_OB_STATUS_SYNC 0xA8
 #define I2C_LD_STATUS_SIZE 44   // inbound:  Master -> InfoDisp landing autopilot status push
 #define I2C_LD_STATUS_SYNC 0xA9
@@ -412,7 +413,7 @@ static void processRaStatus(const uint8_t *buf) {
 
 static void processObStatus(const uint8_t *buf) {
   state.obFlags = buf[1]; state.obMode = buf[2]; state.obPhase = buf[3];
-  state.obReason = buf[4]; state.obReasonAge = buf[5];
+  state.obReason = buf[4]; state.obReasonAge = buf[5]; state.obSub = buf[6];
   float f[11];
   memcpy(f, &buf[8], sizeof(f));   // 11 floats, bytes 8..51
   state.obTargetAp = f[0]; state.obTargetPe = f[1]; state.obTargetInc = f[2];
@@ -456,7 +457,7 @@ static void processStatusPush(const uint8_t *buf, uint8_t len) {
     case I2C_AP_STATUS_SYNC: if (len == I2C_AP_STATUS_SIZE) processApStatus(buf); break;
     case I2C_HA_STATUS_SYNC: if (len == I2C_HA_STATUS_SIZE) processHaStatus(buf); break;
     case I2C_RA_STATUS_SYNC: if (len == I2C_RA_STATUS_SIZE) processRaStatus(buf); break;
-    case I2C_OB_STATUS_SYNC: if (len == I2C_OB_STATUS_SIZE) processObStatus(buf); break;
+    case I2C_OB_STATUS_SYNC: if (len == I2C_OB_STATUS_SIZE || len == I2C_OB_STATUS_SIZE_FULL) processObStatus(buf); break;
     case I2C_LD_STATUS_SYNC: if (len == I2C_LD_STATUS_SIZE) processLdStatus(buf); break;
     default: break;
   }

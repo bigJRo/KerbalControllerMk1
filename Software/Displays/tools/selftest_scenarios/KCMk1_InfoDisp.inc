@@ -287,6 +287,51 @@ int main(int, char **) {
     state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
   }
 
+  SECTION("orbital modes 5-8 (1.30.0, master 0.18.0)");
+  {
+    // the frame: 52 bytes as the master sends this display, 60 as it sends the expansion
+    bool lensOk = true;
+    for (uint8_t len : { (uint8_t)56, (uint8_t)60, (uint8_t)52 }) {
+      uint8_t b[60] = {}; b[0] = 0xA8; b[1] = 0x01; b[2] = 5; b[3] = 1; b[6] = 2;
+      float dv = 85; memcpy(&b[8 + 5 * 4], &dv, 4);
+      state.obMode = 0; state.obSub = 0;
+      processStatusPush(b, len);
+      if ((len == 56) != (state.obMode == 0)) lensOk = false;
+    }
+    CHECK(lensOk, "0xA8: 52 and 60 bytes read, 56 dropped");
+    CHECK(state.obMode == 5 && state.obSub == 2, "mode 5, byte 6 = 2 (Pe)");
+    struct { uint8_t m, s; const char *n; } names[] = { { 5, 1, "CIRC Ap" }, { 5, 2, "CIRC Pe" }, { 6, 1, "MATCH AN" }, { 6, 2, "MATCH DN" },
+                                                       { 7, 0, "KILL REL" }, { 8, 0, "TRANSFER" }, { 2, 0, "Ap" }, { 9, 0, "BURN" } };
+    bool ok = true;
+    for (auto &n : names) { state.obMode = n.m; state.obSub = n.s; if (strcmp(obModeName(), n.n)) { ok = false; printf("  mode %u: %s\n", n.m, obModeName()); } }
+    CHECK(ok, "the ORBITAL AP banner names modes 5-8, and never reads past its list");
+    state.obMode = 7;
+    CHECK(!obArmedMode(0) && !obArmedMode(1) && !obArmedMode(2) && !obArmedMode(3), "KILL REL armed: none of the four burn buttons lit");
+    CHECK(!strcmp(hpReasonLabel(HP_REASON_TOO_CLOSE), "TOO CLOSE") && HP_REASON_TOO_CLOSE == 25 && HP_REASON_PE_ATMO == 32
+          && !strcmp(hpReasonLabel(HP_REASON_PE_ATMO), "Pe IN ATMOSPHERE") && !strcmp(hpReasonLabel(HP_REASON_MATCH_FIRST), "MATCH FIRST"),
+          "reasons 25-32 have their labels");
+#if INFO_DISP_IS_MISSION_UNIT
+    currentBody = getBodyParams("Kerbin"); state.gameSOI = "Kerbin";
+    state.situation = sit_Orbit; state.apoapsis = 125000; state.periapsis = 85000;
+    state.semiMajorAxis = 705000; state.eccentricity = 0.0284f; state.inclination = 6;
+    state.argOfPe = 118; state.trueAnomaly = 200; state.orbitalPeriod = 1900;
+    state.mnvrDeltaV = 0; state.mnvrTime = 0;
+    state.obFlags = 0x01; state.obMode = 5; state.obSub = 1; state.obDvTotal = 22;
+    OrbScene sc; _orbComputeScene(sc);
+    const float R = 600000.0f;
+    CHECK(sc.hasPlan && sc.planShape && fabsf(sc.burnNu_rad - (float)PI) < 1e-5f && sc.planEcc < 1e-4f
+          && fabsf(sc.planRap_m - R - 125000) < 1, "CIRC Ap: a circle at Ap's radius, burning at Ap");
+    state.obSub = 2; _orbComputeScene(sc);
+    CHECK(sc.planShape && sc.burnNu_rad == 0.0f && fabsf(sc.planRpe_m - R - 85000) < 1 && sc.planEcc < 1e-4f,
+          "CIRC Pe: a circle at Pe's radius, burning at Pe");
+    state.obMode = 6; state.obSub = 1; _orbComputeScene(sc);
+    CHECK(sc.hasPlan && !sc.planShape && !sc.burnValid && !sc.planIncl, "MATCH: the PLAN line, the orbit unchanged");
+    state.obMode = 8; _orbComputeScene(sc);
+    CHECK(!sc.hasPlan, "TRANSFER: no plan drawn here");
+#endif
+    state.obFlags = 0; state.obMode = 0; state.obSub = 0; state.obDvTotal = 0;
+  }
+
 #if INFO_DISP_UNIT == 1
   SECTION("AIRCRAFT autopilot targets (1.28.0, E-23)");
   {

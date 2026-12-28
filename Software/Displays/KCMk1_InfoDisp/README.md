@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.29.1
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.30.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -546,6 +546,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.30.0** | **The rendezvous modes, display only** (expansion spec E-31, E-32, E-33, E-38; `Expansion_Autopilot_Modes.md` §2.6, §3.6, §5.5, §11.5; KCMk1_Master 0.18.0). The orbital frame `0xA8` carries modes 5 CIRC, 6 MATCH, 7 KILL REL and 8 TRANSFER, armed from the expansion: the ORBITAL AP console's banner names them (`CIRC Ap`, `CIRC Pe`, `MATCH AN`, `MATCH DN`, `KILL REL`, `TRANSFER`; before, mode 5 read past a four-entry list) and its four burn buttons show none armed; byte 6, reserved until now, is read as the mode's choice. The ORB screen's planned orbit takes CIRC (the circle at the burn apsis, burning there; PLAN line `CIRCULARISE AT Ap`) and MATCH (the PLAN line `MATCH PLANE AT AN`; the orbit's shape does not change, and this unit has no target plane to mark the node). Reasons 25–32: `TOO CLOSE`, `TGT SOI`, `ALIGNED`, `FAR`, `MATCH FIRST`, `NO ORBIT`, `NO Ap`, `Pe IN ATMOSPHERE`. The master still sends this display the frame's first 52 bytes; a 60-byte frame is read too. No buttons added (spec §4.6). Checked by `tools/behaviour_selftest.py` |
 | **1.29.1** | **The re-entry corridor from the library.** `ReCorridor` and its math (the danger line and safe top against surface speed, the Pe regime), the dynamic pressure and the chute-safe speed are in KerbalDisplayCommon 3.14.0, shared with the expansion's P22 page (owner, 2026-12-27). No change in behaviour. Requires KerbalDisplayCommon >= 3.14.0 |
 | **1.29.0** | **Status byte 1 bit 3, AUTO** (expansion spec E-42, the checklists; I2C spec v2.28). Set while no screen is latched by hand, so the master can tell the expansion whether the screen in byte 2 is the display's own choice: the Technical Information Manual's checklists want `Information Display 1 – AUTO (SPACECRAFT)` and the like. The packet stays 10 bytes. Checked by `tools/behaviour_selftest.py`. |
 | **1.28.0** | **The expansion's marks and targets** (Expansion_Module_Spec E-16, E-22, E-23). *AIRCRAFT* (Information Display 1): the aircraft autopilot's targets drawn in sky blue: ATT on the pitch tape, HDG on the heading tape, V/S as a bracket on the VSI, ALT and IAS or MACH as small values under their readouts; and the mode annunciator now runs on unit 1 too, on every screen. Needs master 0.15.0, which sends the aircraft frame to Information Display 1 while a mode is engaged. *ROVER MAP* (unit 2): numbered marks from the expansion's MARK key, counted in a tenth summary byte (`rovrMapMarks()`, 16 kept); 8-, 9- and 10-byte summaries all accepted. *`INFO_DISP_EXPANSION_CONSOLE`* (`KCMk1_InfoDisp.h`, default 0): built as 1, unit 2's key 6 becomes MAP, the TGT ring drops MAP, and the five consoles are no longer reached (`INFO_DISP_HAS_AP_CONSOLES`, `INFO_DISP_MAP_ON_KEY6`); the default build is unchanged. Render scenarios `MAPMARK`, `ACFTAPT`, `ACFTAPVS`, `ACFTAPATT`; host checks for the aircraft targets (unit 1), the marks, and both builds' key 6 |

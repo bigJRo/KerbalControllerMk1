@@ -213,8 +213,8 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 29;  // 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
-static const uint8_t SKETCH_VERSION_PATCH = 1;  // 1.29.1: the re-entry corridor from KerbalDisplayCommon 3.14.0
+static const uint8_t SKETCH_VERSION_MINOR = 30;  // 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
 /***************************************************************************************
@@ -428,7 +428,8 @@ struct AppState {
 
   // Orbital autopilot — the 52-byte 0xA8 frame (Mission_Autopilot.md §8.1)
   uint8_t   obFlags        = 0;       // bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 target, bit5 node, bit6 appr
-  uint8_t   obMode         = 0;       // 0 none, 1 NODE, 2 AP, 3 PE, 4 INC
+  uint8_t   obMode         = 0;       // 0 none, 1 NODE, 2 AP, 3 PE, 4 INC, 5 CIRC, 6 MATCH, 7 KILL REL, 8 TRANSFER (1.30.0)
+  uint8_t   obSub          = 0;       // byte 6: CIRC 1 Ap / 2 Pe; MATCH 1 AN / 2 DN; KILL, TRANSFER flags (1.30.0)
   uint8_t   obPhase        = 0;       // 0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARP, 5 BURN, 6 DONE, 7 ABORT
   uint8_t   obReason       = 0;
   uint8_t   obReasonAge    = 255;
@@ -644,7 +645,10 @@ enum {
   HP_REASON_NO_NODE, HP_REASON_NO_TARGET, HP_REASON_SOI, HP_REASON_FUEL, HP_REASON_LANDED,
   HP_REASON_OTHER_AP, HP_REASON_FLARE, HP_REASON_ARRIVED, HP_REASON_ALIGN, HP_REASON_HANDOFF, HP_REASON_REPLAN,
   // KCMk1_Master interlocks (master design §11.4): 22, 23, 24
-  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC
+  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC,
+  // KCMk1_Master 0.18.0, the rendezvous modes: 25-32 (1.30.0)
+  HP_REASON_TOO_CLOSE, HP_REASON_TGT_SOI, HP_REASON_ALIGNED, HP_REASON_FAR, HP_REASON_MATCH_FIRST,
+  HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO
 };
 static const float AP_ROLL_OFF = 1.0e9f;   // roll-hold disable sentinel (outside +/-180)
 

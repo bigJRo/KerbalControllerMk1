@@ -58,7 +58,7 @@
    Orbit colour:  Green=normal  Yellow=Pe/Ap in atmo or underground  Orange=escape
 
    ── Planned orbit (1.26.0, Information Display 2) ──────────────────────────────────
-   While the orbital autopilot has a plan armed (0xA8: obFlags bit 0, obMode 1..4,
+   While the orbital autopilot has a plan armed (0xA8: obFlags bit 0, obMode 1..6,
    obDvTotal > 0), the scene adds it (_orbComputePlan), rebuilt from the frame's targets
    as the master's planner builds it. Ap / Pe plans: the post-burn ellipse, sharing the
    focus, dashed in sky (yellow when its Pe is below the orbit-safe height); both
@@ -515,6 +515,9 @@ static float _orbNuAfter(float nu0, float e, float period, float dt) {
     return 2.0f * atan2f(sqrtf(1.0f + e) * sinf(E * 0.5f), sqrtf(1.0f - e) * cosf(E * 0.5f));
 }
 
+// The burn at Pe: an Ap plan, or CIRC at Pe (1.30.0)
+static bool _orbPlanAtPe(uint8_t mode) { return mode == 2 || (mode == 5 && state.obSub == 2); }
+
 static void _orbComputePlan(OrbScene &sc, float nu_rad) {
     sc.hasPlan = sc.burnValid = sc.planShape = sc.planIncl = sc.planKsp = false;
     sc.planMode = 0;
@@ -522,7 +525,7 @@ static void _orbComputePlan(OrbScene &sc, float nu_rad) {
     bool apPlan = false;
 #if INFO_DISP_IS_MISSION_UNIT
     apPlan = (state.obFlags & 0x01)                      // armed (PLANNED .. BURN)
-          && state.obMode >= 1 && state.obMode <= 4
+          && state.obMode >= 1 && state.obMode <= 6         // 1.30.0: CIRC (5), MATCH (6)
           && state.obDvTotal > 0.0f;                     // the master sends no plan as 0
 #endif
     if (!apPlan) {
@@ -555,6 +558,8 @@ static void _orbComputePlan(OrbScene &sc, float nu_rad) {
             }
             break;
         case 2: sc.burnNu_rad = 0.0f; sc.burnValid = true; break;   // at Pe
+        case 5: sc.burnNu_rad = state.obSub == 2 ? 0.0f : PI; sc.burnValid = true; break;   // CIRC at Pe or Ap
+        case 6: break;   // MATCH: the shape stays; the node is the target's, which this unit has not
         case 3: sc.burnNu_rad = PI;   sc.burnValid = true; break;   // at Ap
         case 4: {
             // The nearer node in time, as the master picks it. AN is where the orbit
@@ -574,10 +579,10 @@ static void _orbComputePlan(OrbScene &sc, float nu_rad) {
     }
     if (sc.burnValid) sc.burnR_m = l_m / (1.0f + e * cosf(sc.burnNu_rad));
 
-    if (sc.planMode == 2 || sc.planMode == 3) {
-        bool  atPe = (sc.planMode == 2);
+    if (sc.planMode == 2 || sc.planMode == 3 || sc.planMode == 5) {
+        bool  atPe = _orbPlanAtPe(sc.planMode);
         float rB = atPe ? rPe : rAp;
-        float rO = sc.bodyR_m + (atPe ? state.obTargetAp : state.obTargetPe);
+        float rO = sc.planMode == 5 ? rB : sc.bodyR_m + (atPe ? state.obTargetAp : state.obTargetPe);   // CIRC: the circle
         if (rO > 1.0f) {
             float phiB = sc.argOfPe_rad + (atPe ? 0.0f : PI);
             sc.planShape     = true;
@@ -855,7 +860,7 @@ static void _orbDrawMarkers(KCM_TFT &tft, const OrbScene &sc) {
     float peOff = OFFSET, apOff = OFFSET;
     if (sc.planShape) {
         float k = sc.a_px / sc.sma_m;
-        if (sc.planMode == 2) apOff += fmaxf(0.0f, sc.planOtherR_m * k - sc.a_px * (1.0f + sc.ecc));
+        if (_orbPlanAtPe(sc.planMode)) apOff += fmaxf(0.0f, sc.planOtherR_m * k - sc.a_px * (1.0f + sc.ecc));
         else                  peOff += fmaxf(0.0f, sc.planOtherR_m * k - sc.a_px * (1.0f - sc.ecc));
     }
 
@@ -1257,7 +1262,7 @@ static void _orbDrawPlanMarks(KCM_TFT &tft, const OrbScene &sc) {
     };
     int16_t x, y;
     if (sc.planShape) {
-        bool  atPe = (sc.planMode == 2);
+        bool  atPe = _orbPlanAtPe(sc.planMode);
         float rB   = atPe ? sc.rPe_m : 2.0f * sc.sma_m - sc.rPe_m;
         float phiO = sc.argOfPe_rad + (atPe ? PI : 0.0f);
         uint16_t col = (sc.planOtherR_m >= rB) ? TFT_BLUE : TFT_MAGENTA;
@@ -1352,6 +1357,8 @@ static void _orbDrawPlanLine(KCM_TFT &tft, const OrbScene &sc, bool force) {
                           (sc.bodyR_m + state.obTargetAp >= rAp) ? "RAISE" : "LOWER"); break;
         case 3:  snprintf(left, sizeof(left), "%s Pe AT Ap",
                           (sc.bodyR_m + state.obTargetPe >= sc.rPe_m) ? "RAISE" : "LOWER"); break;
+        case 5:  snprintf(left, sizeof(left), "CIRCULARISE AT %s", state.obSub == 2 ? "Pe" : "Ap"); break;
+        case 6:  snprintf(left, sizeof(left), "MATCH PLANE AT %s", state.obSub == 2 ? "DN" : "AN"); break;
         default: snprintf(left, sizeof(left), "PLANE AT %s", sc.burnAtAN ? "AN" : "DN"); break;
     }
     bool exec = !sc.planKsp && (state.obFlags & 0x02) != 0;
