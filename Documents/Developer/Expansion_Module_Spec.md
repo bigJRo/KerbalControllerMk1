@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.39 (Draft)  
+**Version:** 0.40 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -710,7 +710,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT (EXEC stays N09, APPR and HOLD AT having moved to P35), opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Design done |
 | E-34 | Aircraft LAND on P82 (§4.6). Design `Expansion_Autopilot_Modes.md` §8, answers taken (owner, 2026-12-27): an automatic go-around if unstable at 50 m; APPROACH on GS and the runway centreline (the flag as threshold, RWY HDG rounded to 10° at engage), gear at 300 m, FLARE to a set sink, ROLLOUT on the centreline and the brakes to a stop; the stability check at 100 m; opcodes 0x1C–0x1F; P82's echo on a new 0xA2 frame, the aircraft frame staying 48 bytes | Design done |
 | E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
-| E-36 | Landing TGT on P63 (§4.6) | Design |
+| E-36 | Landing TGT on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §10 (0.12, for review): DESC or HOVR keeps the vertical, a three-loop lateral law tilts the vertical hold toward the aim (approach speed, a stopping profile, TILT); ON or BESIDE (25 m short of a vessel); the descent held under 50 m until within 10 m; upright in the last 10 m; P63 N11, landing frame 64 bytes, opcodes 0x5F and 0x61 | Design |
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11 | Design done |
 | E-38 | Rendezvous TRANSFER on P30 (§4.6) | Design |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design done |
@@ -776,3 +776,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.37 | 2026-12-27 | E-34: the owner's answers (automatic go-around, rounded runway heading, full stop). E-45 designed in full for review (`Expansion_Autopilot_Modes.md` 0.9) |
 | 0.38 | 2026-12-27 | E-45: the owner's answers. E-37 LAUNCH WINDOW designed for review (`Expansion_Autopilot_Modes.md` 0.10) |
 | 0.39 | 2026-12-28 | E-37: the owner's answers; PLANE / PHASE selectable on the WINDOW row (`Expansion_Autopilot_Modes.md` 0.11) |
+| 0.40 | 2026-12-28 | E-37 PHASE taken as written; E-36 TGT designed for review (`Expansion_Autopilot_Modes.md` 0.12) |

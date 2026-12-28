@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.11 (E-33, E-31, E-39, E-32, E-35, E-34, E-45 and E-37: answers taken)  
+**Version:** 0.12 (E-33, E-31, E-39, E-32, E-35, E-34, E-45 and E-37: answers taken; E-36 TGT for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -14,8 +14,8 @@
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
-| 8 | E-37 | Launch window | P11 | §9, answers taken; the PHASE option (§9.8) for review |
-| 9 | E-36 | TGT (landing) | P63 | to come |
+| 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
+| 9 | E-36 | TGT (landing) | P63 | §10, for review |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
 | 11 | E-40 | Event sequencer | new page | to come |
 
@@ -639,3 +639,80 @@ PLANE (§9.2) gives the two windows a day. PHASE keeps only those windows at whi
 - **None within 5°.** The best of the 60 is shown with its error, `NO PHASE +11°` in amber, and armed on a second PRO, as NO PASS.
 - **Waiting.** As PLANE: WAIT, warp to T−30 s with WARP on, LEAD, the launch, LATE. The row shows days when the wait is long: `T-2d 04:12:30`. The plan is remade every 10 s (the propagation is longer than PLANE's), and held fixed in the last 30 s.
 - **Ends WAIT:** as PLANE; a target whose orbit changes (it burns) moves the window, and the countdown with it.
+
+PHASE (§9.8) was taken as written by the owner on 2026-12-28.
+
+---
+
+## 10. E-36 TGT (landing, P63)
+
+### 10.1 What it does
+
+Lands on a target: a flag planted beforehand, or beside a vessel (a base, a rover). While DESC or HOVR flies the vertical, TGT tilts the vessel to fly sideways to the target, slows over it and settles there. It is the only way to say where to land without coordinates, and it ends the drift that a hand-flown landing fights at the bottom.
+
+### 10.2 Where the target is
+
+From TARGETINFO, as APPR and LAND use it: the distance `D`, the line of sight's heading `β` and pitch `ε` in the navball frame.
+
+- the horizontal distance `d = D·cos ε`, toward `β`; the height difference `D·sin ε` is shown, not used (the vertical is DESC's or HOVR's, on the radar altitude);
+- the horizontal velocity from the surface velocity's speed, heading and pitch. The landing autopilot does not take the surface velocity's direction yet; it gets it from the same Simpit message the hold autopilot reads (`srfVelHeading`, `srfVelPitch`), a new `lpIngest…` argument.
+
+**A vessel, not a flag.** Simpit's target message does not say what the target is, so the crew chooses: TGT's row steps **OFF → ON → BESIDE**. ON lands on the target (a flag, which a lander can stand on). BESIDE lands **25 m** short of it, on the side approached from: the aim point is the target less 25 m along the horizontal line from the vessel to the target as it was at engage, held fixed against the target after that, so the aim does not swing round as the vessel closes. Question 3 (§10.8).
+
+### 10.3 The lateral law
+
+Three loops, outermost first, run at the landing autopilot's rate:
+
+1. **Speed toward the aim:** `v_want = min(APPR SPD, √(2·a_h·d), 0.3·d)` toward the aim, where `a_h = ½·g·tan(TILT)` is half the sideways acceleration the tilt limit allows (the margin for stopping); `0.3·d` gives a gentle final closing.
+2. **Acceleration:** `a = 0.5·(v_want − v_h)`, a horizontal vector, capped at `g·tan(TILT)`.
+3. **Attitude:** the vertical hold's reference (`lpVertHold`, the master's own attitude loop with SAS off) is tilted from straight up by `tilt = atan(|a| / g)` toward `a`'s direction: pitch `90° − tilt`, heading `a`'s bearing. The thrust then pushes sideways by `g·tan(tilt)` while its vertical share holds DESC's rate.
+
+**The throttle.** DESC and HOVR keep the throttle; TGT adds the feedforward `1 / cos(tilt)` so a tilt does not sink the vessel.
+
+**Attitude reference.** TGT always flies the vertical hold, whatever ATT REF says: retrograde would cancel the very speed toward the target. When TGT ends, ATT REF applies again.
+
+**Tilt limit.** **TILT**, 20° by default. A lander's legs and its tip-over margin limit how far it should lean.
+
+### 10.4 Near the ground
+
+- **Holding height.** Under **50 m** radar, if the aim is more than **10 m** away, DESC's rate is clamped at 0 (no descent) until it is within 10 m: the banner reads `TGT WAIT`. A lander never comes down off the target because the descent outran the translation. With HOVR this is already so (HOVR holds its height). Question 2 (§10.8).
+- **Over.** Within **3 m** and under **0.5 m/s** sideways: `OVER`, the row's state turns green.
+- **The last 10 m.** Under 10 m radar the position loop stops (loop 1 sets `v_want = 0`): only the sideways speed is nulled, the tilt limited to 5°, so the vessel lands upright, not leaning into a last correction.
+- **Touchdown.** LANDED ends TGT with DESC, as the landing autopilot ends now.
+
+### 10.5 Rules and aborts
+
+- **Needs** DESC or HOVR engaged, or BRAKE armed (TGT starts when BRAKE hands over to DESC; it does not steer the braking burn itself), a target, a valid radar altitude, not landed. Engaging with neither DESC, HOVR nor BRAKE engages **HOVR** at the current radar altitude first.
+- **Far.** Beyond **5 km** horizontally the row reads `FAR` in amber, and TGT engages on a second PRO, as KILL REL's FAR (§5.2). A lander far from its target usually has the wrong plan, not a long hop ahead.
+- **Lost target:** the aim becomes the vessel's own position (`v_want = 0`, the drift nulled) until the sideways speed is under 0.5 m/s, then upright; TGT ends with `NO TARGET`. DESC or HOVR stays. The vessel is never left leaning.
+- **Crew input:** the rotation stick past its deadband ends TGT (`STICK`), DESC or HOVR staying, the crew flying the attitude; the translation stick does not (RCS is the crew's).
+- **ENTRY** engaged refuses TGT: it is for the last part of the descent.
+
+### 10.6 The page, the panel and the frames
+
+P63 has eight rows, and E-39 adds AUTO CHUTE and AUTO GEAR (N09, N10): ten. One row is left before the screen's maximum of eleven, so TGT is a **mode row whose value is its approach speed**, as DESC's value is its rate:
+
+| Row | Name | Kind | State | Value |
+|---|---|---|---|---|
+| N11 | TGT | *mode*: PRO steps OFF → ON → BESIDE → OFF | ON / BESIDE / WAIT / OVER (green) / FAR (amber) | **APPR SPD**, m/s (10; 1 to 50) |
+
+TILT has no row: 20° in the master's landing config, changed over the master's serial console like its other tuning. Question 1 (§10.8).
+
+**Panel.** While TGT is engaged, P63 draws a **plan view** in place of the radar tape: the aim at the centre with 3 m and 10 m rings, the vessel, its sideways velocity as an arrow, the target vessel's position when BESIDE, the distance and bearing, and a tilt gauge against TILT.
+
+**Frames.**
+
+- Landing frame `0xA9` byte 3 (entryEngaged) keeps bit 0; **bit 1** TGT on, **bit 2** BESIDE, **bit 3** WAIT, **bit 4** OVER, **bit 5** FAR. The frame grows 52 → **64** bytes (after E-39's 52): float [11] APPR SPD, [12] the horizontal distance to the aim, [13] the tilt commanded. 64 is the Information Displays' buffer; the build checks it. Their LANDING console shows `TGT 120 m` (Information Display 1.30.0).
+- Opcodes **`0x5F` `ENGAGE_TGT`** (0 off, 1 ON, 2 BESIDE, 3 confirmed FAR, with bit 2 set for BESIDE) and **`0x61` `SET_APPR_SPD`**. 0x5F is the landing range's last free opcode; 0x61, next to MARK, is the expansion's (the Information Displays' consoles get no TGT button).
+- Reasons: `NO TARGET` and `STICK` as now; **`OVER`** is a state, not a reason.
+
+### 10.7 Checks
+
+Master selftest: `d` and the aim from the target's line of sight; BESIDE's aim 25 m short on the approach side and held against the target; the three loops (the speed profile, the acceleration cap at TILT, the tilted reference); the throttle feedforward; the holding height (DESC clamped at 0 under 50 m beyond 10 m); OVER; the last 10 m upright at 5°; HOVR engaged when nothing is; starting at BRAKE's hand-over; FAR and its confirmation; the lost target nulling the drift before ending; the stick ending TGT; ENTRY refusing it. Expansion selftest: N11's three states and the speed value, the plan view, the 64-byte frame.
+
+### 10.8 Questions for the owner
+
+1. **The rows (§10.6).** P63 has room for one more row. TGT as a mode with the approach speed as its value, and TILT fixed at 20° in the master's config? Or a page of its own (P64 LANDING TGT) with TILT as a row? The proposal is the one row: TILT rarely changes per landing.
+2. **Holding height (§10.4).** Stop the descent under 50 m until within 10 m of the aim? The proposal is yes: landing off the aim is worse than waiting.
+3. **Vessels (§10.2).** BESIDE as the row's third state, landing 25 m short of a vessel on the approach side? Or always on the aim, the crew planting a flag beside the base? The proposal is BESIDE.
+
