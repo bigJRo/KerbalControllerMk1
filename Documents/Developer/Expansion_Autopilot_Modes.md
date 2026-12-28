@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.10 (E-33, E-31, E-39, E-32, E-35, E-34 and E-45: answers taken; E-37 LAUNCH WINDOW for review)  
+**Version:** 0.11 (E-33, E-31, E-39, E-32, E-35, E-34, E-45 and E-37: answers taken)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -14,7 +14,7 @@
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
-| 8 | E-37 | Launch window | P11 | §9, for review |
+| 8 | E-37 | Launch window | P11 | §9, answers taken; the PHASE option (§9.8) for review |
 | 9 | E-36 | TGT (landing) | P63 | to come |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | to come |
 | 11 | E-40 | Event sequencer | new page | to come |
@@ -485,7 +485,7 @@ TOGA's VR, ROTATE and GEAR UP are set on P82; the P12 title shows them in its ra
 |---|---|
 | Opcodes **`0x07` `SET_CLIMB_PITCH`**, **`0x08` `SET_RUN_ALT`**, **`0x09` `SET_RUN_Q`**, **`0x0A` `SET_FADE`**, **`0x0B` `SET_SW_SPEED`**, **`0x0C` `SET_ZOOM`**, **`0x0D` `SET_ENGINE_AG`**, **`0x0E` `SET_INTAKE_AG`**, **`0x0F` `ARM_SPACEPLANE`** (1 arm, 0 disarm; 0x10 / 0x11 stay the rocket profile's) | Ascent command set (Ascent_Autopilot_Interface.md §4). 0x07 to 0x0F are free |
 | Ascent frame `0xA5`: **byte 3** (reserved) = the profile (0 rocket, 1 spaceplane) in bit 0 and the loop in bits 1–2 (0 aircraft, 1 blend, 2 rocket); **byte 2** gains phases 7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH, 11 ZOOM | Length stays 40. The Information Display's `apPhaseName()` shows an unknown phase as IDLE, so it needs the new names: Information Display 1.30.0, with the console banner reading `SPACEPLANE` |
-| New **P12 frame**, sync **`0xA1`** (free), master to the expansion only, every 100 ms while P12 is shown, 44 bytes: sync, phase, profile and loop, ENGINE AG, INTAKE AG, three reserved bytes, then eight float32: CLIMB, RUN ALT, RUN Q, FADE, SW SPEED, ZOOM (echoes), the measured acceleration, the skin temperature fraction | Expansion I2C contract (spec §6) |
+| New **ascent pages frame**, sync **`0xA1`** (free), master to the expansion only, every 100 ms while P11 (§9.5) or P12 is shown, 44 bytes. For P12: sync, the page (12), phase, profile and loop, ENGINE AG, INTAKE AG, two reserved bytes, then eight float32: CLIMB, RUN ALT, RUN Q, FADE, SW SPEED, ZOOM (echoes), the measured acceleration, the skin temperature fraction | Expansion I2C contract (spec §6) |
 | New reasons **`AIRBORNE`** (arm refused in the air), **`NO THRUST`**, and **`HEAT`** (the banner only, not an abort) | Mission_Autopilot.md §8.1 reasons |
 
 ### 7.9 Checks
@@ -584,7 +584,7 @@ Everything is worked on the pad from what the master already receives:
 - **The spin axis** in the local frame is **Z** = (0, cos φ, sin φ). As the body turns, the site's up vector sweeps a circle about it: `up(θ) = sin φ·Z + cos θ·e1 + sin θ·e2`, with `e1 = up − sin φ·Z` and `e2 = Z × e1`, θ = ω·t.
 - **The windows** are where the plane contains the site, `n · up(θ) = 0`: `A cos θ + B sin θ + C = 0`, with A = n·e1, B = n·e2, C = sin φ (n·Z). Two solutions a day when `C² < A² + B²`, `θ = atan2(B, A) ± acos(−C / √(A² + B²))`, each turned into a time ahead, `t = θ / ω` (wrapped forward).
 - **Northerly or southerly.** At each window the launch direction is along the plane, the way the target goes, `d = n × up(θ)`: its north component says whether the window is the **AN** one (a north-easterly launch) or the **DN** one (south-easterly). The azimuth is `atan2(d_E, d_N)`, and P11's INC is set to the target's inclination `acos(n · Z)` with the ascent autopilot's `launchSoutherly` set for a DN window; its own azimuth law (`ascent_autopilot.cpp`) then flies it as now.
-- **No pass.** If the site's latitude is above the target's inclination (`C² ≥ A² + B²`), the plane never passes overhead: the best moment is where `|n · up|` is least, `θ = atan2(B, A) + π`, with the inclination left over shown. The row reads `NO PASS 1.2°` in amber: question 2 (§9.7).
+- **No pass.** If the site's latitude is above the target's inclination (`C² ≥ A² + B²`), the plane never passes overhead: the best moment is where `|n · up|` is least, `θ = atan2(B, A) + π`, with the inclination left over shown. The row reads `NO PASS 1.2°` in amber, and arming takes a second PRO within 5 s, as KILL REL's FAR (§5.2; owner, 2026-12-28).
 - **Any time.** A target in an equatorial orbit launched from the equator (`√(A² + B²)` under sin 0.05°): every moment is a window, and the row reads `ANY TIME`.
 
 The plan is remade every second while waiting, so it follows any drift; the master holds it fixed in the last 30 s.
@@ -599,31 +599,43 @@ The plan is remade every second while waiting, so it follows any drift; the mast
 
 ### 9.4 P11
 
-P11 gains three rows; it has seven:
+P11 gains four rows; it has seven. P11 only: the spaceplane's P12 is full, and a runway takeoff turns onto the azimuth only after the climb (owner, 2026-12-28).
 
 | Row | Name | Kind | Value |
 |---|---|---|---|
-| N04 | WINDOW | *mode*: PRO on / off; needs a target | The time to the window chosen: `T-1:23:45` |
-| N05 | WIN AT | *toggle*: AN / DN, starting at the nearer, in amber until flipped (as CIRC AT and MATCH AT) | The azimuth and the inclination: `AN  087.6°  6.0°` |
-| N06 | LEAD | *setting* | s (0; −300 to 300, step 5) |
+| N04 | WINDOW | *mode*: PRO steps OFF → PLANE → PHASE → OFF (§9.8); needs a target | The time to the window chosen: `T-1:23:45` |
+| N05 | WIN AT | *toggle*: AN / DN, starting at the nearer (PLANE) or the one found (PHASE), in amber until flipped (as CIRC AT and MATCH AT) | The azimuth and the inclination: `AN  087.6°  6.0°` |
+| N06 | PHASE | *setting*, used in PHASE only (`---` in PLANE) | The target's angle ahead of the site at launch, ° (15; −180 to 180) |
+| N07 | LEAD | *setting* | s (0; −300 to 300, step 5) |
 
-P11 then reads TGT Ap, INC, LAUNCH, WINDOW, WIN AT, LEAD, LOFT, ROLL, MAX-G, ARM: ten rows. INC reads `TGT` while WINDOW is on (the target's inclination is used). The P11 panel, while waiting, draws a small globe: the site, the target's ground track sweeping toward it, and the countdown in a window.
+P11 then reads TGT Ap, INC, LAUNCH, WINDOW, WIN AT, PHASE, LEAD, LOFT, ROLL, MAX-G, ARM: eleven rows, the maximum. INC reads `TGT` while WINDOW is on (the target's inclination is used). The P11 panel, while waiting, draws a small globe: the site, the target's ground track sweeping toward it, and the countdown in a window.
 
 ### 9.5 The I2C contract
 
 | Change | Where |
 |---|---|
-| Opcodes **`0x3B` `SET_WINDOW`** (0 off, 1 AN, 2 DN, 3 the nearer) and **`0x3C` `SET_LEAD`** | Command set. 0x3B to 0x3F are free |
-| Ascent frame `0xA5`: **byte 1** bit 3 WINDOW on, bit 4 the DN window chosen, bit 5 NO PASS; **byte 2** phase **12 WAIT**; in WAIT, float [6] (`cmdHeading`) is the launch azimuth and float [8] (`dynPressure`, 0 on the pad) is the **time to launch**, s | Length stays 40. The Information Display's console shows `WINDOW T-1:23:45` (Information Display 1.30.0, with the other names) |
-| New reasons **`NO PASS`**, **`LATE`** | Mission_Autopilot.md §8.1 |
+| Opcodes **`0x3B` `SET_WINDOW`** (0 off, 1 AN, 2 DN, 3 the nearer or the one found), **`0x3C` `SET_LEAD`**, **`0x3D` `SET_WINDOW_MODE`** (0 PLANE, 1 PHASE), **`0x3E` `SET_PHASE`** | Command set. 0x3B to 0x3F are free |
+| Ascent frame `0xA5`: **byte 1** bit 3 WINDOW on, bit 4 the DN window chosen, bit 5 NO PASS, bit 6 PHASE mode, bit 7 PHASE not met (the best window shown); **byte 2** phase **12 WAIT**; in WAIT, float [6] (`cmdHeading`) is the launch azimuth and float [8] (`dynPressure`, 0 on the pad) is the **time to launch**, s | Length stays 40. The Information Display's console shows `WINDOW T-1:23:45` (Information Display 1.30.0, with the other names) |
+| The **`0xA1`** frame (§7.8) serves both ascent pages: **byte 1** is the page it carries (11 or 12). For P11, sent while P11 is shown and WINDOW is on: the window mode, the side, the flags, one reserved byte, then float32: the target's angle ahead at the window, PHASE (echo), the phase error, the time to the window, the azimuth, the inclination left over, LEAD (echo), the windows searched | Expansion I2C contract |
+| New reasons **`NO PASS`**, **`LATE`**, **`NO PHASE`** | Mission_Autopilot.md §8.1 |
 
 ### 9.6 Checks
 
-Master selftest: the site's latitude and spin rate from a pad orbit; the two windows for targets of several inclinations, against a brute-force sweep of θ; AN and DN told apart and the azimuth matching the ascent law's for the target's inclination; NO PASS and ANY TIME; the lead; the warp to T−30 s; the launch with LAUNCH on and the `GO` with it off; LATE; DISARM, NO TARGET and a changed target in WAIT. Expansion selftest: P11's three rows, WIN AT's amber start, INC reading TGT.
+Master selftest: the site's latitude and spin rate from a pad orbit; the two windows for targets of several inclinations, against a brute-force sweep of θ; AN and DN told apart and the azimuth matching the ascent law's for the target's inclination; NO PASS and ANY TIME; the lead; the warp to T−30 s; the launch with LAUNCH on and the `GO` with it off; LATE; DISARM, NO TARGET and a changed target in WAIT. PHASE mode (§9.8): the target's angle propagated against a brute-force Kepler step, the first window within 5°, the best shown with NO PHASE after 60 windows and armed on a second PRO, the plan holding fixed in the last 30 s. Expansion selftest: P11's four rows, WINDOW's three states, PHASE reading `---` in PLANE, WIN AT's amber start, INC reading TGT, the 0xA1 frame for P11.
 
-### 9.7 Questions for the owner
+### 9.7 The owner's answers (2026-12-28)
 
-1. **Plane or plane and phase (§9.1).** Wait for the plane only, or also for the target to be at a set angle ahead, so the vessel arrives close to it? Phase and plane together come round rarely (days of waiting for a station in a low orbit); the proposal is the plane only, with the phasing done in orbit by TRANSFER (E-38).
-2. **No pass (§9.2).** When the site's latitude is above the target's inclination, offer the best moment, flagged amber and armed on a second PRO (as KILL REL's FAR), or refuse? The proposal is to offer it with the confirmation.
-3. **The spaceplane (§9.4).** P11 only? P12 is full at eleven rows, and a runway takeoff turns onto the azimuth only after the climb. The proposal is P11 only for now.
+1. **Plane or plane and phase:** both, as a **selectable option** on the WINDOW row: PLANE waits for the plane only, PHASE for the plane with the target at a set angle ahead (§9.8).
+2. **No pass:** offer the best moment, amber, armed on a second PRO (§9.2).
+3. **The spaceplane:** P11 only (§9.4).
 
+### 9.8 PHASE
+
+PLANE (§9.2) gives the two windows a day. PHASE keeps only those windows at which the **target is PHASE degrees ahead** of the site, so the vessel reaches orbit a short catch-up behind it and TRANSFER (E-38) has little to do.
+
+- **The target's angle ahead.** From the target's position and velocity on the pad (§9.2), its orbit is propagated by Kepler's equation to each window's time. At the window the site lies in the target's plane, so the angle is measured in that plane, from the site's up vector to the target's position, positive in the target's direction of motion.
+- **PHASE** (P11 N06, default 15°) is that angle at launch. The ascent carries the vessel some way downrange and the target moves meanwhile, so the right value depends on the craft and the orbit; 15° suits a Kerbin ascent to a station in a low orbit and the crew tunes it. After each windowed launch the master shows on the banner, at COMPLETE, the angle the target was ahead at insertion (`TGT +3.2° AHEAD`), so the next launch's PHASE can be corrected.
+- **The search.** The windows ahead are taken in order, both sides (AN and DN) unless WIN AT has been flipped to one, and the **first within 5°** of PHASE is chosen. The target's angle moves by its orbital rate times the time between windows, so a window within 5° comes round every few days for a low station. The search goes **60 windows** ahead (30 days on Kerbin).
+- **None within 5°.** The best of the 60 is shown with its error, `NO PHASE +11°` in amber, and armed on a second PRO, as NO PASS.
+- **Waiting.** As PLANE: WAIT, warp to T−30 s with WARP on, LEAD, the launch, LATE. The row shows days when the wait is long: `T-2d 04:12:30`. The plan is remade every 10 s (the propagation is longer than PLANE's), and held fixed in the last 30 s.
+- **Ends WAIT:** as PLANE; a target whose orbit changes (it burns) moves the window, and the countdown with it.
