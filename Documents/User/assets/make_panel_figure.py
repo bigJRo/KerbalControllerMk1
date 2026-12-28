@@ -1,6 +1,6 @@
 """Rebuild a labelled panel figure of the manual on a new base render.
 
-usage: python make_panel_figure.py OLD_FIG.png NEW_BASE.png OUT.png
+usage: python make_panel_figure.py OLD_FIG.png NEW_BASE.png OUT.png [x0,y0,x1,y1 ...]
 
 The new render (a plain Fusion render of the panel on white) is matched into the old figure by
 multi-scale template matching (one scale, one offset). Inside the panel outline the figure takes the
@@ -44,6 +44,15 @@ out=o3.astype(np.float32).copy()
 inside=panel&(cover>0)
 out[inside]=w[inside]
 a=blu[...,None]; out=out*(1-a)+o*a   # blue callouts back on top
+# optional KEEP boxes (x0,y0,x1,y1 in figure pixels): black callout text of the old figure that overlaps the panel
+# is laid over the new render there (Figure 3-11: the A of "Auxiliary" at the panel's right edge)
+for box in sys.argv[4:]:
+    x0,y0,x1,y1=[int(v) for v in box.split(',')]
+    # black text on the old panel gray: coverage a = 1 - old/background, then the same coverage over the new render
+    g=og[y0:y1,x0:x1].astype(np.float32); bgv=float(np.percentile(g,90))
+    cov=np.clip(1-g/bgv,0,1)[...,None]
+    out[y0:y1,x0:x1]=out[y0:y1,x0:x1]*(1-cov)
+    print('text kept from the old figure in',box)
 out=np.clip(out,0,255).astype(np.uint8)
 if old.shape[2]==4: out=np.dstack([out,old[:,:,3]])
 cv2.imwrite(sys.argv[3],out)
