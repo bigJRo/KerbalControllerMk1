@@ -345,10 +345,15 @@ static void bpUpdateApproach(float dt) {
   float maxClose = -range / bp_c.apprRateDivisor;
   if (rateSp < maxClose) rateSp = maxClose;
   if (range <= bp_apprDist) rateSp = 0.0f;
+  // rel is the TARGET's velocity relative to the vessel (autopilots.cpp reverses Simpit's).
+  // Forward thrust pushes the vessel toward the target, which makes the target's opening
+  // rate more negative: to raise vAlong toward the setpoint, thrust backward. Sideways, the
+  // vessel's own drift is -vLat, so thrusting along +vLat cancels it. (Before 0.18.0 both
+  // signs were the other way round, matching the unreversed vector; see autopilots.cpp.)
   float eAlong = rateSp - vAlong;
-  float cmdFwd  = attClampf(bp_c.apprKa * eAlong, -1.0f, 1.0f);
-  float cmdRight = attClampf(-bp_c.apprKl * bpDot(vLat, right), -1.0f, 1.0f);
-  float cmdUp    = attClampf(-bp_c.apprKl * bpDot(vLat, up),    -1.0f, 1.0f);
+  float cmdFwd  = attClampf(-bp_c.apprKa * eAlong, -1.0f, 1.0f);
+  float cmdRight = attClampf(bp_c.apprKl * bpDot(vLat, right), -1.0f, 1.0f);
+  float cmdUp    = attClampf(bp_c.apprKl * bpDot(vLat, up),    -1.0f, 1.0f);
   if (fabsf(eAlong) < bp_c.apprDeadband) cmdFwd = 0.0f;
   if (fabsf(bpDot(vLat, right)) < bp_c.apprDeadband) cmdRight = 0.0f;
   if (fabsf(bpDot(vLat, up)) < bp_c.apprDeadband) cmdUp = 0.0f;

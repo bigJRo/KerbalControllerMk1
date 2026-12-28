@@ -95,6 +95,8 @@ void bpIngestApsides(float apoapsis, float periapsis);
 void bpIngestApsidesTime(float toAp, float toPe);
 void bpIngestVelocity(float orbital);
 void bpIngestAttitude(float heading, float pitch, float roll, float orbVelHeading, float orbVelPitch);
+// velHeading / velPitch: the direction of the TARGET's velocity relative to the vessel (the caller
+// reverses Simpit's ship_tgtVelocity), so a component along the line of sight > 0 = opening.
 void bpIngestTarget(bool available, float distance, float velocity, float heading, float pitch,
                     float velHeading, float velPitch);
 void bpIngestBody(float radius, float gravity, const char *name);

@@ -186,16 +186,23 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
     case TARGETINFO_MESSAGE: {
       targetMessage m;
       if (!take(m, msg, size)) break;
-      // Simpit's target velocity is the magnitude of the whole relative velocity: project
-      // it on the line of sight for a signed closing rate (> 0 = opening).
+      // Simpit's target velocity is KSP's ship_tgtVelocity: the VESSEL's velocity relative
+      // to the target (the navball's target-prograde marker), as a magnitude with a heading
+      // and pitch. While closing it points along the line of sight. The autopilots here
+      // work with the TARGET's velocity relative to the vessel (> 0 along the line of sight
+      // = opening), so the direction is reversed once, here: the closing rate is negated
+      // and the burn module gets the opposite heading and pitch. (Before 0.18.0 it was
+      // passed through unreversed, which turned APPR's and FOLLOW's closing rate round;
+      // the Information Displays and the expansion always took it as the vessel's.)
       const float d2r = 0.0174532925199f;
       float p = m.pitch * d2r, h = m.heading * d2r;
       float losN = cosf(p) * cosf(h), losE = cosf(p) * sinf(h), losU = sinf(p);
       p = m.velocityPitch * d2r; h = m.velocityHeading * d2r;
       float vN = cosf(p) * cosf(h), vE = cosf(p) * sinf(h), vU = sinf(p);
-      float closing = m.velocity * (losN * vN + losE * vE + losU * vU);
-      hpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance, closing);
-      bpIngestTarget(g_hasTarget, m.distance, m.velocity, m.heading, m.pitch, m.velocityHeading, m.velocityPitch);
+      float opening = -m.velocity * (losN * vN + losE * vE + losU * vU);
+      float tvHdg = m.velocityHeading + 180.0f; if (tvHdg >= 360.0f) tvHdg -= 360.0f;
+      hpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance, opening);
+      bpIngestTarget(g_hasTarget, m.distance, m.velocity, m.heading, m.pitch, tvHdg, -m.velocityPitch);
       break;
     }
     case MANEUVER_MESSAGE: {
