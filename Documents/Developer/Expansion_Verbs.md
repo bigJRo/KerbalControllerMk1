@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Verbs (Design)
 
 **Document:** design for expansion spec item E-46 (the VERB key)  
-**Version:** 0.4 (the owner's answers taken)  
+**Version:** 0.5 (the owner's answers taken)  
 **Date:** 2026-12-28  
 **Status:** Design. Nothing is built. The owner answered §9 on 2026-12-28 (§9.1); §4.4 took the second review's answers.
 
@@ -128,7 +128,8 @@ Each goes through the master, like every command to KSP (§9.1, answer 3), on a 
 
 | Verb | Here | Keying | Feedback |
 |:-:|---|---|---|
-| **V26** | **Action group 1 to 12.** Toggles one of the Action Control module's groups, sent as Action Control sends it (custom group 1 to 12, whatever the control group) | `V26 ENTR`; type the group in R1 and ENTR; PRO toggles it, and again | R2 shows the group ON or OFF from KSP's own report (CAGSTATUS) |
+| **V26** | **Action group by its own number.** Any custom action group, 1 to 255, as KSP numbers it, whatever the control group. Groups 1 to 12 are the Action Control module's (owner, 2026-12-28) | `V26 ENTR`; type the group in R1 and ENTR; PRO toggles it, and again | R2 ON or OFF from KSP's own report (CAGSTATUS, all 256 groups); R3 blank |
+| **V38** | **Action group in the control group.** Group 1 to 40 of the control group now set on the Dual Encoder, numbered as the panel's CAG buttons number theirs: base + (control group − 1) × 40 (owner, 2026-12-28) | `V38 ENTR`; type 1 to 40 in R1 and ENTR; PRO toggles it | R2 the number KSP knows it by, with ON or OFF; R3 the control group. Turning ENC1 while V38 shows moves R2 to the same group in the new control group |
 | **V27** | **Key.** Sends one KSP key: a named key from the list below, picked in R1 with the encoder, or any key typed as its code in R1 with a modifier in R2 (1 Shift, 2 Ctrl, 4 Alt) | `V27 ENTR`; pick or type; PRO sends a tap | The key's name in R1. Simpit's keyboard emulator acts on the KSP window, as the panel's own keys do |
 | **V28** | **Set camera.** Puts the flight camera in one mode | `V28 ENTR`; the encoder steps R1 through AUTO, FREE, ORBITAL, CHASE, LOCKED; PRO sets it | The mode sent. Simpit does not report the camera's mode, so the expansion shows the last one it set |
 | **V29** | **Next camera mode.** What the translation stick's button does | `V29 ENTR` steps once; PRO steps again while V29 shows | None from KSP |
@@ -149,7 +150,7 @@ Each goes through the master, like every command to KSP (§9.1, answer 3), on a 
 
 **LOAD and LOAD AS lose the flight since the save**, so they are sent only after a flashing `V27` request is answered with PRO (§5). THR CUT and THR FULL are refused (OPR ERR) while an autopilot holds the throttle: the master owns it then (Mission_Autopilot.md §7.6).
 
-**Dropped (owner, 2026-12-28):** SAS modes by verb (the Stability Control module has all ten), the navball reference (UI Control's CYCLE NAV, and Simpit can only cycle it), and action groups past 12 by number (the CAG buttons and the control group reach them).
+**Dropped (owner, 2026-12-28):** SAS modes by verb (the Stability Control module has all ten) and the navball reference (UI Control's CYCLE NAV, and Simpit can only cycle it).
 
 ---
 
@@ -234,7 +235,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 | Unit | Change |
 |---|---|
 | Expansion | The verb parser, the noun table, the register band, the requests, the PROG and COMP ACTY lamps, V35's lamp test. Everything in §4.1 except V55 is the expansion's alone |
-| Master | Four new opcodes: `0x63` WARP_TO (V55: instant, delay), `0x64` CAMERA (V28 mode, V29 next), `0x65` ACTION_GROUP (V26: group 1–12, toggle), `0x66` KEY (V27: key code, modifier, tap or 1 s hold). The master checks each as it checks a panel button: refused in demo, while KSP is not in flight, and THR CUT / THR FULL while it holds the throttle. The confirmations move to the request but keep their opcodes. The options of §4.2 each need their own master work |
+| Master | Four new opcodes: `0x63` WARP_TO (V55: instant, delay), `0x64` CAMERA (V28 mode, V29 next), `0x65` ACTION_GROUP (V26: group 1–255 as numbered; V38: 1–40, which the master offsets by its own control group, so the two cannot disagree; toggle), `0x66` KEY (V27: key code, modifier, tap or 1 s hold). The master checks each as it checks a panel button: refused in demo, while KSP is not in flight, and THR CUT / THR FULL while it holds the throttle. The confirmations move to the request but keep their opcodes. The options of §4.2 each need their own master work |
 | Information Displays | Nothing. A verb on the expansion is not shown on the consoles |
 | Manual | Chapter 10: a section on verbs and nouns, with tables of both, and the request pattern in place of the second PRO |
 
@@ -251,7 +252,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 5. **V34:** back to the page before.
 6. **Auto program advance:** a menu setting, off by default; an entry being keyed holds the change until ENTR or CLR.
 
-7. **The extras (second review):** set camera (V28) and next camera (V29); action groups 1 to 12 (V26); a keyboard verb (V27); the vessel and crew noun (N92). SAS by verb and the navball dropped (§4.4).
+7. **The extras (second review):** set camera (V28) and next camera (V29); action groups by number, any of 1 to 255 (V26), and within the control group (V38); a keyboard verb (V27); the vessel and crew noun (N92). SAS by verb and the navball dropped (§4.4).
 
 ### 9.2 The questions as asked
 
@@ -268,6 +269,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.5 | 2026-12-28 | Action groups: V26 any group 1–255 by its own number, V38 1–40 within the control group (owner) |
 | 0.4 | 2026-12-28 | §4.4 KSP commands: V26 action groups 1–12, V27 key, V28 set camera, V29 next camera; N92 vessel and crew, N93 CommNet; opcodes 0x63–0x66; LOAD behind a request |
 | 0.3 | 2026-12-28 | The owner's answers (§9.1). V64 confirmed from Simpit's flight status. §4.4 opened for the extras |
 | 0.2 | 2026-12-28 | §7 rewritten from NASA sources (SP-504, the 1981 News Reference, *Wings in Orbit*, the Orion article), the unsourced points marked. V05 N09 with times; question 6, auto program advance |
