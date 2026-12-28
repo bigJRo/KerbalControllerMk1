@@ -703,7 +703,7 @@ TILT has no row: 20° in the master's landing config, changed over the master's 
 **Frames.**
 
 - Landing frame `0xA9` byte 3 (entryEngaged) keeps bit 0; **bit 1** TGT on, **bit 2** BESIDE, **bit 3** WAIT, **bit 4** OVER, **bit 5** FAR. The frame grows 52 → **64** bytes (after E-39's 52): float [11] APPR SPD, [12] the horizontal distance to the aim, [13] the tilt commanded. 64 is the Information Displays' buffer; the build checks it. Their LANDING console shows `TGT 120 m` (Information Display 1.30.0).
-- Opcodes **`0x5F` `ENGAGE_TGT`** (0 off, 1 ON, 2 BESIDE, 3 confirmed FAR, with bit 2 set for BESIDE) and **`0x61` `SET_APPR_SPD`**. 0x5F is the landing range's last free opcode; 0x61, next to MARK, is the expansion's (the Information Displays' consoles get no TGT button).
+- Opcodes **`0x5F` `ENGAGE_TGT`** (payload bits: 0 on, 1 BESIDE, 2 FAR confirmed; 0 = off. The master refuses an engage beyond 5 km without bit 2, so a console that skipped the confirmation cannot engage it) and **`0x61` `SET_APPR_SPD`**. 0x5F is the landing range's last free opcode; 0x61, next to MARK, is the expansion's (the Information Displays' consoles get no TGT button).
 - Reasons: `NO TARGET` and `STICK` as now; **`OVER`** is a state, not a reason.
 
 ### 10.7 Checks
