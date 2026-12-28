@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.0 (every mode designed, the owner's answers taken; ready to build)  
+**Version:** 1.1 (every mode designed; the rendezvous group built, §13)  
 **Date:** 2026-12-27  
-**Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
+**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
@@ -90,7 +90,7 @@ APPR and HOLD AT move to the new P35 RENDEZVOUS page (§3.4), so P30 keeps nine 
 | Change | Where |
 |---|---|
 | Opcode **`0x45` `ARM_CIRC`**, payload 0 disarm, 1 arm at Ap, 2 arm at Pe; master call `bpArmCirc(at)`. The master checks the choice against the orbit as in §2.2 and refuses one that cannot be made | Console command frame (I2C spec §15.5; Mission_Autopilot.md §8). 0x45 is free |
-| Orbital frame `0xA8` byte 2 **mode 5 = CIRC**; byte 6 (reserved until now) **1 at Ap, 2 at Pe** while CIRC is armed, else 0 | Mission_Autopilot.md §8.1. The frame's length stays 52. The expansion works out the altitude it shows from its own Simpit data (the burn apsis) |
+| Orbital frame `0xA8` byte 2 **mode 5 = CIRC**; byte 6 (reserved until now) **1 at Ap, 2 at Pe** while CIRC is armed, else 0 | Mission_Autopilot.md §8.1. The frame's length stays 52 (as built it is 60 to the expansion for TRANSFER, §11.5; Information Display 2 still gets 52). The expansion works out the altitude it shows from its own Simpit data (the burn apsis) |
 
 ### 2.6 The Information Displays
 
@@ -176,7 +176,7 @@ The rendezvous modes get a page of their own (owner, 2026-12-27), so P30 stays t
 | Change | Where |
 |---|---|
 | Opcode **`0x46` `ARM_MATCH`**, payload 0 disarm, 1 arm at the AN, 2 arm at the DN; master call `bpArmMatch(at)`. The master works out both nodes itself and burns at the one named | Console command frame. 0x46 is free |
-| Orbital frame `0xA8` byte 2 **mode 6 = MATCH**; byte 6 1 AN, 2 DN (as CIRC uses it); float [2], `targetInc`, carries the relative inclination at the plan while MATCH is armed | Mission_Autopilot.md §8.1. The length stays 52 |
+| Orbital frame `0xA8` byte 2 **mode 6 = MATCH**; byte 6 1 AN, 2 DN (as CIRC uses it); float [2], `targetInc`, carries the relative inclination at the plan while MATCH is armed | Mission_Autopilot.md §8.1. The length stays 52 (60 to the expansion as built, §11.5) |
 
 ### 3.6 The Information Displays
 
@@ -311,7 +311,7 @@ The row is already there, N04 KILL REL, reading `LATER` until this is built (§3
 | Change | Where |
 |---|---|
 | Opcode **`0x47` `ARM_KILL`**, payload 0 disarm, 1 arm, 2 arm with the FAR warning confirmed; master call `bpArmKill(confirm)`. The master refuses 1 when its own plan is FAR (`FAR`), so a console that skipped the confirmation cannot arm it | Console command frame. 0x47 is free |
-| Orbital frame `0xA8` byte 2 **mode 7 = KILL**; floats [5] to [8] (ΔV total and remaining, ignition, duration) as for every burn; float [4], `apprDist`, is HOLD AT as now | Mission_Autopilot.md §8.1. The length stays 52 |
+| Orbital frame `0xA8` byte 2 **mode 7 = KILL**; floats [5] to [8] (ΔV total and remaining, ignition, duration) as for every burn; float [4], `apprDist`, is HOLD AT as now | Mission_Autopilot.md §8.1. The length stays 52 (60 to the expansion as built, §11.5) |
 
 The Information Display's ORBITAL AP console banner reads `KILL REL` (Information Display 1.30.0, with CIRC and MATCH).
 
@@ -844,3 +844,25 @@ Master selftest: every trigger against its telemetry, ABOVE and BELOW firing at 
 1. **Lists per craft:** one list per craft, by the vessel's name (§12.4).
 2. **Rules:** ten a list, one view with ARM (§12.4).
 3. **Arming:** only on PRO; the list never arms itself (§12.3).
+
+---
+
+## 13. As Built: the Rendezvous Group (2026-12-28)
+
+CIRC (§2), MATCH PLANE (§3), KILL REL (§5) and TRANSFER (§11) are built in master 0.18.0, expansion 0.10.0 and Information Display 1.30.0, as designed except for the points below. The closed-loop checks run in the master's host build (`tools/tests/test_stage10.cpp`, a two-body orbit simulation); the expansion's rows and panels in its selftest.
+
+| Where | As designed | As built | Why |
+|---|---|---|---|
+| Orbital frame `0xA8` | 52 bytes until TRANSFER, then 60 | 60 bytes to the expansion; the first 52 to Information Display 2, which reads either length | One packer; the displays never need the closest approach |
+| Byte 6, KILL | not set out | bit 1 FAR, bit 2 KILL NOW (inside the window), bit 3 on RCS | The row's state and the panel's STOP point |
+| Byte 7 | reserved | bit 0: KILL REL armed by TRANSFER at its DONE | The expansion moves P35's highlight to EXEC for it |
+| KILL REL re-plan | the closest approach followed throughout | re-planned only on a jump in the predicted time within 1 s of the last plan; otherwise the plan stands | Keeps the ignition time steady from frame to frame |
+| TRANSFER / KILL time check | not set out | a predicted time off by more than 10 % of the time to ignition re-plans (`REPLANNED`) | The plan is kept while the prediction agrees with it |
+| `TOO CLOSE` | at arming | in every executing phase, not only at arming | A target that drifts within HOLD AT before ignition |
+| A plan dropped in PLANNED | silently | with its reason (`NO TARGET`, `TGT SOI`, `NO ORBIT`) | The row says why it went SAFE |
+| TRANSFER over 5° | the master refuses | the expansion refuses it too (`OPR ERR`, `MATCH FIRST`) and sends nothing; the master's own refusal stays | No round trip for a refusal the expansion can see |
+| Safe heights (CIRC Pe, the plan colours) | the body's | the expansion's own table in Simpit's body order, checked against `body_params` at build | The master's table is not sent |
+
+Reasons 25–32, as built: `TOO CLOSE`, `TGT SOI`, `ALIGNED`, `FAR`, `MATCH FIRST`, `NO ORBIT`, `NO Ap`, `Pe IN ATMOSPHERE`.
+
+Bench checks: master README item 26, expansion README item 12.

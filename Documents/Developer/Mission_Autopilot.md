@@ -481,6 +481,9 @@ The transport is unchanged. New opcodes:
 | `0x3A` | `SET_STOP_DIST` | m | `hpSetStopDist(v)` |
 | `0x40`–`0x43` | `ARM_NODE`, `ARM_AP`, `ARM_PE`, `ARM_INC` | 1 arm / 0 disarm | `bpArm(mode, on)` |
 | `0x44` | `ENGAGE_APPR` | 1/0 | `bpEngageApproach(on)` |
+| `0x45` | `ARM_CIRC` | 0 disarm / 1 at Ap / 2 at Pe | `bpArmCirc(at)` — the expansion's (master 0.18.0; `Expansion_Autopilot_Modes.md` §2) |
+| `0x46` | `ARM_MATCH` | 0 disarm / 1 at the AN / 2 at the DN | `bpArmMatch(at)` — the expansion's (§3) |
+| `0x47` | `ARM_KILL` | 0 disarm / 1 arm / 2 arm with FAR confirmed | `bpArmKill(confirm)` — the expansion's (§5) |
 | `0x48`–`0x4C` | `SET_AP`, `SET_PE`, `SET_INC`, `SET_APPR_RATE`, `SET_APPR_DIST` | m / m / ° / m/s / m | `bpSet*()` |
 | `0x4D` | `SET_WARP` | 1/0 | `bpSetAutoWarp(on)` |
 | `0x4E` | `SET_AUTOSTAGE` | 1/0 | `asSetEnabled(on)` (shared with LANDING) |
@@ -488,6 +491,9 @@ The transport is unchanged. New opcodes:
 | `0x50`–`0x53` | `ENGAGE_DESC`, `ENGAGE_HOVR`, `ENGAGE_BRAKE`, `ENGAGE_ENTRY` | 1/0 | `lpEngage(mode, on)` |
 | `0x58`–`0x5D` | `SET_DESC_RATE`, `SET_HOVR_ALT`, `SET_TWR`, `SET_MARGIN`, `SET_ENTRY_AOA`, `SET_ENTRY_ROLL` | m/s / m / — / m / ° / ° | `lpSet*()` |
 | `0x5E` | `SET_ATT_REF` | 0 retro / 1 radial | `lpSetAttRef(v)` |
+| `0x62` | `ARM_TRANSFER` | 0 disarm / 1 arm / 2 arm with MATCH FIRST confirmed | `bpArmTransfer(confirm)` — the expansion's (§11) |
+
+The consoles get no buttons for `0x45`–`0x47` and `0x62`: CIRC, MATCH PLANE, KILL REL and TRANSFER are armed from the expansion's P30 and P35 (expansion spec §4.6). Information Display 2 shows them in the ORBITAL AP banner (InfoDisp 1.30.0).
 
 `HOLD_AP_OFF` (`0x12`) **always drops everything**: every mode in every module (ascent disarmed,
 burns aborted, hold, landing and rover modes disconnected), throttle released to the pilot where it is (no module commands it on the way out), stock
@@ -506,7 +512,7 @@ unchanged.
 | `0xA5` | ASCENT | 40 | unchanged |
 | `0xA6` | AIRCRAFT AP | **48** | as before, `latMode` 3 = NAV, `pitchMode` 5 = GS, float [8] = gs angle, [9] = cmdThrottle |
 | `0xA7` | ROVER AP | **36** | as before plus flags bit6 follow, floats [5] followRange, [6] stopDist, [7] cmdWheel |
-| `0xA8` | ORBITAL | 52 | byte 1 flags: bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 targetAvailable, bit5 nodeAvailable, bit6 apprEngaged; byte 2 mode (0 none, 1 NODE, 2 AP, 3 PE, 4 INC); byte 3 phase (0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARPING, 5 BURN, 6 DONE, 7 ABORT; a re-plan returns to 1 PLANNED with reason REPLAN); byte 4 reason; byte 5 reasonAge; 6–7 reserved; floats [0] targetAp, [1] targetPe, [2] targetInc, [3] apprRate, [4] apprDist, [5] dvTotal, [6] dvRemaining, [7] tIgnition, [8] burnDuration, [9] accelEst, [10] cmdThrottle |
+| `0xA8` | ORBITAL | 60 to the expansion, its first 52 to Information Display 2 (master 0.18.0) | byte 1 flags: bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 targetAvailable, bit5 nodeAvailable, bit6 apprEngaged; byte 2 mode (0 none, 1 NODE, 2 AP, 3 PE, 4 INC, 5 CIRC, 6 MATCH, 7 KILL, 8 TRANSFER); byte 3 phase (0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARPING, 5 BURN, 6 DONE, 7 ABORT; a re-plan returns to 1 PLANNED with reason REPLAN); byte 4 reason (25–32 for the rendezvous modes: TOO CLOSE, TGT SOI, ALIGNED, FAR, MATCH FIRST, NO ORBIT, NO Ap, Pe IN ATMOSPHERE); byte 5 reasonAge; byte 6 the mode's choice (CIRC 1 Ap / 2 Pe; MATCH 1 AN / 2 DN; KILL bit1 FAR, bit2 KILL NOW, bit3 on RCS; TRANSFER bit0 lowering, bit1 MATCH FIRST; else 0); byte 7 bit0 KILL armed by TRANSFER; floats [0] targetAp, [1] targetPe, [2] targetInc (MATCH: the relative inclination), [3] apprRate, [4] apprDist, [5] dvTotal, [6] dvRemaining, [7] tIgnition, [8] burnDuration, [9] accelEst, [10] cmdThrottle; expansion only: [11] closest-approach distance (m), [12] time to it (s) |
 | `0xAA` | SUMMARY (every screen) | 9 | byte 1 ascent flags (as `0xA5` byte 1), 2 aircraft flags (as `0xA6` byte 1), 3 rover flags (as `0xA7` byte 1), 4 orbital flags (as `0xA8` byte 1), 5 landing flags (as `0xA9` byte 1), 6 landing mode, 7 entryEngaged, 8 the master's control group 1–6 (for the CAG indicators; added 2026-10-27) |
 | `0xA9` | LANDING | 44 | byte 1 flags: bit0 engaged, bit1 brakeArmed, bit2 brakeFiring, bit3 attRefVert (ATT REF = VERT), bit4 autoStage, bit5 landed, bit6 brakeMarginal, bit7 vertHold (the vertical hold is flying; SAS off); byte 2 mode (0 OFF, 1 DESC, 2 HOVR, 3 BRAKE); byte 3 entryEngaged; byte 4 reason; byte 5 reasonAge; byte 6 accelSource (0 EST, 1 MEAS, 2 TWR); 7 reserved; floats [0] descRate, [1] hovrAlt, [2] twrOverride, [3] margin, [4] entryAoa, [5] entryRoll, [6] ignitionAlt, [7] accelEst, [8] cmdThrottle |
 
