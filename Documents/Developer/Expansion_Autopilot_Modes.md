@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.13 (E-33, E-31, E-39, E-32, E-35, E-34, E-45, E-37 and E-36: answers taken; E-38 TRANSFER for review)  
+**Version:** 0.14 (all modes but E-40: answers taken; E-40 EVENT SEQUENCER for review)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -16,8 +16,8 @@
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
 | 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
 | 9 | E-36 | TGT (landing) | P63 | §10, answers taken |
-| 10 | E-38 | Rendezvous TRANSFER | P35 | §11, for review |
-| 11 | E-40 | Event sequencer | new page | to come |
+| 10 | E-38 | Rendezvous TRANSFER | P35 | §11, answers taken |
+| 11 | E-40 | Event sequencer | P03 SEQUENCER | §12, for review |
 
 ---
 
@@ -737,7 +737,7 @@ The middle of a rendezvous. With the planes matched (MATCH, §3), TRANSFER waits
 
 - **NO TARGET**, **TGT SOI** (the target not in the same sphere of influence): refused, as MATCH.
 - **Planes.** The plan assumes one plane. Over **0.5°** of relative inclination the row reads `MATCH FIRST` in amber and arming takes a **second PRO** (the pattern of FAR and NO PASS); over **5°** it is refused (`MATCH FIRST`), since the transfer cannot meet the target at all.
-- **Close orbits.** When the two orbits are within 1 % in radius, the phase closes so slowly that the wait runs to weeks: the row shows the wait in days (`T-12d 03:10`), and the crew can lower or raise the orbit first. Question 2 (§11.7).
+- **Close orbits.** When the two orbits are within 1 % in radius, the phase closes so slowly that the wait runs to weeks: the row shows the wait in days (`T-12d 03:10`), and the crew can lower or raise the orbit first. A phasing option is left for later (owner, 2026-12-28).
 - **Hyperbolic** either orbit: refused (`NO ORBIT`).
 
 ### 11.4 Waiting, the burn and after
@@ -746,7 +746,7 @@ As every burn on P30 and P35: PLANNED shows the time to the burn, the ΔV and th
 
 The plan is remade while PLANNED and ALIGN, as the others: a move of more than 5 s or 10 % returns to PLANNED with `RE-PLANNED`.
 
-**After DONE**, what follows is question 1 (§11.7): the owner chose for KILL REL that it ends at DONE and the crew presses the next PRO (§5.7).
+**After DONE**, KILL REL is armed automatically, with the highlight on EXEC (owner, 2026-12-28): the transfer has no other sensible next step, and EXEC keeps the crew's go-ahead. (KILL REL itself still ends at DONE, §5.7.)
 
 ### 11.5 The row, the panel and the frames
 
@@ -769,8 +769,78 @@ P35 N03, `LATER` until now:
 
 Master selftest: the target's elements from its state vector against known orbits; the Hohmann time and phase on circular orbits against the closed form; the iteration on elliptic ones, checked by propagating both to the arrival; raising and lowering; the cut on the opposite apsis; the closest approach search; MATCH FIRST's warning and refusal; TGT SOI, NO ORBIT; the wait shown in days; re-planning. Expansion selftest: N03's states, the value before and after the burn, the 60-byte frame.
 
-### 11.7 Questions for the owner
+### 11.7 The owner's answers (2026-12-28)
 
-1. **After the transfer (§11.4).** End at DONE, the crew arming KILL REL with the next PRO (as you chose for KILL REL)? Or arm KILL REL automatically at DONE, so the chain runs on to the closest approach (it still waits for EXEC to align)? The proposal is to arm it automatically, the highlight on EXEC: the transfer has no other sensible next step, and EXEC keeps the crew's go-ahead.
-2. **Long waits (§11.3).** When the orbits are close and the wait is long, show the wait only, or add a phasing option that first moves the vessel to a lower or higher orbit to make the wait one or two orbits? The proposal is the wait only for now: a phasing option is a second planned burn on P35 and can be added later.
-3. **A correction on the way (§11.4).** Offer a small correction burn halfway, aimed by the closest approach as flown? Or leave a miss to KILL REL, which works from where the craft are? The proposal is no correction: KILL REL from a few kilometres away is the usual practice, and it needs no new mode.
+1. **After the transfer:** KILL REL is armed automatically at DONE, the highlight on EXEC (§11.4).
+2. **Long waits:** the wait shown only; a phasing burn may come later (§11.3).
+3. **A correction on the way:** none; a miss is KILL REL's to take out (§11.4).
+
+---
+
+## 12. E-40 EVENT SEQUENCER (P03)
+
+### 12.1 What it does
+
+A list of rules for one craft, each **when** a condition **then** an action, each firing once when its condition first holds while the list is armed. It does the small jobs that otherwise need a special mode or a hand at the right second: drop the fairings at 55 km, extend the antennas once in orbit, lights on below 2 km, stage the drop tanks when they run dry, stop the warp at 5 km before a landing.
+
+It **runs on the master** (spec §4.6), so it works whatever page the expansion shows; the expansion edits and stores the lists and shows them.
+
+### 12.2 A rule
+
+| Part | Choices |
+|---|---|
+| **WHEN** (the trigger) | ALT (sea level), RADAR, SRF SPD, ORB SPD, V/S, Ap, Pe, T-Ap, T-Pe, T-NODE, LF STAGE %, OX STAGE %, SF STAGE %, LF TOTAL %, MONO %, EC % (electric charge), Q (dynamic pressure), MACH, SITUATION, ATMO (in or out), SOI (any change) |
+| **IS** (the comparison) | ABOVE, BELOW, RISES THRU, FALLS THRU (a crossing: the value was on the other side at the last sample), for SITUATION: BECOMES (LANDED, SPLASHED, FLYING, SUB-ORBIT, ORBIT, ESCAPE); for ATMO: ENTERS or LEAVES; for SOI: CHANGES |
+| **VALUE** | A number in the trigger's unit (m, m/s, s, %, kPa) |
+| **THEN** (the action) | CAG 1–10 (custom action group, toggled), STAGE, GEAR, LIGHTS, BRAKES (on or off), RCS (on or off), SAS (on or off), SAS MODE (a mode), THROTTLE (a %), STOP WARP, and AUTOPILOT: arm or engage one mode (CIRC, AUTO CHUTE, AUTO GEAR, HOVR, DESC) |
+| **WITH** | The action's argument: the group number, on or off, the SAS mode, the %, the mode |
+| **AFTER** | An optional delay, 0 to 60 s, from the condition holding to the action (a staging pause, say) |
+
+**Firing.** A rule is checked every 100 ms while the list is armed and its trigger's data is fresh. ABOVE and BELOW fire as soon as the condition holds, even at once on arming (so "LIGHTS on BELOW 2 km" fires straight away if already below); the crossings need the value seen on both sides. Each rule fires **once**, then shows FIRED.
+
+**Order.** Rules are independent: two may fire in the same 100 ms, in list order. A rule can also be made to wait for the one above it (**THEN NEXT**, the rule's chain flag): it is not checked until the rule above has fired, so a list can be a sequence (stage, 2 s, then CAG 3).
+
+**The missing mission clock.** Simpit sends no mission time, and the master's own clock is wrong under warp, so the spec's mission-clock trigger is left out; T-Ap, T-Pe and T-NODE cover the timed cases that matter.
+
+### 12.3 Safety
+
+- **ABORT is never an action.** The abort action group, the ABORT button's job, is not on the THEN list at all.
+- **The panel's rules hold.** STAGE and THROTTLE obey ENGINE SAFE (refused at SAFE, the rule showing BLOCKED and staying armed, so it fires when ENGINE goes to ARM if the condition still holds). AUTOPILOT actions obey A/P at ENAB and the arbiter, as a PRO on the page would. GEAR, BRAKES and LIGHTS take the SWITCH ERR exceptions their autopilot actions use (the gear's of §4.3).
+- **Disarm.** The list disarms on a vessel change, a scene change, A/P INHIB, the crew's DISARM, and when every rule has fired (`DONE`).
+- **Throttle** is set once, not held: the throttle owner (the crew or an autopilot) has it the next moment. A THROTTLE rule while an autopilot owns the throttle is refused (`BLOCKED`, `OTHER AP`).
+- **Shown.** A firing lights the expansion's banner for 3 s (`SEQ 4: CAG 3`), even on another page, and the master logs it.
+
+### 12.4 P03 SEQUENCER
+
+A page beside P01 CHECKLIST and P02 RECORDER. Two views (PAGE):
+
+**The list** (eleven rows): N01 to N10 the rules, `ALT RISES 55.0 km → CAG 3` and their state (ARMED, WAIT for a chained rule, FIRED, BLOCKED, OFF for a rule switched off), and **N11 ARM** (PRO arms or disarms the list; its value the count fired, `4 / 7`). PRO on a rule row switches that rule off or on, so one rule can be skipped for one flight. Ten rules a list.
+
+**The rule** (ENTR on a rule row opens it, PAGE returns): its parts as rows, N01 WHEN, N02 IS, N03 VALUE, N04 THEN, N05 WITH, N06 AFTER, N07 THEN NEXT, and N08 DELETE (PRO twice). The encoder steps a list part (WHEN, IS, THEN, WITH) through its choices, as WIN AT steps; VALUE and AFTER take digits as any value row. A part that does not fit the others (a % on ALT) is refused with OPR ERR. A list cannot be changed while it is armed (OPR ERR): disarm first.
+
+**Storage.** One list **per craft**, by the vessel's name, on the expansion's SD card as the checklists' N/A records are (`cl_store.cpp`): `SEQ` files, a record of ten rules of 12 bytes, a name and a checksum. A craft with no list gets an empty one. Question 1 (§12.8).
+
+### 12.5 Arming: to the master
+
+PRO on N11 sends the list, then arms it:
+
+- **`0x63` `SEQ_CLEAR`**; then per rule **`0x64` `SEQ_RULE_A`** (payload: the index, the trigger, the comparison with the chain flag in its top bit, the action) and **`0x65` `SEQ_RULE_B`** (the value, float) and **`0x66` `SEQ_RULE_C`** (the argument, the delay in s, two reserved); then **`0x67` `SEQ_ARM`** (payload: the count of rules and a checksum of all of them; 0 disarms). The master refuses SEQ_ARM if the checksum does not match what it received (`SEQ ERROR`), so a lost command cannot arm a wrong list.
+- The master reads the expansion at once while commands wait (every 10 ms, `EXT_INT_READ_MS`), so thirty-one commands take about half a second; the row reads `LOADING` until the master's frame shows the list armed.
+- **On the master** a new module, `sequencer.cpp`, holds the list in RAM (ten rules of 12 bytes) and runs it in the autopilots' loop. Its actions go through the calls the panel and autopilots use already (`kspCag`, `kspActionGroup`, the staging path, `thrSet…`, the arbiter's engage calls), so every rule above holds by construction.
+- **Resources.** The master does not take Simpit's resource channels now. While an armed list has a resource trigger it registers the channel it needs (LF_STAGE_MESSAGE and the like), and deregisters it at disarm, so the link carries nothing extra otherwise.
+
+### 12.6 The master's frame and the displays
+
+- **`0xA0` SEQUENCER frame** (sync free), master to the expansion every 100 ms while a list is armed or P03 is shown, 8 bytes: sync, flags (bit 0 armed, bit 1 DONE, bit 2 SEQ ERROR), the count, the fired mask (2 bytes, one bit a rule), the blocked mask (2 bytes), the rule that fired last.
+- **The summary** `0xAA` is full; the Information Displays show nothing of the sequencer. The banner on the expansion is the crew's notice of a firing.
+- Reasons **`SEQ ERROR`**, **`BLOCKED`** (a rule's state, not a disconnect).
+
+### 12.7 Checks
+
+Master selftest: every trigger against its telemetry, ABOVE and BELOW firing at once, the crossings needing both sides, SITUATION, ATMO and SOI; the delay; the chain; once only; every action through its existing call; ENGINE SAFE blocking STAGE and THROTTLE and the rule firing later at ARM; A/P INHIB, vessel change and scene change disarming; DONE; the checksum refusing a list with a lost rule; the resource channels registered and released. Expansion selftest: P03's two views, the parts' choices and refusals, editing refused while armed, the SD record written and read back per vessel, the upload commands and LOADING, the banner on another page.
+
+### 12.8 Questions for the owner
+
+1. **Lists per craft (§12.4).** One list per craft, chosen by the vessel's name (as the checklists' N/A records)? Or several named lists per craft (ASCENT, RETURN) chosen on P03? The proposal is one list per craft of ten rules: a mission's phases are separated by the triggers themselves.
+2. **Ten rules (§12.4).** Ten fit one view with ARM. Enough, or sixteen over two views (PAGE)? The proposal is ten.
+3. **Arming on the pad (§12.3).** Should the list arm itself when the vessel leaves PRELAUNCH or LANDED (the launch), if it has rules, or only on PRO? The proposal is only on PRO: a list that arms unseen is the surprise the sequencer must not be.

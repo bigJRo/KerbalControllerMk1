@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.41 (Draft)  
+**Version:** 0.42 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -196,7 +196,7 @@ Chosen by the owner on 2026-12-26 (E-31 to E-40), with E-45 added on 2026-12-27;
 | E-38 | **Rendezvous TRANSFER** | P35 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
 | E-39 | **Auto-chute, auto-gear** (landing options) | P63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
 | E-45 | **SPACEPLANE ASCENT** (owner, 2026-12-27) | P12 | From the runway to orbit: TOGA's takeoff, a climb, a speed run on the jets, the engine change, a zoom climb on rockets, then the ascent autopilot's coast and circularization | Pitch, heading, throttle, gear; custom action groups for the engine change and the intakes; acceleration, q, heating | A profile of the ascent autopilot built from TOGA (E-35). Outline in `Expansion_Autopilot_Modes.md` §7 |
-| E-40 | **Event sequencer** | new page | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
+| E-40 | **Event sequencer** | P03 | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
 
 **The event sequencer (E-40).** A list of rules, each *when* a condition *then* an action, fired once when the condition first holds while the rule is armed. It replaces a set of small special modes: drop the fairings at 55 km, deploy antennas once in orbit, arm chutes on entry, stage a drop tank at 5 %.
 
@@ -712,9 +712,9 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
 | E-36 | Landing TGT on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §10, answers taken (owner, 2026-12-28): DESC or HOVR keeps the vertical, a three-loop lateral law tilts the vertical hold toward the aim (approach speed, a stopping profile, TILT); ON or BESIDE (25 m short of a vessel); the descent held under 50 m until within 10 m; upright in the last 10 m; P63 N11, landing frame 64 bytes, opcodes 0x5F and 0x61 | Design done |
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11 | Design done |
-| E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11 (0.13, for review): the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Design |
+| E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Design done |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design done |
-| E-40 | The event sequencer (§4.6) | Design |
+| E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12 (0.14, for review): P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
@@ -778,3 +778,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.39 | 2026-12-28 | E-37: the owner's answers; PLANE / PHASE selectable on the WINDOW row (`Expansion_Autopilot_Modes.md` 0.11) |
 | 0.40 | 2026-12-28 | E-37 PHASE taken as written; E-36 TGT designed for review (`Expansion_Autopilot_Modes.md` 0.12) |
 | 0.41 | 2026-12-28 | E-36: the owner's answers. E-38 TRANSFER designed for review (`Expansion_Autopilot_Modes.md` 0.13) |
+| 0.42 | 2026-12-28 | E-38: the owner's answers. E-40 EVENT SEQUENCER designed for review (`Expansion_Autopilot_Modes.md` 0.14) |
