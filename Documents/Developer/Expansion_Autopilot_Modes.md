@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 0.14 (all modes but E-40: answers taken; E-40 EVENT SEQUENCER for review)  
+**Version:** 1.0 (every mode designed, the owner's answers taken; ready to build)  
 **Date:** 2026-12-27  
 **Status:** Design. Nothing is built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -17,7 +17,7 @@
 | 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
 | 9 | E-36 | TGT (landing) | P63 | §10, answers taken |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | §11, answers taken |
-| 11 | E-40 | Event sequencer | P03 SEQUENCER | §12, for review |
+| 11 | E-40 | Event sequencer | P03 SEQUENCER | §12, answers taken |
 
 ---
 
@@ -818,7 +818,7 @@ A page beside P01 CHECKLIST and P02 RECORDER. Two views (PAGE):
 
 **The rule** (ENTR on a rule row opens it, PAGE returns): its parts as rows, N01 WHEN, N02 IS, N03 VALUE, N04 THEN, N05 WITH, N06 AFTER, N07 THEN NEXT, and N08 DELETE (PRO twice). The encoder steps a list part (WHEN, IS, THEN, WITH) through its choices, as WIN AT steps; VALUE and AFTER take digits as any value row. A part that does not fit the others (a % on ALT) is refused with OPR ERR. A list cannot be changed while it is armed (OPR ERR): disarm first.
 
-**Storage.** One list **per craft**, by the vessel's name, on the expansion's SD card as the checklists' N/A records are (`cl_store.cpp`): `SEQ` files, a record of ten rules of 12 bytes, a name and a checksum. A craft with no list gets an empty one. Question 1 (§12.8).
+**Storage.** One list **per craft**, by the vessel's name, on the expansion's SD card as the checklists' N/A records are (`cl_store.cpp`): `SEQ` files, a record of ten rules of 12 bytes, a name and a checksum. A craft with no list gets an empty one. One list per craft (owner, 2026-12-28): a mission's phases are separated by the triggers themselves.
 
 ### 12.5 Arming: to the master
 
@@ -839,8 +839,8 @@ PRO on N11 sends the list, then arms it:
 
 Master selftest: every trigger against its telemetry, ABOVE and BELOW firing at once, the crossings needing both sides, SITUATION, ATMO and SOI; the delay; the chain; once only; every action through its existing call; ENGINE SAFE blocking STAGE and THROTTLE and the rule firing later at ARM; A/P INHIB, vessel change and scene change disarming; DONE; the checksum refusing a list with a lost rule; the resource channels registered and released. Expansion selftest: P03's two views, the parts' choices and refusals, editing refused while armed, the SD record written and read back per vessel, the upload commands and LOADING, the banner on another page.
 
-### 12.8 Questions for the owner
+### 12.8 The owner's answers (2026-12-28)
 
-1. **Lists per craft (§12.4).** One list per craft, chosen by the vessel's name (as the checklists' N/A records)? Or several named lists per craft (ASCENT, RETURN) chosen on P03? The proposal is one list per craft of ten rules: a mission's phases are separated by the triggers themselves.
-2. **Ten rules (§12.4).** Ten fit one view with ARM. Enough, or sixteen over two views (PAGE)? The proposal is ten.
-3. **Arming on the pad (§12.3).** Should the list arm itself when the vessel leaves PRELAUNCH or LANDED (the launch), if it has rules, or only on PRO? The proposal is only on PRO: a list that arms unseen is the surprise the sequencer must not be.
+1. **Lists per craft:** one list per craft, by the vessel's name (§12.4).
+2. **Rules:** ten a list, one view with ARM (§12.4).
+3. **Arming:** only on PRO; the list never arms itself (§12.3).

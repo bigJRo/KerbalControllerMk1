@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.42 (Draft)  
+**Version:** 0.43 (Draft)  
 **Date:** 2026-12-27  
 **Document type:** Developer — Hardware Design Specification
 
@@ -714,7 +714,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11 | Design done |
 | E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Design done |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design done |
-| E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12 (0.14, for review): P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design |
+| E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12, answers taken (owner, 2026-12-28): one list per craft, ten rules, armed only on PRO; P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design done |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
@@ -779,3 +779,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.40 | 2026-12-28 | E-37 PHASE taken as written; E-36 TGT designed for review (`Expansion_Autopilot_Modes.md` 0.12) |
 | 0.41 | 2026-12-28 | E-36: the owner's answers. E-38 TRANSFER designed for review (`Expansion_Autopilot_Modes.md` 0.13) |
 | 0.42 | 2026-12-28 | E-38: the owner's answers. E-40 EVENT SEQUENCER designed for review (`Expansion_Autopilot_Modes.md` 0.14) |
+| 0.43 | 2026-12-28 | E-40: the owner's answers. Every planned mode (E-31 to E-40, E-45) designed, `Expansion_Autopilot_Modes.md` 1.0 |
