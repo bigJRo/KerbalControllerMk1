@@ -65,7 +65,8 @@ static const uint8_t IDL_SYNC_OUT      = 0xAE;   // InfoDisp -> master framing b
 static const uint8_t IDL_LEN_ASCENT    = 40;
 static const uint8_t IDL_LEN_AIRCRAFT  = 48;   // grew from 44: gs angle (Mission_Autopilot.md §8.1)
 static const uint8_t IDL_LEN_ROVER     = 36;   // grew from 28: followRange, stopDist
-static const uint8_t IDL_LEN_ORBITAL   = 52;
+static const uint8_t IDL_LEN_ORBITAL   = 60;     // 0.18.0: floats [11] [12], the closest approach; the expansion takes all 60
+static const uint8_t IDL_LEN_ORBITAL_ID = 52;    // the Information Displays take the first 52 (their check is == 52 before 1.30.0)
 static const uint8_t IDL_LEN_LANDING   = 44;
 static const uint8_t IDL_LEN_SUMMARY   = 9;    // the expansion's
 static const uint8_t IDL_LEN_SUMMARY_ID = 10;  // the displays': + the MARK count (0.15.0)
@@ -96,6 +97,8 @@ enum {
   IDL_CMD_ENGAGE_NAV = 0x14, IDL_CMD_ENGAGE_GS = 0x15, IDL_CMD_SET_GS = 0x16,
   IDL_CMD_ENGAGE_FOLLOW = 0x38, IDL_CMD_SET_FOLLOW_RANGE = 0x39, IDL_CMD_SET_STOP_DIST = 0x3A,
   IDL_CMD_ARM_NODE = 0x40, IDL_CMD_ARM_AP, IDL_CMD_ARM_PE, IDL_CMD_ARM_INC, IDL_CMD_ENGAGE_APPR = 0x44,
+  // The rendezvous modes (0.18.0, Expansion_Autopilot_Modes.md §2.5, §3.5, §5.5, §11.5): from the expansion
+  IDL_CMD_ARM_CIRC = 0x45, IDL_CMD_ARM_MATCH = 0x46, IDL_CMD_ARM_KILL = 0x47, IDL_CMD_ARM_TRANSFER = 0x62,
   IDL_CMD_SET_AP = 0x48, IDL_CMD_SET_PE, IDL_CMD_SET_INC, IDL_CMD_SET_APPR_RATE, IDL_CMD_SET_APPR_DIST,
   IDL_CMD_SET_WARP = 0x4D, IDL_CMD_SET_AUTOSTAGE = 0x4E, IDL_CMD_EXEC = 0x4F,
   IDL_CMD_ENGAGE_DESC = 0x50, IDL_CMD_ENGAGE_HOVR, IDL_CMD_ENGAGE_BRAKE, IDL_CMD_ENGAGE_ENTRY,
@@ -139,6 +142,7 @@ static bool idlEngages(uint8_t op, float v) {
     case IDL_CMD_ENGAGE_CRUISE: case IDL_CMD_ENGAGE_RHDG: case IDL_CMD_ENGAGE_RTGT:
     case IDL_CMD_ENGAGE_NAV: case IDL_CMD_ENGAGE_GS: case IDL_CMD_ENGAGE_FOLLOW:
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC: case IDL_CMD_ENGAGE_APPR:
+    case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE: case IDL_CMD_ENGAGE_ENTRY:
       return v != 0.0f;
   }
@@ -151,6 +155,7 @@ static bool idlUsesThrottle(uint8_t op) {
     case IDL_CMD_ARM: case IDL_CMD_EXEC: case IDL_CMD_ENGAGE_IAS: case IDL_CMD_ENGAGE_MACH:
     case IDL_CMD_ENGAGE_CRUISE: case IDL_CMD_ENGAGE_FOLLOW:
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC:
+    case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE:
       return true;
   }
@@ -227,6 +232,10 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_ARM_AP:          bpArm(BP_MODE_AP,   v != 0.0f); break;
     case IDL_CMD_ARM_PE:          bpArm(BP_MODE_PE,   v != 0.0f); break;
     case IDL_CMD_ARM_INC:         bpArm(BP_MODE_INC,  v != 0.0f); break;
+    case IDL_CMD_ARM_CIRC:        bpArmCirc((uint8_t)v); break;          // 0 off, 1 at Ap, 2 at Pe
+    case IDL_CMD_ARM_MATCH:       bpArmMatch((uint8_t)v); break;         // 0 off, 1 AN, 2 DN
+    case IDL_CMD_ARM_KILL:        bpArmKill((uint8_t)v); break;          // 0 off, 1 arm, 2 arm with FAR confirmed
+    case IDL_CMD_ARM_TRANSFER:    bpArmTransfer((uint8_t)v); break;      // 0 off, 1 arm, 2 arm with MATCH FIRST confirmed
     case IDL_CMD_ENGAGE_APPR:     bpEngageApproach(v != 0.0f); break;
     case IDL_CMD_SET_AP:          bpSetTargetAp(v); break;
     case IDL_CMD_SET_PE:          bpSetTargetPe(v); break;
@@ -363,8 +372,9 @@ static uint8_t idlBuildOrbital(uint8_t *st) {
   st[0] = IDL_SYNC_ORBITAL;
   st[1] = idlOrbitalFlags(s);
   st[2] = s.mode; st[3] = s.phase; st[4] = s.reason; st[5] = s.reasonAge;
-  float f[11] = { s.targetAp, s.targetPe, s.targetInc, s.apprRate, s.apprDist, s.dvTotal, s.dvRemaining,
-                  s.tIgnition, s.burnDuration, s.accelEst, s.cmdThrottle };
+  st[6] = s.sub; st[7] = s.flags2;                 // 0.18.0: the rendezvous modes' choice and flags
+  float f[13] = { s.targetAp, s.targetPe, s.targetInc, s.apprRate, s.apprDist, s.dvTotal, s.dvRemaining,
+                  s.tIgnition, s.burnDuration, s.accelEst, s.cmdThrottle, s.caDist, s.caTime };
   memcpy(&st[8], f, sizeof(f));
   return IDL_LEN_ORBITAL;
 }
@@ -415,6 +425,7 @@ uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf) {
 static void idlPush(uint8_t sync) {
   uint8_t buf[IDL_FRAME_MAX];
   uint8_t n = idlBuildFrame(sync, buf);
+  if (sync == IDL_SYNC_ORBITAL && n > IDL_LEN_ORBITAL_ID) n = IDL_LEN_ORBITAL_ID;   // the display's 52 bytes
   if (n) idlWrite(ADDR_INFODISP_2, buf, n);
 }
 

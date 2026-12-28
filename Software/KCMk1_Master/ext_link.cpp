@@ -151,7 +151,7 @@ static uint8_t frameFor(uint8_t program, uint8_t engaged) {
   uint8_t own = 0;
   switch (program) {
     case 11: own = IDL_SYNC_ASCENT;   break;
-    case 30: own = IDL_SYNC_ORBITAL;  break;
+    case 30: case 35: own = IDL_SYNC_ORBITAL;  break;   // P35 RENDEZVOUS drives the same executor (0.18.0)
     case 63: own = IDL_SYNC_LANDING;  break;
     case 81: own = IDL_SYNC_AIRCRAFT; break;
     case 91: own = IDL_SYNC_ROVER;    break;

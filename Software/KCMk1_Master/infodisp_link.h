@@ -15,7 +15,7 @@ static const uint8_t IDL_SYNC_ROVER    = 0xA7;
 static const uint8_t IDL_SYNC_ORBITAL  = 0xA8;
 static const uint8_t IDL_SYNC_LANDING  = 0xA9;
 static const uint8_t IDL_SYNC_SUMMARY  = 0xAA;   // every cycle, both displays and the expansion (#83)
-static const uint8_t IDL_FRAME_MAX     = 52;     // the longest frame (orbital)
+static const uint8_t IDL_FRAME_MAX     = 60;     // the longest frame (orbital, 60 bytes to the expansion from 0.18.0)
 
 void    idlApply(uint8_t op, float v);             // a console command, under the engage rules
 uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf); // a status frame into buf (IDL_FRAME_MAX); its length, 0 = unknown sync

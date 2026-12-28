@@ -141,6 +141,8 @@ static void testLink(Bench &b) {
   g_exp.program = 91; g_exp.rx.clear(); fly(1000);
   int rover = g_exp.count(0xA7, 36), air = g_exp.count(0xA6, 48);
   CHECK(rover >= 7 && air >= 1 && air <= 3, "P91 with the aircraft autopilot flying: rover frames, every fifth the aircraft's (%d / %d)", rover, air);
+  g_exp.program = 35; g_exp.rx.clear(); fly(500);
+  CHECK(g_exp.count(0xA8, 60) >= 4, "P35 RENDEZVOUS: the orbital frame, 60 bytes to the expansion (0.18.0)");
   g_exp.program = 0; g_exp.rx.clear(); fly(500);
   CHECK(g_exp.count(0xA6, 48) >= 4 && g_exp.count(0xA7, 36) == 0, "P00: the frame of the autopilot that is flying");
   g_exp.flags |= EXT_FLAG_DEMO; fly(200); g_exp.rx.clear(); fly(500);

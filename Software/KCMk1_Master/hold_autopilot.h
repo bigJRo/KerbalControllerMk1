@@ -58,7 +58,10 @@ enum HpReason : uint8_t {
   HP_REASON_NO_NODE, HP_REASON_NO_TARGET, HP_REASON_SOI, HP_REASON_FUEL, HP_REASON_LANDED,
   HP_REASON_OTHER_AP, HP_REASON_FLARE, HP_REASON_ARRIVED, HP_REASON_ALIGN, HP_REASON_HANDOFF, HP_REASON_REPLAN,
   // KCMk1_Master interlocks (design §8.2, §11.3): appended, so every value above keeps its meaning on the wire
-  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC
+  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC,
+  // The rendezvous modes, 0.18.0 (Expansion_Autopilot_Modes.md §2, §3, §5, §11): 25..32
+  HP_REASON_TOO_CLOSE, HP_REASON_TGT_SOI, HP_REASON_ALIGNED, HP_REASON_FAR, HP_REASON_MATCH_FIRST,
+  HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO
 };
 
 /***************************************************************************************

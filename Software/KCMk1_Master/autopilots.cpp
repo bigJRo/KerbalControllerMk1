@@ -60,13 +60,14 @@ template <class T> static bool take(T &out, const byte *msg, byte size) {
 void autopilotsIngest(byte type, const byte *msg, byte size) {
   switch (type) {
     case ACTIONSTATUS_MESSAGE:
-      if (size == 1) hpIngestBrakes((msg[0] & BRAKES_ACTION) != 0);
+      if (size == 1) { hpIngestBrakes((msg[0] & BRAKES_ACTION) != 0); bpIngestRcs((msg[0] & RCS_ACTION) != 0); }
       break;
     case FLIGHT_STATUS_MESSAGE: {
       flightStatusMessage m;
       if (!take(m, msg, size)) break;
       apIngestFlightStatus(m.isInFlight());
       g_hasTarget = m.hasTarget();
+      bpIngestHasTarget(g_hasTarget);
       hpIngestFlightStatus(m.vesselType, m.vesselSituation, m.hasTarget());
       lpIngestFlightStatus(m.vesselType, m.vesselSituation);
       break;
@@ -171,6 +172,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       apIngestSOI(body);
       BodyParams b = getBodyParams(body);
       bpIngestBody(b.radius, b.gravity, body);
+      bpIngestBodyLimits(b.hasAtmo ? b.lowSpace : b.minSafe, b.soiAlt > 1e12 ? 1e12f : (float)b.soiAlt);
       lpIngestBody(b.gravity, b.flyHigh, body, b.radius);
       break;
     }
