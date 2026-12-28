@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.44 (Draft)  
+**Version:** 0.45 (Draft)  
 **Date:** 2026-12-28  
 **Document type:** Developer — Hardware Design Specification
 
@@ -721,6 +721,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
+| E-46 | The VERB key (owner, 2026-12-28): verbs that show a global data noun in registers R1–R3 on any page, ask the pilot with a flashing verb and noun in place of the second PRO, test the lamps, and give shortcuts (orbit and rendezvous displays, warp); Apollo's numbers where the meaning carries over. Design `Expansion_Verbs.md` 0.1, for review | Design for review |
 
 ---
 
@@ -782,3 +783,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.42 | 2026-12-28 | E-38: the owner's answers. E-40 EVENT SEQUENCER designed for review (`Expansion_Autopilot_Modes.md` 0.14) |
 | 0.43 | 2026-12-28 | E-40: the owner's answers. Every planned mode (E-31 to E-40, E-45) designed, `Expansion_Autopilot_Modes.md` 1.0 |
 | 0.44 | 2026-12-28 | E-31, E-32, E-33, E-38 built (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0); P35 RENDEZVOUS in the program table; the build's departures from the design in `Expansion_Autopilot_Modes.md` 1.1 §13 |
+| 0.45 | 2026-12-28 | E-46, the VERB key: design for review (`Expansion_Verbs.md` 0.1) |
