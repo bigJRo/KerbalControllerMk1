@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Module Verbs (Design)
 
 **Document:** design for expansion spec item E-46 (the VERB key)  
-**Version:** 0.3 (the owner's answers taken; the extras in §4.4 under discussion)  
+**Version:** 0.4 (the owner's answers taken)  
 **Date:** 2026-12-28  
-**Status:** Design. Nothing is built. The owner answered §9 on 2026-12-28 (§9.1); §4.4, the extra verbs, is being discussed.
+**Status:** Design. Nothing is built. The owner answered §9 on 2026-12-28 (§9.1); §4.4 took the second review's answers.
 
 Since the keypad was designed (expansion spec D11, 2026-12-24), VERB has been reserved: it lights OPR ERR on every page. The work Apollo's verbs did (display, load, proceed) went to the highlight-and-PRO model. A row is picked with NOUN or the encoder, a value is set with digits and ENTR, and PRO does what the row does. This design gives VERB the jobs that model cannot do. It does not repeat what PRO and the rows already do.
 
@@ -73,6 +73,8 @@ The nouns are global: the same number means the same thing on every page. Apollo
 | **68** A | Distance to the landing target | Time to go | Bearing | E-36 TGT (built later) |
 | **90** A | Relative inclination | Time to the relative node | ΔV to match | P35's own values (Apollo R36, out of plane) |
 | **91** | Throttle | TWR | Acceleration (g) | Simpit |
+| **92** | Crew aboard | Crew capacity | Current stage; R1 flashes when the vessel can be recovered | Simpit's flight status (owner, 2026-12-28) |
+| **93** | CommNet signal (%) | Control level: 0 none, 1 partial unmanned, 2 partial manned, 3 full | | Simpit's flight status, for V64 |
 
 **Not carried over:** the Apollo nouns for IMU and CDU angles, the optics, the radars, machine addresses and the state vectors. KSP has nothing they would show.
 
@@ -120,9 +122,34 @@ The nouns are global: the same number means the same thing on every page. Apollo
 - **V30 and V31 (request executive / waitlist).** Test verbs inside the AGC.
 
 
-### 4.4 Extras under discussion
+### 4.4 KSP commands (the owner's choice, 2026-12-28)
 
-Camera, action groups, SAS and navball modes, and keyboard shortcuts by verb: see the owner's review of 2026-12-28.
+Each goes through the master, like every command to KSP (§9.1, answer 3), on a new opcode (§8). Numbers are verbs Apollo left unused, or used only for machine memory.
+
+| Verb | Here | Keying | Feedback |
+|:-:|---|---|---|
+| **V26** | **Action group 1 to 12.** Toggles one of the Action Control module's groups, sent as Action Control sends it (custom group 1 to 12, whatever the control group) | `V26 ENTR`; type the group in R1 and ENTR; PRO toggles it, and again | R2 shows the group ON or OFF from KSP's own report (CAGSTATUS) |
+| **V27** | **Key.** Sends one KSP key: a named key from the list below, picked in R1 with the encoder, or any key typed as its code in R1 with a modifier in R2 (1 Shift, 2 Ctrl, 4 Alt) | `V27 ENTR`; pick or type; PRO sends a tap | The key's name in R1. Simpit's keyboard emulator acts on the KSP window, as the panel's own keys do |
+| **V28** | **Set camera.** Puts the flight camera in one mode | `V28 ENTR`; the encoder steps R1 through AUTO, FREE, ORBITAL, CHASE, LOCKED; PRO sets it | The mode sent. Simpit does not report the camera's mode, so the expansion shows the last one it set |
+| **V29** | **Next camera mode.** What the translation stick's button does | `V29 ENTR` steps once; PRO steps again while V29 shows | None from KSP |
+
+**V27's named keys.** These are the keys the panel does not already send (the panel sends the quicksave, quickload, pause, map, IVA, UI, screenshot, debug and vessel-switch keys). The names and KSP's default bindings are from general knowledge and must be checked against KSP's own settings before the build:
+
+| R1 | KSP | Key |
+|---|---|---|
+| PRECISION | Fine-control mode | Caps Lock |
+| THR CUT | Throttle to zero | X |
+| THR FULL | Full throttle | Z |
+| TRIM ZERO | Reset trim | Alt+X |
+| CAM VIEW | Camera mode | V |
+| FLT LOG | Flight results | F3 |
+| SAVE AS | Named save | Alt+F5 |
+| LOAD AS | Named load | Alt+F9 |
+| LOAD | Quickload (held 1 s) | F9 |
+
+**LOAD and LOAD AS lose the flight since the save**, so they are sent only after a flashing `V27` request is answered with PRO (§5). THR CUT and THR FULL are refused (OPR ERR) while an autopilot holds the throttle: the master owns it then (Mission_Autopilot.md §7.6).
+
+**Dropped (owner, 2026-12-28):** SAS modes by verb (the Stability Control module has all ten), the navball reference (UI Control's CYCLE NAV, and Simpit can only cycle it), and action groups past 12 by number (the CAG buttons and the control group reach them).
 
 ---
 
@@ -133,6 +160,7 @@ Camera, action groups, SAS and navball modes, and keyboard shortcuts by verb: se
 | `V50 N54` | KILL REL armed beyond an eighth of an orbit (FAR) | Arms with FAR confirmed (opcode `0x47` payload 2) | Does not arm | — |
 | `V50 N90` | TRANSFER armed with the planes more than 0.5° apart (MATCH FIRST) | Arms with MATCH FIRST confirmed (`0x62` payload 2) | Does not arm | — |
 | `V50 N25` | §4.2 | Opens the checklist | Dismisses it for the flight phase | Asks again in 5 minutes |
+| `V27` LOAD, LOAD AS | After PRO on the key | Sends it | Cancels | — |
 | `V36` | After the verb is keyed | Does it | Cancels | — |
 | `V97 N40` | §4.2 | Stages and finishes the burn | Aborts it | Re-plans |
 
@@ -206,7 +234,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 | Unit | Change |
 |---|---|
 | Expansion | The verb parser, the noun table, the register band, the requests, the PROG and COMP ACTY lamps, V35's lamp test. Everything in §4.1 except V55 is the expansion's alone |
-| Master | V55's warp: an opcode taking the instant and the delay (`kspTimewarpTo`). The confirmations move to the request but keep their opcodes. The options of §4.2 each need their own master work |
+| Master | Four new opcodes: `0x63` WARP_TO (V55: instant, delay), `0x64` CAMERA (V28 mode, V29 next), `0x65` ACTION_GROUP (V26: group 1–12, toggle), `0x66` KEY (V27: key code, modifier, tap or 1 s hold). The master checks each as it checks a panel button: refused in demo, while KSP is not in flight, and THR CUT / THR FULL while it holds the throttle. The confirmations move to the request but keep their opcodes. The options of §4.2 each need their own master work |
 | Information Displays | Nothing. A verb on the expansion is not shown on the consoles |
 | Manual | Chapter 10: a section on verbs and nouns, with tables of both, and the request pattern in place of the second PRO |
 
@@ -223,6 +251,8 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 5. **V34:** back to the page before.
 6. **Auto program advance:** a menu setting, off by default; an entry being keyed holds the change until ENTR or CLR.
 
+7. **The extras (second review):** set camera (V28) and next camera (V29); action groups 1 to 12 (V26); a keyboard verb (V27); the vessel and crew noun (N92). SAS by verb and the navball dropped (§4.4).
+
 ### 9.2 The questions as asked
 
 1. **The register band.** I recommend 100 px at the top of the right panel, the instruments shrinking below it. The alternative is to put R1 to R3 in the banner line, which would push the banner's message aside while a monitor runs.
@@ -238,6 +268,7 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.4 | 2026-12-28 | §4.4 KSP commands: V26 action groups 1–12, V27 key, V28 set camera, V29 next camera; N92 vessel and crew, N93 CommNet; opcodes 0x63–0x66; LOAD behind a request |
 | 0.3 | 2026-12-28 | The owner's answers (§9.1). V64 confirmed from Simpit's flight status. §4.4 opened for the extras |
 | 0.2 | 2026-12-28 | §7 rewritten from NASA sources (SP-504, the 1981 News Reference, *Wings in Orbit*, the Orion article), the unsourced points marked. V05 N09 with times; question 6, auto program advance |
 | 0.1 | 2026-12-28 | First draft for review: the recommended verbs, the data nouns, the requests in place of the second PRO, the Apollo verbs not used, and ideas from the Shuttle, Orion and Dragon |
