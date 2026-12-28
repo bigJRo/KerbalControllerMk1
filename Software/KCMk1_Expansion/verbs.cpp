@@ -79,7 +79,7 @@ static uint32_t g_clRecycleMs;               // V32: ask again then (0 none)
 static uint8_t  g_lastSit;
 static bool     g_lastInAtmo, g_lastNear;
 
-// The versions (0xA2, master 0.19.0): master, Information Display 1 and 2, Annunciator,
+// The versions (0xB5, master 0.19.0): master, Information Display 1 and 2, Annunciator,
 // Resource Display, System Info Display; 0xFF a unit the master does not know
 static uint8_t  g_ver[6][3];
 static bool     g_verValid;

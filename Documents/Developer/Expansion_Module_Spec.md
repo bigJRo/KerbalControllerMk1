@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.45 (Draft)  
+**Version:** 0.46 (Draft)  
 **Date:** 2026-12-28  
 **Document type:** Developer — Hardware Design Specification
 
@@ -340,7 +340,7 @@ The keyboard follows the Apollo DSKY layout, with a function row added at the to
 | Key | Function |
 |-----|----------|
 | PROG | Select a program: an autopilot (ascent, aircraft, rover, orbital, landing) or an expansion program |
-| VERB / NOUN | VERB: verb entry for the expansion programs. NOUN: NOUN and two digits highlight that row of the page |
+| VERB / NOUN | VERB: `VERB nn [NOUN nn] ENTR`, a verb on any page (`Expansion_Verbs.md`; expansion 0.11.0). NOUN: NOUN and two digits highlight that row of the page; after VERB, they name a data noun |
 | 0–9, +, − | Numeric and sign entry |
 | CLR | Clear the current entry |
 | ENTR | Enter: confirm a value |
@@ -474,7 +474,7 @@ Setting a value never engages a mode, and a value may be set whether or not its 
 | **PRO** | The row's PRO action (§7.6.2). Refused (OPR ERR) while an entry is open: ENTR first. A mode engage shows pending (cyan outline) until echoed; no echo within 3 s reverts it and the banner reads REFUSED, as on the consoles |
 | **KEY REL** | Abandons the open entry (the box returns to the echoed value), or an unfinished PROG or NOUN |
 | **RSET** | Clears OPR ERR, and the banner's disconnect reason or REFUSED |
-| **VERB** | Reserved for the expansion programs; OPR ERR on an autopilot page |
+| **VERB** | Starts a verb on any page (`Expansion_Verbs.md`; expansion 0.11.0); OPR ERR while an entry, PROG or NOUN is being keyed |
 | **PAGE** | Cycles the page's views. Autopilot pages have one view; PAGE does nothing there |
 | **INFO** | Shows the highlighted row's range, step, units and command, and the full text of the last refusal or disconnect |
 | **MARK** | P91: marks a rover waypoint for the ROVER MAP (E-22). Other autopilot pages: nothing |
@@ -596,7 +596,7 @@ The one screen shows the page you work with. Every page has the same frame: the 
 
 A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps) is available to the expansion programs that ask for it. Program numbers: §7.6.1.
 
-**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
+**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED; six from 0.11.0, with COMP ACTY and PROG), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
 
 ### 8.3 Touch
 
@@ -668,8 +668,10 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
 | Master → expansion | Summary 0xAA and the full status frame for the program on screen (P11 0xA5, P30 0xA8, P63 0xA9, P81 0xA6, P91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
+| Master → expansion | Panel state 0xA3 (the checklists, master 0.16.0) | Every 100 ms, demo included |
+| Master → expansion | Versions 0xB5: the firmware versions the master knows, for V91 (master 0.19.0) | On finding it, then every 2 s |
 
-- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22).
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22). **0x63 WARP_TO, 0x64 CAMERA, 0x65 ACTION_GROUP, 0x66 KEY** are the verbs' commands to KSP (V55, V28 / V29, V26 / V38, V27), sent only in flight (master 0.19.0, E-46).
 - **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
 - **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
 - **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
@@ -721,7 +723,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
-| E-46 | The VERB key (owner, 2026-12-28): verbs that show a global data noun in registers R1–R3 on any page, ask the pilot with a flashing verb and noun in place of the second PRO, test the lamps, and give shortcuts (orbit and rendezvous displays, warp); Apollo's numbers where the meaning carries over. Design `Expansion_Verbs.md` 0.1, for review | Design for review |
+| E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
 
 ---
 
@@ -784,3 +786,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.43 | 2026-12-28 | E-40: the owner's answers. Every planned mode (E-31 to E-40, E-45) designed, `Expansion_Autopilot_Modes.md` 1.0 |
 | 0.44 | 2026-12-28 | E-31, E-32, E-33, E-38 built (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0); P35 RENDEZVOUS in the program table; the build's departures from the design in `Expansion_Autopilot_Modes.md` 1.1 §13 |
 | 0.45 | 2026-12-28 | E-46, the VERB key: design for review (`Expansion_Verbs.md` 0.1) |
+| 0.46 | 2026-12-28 | **E-46 built** (expansion 0.11.0, master 0.19.0; `Expansion_Verbs.md` 0.6). **§7.6:** VERB no longer reserved; the lamps are six. **§9.2:** the versions frame 0xB5 and opcodes 0x63–0x66 (I2C spec 2.31) |

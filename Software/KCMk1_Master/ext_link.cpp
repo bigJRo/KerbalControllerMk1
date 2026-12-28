@@ -24,7 +24,7 @@
              the expansion's checklists read (Expansion_Checklists.md §7; 0.16.0).
      BACKLIGHT with the 7" displays' (carriers.cpp), at once on a change and every 2 s.
 
-     Versions every 20th cycle and on finding it: the 19-byte frame 0xA2, the firmware
+     Versions every 20th cycle and on finding it: the 19-byte frame 0xB5, the firmware
              versions this master knows (its own and the Sys Info Display's; 0xFF for a
              unit it does not read) for the expansion's V91 (0.19.0).
 

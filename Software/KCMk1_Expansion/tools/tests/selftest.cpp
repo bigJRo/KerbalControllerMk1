@@ -1754,7 +1754,7 @@ static void testVerbs() {
   CHECK(vbRestarts() == 1, "PRO: the expansion restarts");
   verb(37); keys({ K_2, K_3, K_ENTR }); tick(100);
   CHECK(dskyProgram() == 23 && !vbView().verb, "V37 23 ENTR: P23");
-  mwrite({ 0xA2, 0, 19, 0, 1, 30, 0, 1, 30, 0, 2, 3, 0, 3, 18, 0, 2, 1, 0 });
+  mwrite({ 0xB5, 0, 19, 0, 1, 30, 0, 1, 30, 0, 2, 3, 0, 3, 18, 0, 2, 1, 0 });
   verb(91); tick(100);
   CHECK(regIs(0, "EXPANSION", KCM_EXP_VERSION) && regIs(1, "MASTER", "0.19.0") && regIs(2, "INFO DISP 1", "1.30.0"), "V91: the versions (%s %s)", vbView().r[1].text, vbView().r[2].text);
   press(K_ENC_CW); press(K_ENC_CW); press(K_ENC_CW); press(K_ENC_CW); tick(100);

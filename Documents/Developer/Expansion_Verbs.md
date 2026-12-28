@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Module Verbs (Design)
 
 **Document:** design for expansion spec item E-46 (the VERB key)  
-**Version:** 0.5 (the owner's answers taken)  
+**Version:** 0.6 (as built)  
 **Date:** 2026-12-28  
-**Status:** Design. Nothing is built. The owner answered §9 on 2026-12-28 (§9.1); §4.4 took the second review's answers.
+**Status:** Built in expansion firmware 0.11.0 and master 0.19.0 (2026-12-28), except §4.2's master options (V46, V48, V49, V97). Where the build differs from this design, §10 says how and why; the design text above it is kept as reviewed.
 
 Since the keypad was designed (expansion spec D11, 2026-12-24), VERB has been reserved: it lights OPR ERR on every page. The work Apollo's verbs did (display, load, proceed) went to the highlight-and-PRO model. A row is picked with NOUN or the encoder, a value is set with digits and ENTR, and PRO does what the row does. This design gives VERB the jobs that model cannot do. It does not repeat what PRO and the rows already do.
 
@@ -265,10 +265,58 @@ A fault message flashed until ACK, and MSG RESET cleared it. FAULT SUMM showed t
 
 ---
 
+## 10. As Built (expansion 0.11.0, master 0.19.0)
+
+The parser and nouns are in `Software/KCMk1_Expansion/verbs.cpp`, the registers and lamps in `screen.cpp`, the requests where they are asked (`dsky.cpp` for FAR and MATCH FIRST). The master's side is in `KCMk1_Master/ext_link.cpp`. The expansion's selftest covers each verb below; the master's stage 9 covers the four opcodes and the versions frame.
+
+### 10.1 Built as designed
+
+- **Keying (§2).** VERB, two digits, optional NOUN and two digits, ENTR. The VERB and NOUN boxes flash while keyed and are white while a verb runs. NOUN after VERB takes a data noun. An unknown verb, a verb given a noun it does not take, or a noun not in §3 lights OPR ERR; the monitor already running stays.
+- **The display verbs:** V05 N09, V06, V16, V64, V82, V83, V90, V91.
+- **The control verbs:** V32, V33, V34 (back to the page before when nothing runs: answer 5), V35, V36 (behind a request), V37.
+- **The KSP commands (§4.4):** V26, V38, V27, V28, V29, V55, on opcodes `0x63` to `0x66` (I2C spec 2.31 §15.5, `Mission_Autopilot.md` §8). THR CUT and THR FULL are refused on both sides while an autopilot holds the throttle; LOAD and LOAD AS ask first.
+- **The requests (§5):** `V50 N54` FAR, `V50 N90` MATCH FIRST, `V50 N25` the checklist, `V36`, `V27` for the loads. PRO answers yes whatever row is highlighted; V34 no. A request waits until answered, or until what it asks about goes (the target cleared, KILL or TRANSFER armed another way, the plane no longer known, V27 ended).
+- **The lamps (§6).** Six, in two rows of three: UPLINK ACTY, COMP ACTY, KEY REL; PROG, OPR ERR, REFUSED.
+- **Auto program advance (answer 6):** AUTO PROG in the touch menu's settings, off by default (settings layout 3). P11 opens P30 when the ascent ends with an orbital burn armed; P63 opens P23 on touchdown or splashdown. Nothing changes while a verb or an entry is being keyed.
+
+### 10.2 Where the build differs
+
+| Item | Design | Built | Why |
+|---|---|---|---|
+| The register band (§2) | The instruments shrink below the band | The band takes the top 100 px of the right side; the instrument under it is cut at the band's foot, not shrunk. Not drawn on P01 or P02, with INFO open or with the menu open | Every page's instrument is drawn at fixed coordinates; shrinking them all was a rewrite of `panels.cpp`. A clip at the band's foot (`panelClipTop`) keeps every page as reviewed below it |
+| Registers | Three signed five-digit values | Three rows of a label and a value with its unit, in the value's own format (`120.0 km`, `T-10:00`, `ON`) | The values here are not all numbers (a list name, a camera mode, a control level); the labels say which register is which |
+| N09 (§3) | The last three reasons | The last twelve, newest first, three at a time; the encoder scrolls. Each line: the reason code and the page it stood on, then its label and MET | FAULT SUMM's list (§7.1); twelve covers a busy flight |
+| N33, N36 | MET from Simpit | MET from the flight recorder's mission clock (`---` while it is not recording); N36 R2 the real time of the flight | Simpit sends no MET; the recorder keeps one |
+| N34 | Time of the next event | R1 the event V55 has picked, R2 the time to it, R3 SENT or PRO SENDS. No time is shown for the SOI change or the morning | Simpit gives no time to either; the warp itself works |
+| N43 | Latitude, longitude, altitude | Not offered (OPR ERR) | Simpit sends no position |
+| N44 R3 | Time to the next apsis | The time to whichever apsis comes first, labelled TO Ap or TO Pe | The label says which |
+| N45 | Time to AN and DN | The equatorial nodes, by Kepler's equation from the orbit Simpit sends | The relative nodes are N90's |
+| N47 | Mass, stage ΔV, vessel ΔV | Stage ΔV, vessel ΔV, stage burn time | Simpit sends no mass |
+| N63 | Time to impact, impact speed, stopping distance | P23's own values: time to impact, impact speed, free-fall time | They are P23's rows, so the two cannot disagree |
+| N64 R3 | Chute-safe margin | The main chute's safe speed by the shared q rule (`kdcChuteSafeSpeed`, the Annunciator's) less the surface speed; amber when negative | — |
+| N68 | Landing target | Not offered until E-36 is built | — |
+| N91 | Throttle, TWR, acceleration | G load, the autopilot's commanded throttle (`---` with no autopilot on the throttle), the burn's estimated acceleration | Simpit reports neither the throttle nor the thrust; the master's frames carry the commanded throttle and the burn's acceleration |
+| N92 | R1 flashes when recoverable | As designed; R1's label reads CREW RECOVER then | — |
+| V32 (§4.1) | Re-plan the armed burn, or re-ask a checklist prompt | Only the checklist prompt (asked again 5 minutes later). On FAR or MATCH FIRST it is OPR ERR | The master re-plans on its own (REPLAN); nothing asked for one by hand |
+| V55 | A time typed in | Minutes, 1 to 99,999 | Seconds were too fine for a warp |
+| V91 | Every unit's version | The expansion, the master and the System Info Display; `---` for both Information Displays, the Annunciator and the Resource Display | The master does not read those displays' versions. The frame carries them (0xFF), so they can be filled later without a change on the expansion |
+| The versions frame | (not designed) | Sync 0xB5, 19 bytes, on finding the expansion and every 2 s | 0xAB is the input test's frame and 0xA0 to 0xA2 are reserved for the frames of `Expansion_Autopilot_Modes.md` |
+| The checklist prompt (V50 N25) | On a flight-phase change, with open items | On reaching orbit (ORBIT), a target within 2.3 km (RNDZ & DOCK), entering the atmosphere from orbit (RE-ENTRY) and touchdown (LANDED), each only if that list has open items. Never while on P01, or while an autopilot is armed or flying, or while another request waits: the question waits for a free moment if the phase still holds. Not on arming a burn | PRO arms the burn then; a question that took PRO would get in its way |
+| KEY REL (§2) | Gives the registers back to the request | While a monitor runs under a request, KEY REL swaps the registers between the monitor and the request; the request keeps flashing in the VERB and NOUN boxes. On a verb that owns the keys (V05, V26…) KEY REL ends it, as V34 | — |
+| CLR while keying | Clears the verb or noun being keyed | As designed: the whole verb, or the whole noun once NOUN is pressed | — |
+| The PROG lamp | Lit by an alarm; RSET clears it | Flashes amber on the PROG key; RSET puts it out only once V05 N09 has been read since the newest alarm (the Shuttle's ACK, then MSG RESET) | §7.1 |
+| V35 | Every light white for 5 s, then each key | As designed. The keys ignore presses while it runs (about 8 s) | Apollo's V35 |
+
+### 10.3 Not built yet
+
+- **V46, V48 (DAP A / B), V49 (attitude hold), V97 (engine-fail restart):** they need master work first. Until then each is OPR ERR.
+- **N68:** with E-36.
+
 ## Revision History
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.6 | 2026-12-28 | As built (expansion 0.11.0, master 0.19.0): §10, what was built and how the build differs (the register band cut, not shrunk; N43 and N68 not offered; N47, N63, N91 redefined; V32 on the checklist only; minutes for V55; the versions frame 0xB5; the checklist prompt's events) |
 | 0.5 | 2026-12-28 | Action groups: V26 any group 1–255 by its own number, V38 1–40 within the control group (owner) |
 | 0.4 | 2026-12-28 | §4.4 KSP commands: V26 action groups 1–12, V27 key, V28 set camera, V29 next camera; N92 vessel and crew, N93 CommNet; opcodes 0x63–0x66; LOAD behind a request |
 | 0.3 | 2026-12-28 | The owner's answers (§9.1). V64 confirmed from Simpit's flight status. §4.4 opened for the extras |

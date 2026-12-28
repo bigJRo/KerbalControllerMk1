@@ -208,7 +208,7 @@ static void testPanelState(Bench &b) {
 }
 
 
-// The expansion's command verbs (0.19.0): opcodes 0x63-0x66 and the versions frame 0xA2
+// The expansion's command verbs (0.19.0): opcodes 0x63-0x66 and the versions frame 0xB5
 static const SimpitSent *lastSent(byte type) {
   auto &v = stubSimpit().sent;
   for (auto it = v.rbegin(); it != v.rend(); ++it) if (it->type == type) return &*it;
@@ -220,7 +220,7 @@ static void testVerbs(Bench &b) {
   g_attach = true; g_exp = ExpansionSim();
   powerOnBoot(b, 1, preset);
   const auto *v = g_exp.last(SYNC_VERSIONS);
-  CHECK(v && v->size() == VERSIONS_LEN, "0xA2 on finding it, 19 bytes");
+  CHECK(v && v->size() == VERSIONS_LEN, "0xB5 on finding it, 19 bytes");
   if (v) CHECK((*v)[1] == KCM_MASTER_VERSION_MAJOR && (*v)[2] == KCM_MASTER_VERSION_MINOR && (*v)[3] == KCM_MASTER_VERSION_PATCH
                && (*v)[4] == 0xFF && (*v)[13] == 0xFF, "the master's own version; units it does not read 0xFF");
   { uint8_t f[VERSIONS_LEN]; extBuildVersions(f);

@@ -495,6 +495,15 @@ The transport is unchanged. New opcodes:
 
 The consoles get no buttons for `0x45`–`0x47` and `0x62`: CIRC, MATCH PLANE, KILL REL and TRANSFER are armed from the expansion's P30 and P35 (expansion spec §4.6). Information Display 2 shows them in the ORBITAL AP banner (InfoDisp 1.30.0).
 
+The expansion's verbs (expansion spec E-46, `Expansion_Verbs.md` §4.4; master 0.19.0) add four commands that go to KSP, not to an autopilot. They are sent only in flight with the Simpit link up, never in demo, and acknowledged either way:
+
+| Opcode | Name | Payload | Master call |
+|--------|------|---------|-------------|
+| `0x63` | `WARP_TO` | 1 Ap / 2 Pe / 3 next node / 4 SOI change / 5 morning; < 0 −seconds from now | `kspTimewarpTo(instant, delay)` |
+| `0x64` | `CAMERA` | 0 next mode / 2–6 AUTO, FREE, ORBITAL, CHASE, LOCKED | `kspSend(CAMERA_CONTROL_MODE, m)` |
+| `0x65` | `ACTION_GROUP` | 1–255 that group / −1 to −40 that group in the control group | `kspCag(CAG_TOGGLE, n)`, `cagNumber(−v)` for the second |
+| `0x66` | `KEY` | key + modifier × 256 + 2048 for a 1 s hold | `keyTap(vk, mod)` or `keyHold`; X and Z alone refused while `thrAutoOwned()` (§7.6) |
+
 `HOLD_AP_OFF` (`0x12`) **always drops everything**: every mode in every module (ascent disarmed,
 burns aborted, hold, landing and rover modes disconnected), throttle released to the pilot where it is (no module commands it on the way out), stock
 SAS returned to stability assist (decided as option B in review, §10 q.6). A single mode is

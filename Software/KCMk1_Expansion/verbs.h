@@ -72,7 +72,7 @@ const VbAlarm &vbAlarmAt(uint8_t i);
 // Data nouns (§3): true and the registers filled for a noun this build shows
 bool vbNoun(uint8_t noun, VbReg r[3], const char **name);
 
-// The versions from the master's 0xA2 frame (master 0.19.0), for V91
+// The versions from the master's 0xB5 frame (master 0.19.0), for V91
 bool vbIngestVersions(const uint8_t *b, uint8_t n);
 
 #if defined(KCM_HOST)
