@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.52 (Draft)  
+**Version:** 0.53 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -789,6 +789,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
 | E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` (0.9): questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). **Built** in expansion firmware 0.12.0 (2026-12-29; the master unchanged): D11–D16, §7.1, §7.6 and §8.2–8.3 describe it (spec 0.51). Still to do: the keycap legend art (E-17) and bench check 14 in the expansion README | Built |
+| E-48 | The verbs' master options, never built (task #28): V97 engine-fail restart, V46 / V48 two DAP sets, V49 attitude hold. Design `Expansion_Master_Options_Design.md` 0.1 (2026-12-29, for the owner's review): the ENG FAIL request and FINISH (0x67), SPEC 25 DAP, OPS 31 POINTING, the 0xB6 frame | Design |
 
 ---
 
@@ -858,3 +859,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.50 | 2026-12-29 | **§5.3:** the shells for the 32-key panel from the owner's `KerbSKY Complete.step` of 2026-12-29: Cover Rev B, Base Rev B, Back Rev D, final assembly Rev C; eight shell screws and inserts (the centre boss is gone); the keyboard's 30 mm standoffs are 94868A181 with M3 × 10 screws; the display frame is 174.3 × 106 outside (was given as 102) |
 | 0.51 | 2026-12-29 | **E-47 built** (expansion 0.12.0). **§2.1:** D11 OPS, SPEC and ITEM keying; D12 the encoder's push as EXEC; D13 OPS numbers and SPEC pages; D14 a decimal key; D15 the fault message line; D16 one interface. **§4.5–4.6:** the expansion programs are SPEC pages; the planned modes by OPS program. **§7.1:** the key functions of the 4 × 8 keyboard; Figure 7-2, the keyboard layout redrawn for 4 × 8. **§7.6** rewritten for the keying: programs and SPECs, rows, keying, rows of each page (OPS 30 brought up to date with CIRC and CIRC AT, and OPS 35 added), key lights. **§8.2–8.3:** the header, lamps, banner, softkeys and the menu. **§9:** the page byte and SPEC numbers. E-47 closed; E-17 32 keycaps |
 | 0.52 | 2026-12-29 | **E-17:** the keycap legend art, in `Documents/Labels/Expansion/Keyboard_0x15`, centred on each key's north-facing LED for the most shine-through |
+| 0.53 | 2026-12-29 | E-48 opened: the design of the engine-fail restart, the DAP sets and attitude hold |

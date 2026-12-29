@@ -308,7 +308,7 @@ The expansion's own health (links, keypad, touch, card, key light draw, LAMP TES
 | V26, V38 | Action groups | SPEC 26 |
 | V27 | Keys | SPEC 27 |
 | V28, V29 | Camera | SPEC 28 |
-| V46, V48, V49, V97 | Master options not yet built (open item #28) | If built, each gets a SPEC or a row; the master's side is unchanged |
+| V46, V48, V49, V97 | Master options not yet built (open item #28) | Designed in `Expansion_Master_Options_Design.md` (E-48): V97 the ENG FAIL request, V46 / V48 SPEC 25 DAP, V49 OPS 31 POINTING |
 
 ---
 
