@@ -3,7 +3,7 @@
 **Document:** design for expansion spec item E-46 (the VERB key)  
 **Version:** 0.6 (as built)  
 **Date:** 2026-12-28  
-**Status:** Built in expansion firmware 0.11.0 and master 0.19.0 (2026-12-28), except §4.2's master options (V46, V48, V49, V97). Where the build differs from this design, §10 says how and why; the design text above it is kept as reviewed.
+**Status:** Built in expansion firmware 0.11.0 and master 0.19.0 (2026-12-28), except §4.2's master options (V46, V48, V49, V97). Where the build differs from this design, §10 says how and why; the design text above it is kept as reviewed. **Replaced** by the Shuttle-inspired interface (`Expansion_Interface_Design.md`, E-47) in expansion firmware 0.12.0: each verb's work moved to a SPEC page or a key there (its §5); this document is kept as the record of 0.11.0.
 
 Since the keypad was designed (expansion spec D11, 2026-12-24), VERB has been reserved: it lights OPR ERR on every page. The work Apollo's verbs did (display, load, proceed) went to the highlight-and-PRO model. A row is picked with NOUN or the encoder, a value is set with digits and ENTR, and PRO does what the row does. This design gives VERB the jobs that model cannot do. It does not repeat what PRO and the rows already do.
 

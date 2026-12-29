@@ -1,22 +1,16 @@
 /***************************************************************************************
-   keys.cpp — key names and the matrix map (spec §7.1, §7.2; Figure 7-1). The matrix
-   columns are COLUMN_0–COLUMN_6; the encoder takes row 0, column 6 (not a key).
+   keys.cpp — key names and the matrix map (design §2.1; spec §7.1, §7.2). The matrix is
+   ROW0–ROW3 by COLUMN_0–COLUMN_7 (keyboard KC-01-2712 Rev C, main board Rev D); every
+   position is a key. The encoder's push is its own pin (PIN_ENC_PUSH), not in the matrix.
 ****************************************************************************************/
 #include "keys.h"
 #include <strings.h>
 
 static const char *const NAMES[K_COUNT] = {
-  "PROG", "HOLD", "MENU", "INFO", "MARK", "PAGE",
-  "VERB", "+", "7", "8", "9", "CLR", "ENTR",
-  "NOUN", "-", "4", "5", "6", "PRO", "RSET",
-  "0", "1", "2", "3", "KEYREL"
-};
-
-static const uint8_t MATRIX[4][7] = {
-  { K_PROG, K_HOLD,  K_MENU, K_INFO, K_MARK, K_PAGE,   K_NONE },
-  { K_VERB, K_PLUS,  K_7,    K_8,    K_9,    K_CLR,    K_ENTR },
-  { K_NOUN, K_MINUS, K_4,    K_5,    K_6,    K_PRO,    K_RSET },
-  { K_NONE, K_0,     K_1,    K_2,    K_3,    K_KEYREL, K_NONE },
+  "A", "B", "C", "ITEM", "1", "2", "3", "RESUME",
+  "FAULTSUMM", "ACK", "MSGRESET", "EXEC", "4", "5", "6", "CLEAR",
+  "SYSSUMM", "INFO", "PAGE", "OPS", "7", "8", "9", ".",
+  "MENU", "MARK", "HOLD", "SPEC", "-", "0", "+", "PRO"
 };
 
 const char *keyName(uint8_t k) {
@@ -30,7 +24,12 @@ uint8_t keyByName(const char *n) {
   if (strcasecmp(n, "ENC") == 0) return K_ENC_PUSH;
   if (strcasecmp(n, "ENC+") == 0) return K_ENC_CW;
   if (strcasecmp(n, "ENC-") == 0) return K_ENC_CCW;
-  if (strcasecmp(n, "REL") == 0 || strcasecmp(n, "KEY REL") == 0) return K_KEYREL;
+  if (strcasecmp(n, "FSUMM") == 0 || strcasecmp(n, "FAULT") == 0) return K_FSUMM;
+  if (strcasecmp(n, "SSUMM") == 0 || strcasecmp(n, "SYS") == 0) return K_SSUMM;
+  if (strcasecmp(n, "RESET") == 0 || strcasecmp(n, "MSGRST") == 0) return K_MSGRST;
+  if (strcasecmp(n, "DOT") == 0) return K_DOT;
+  if (strcasecmp(n, "PLUS") == 0) return K_PLUS;
+  if (strcasecmp(n, "MINUS") == 0) return K_MINUS;
   return K_NONE;
 }
 
@@ -43,5 +42,5 @@ int keyDigit(uint8_t k) {
 }
 
 uint8_t keyFromMatrix(uint8_t row, uint8_t col) {
-  return (row < 4 && col < 7) ? MATRIX[row][col] : (uint8_t)K_NONE;
+  return (row < 4 && col < 8) ? (uint8_t)(row * 8 + col) : (uint8_t)K_NONE;
 }

@@ -28,4 +28,5 @@ const MenuRect &menuRect(uint8_t b);
 int8_t          menuHit(int16_t x, int16_t y); // the button at a point, or −1
 int8_t          menuPressed();                 // the button last tapped, for TOUCH_FEEDBACK_MS (−1 none)
 bool            menuLampTest();                // the lamp test is running
+int8_t          menuLampKey();                 // its key lights: −1 every key, then each key in turn, −2 none
 void            menuTap(int16_t x, int16_t y); // one tap, as touch.cpp reports it (the console and tests too)

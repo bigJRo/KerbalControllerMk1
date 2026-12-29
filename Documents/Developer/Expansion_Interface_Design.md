@@ -3,7 +3,7 @@
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
 **Version:** 0.9 (boards released)  
 **Date:** 2026-12-29  
-**Status:** The firmware is not built. The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
+**Status:** Built in expansion firmware 0.12.0 (2026-12-29; the master needs no change). The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
 The expansion was designed around Apollo's DSKY: PROG, VERB and NOUN, and a numbered list of rows worked with highlight and PRO (spec D11). After reviewing the Apollo, Shuttle, Orion and Crew Dragon interfaces, the owner chose **one interface, inspired by the Space Shuttle's keyboard and displays but not copying them** (owner, 2026-12-29):
 

@@ -3,7 +3,7 @@
      help                 the list
      status               version, boot hold, master link, queue, frames, keypad, lights
      screen               the page as text (until the display pages are drawn)
-     key NAME [NAME …]    press keys by name: PROG 8 1 ENTR, PRO, ENC+, ENC-, ENC, KEYREL …
+     key NAME [NAME …]    press keys by name: OPS 8 1 PRO, ITEM 2 + 1 2 0 EXEC, ENC+, ENC-, ENC, RESUME …
      flights              the recorder's index (0.8.0)
      flight N summary|events|track|delete   a flight's file, between --- BEGIN and --- END
 ****************************************************************************************/

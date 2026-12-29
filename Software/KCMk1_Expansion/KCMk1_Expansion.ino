@@ -39,7 +39,7 @@
 #include "keys.h"
 #include "key_leds.h"
 #include "dsky.h"
-#include "verbs.h"
+#include "specs.h"
 #include "console.h"
 #include "screen.h"
 #include "simpit_link.h"
@@ -69,7 +69,7 @@ void setup() {
   settingsBegin();
   apfReset();
   dskyInit();
-  vbInit();
+  spInit();
   clInit();
   recInit();
   ledsBegin();
@@ -97,7 +97,7 @@ void loop() {
   touchService();
   menuService();
   dskyService();
-  vbService();
+  spService();
   publishStatus();
   uint32_t now = millis();
   if (now - g_lastLedMs >= LED_FRAME_MS) { g_lastLedMs = now; ledsShow((uint8_t)(extBacklightPct() * settings().keyPct / 100)); }

@@ -2,7 +2,7 @@
    config.h — KCMk1 Expansion: pins, addresses and timings, all in one place.
 
    Hardware: Documents/Developer/Expansion_Module_Spec.md §4.1 (Teensy 4.1 pins on the
-   Expansion Main Board KC-01-2702 Rev B), §7 (keyboard KC-01-2712 Rev A). Protocol:
+   Expansion Main Board KC-01-2702 Rev D), §7 (keyboard KC-01-2712 Rev C, 4 × 8). Protocol:
    I2C_Protocol_Specification.md §15.5.
 
    Licensed under the GNU General Public License v3.0 (GPL-3.0).
@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 11
+#define KCM_EXP_VERSION_MINOR 12
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -75,9 +75,9 @@ static const uint32_t LED_FRAME_MS     = 20;     // key lights refreshed at 50 H
 
 /***************************************************************************************
    Key lights (spec §7.3, E-02): SK6812MINI-EA, about 44 mA per LED at full white
-   (≈ 1.1 A for 25). The firmware cap holds the chain at or below 0.9 A at 5 V.
+   (≈ 1.4 A for 32). The firmware cap holds the chain at or below 0.9 A at 5 V.
 ****************************************************************************************/
-static const uint8_t  KEY_COUNT        = 25;
+static const uint8_t  KEY_COUNT        = 32;     // 0.12.0: the 4 × 8 keyboard (E-47)
 static const float    LED_MA_FULL_WHITE = 44.0f;
 static const float    LED_CAP_MA       = 900.0f;
 static const uint8_t  LED_DEFAULT_PCT  = 70;     // until the master's BACKLIGHT frame arrives
@@ -103,10 +103,13 @@ static const uint32_t SIMPIT_REHANDSHAKE_MS = 10000;
 ****************************************************************************************/
 static const uint32_t TOUCH_POLL_MS        = 20;
 static const uint32_t TOUCH_GAP_MS         = 150;    // the least time between two taps
-static const uint32_t LAMP_TEST_MS         = 3000;
+static const uint32_t LAMP_TEST_MS         = 3000;   // every key and lamp lit, then each key in turn
+static const uint32_t LAMP_STEP_MS         = 120;
 static const uint32_t TOUCH_FEEDBACK_MS    = 200;    // a tapped button shows pressed
 static const int16_t  MENU_ROW_Y0          = 180;    // the pages' rows, for a tap (screen.cpp ROW_Y0, ROW_H)
 static const int16_t  MENU_ROW_H           = 33;
+static const int16_t  SOFT_Y               = 552;    // 0.12.0: the banner's softkeys A, B, C (screen.cpp BAN_Y)
+static const int16_t  SOFT_X0              = 8, SOFT_W = 112, SOFT_GAP = 8;
 static const uint32_t SETTINGS_SAVE_MS     = 2000;   // after the last change
 static const int      SETTINGS_EEPROM_ADDR = 0;
 static const uint32_t PROG_REFRESH_MS      = 250;    // the expansion programs' values (programs.h)

@@ -33,6 +33,12 @@ static bool     g_lamp;
 
 const MenuRect &menuRect(uint8_t b) { return R[b < MB_COUNT ? b : 0]; }
 bool menuLampTest() { return g_lamp; }
+// 0.12.0 (design §5, V35's sequence): every key and lamp for LAMP_TEST_MS, then each key in turn
+int8_t menuLampKey() {
+  if (!g_lamp) return -2;
+  uint32_t t = millis() - g_lampMs;
+  return t < LAMP_TEST_MS ? (int8_t)-1 : (int8_t)((t - LAMP_TEST_MS) / LAMP_STEP_MS);
+}
 int8_t menuPressed() { return (g_pressed >= 0 && millis() - g_pressMs < TOUCH_FEEDBACK_MS) ? g_pressed : -1; }
 
 int8_t menuHit(int16_t x, int16_t y) {
@@ -45,7 +51,14 @@ static void step(uint8_t &v, int d) { int n = (int)v + d; v = (uint8_t)(n < 0 ? 
 
 void menuTap(int16_t x, int16_t y) {
   const DskyView &v = dskyView();
-  if (!v.menu) {                                        // a page: a row
+  if (!v.menu) {                                        // a page: a softkey (0.12.0) or a row
+    if (y >= SOFT_Y) {
+      for (uint8_t i = 0; i < 3; i++) {
+        int16_t sx = SOFT_X0 + i * (SOFT_W + SOFT_GAP);
+        if (x >= sx && x < sx + SOFT_W) { dskySoftkey(i); return; }
+      }
+      return;
+    }
     if (!settings().tapRows || v.info) return;
     if (y < MENU_ROW_Y0 || x >= 1024) return;
     int r = (y - MENU_ROW_Y0) / MENU_ROW_H;
@@ -81,5 +94,5 @@ void menuTap(int16_t x, int16_t y) {
 void menuService() {
   int16_t x, y;
   while (touchNextTap(x, y)) menuTap(x, y);
-  if (g_lamp && (millis() - g_lampMs >= LAMP_TEST_MS || !dskyView().menu)) g_lamp = false;
+  if (g_lamp && (millis() - g_lampMs >= LAMP_TEST_MS + (uint32_t)KEY_COUNT * LAMP_STEP_MS || !dskyView().menu)) g_lamp = false;
 }

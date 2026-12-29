@@ -21,7 +21,7 @@
 #include "config.h"
 #include "ap_frames.h"
 #include "checklist.h"
-#include "verbs.h"
+#include "specs.h"
 #include <Wire.h>
 #include <string.h>
 
@@ -179,7 +179,7 @@ void extTargetService() {
     r = g_verSlot.ready;
     if (r) { n = g_verSlot.n; for (int i = 0; i < n; i++) b[i] = g_verSlot.b[i]; g_verSlot.ready = false; }
     interrupts();
-    if (r && vbIngestVersions(b, n)) g_framesRx++;
+    if (r && spIngestVersions(b, n)) g_framesRx++;
   }
   publish();
 }

@@ -1,48 +1,46 @@
 /***************************************************************************************
-   dsky.cpp — the autopilot pages' keypad logic (Expansion_Module_Spec.md §7.6, decided
-   by the owner on 2026-12-23).
+   dsky.cpp — the keypad's logic (Expansion_Interface_Design.md §3, §6, accepted by the
+   owner on 2026-12-29; E-47; Expansion_Module_Spec.md §7.6 for the pages). 0.12.0.
 
-   Programs (§7.6.1): P00 index, P11 ASCENT, P30 ORBITAL, P63 LANDING, P81 AIRCRAFT,
-   P91 ROVER. PROG, two digits, ENTR changes program; PROG ENTR goes to P00; an unknown
-   number is OPR ERR. The expansion never changes program by itself.
+   OPS (§3.2): OPS nn PRO changes program; OPS PRO goes to OPS 0, the index. The OPS
+   programs are 0 index, 1 CHECKLIST, 2 RECORDER, 11 ASCENT, 30 ORBITAL, 35 RENDEZVOUS,
+   63 LANDING, 81 AIRCRAFT, 91 ROVER. An unknown number is ERR. The expansion never
+   changes program by itself (but for AUTO PROG, off by default).
 
-   Rows (§7.6.2, §7.6.4): each page is a list N01 upwards of modes, settings, toggles
-   and actions with the consoles' ranges, decimals, steps and opcodes. The highlight
-   moves with the encoder or NOUN and two digits.
+   SPEC (§3.3): SPEC nn PRO puts a page over the OPS page; RESUME goes back to it with
+   its highlight as it was. The data programs (20–24, 40–42) are SPECs, and so are
+   specs.cpp's pages (26, 27, 28, 55, 91, 98, 99).
 
-   Entries (§7.6.3): digits fill from the right with the row's fixed decimals; + / −
-   set the sign on signed rows; CLR clears the digits; KEY REL abandons; ENTR sends the
-   row's SET command if the value is in range, else it flashes with OPR ERR until CLR
-   or KEY REL. The encoder steps an open entry by the row's step; its push is ENTR, or
-   on a value row with no entry open, opens one holding the current value.
+   ITEM (§3.4): ITEM n +value EXEC sets row n (− for a negative value on a signed row);
+   ITEM n EXEC does its action; ITEM n +v1 +v2 … EXEC sets rows n, n+1, … and ++ skips
+   a row. Values are typed as written, with the point: more decimals than the row has, a
+   point on a whole-number row, or − on an unsigned row is ERR, as is a number too long
+   for the row's range. Out-of-range values are refused at EXEC, not clamped. The
+   encoder: a turn moves the highlight (ITEM n then a turn: to row n) or steps an open
+   value; a push opens ITEM n +current, or sends the open entry.
 
-   PRO (§7.6.2): engages or disengages a mode, arms or disarms a burn, flips a toggle,
-   does an action; OPR ERR on a setting or while an entry is open. A PRO shows pending
-   until the master's frame shows the new state; none within ECHO_TIMEOUT_MS reverts it
-   and REFUSED stands until RSET. A value sent shows until echoed the same way (the
-   spec gives no timeout for values; this firmware uses the same 3 s and REFUSED).
-   Arming a P30 burn moves the highlight to N09 EXEC.
+   The scratch pad (§3.1): everything keyed shows on the banner's bottom line, white while
+   keyed and grey once sent until the next keystroke; the initiator's key flashes. A
+   keystroke that cannot stand is shown and flashes ERR; CLEAR takes it off, RESUME
+   abandons. CLEAR deletes the last keystroke; on an empty pad it clears ERR.
 
-   0.10.0 (Expansion_Autopilot_Modes.md §2, §3, §5, §11): P30 gains CIRC and CIRC AT (N05,
-   N06); APPR and HOLD AT move to the new P35 RENDEZVOUS with MATCH, MATCH AT, TRANSFER
-   and KILL REL. CIRC AT and MATCH AT are kept here: they start at the rule's pick (in
-   amber) and follow it until flipped, then stay until the burn is disarmed after it ran,
-   the page is left or the vessel changes; arming sends the choice with the opcode. KILL
-   REL past 1/8 of an orbit (FAR) and TRANSFER over 0.5° of relative inclination (MATCH
-   FIRST) take a second PRO within 5 s; anything else cancels. Arming a burn on either
-   page clears one armed on the other (the master has one executor).
+   EXEC alone (§3.5) does the highlighted row's action: engage or disengage, arm or
+   disarm a burn, flip a toggle, act. Arming a P30 or P35 burn moves the highlight to
+   row 9 EXEC, and EXEC flashes while the burn waits for its commit. PRO (§3.6) finishes
+   OPS and SPEC, and answers yes to a request; it has no meaning on a row. RESUME goes
+   back one step: the entry, then a request (no), then the SPEC.
 
-   0.11.0 (E-46, Expansion_Verbs.md): VERB is no longer reserved; the verbs are verbs.cpp's.
-   FAR and MATCH FIRST ask with a flashing request (V50 N54, V50 N90) in place of the
-   second PRO: PRO answers yes, V34 no, and it waits until answered or the target goes.
-   Each disconnect or refusal reason goes to the alarm history (V05 N09) and lights
-   PROG. V34 with nothing to end goes back to the page before. AUTO PROG (the menu,
-   off by default) lets an autopilot page follow its autopilot: P11 to P30 when the
-   ascent ends with a burn armed, P63 to P23 at touchdown; never while a value, PROG,
-   NOUN or a verb is being typed.
+   An action shows pending until the master's frame shows the new state; none within
+   ECHO_TIMEOUT_MS is REFUSED, which is also a fault message (§4.4), as is every
+   disconnect or refusal reason in the master's frames. MSG RESET clears REFUSED.
 
-   Commands are refused (OPR ERR) while the master is silent or the queue is full.
-   There is no A/P OFF (D8).
+   0.10.0 (Expansion_Autopilot_Modes.md §2, §3, §5, §11): P30 CIRC and CIRC AT; P35
+   RENDEZVOUS with MATCH, MATCH AT, TRANSFER and KILL REL. CIRC AT and MATCH AT are
+   kept here: they start at the rule's pick (in amber) and follow it until flipped, then
+   stay until the burn is disarmed after it ran, the program is left or the vessel
+   changes. KILL REL past 1/8 of an orbit and TRANSFER over 0.5° ask first (requests).
+
+   Commands are refused (ERR) while the master is silent or the queue is full.
 ****************************************************************************************/
 #include "dsky.h"
 #include "menu.h"
@@ -55,35 +53,29 @@
 #include "ext_target.h"
 #include "simpit_link.h"
 #include "key_leds.h"
-#include "verbs.h"
+#include "specs.h"
 #include "settings.h"
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /*-------------------------------------------------------------------------------------
   The pages (§7.6.4)
 -------------------------------------------------------------------------------------*/
-static const RowDef P00[] = {
-  { "ASCENT",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "ORBITAL",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "RENDEZVOUS", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },  // 0.10.0
-  { "LANDING",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "AIRCRAFT", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "ROVER",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "ORBIT DATA", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "MANEUVER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "ENTRY",    RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "SURFACE",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "DELTA-V",  RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "TRANSFER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "TARGET",   RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "PLANE CHANGE", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },
-  { "CHECKLIST", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },   // 0.7.0 (E-42)
-  { "RECORDER", RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false },    // 0.8.0 (E-43)
+#define IDX(n) { n, RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false }
+static const RowDef P00[] = {      // 0.12.0: the OPS programs, then the SPECs (design §3.2, §3.3)
+  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("ROVER"),
+  IDX("CHECKLIST"), IDX("RECORDER"),
+  IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("ACTION GROUPS"),
+  IDX("KEYS"), IDX("CAMERA"), IDX("TRANSFER"), IDX("TARGET"), IDX("PLANE CHANGE"), IDX("WARP"),
+  IDX("VERSIONS"), IDX("SYS SUMM"), IDX("FAULT SUMM"),
 };
-static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 20, 21, 22, 23, 24, 40, 41, 42, 1, 2 };
-static const uint8_t P00_AUTOPILOTS = 6;      // the rows before the expansion programs
+#undef IDX
+static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 26, SPEC_BASE + 27,
+                                       SPEC_BASE + 28, 40, 41, 42, SPEC_BASE + 55, SPEC_BASE + 91, SPEC_BASE + 98, SPEC_BASE + 99 };
+static const uint8_t P00_COUNT = sizeof P00_PROGRAM;
+static const uint8_t P00_AUTOPILOTS = 6;      // the rows before the expansion's own pages
 uint8_t dskyIndexProgram(uint8_t row) { return row < sizeof P00_PROGRAM ? P00_PROGRAM[row] : 0; }
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
@@ -197,7 +189,7 @@ static const RowDef P91[] = {
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, 16 },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
@@ -224,16 +216,25 @@ static bool    g_recFollow = true;
 -------------------------------------------------------------------------------------*/
 static DskyView g_v;
 static uint8_t  g_hl[PAGE_COUNT];           // each page keeps its highlight
-static uint64_t g_digits;                   // the open entry's digits, as an integer
-static uint8_t  g_nd;
-static bool     g_neg;
-static int8_t   g_pendWant;                 // the state the pending PRO asked for
-static uint32_t g_pendMs, g_sentMs;
-static uint8_t  g_pendProg, g_sentProg;
+static uint8_t  g_specHl[8];                // and each of specs.cpp's pages
+static int8_t   g_pendWant;                 // the state the pending action asked for
+static uint32_t g_pendMs;
+static uint8_t  g_pendProg;
 static bool     g_killXfer;                 // KILL REL armed by TRANSFER, last seen
+struct Sent { uint8_t prog, row; float v; uint32_t ms; bool on; };
+static Sent     g_sent[8];                  // values sent, awaiting their echo (ITEM chaining sends several)
 
-static const Page *cur() { return pageOf(g_v.program); }
-const char *dskyPageName(uint8_t program) { const Page *p = pageOf(program); return p ? p->name : nullptr; }
+const char *dskyPageName(uint8_t program) {
+  const Page *p = pageOf(program); if (p) return p->name;
+  return spPageName(program);
+}
+uint8_t dskySpecOf(uint8_t page) { return progIs(page) ? page : page > SPEC_BASE && spIsPage(page) ? (uint8_t)(page - SPEC_BASE) : 0; }
+uint8_t dskySpecPage(uint8_t spec) {
+  if (progIs(spec)) return spec;
+  if (spec < 100 && spIsPage((uint8_t)(SPEC_BASE + spec))) return (uint8_t)(SPEC_BASE + spec);
+  return 0xFF;
+}
+bool dskyIsOps(uint8_t n) { return !progIs(n) && pageOf(n) != nullptr; }
 
 const char *dskyBurnName(uint8_t mode, uint8_t sub) {
   switch (mode) {
@@ -267,14 +268,14 @@ const char *dskyReasonLabel(uint8_t r) {
 struct ReasonSeen { uint8_t reason; uint32_t setMs; };
 static ReasonSeen g_reasonSeen[4];            // aircraft, rover, orbital, landing
 
-static void raiseReason(uint8_t reason, uint8_t prog) { g_v.reason = reason; g_v.reasonProg = prog; vbAlarm(reason, prog); }   // 0.11.0: and to V05's history
+static void raiseReason(uint8_t reason, uint8_t prog) { spFault(reason, prog, dskyReasonLabel(reason)); }   // 0.12.0: a fault message (§4.4)
 
 static void watchReasons(uint32_t now) {
   const ApFrames &f = apFrames();
   const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[4] = {
     { 81, f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
     { 91, f.rover.valid,    f.rover.reason,    f.rover.reasonAge },
-    { (uint8_t)(dskyBurnPage(f.orbital.mode) == 35 || (!f.orbital.mode && g_v.program == 35) ? 35 : 30),
+    { (uint8_t)(dskyBurnPage(f.orbital.mode) == 35 || (!f.orbital.mode && g_v.ops == 35) ? 35 : 30),
             f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
     { 63, f.landing.valid,  f.landing.reason,  f.landing.reasonAge },
   };
@@ -288,7 +289,14 @@ static void watchReasons(uint32_t now) {
     raiseReason(src[i].reason, src[i].prog);
   }
 }
-static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0; }
+static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0xFF; }
+static uint8_t &hlSlot(uint8_t id) {
+  static const uint8_t SP[] = { 26, 27, 28, 55, 91, 98, 99 };
+  uint8_t i = pageIndex(id);
+  if (i != 0xFF) return g_hl[i];
+  for (uint8_t j = 0; j < sizeof SP; j++) if (id == SPEC_BASE + SP[j]) return g_specHl[j];
+  return g_specHl[7];
+}
 
 // The rows on screen: DSKY_ROWS_SHOWN from g_v.top, moved only as far as keeps the
 // highlight in view (P00 has 13 rows from 0.6.0)
@@ -299,36 +307,40 @@ static void fixTop() {
   if (g_v.top + DSKY_ROWS_SHOWN > g_v.rowCount) g_v.top = (uint8_t)(g_v.rowCount - DSKY_ROWS_SHOWN);
 }
 
+static uint8_t rowsOf(uint8_t id) {
+  if (id == 1) return clRows();
+  if (id == 2) return recRows();
+  if (spIsPage(id)) return spRows(id);
+  const Page *p = pageOf(id); return p ? p->count : 0;
+}
+
 static void syncRows() {
-  if (g_v.program == 1) g_v.rowCount = clRows();
-  else if (g_v.program == 2) {
-    g_v.rowCount = recRows();
-    if (recView() == RV_EVENTS && g_recFollow) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
-  } else return;
-  if (g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
+  g_v.rowCount = rowsOf(g_v.program);
+  if (g_v.program == 2 && recView() == RV_EVENTS && g_recFollow) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
+  if (g_v.rowCount && g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
 }
 
 const DskyView &dskyView() {
   syncRows(); fixTop();
-  const VerbView &vb = vbView();                 // 0.11.0: FAR and MATCH FIRST are requests (verbs.h)
-  bool rq = vb.request == RQ_FAR || vb.request == RQ_MATCH_FIRST;
-  g_v.confirmRow = rq ? vb.rqRow : (int8_t)-1; g_v.confirmProg = vb.rqProg; g_v.confirmText = rq ? vb.rqText : nullptr;
+  const SpecView &sp = spView();                 // FAR and MATCH FIRST are requests (specs.h)
+  bool rq = sp.request == RQ_FAR || sp.request == RQ_MATCH_FIRST;
+  g_v.confirmRow = rq ? sp.rqRow : (int8_t)-1; g_v.confirmProg = sp.rqProg;
   return g_v;
 }
 uint8_t dskyProgram() { return g_v.program; }
 const RowDef *dskyRow(uint8_t program, uint8_t row) {
   if (program == 1) return row < clRows() ? &CL_ROW : nullptr;
   if (program == 2) return row < recRows() ? &CL_ROW : nullptr;
+  if (spIsPage(program)) return spRow(program, row);
   const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr;
 }
 
-static void oprErr() { g_v.oprErr = true; }
-void dskyOprErr() { oprErr(); }
+static void errOn() { g_v.err = true; }
 
 static float pow10i(uint8_t d) { float f = 1; while (d--) f *= 10; return f; }
-static uint8_t maxDigits(const RowDef *d) {
+static uint8_t intDigits(const RowDef *d) {      // the digits before the point the row's range needs
   double m = fabs((double)d->hi) > fabs((double)d->lo) ? fabs((double)d->hi) : fabs((double)d->lo);
-  uint64_t v = (uint64_t)llround(m * pow10i(d->dec));
+  uint64_t v = (uint64_t)m;
   uint8_t n = 1; while (v >= 10) { v /= 10; n++; }
   return n;
 }
@@ -463,6 +475,7 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
   switch (program) {
     case 0: {
       const SummaryFrame &s = f.summary;
+      if (row >= P00_COUNT) return st(-1);
       if (row >= P00_AUTOPILOTS) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
       // P30 and P35 share the orbital flags: the burn's page from its mode, APPR on P35
       uint8_t page = dskyBurnPage(f.orbital.mode);
@@ -477,6 +490,8 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       }
     }
     case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return progRowState(program, row);
+    case SPEC_BASE + 26: case SPEC_BASE + 27: case SPEC_BASE + 28: case SPEC_BASE + 55: case SPEC_BASE + 91:
+    case SPEC_BASE + 98: case SPEC_BASE + 99: return spRowState(program, row);
     case 11: {
       const AscentFrame &a = f.ascent;
       switch (row) {
@@ -542,81 +557,73 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
 }
 
 /*-------------------------------------------------------------------------------------
-  Entries
+  Values
 -------------------------------------------------------------------------------------*/
-static float entryValue(const RowDef *d) { return (float)((double)g_digits / pow10i(d->dec) * (g_neg ? -1 : 1)); }
-
 void dskyFormatValue(const RowDef *d, float v, char *buf, uint8_t n) {
   if (!d) { snprintf(buf, n, "-"); return; }
   snprintf(buf, n, "%.*f", d->dec, (double)v);
 }
 
-static void refreshEntryText() {
-  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!g_v.entryOpen || !d) { g_v.entryText[0] = 0; return; }
-  char num[16];
-  snprintf(num, sizeof num, "%.*f", d->dec, (double)g_digits / pow10i(d->dec));
-  snprintf(g_v.entryText, sizeof g_v.entryText, "%s%s", g_neg ? "-" : (d->sign ? "+" : ""), num);
+bool dskySentValue(uint8_t prog, uint8_t row, float &v) {
+  for (auto &s : g_sent) if (s.on && s.prog == prog && s.row == row) { v = s.v; return true; }
+  return false;
 }
-
-static void entrySet(const RowDef *d, float v) {
-  g_neg = v < 0;
-  g_digits = (uint64_t)llround(fabs((double)v) * pow10i(d->dec));
-  g_nd = 0; for (uint64_t t = g_digits; t; t /= 10) g_nd++;
-  refreshEntryText();
-}
-
-static void entryOpen(const RowDef *d) {
-  g_v.entryOpen = true; g_v.entryBad = false;
-  g_digits = 0; g_nd = 0; g_neg = false;
-  refreshEntryText();
-  (void)d;
-}
-
-static void closeEntries() {
-  g_v.entryOpen = g_v.entryBad = false;
-  g_v.progOpen = g_v.nounOpen = false;
-  g_v.progN = g_v.nounN = 0;
-  g_digits = 0; g_nd = 0; g_neg = false;
-  g_v.entryText[0] = 0;
+static void noteSent(uint8_t prog, uint8_t row, float v) {
+  Sent *slot = &g_sent[0];
+  for (auto &s : g_sent) if (s.on && s.prog == prog && s.row == row) { slot = &s; goto put; }
+  for (auto &s : g_sent) if (!s.on) { slot = &s; break; }
+put:
+  *slot = { prog, row, v, millis(), true };
 }
 
 /*-------------------------------------------------------------------------------------
-  Commands
+  Commands and pages
 -------------------------------------------------------------------------------------*/
 static bool send(uint8_t op, float v) {
-  if (g_v.masterSilent || !extQueueCommand(op, v)) { oprErr(); return false; }
+  if (g_v.masterSilent || !extQueueCommand(op, v)) { errOn(); return false; }
   return true;
-}
-
-static uint8_t g_prevProg;                 // the page before (V34, 0.11.0)
-
-static void setProgram(uint8_t id) {
-  closeEntries();
-  if (id != g_v.program) g_prevProg = g_v.program;
-  if (g_v.program == 30 && id != 30) g_circAt = 0;     // leaving the page: the choice follows the rule again
-  if (g_v.program == 35 && id != 35) g_matchAt = 0;
-  g_hl[pageIndex(g_v.program)] = g_v.highlight;
-  g_v.program = id;
-  const Page *p = cur();
-  g_v.rowCount = id == 1 ? clRows() : id == 2 ? recRows() : p->count;
-  g_v.highlight = g_hl[pageIndex(id)];
-  if (g_v.highlight >= g_v.rowCount) g_v.highlight = 0;
-}
-
-static void moveHighlight(int d) {
-  int h = (int)g_v.highlight + d;
-  if (h < 0) h = 0;
-  if (h >= g_v.rowCount) h = g_v.rowCount - 1;
-  g_v.highlight = (uint8_t)h;
 }
 
 static void pending(int8_t want) {
   g_v.pendingRow = (int8_t)g_v.highlight; g_v.pendingProg = g_pendProg = g_v.program; g_pendWant = want; g_pendMs = millis();
 }
 
-// P01: PRO or ENTR on the index opens a list; PRO on a list ticks, marks N/A or clears
-// it; ENTR on its last row is RESET LIST; PAGE goes back to the index
+static void showPage(uint8_t id) {
+  hlSlot(g_v.program) = g_v.highlight;
+  g_v.program = id;
+  g_v.rowCount = rowsOf(id);
+  g_v.highlight = hlSlot(id);
+  if (g_v.highlight >= g_v.rowCount) g_v.highlight = 0;
+  g_v.top = 0;
+}
+static void setOps(uint8_t id) {
+  if (g_v.ops == 30 && id != 30) g_circAt = 0;     // leaving the program: the choice follows the rule again
+  if (g_v.ops == 35 && id != 35) g_matchAt = 0;
+  g_v.ops = id; g_v.spec = 0;
+  showPage(id);
+}
+static void openSpec(uint8_t spec) {
+  g_v.spec = spec;
+  uint8_t id = dskySpecPage(spec);
+  showPage(id);
+  if (id == SPEC_BASE + 99) g_v.highlight = 0;     // FAULT SUMM: the newest first
+  spOpened(id);
+}
+static void closeSpec() { g_v.spec = 0; showPage(g_v.ops); }
+
+void dskyGoProgram(uint8_t id) { if (dskyIsOps(id)) setOps(id); }
+bool dskyGoSpec(uint8_t spec) { if (dskySpecPage(spec) == 0xFF) return false; openSpec(spec); return true; }
+void dskyCloseMenu() { g_v.menu = false; }
+
+static void moveHighlight(int d) {
+  int h = (int)g_v.highlight + d;
+  if (h < 0) h = 0;
+  if (h >= g_v.rowCount) h = g_v.rowCount - 1;
+  g_v.highlight = (uint8_t)(h < 0 ? 0 : h);
+}
+
+// OPS 1: EXEC on the index opens a list; on a list it ticks, marks N/A or clears; on
+// RESET LIST it resets; PAGE goes back to the index
 static void clOpenRow(uint8_t row) {
   g_clIndexHl = row;
   clOpen(row);
@@ -630,31 +637,32 @@ static void clBack() {
   g_v.highlight = g_clIndexHl < g_v.rowCount ? g_clIndexHl : 0;
   g_v.top = 0;
 }
-static void clKey(bool entr) {
+static void clExec() {
   uint8_t row = g_v.highlight;
-  if (clOpenList() < 0) { if (row < clListCount()) clOpenRow(row); else oprErr(); return; }
-  if (!(entr ? clEntr(row) : clPro(row))) oprErr();
+  int8_t l = clOpenList();
+  if (l < 0) { if (row < clListCount()) clOpenRow(row); else errOn(); return; }
+  bool ok = row >= clList((uint8_t)l)->count ? clEntr(row) : clPro(row);
+  if (!ok) errOn();
 }
 
-// CIRC AT and MATCH AT (§2.2, §3.4): PRO flips, unless the burn is armed (frozen) or the
-// other cannot be chosen (OPR ERR, and the banner says why)
+// CIRC AT and MATCH AT (§2.2, §3.4): EXEC flips, unless the burn is armed (frozen) or the
+// other cannot be chosen (ERR, and a message says why)
 static void flipChoice() {
   const ProgRdv &g = progRdv();
   if (g_v.program == 30) {
-    if (burnArmed(BP_MODE_CIRC)) { oprErr(); return; }
+    if (burnArmed(BP_MODE_CIRC)) { errOn(); return; }
     uint8_t to = dskyCircAt() == 1 ? 2 : 1;
-    if (to == 2 && g.circOk && !g.peOk) { oprErr(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
-    if (to == 1 && g.circOk && !g.apOk) { oprErr(); raiseReason(HP_REASON_NO_AP, 30); return; }
+    if (to == 2 && g.circOk && !g.peOk) { errOn(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
+    if (to == 1 && g.circOk && !g.apOk) { errOn(); raiseReason(HP_REASON_NO_AP, 30); return; }
     g_circAt = to;
   } else {
-    if (burnArmed(BP_MODE_MATCH)) { oprErr(); return; }
+    if (burnArmed(BP_MODE_MATCH)) { errOn(); return; }
     g_matchAt = dskyMatchAt() == 1 ? 2 : 1;
   }
 }
 
-// A burn on P30 or P35: PRO arms with the choice in the payload, or disarms (payload 0).
-// FAR and MATCH FIRST ask with a flashing request (0.11.0: V50 N54, V50 N90; the answer
-// comes back through dskyAnswer); over 5° TRANSFER is refused here (§11.3).
+// A burn on P30 or P35: EXEC arms with the choice in the payload, or disarms (payload 0).
+// FAR and MATCH FIRST ask with a request (§3.6); over 5° TRANSFER is refused here.
 static void armBurn(const RowDef *d, const RowState &s) {
   const ProgRdv &g = progRdv();
   if (s.engaged == 1) { if (send(d->proOp, 0.0f)) pending(0); return; }
@@ -663,295 +671,510 @@ static void armBurn(const RowDef *d, const RowState &s) {
   switch (d->proOp) {
     case 0x45: {
       uint8_t at = dskyCircAt();
-      if (g.circOk && at == 2 && !g.peOk) { oprErr(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
-      if (g.circOk && at == 1 && !g.apOk) { oprErr(); raiseReason(HP_REASON_NO_AP, 30); return; }
+      if (g.circOk && at == 2 && !g.peOk) { errOn(); raiseReason(HP_REASON_PE_ATMO, 30); return; }
+      if (g.circOk && at == 1 && !g.apOk) { errOn(); raiseReason(HP_REASON_NO_AP, 30); return; }
       payload = at;
       break;
     }
     case 0x46: payload = dskyMatchAt(); break;
     case 0x47: if (g.killOk && g.killFar && !g.killOpening) ask = RQ_FAR; break;
     case 0x62:
-      if (g.planeOk && g.relInc > 5.0f) { oprErr(); raiseReason(HP_REASON_MATCH_FIRST, 35); return; }
+      if (g.planeOk && g.relInc > 5.0f) { errOn(); raiseReason(HP_REASON_MATCH_FIRST, 35); return; }
       if (g.planeOk && g.relInc > 0.5f) ask = RQ_MATCH_FIRST;
       break;
   }
-  if (ask) { if (!vbRequest(ask, g_v.program, (int8_t)g_v.highlight)) oprErr(); return; }
+  if (ask) { if (!spRequest(ask, g_v.program, (int8_t)g_v.highlight)) errOn(); return; }
   if (!send(d->proOp, payload)) return;
   pending(1);
-  g_v.highlight = ROW_EXEC;                             // to N09 EXEC
+  g_v.highlight = ROW_EXEC;                             // to row 9, EXEC
 }
 
-// The answer to FAR or MATCH FIRST (verbs.cpp): yes arms it confirmed (payload 2)
+// The answer to FAR or MATCH FIRST (specs.cpp): yes arms it confirmed (payload 2)
 void dskyAnswer(uint8_t rq, bool yes, uint8_t prog, int8_t row) {
   if (!yes || row < 0) return;
   const RowDef *d = dskyRow(prog, (uint8_t)row);
   if (!d || (rq == RQ_FAR && d->proOp != 0x47) || (rq == RQ_MATCH_FIRST && d->proOp != 0x62)) return;
   if (!send(d->proOp, 2.0f)) return;
   g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis();
-  if (g_v.program == prog && !g_v.entryOpen) g_v.highlight = ROW_EXEC;
+  if (g_v.program == prog && !g_v.keying) g_v.highlight = ROW_EXEC;
 }
-bool dskyBusy() { return g_v.entryOpen || g_v.progOpen || g_v.nounOpen; }
-void dskyBack() { if (pageOf(g_prevProg) && g_prevProg != g_v.program) setProgram(g_prevProg); }
 void dskyOpenChecklist(uint8_t list) {
-  if (g_v.program != 1) setProgram(1);
+  if (g_v.ops != 1 || g_v.spec) setOps(1);
   if (clOpenList() >= 0) clBack();
   if (list < clListCount()) clOpenRow(list);
 }
 
-static void doPro() {
+// A row's action (§3.4, §3.5): ITEM n EXEC, or EXEC alone on the highlighted row
+static void doAction() {
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!d) return;
-  if (g_v.entryOpen) { oprErr(); return; }
-  if (g_v.program == 1) { clKey(false); return; }
-  if (g_v.program == 2) return;                                  // P02: PRO does nothing (design §2)
-  if (d->kind == RK_PROGRAM) { setProgram(P00_PROGRAM[g_v.highlight]); return; }
-  if (d->kind == RK_DATA) { oprErr(); return; }
+  if (!d) { errOn(); return; }
+  if (g_v.program == 1) { clExec(); return; }
+  if (g_v.program == 2) return;                                  // OPS 2: EXEC does nothing (design §2)
+  if (d->kind == RK_PROGRAM) {
+    uint8_t id = P00_PROGRAM[g_v.highlight];
+    uint8_t sp = dskySpecOf(id);
+    if (sp) openSpec(sp); else setOps(id);
+    return;
+  }
+  if (d->kind == RK_DATA || d->kind == RK_SETTING) { errOn(); return; }
+  if (spIsPage(g_v.program)) { if (!spExec(g_v.program, g_v.highlight)) errOn(); return; }
   if (d->proOp == OP_LOCAL) { progPro(g_v.program, g_v.highlight); return; }
   if (d->proOp == OP_CHOICE) { flipChoice(); return; }
   RowState s = dskyRowState(g_v.program, g_v.highlight);
   if ((g_v.program == 30 || g_v.program == 35) && d->kind == RK_ARM) { armBurn(d, s); return; }
   switch (d->kind) {
-    case RK_SETTING:
-      oprErr();
-      return;
     case RK_TOGGLE:
       if (send(d->proOp, s.engaged ? 0.0f : 1.0f)) pending(s.engaged ? 0 : 1);
       return;
     case RK_ACTION:
       if (g_v.program == 11) {                            // P11 ARM: arm / disarm
         if (send(s.engaged ? OP_DISARM : d->proOp, 1.0f)) pending(s.engaged ? 0 : 1);
-      } else {
-        send(d->proOp, 1.0f);                              // EXEC, LVL
-      }
+      } else send(d->proOp, 1.0f);                        // EXEC, LVL
       return;
-    case RK_MODE:
-    case RK_ARM: {
+    case RK_MODE: case RK_ARM: {
       if (g_v.program == 11) {                            // P11 ROLL: on at the set angle, off as 1e9
         float angle = apFrames().ascent.valid ? apFrames().ascent.roll : 0.0f;
         if (send(d->proOp, s.engaged ? ROLL_OFF : angle)) pending(s.engaged ? 0 : 1);
         return;
       }
       bool arming = !s.engaged;
-      if (!send(d->proOp, arming ? 1.0f : 0.0f)) return;
-      pending(arming ? 1 : 0);
+      if (send(d->proOp, arming ? 1.0f : 0.0f)) pending(arming ? 1 : 0);
       return;
     }
   }
 }
 
-static void doEntr() {
-  if (g_v.progOpen) {
-    uint8_t n = g_v.progN;
-    uint8_t id = (uint8_t)(g_v.progDigits[0] * 10 + g_v.progDigits[1]);
-    g_v.progOpen = false; g_v.progN = 0;
-    if (n == 0) { setProgram(0); return; }
-    if (n == 2 && pageOf(id)) { setProgram(id); return; }
-    oprErr();
-    return;
+// Set a row (ITEM n +v EXEC): local rows here, the rest sent. false: refused (ERR)
+static bool rangeOk(const RowDef *d, float v) { float eps = 0.5f / pow10i(d->dec) * 0.01f; return v >= d->lo - eps && v <= d->hi + eps; }
+static bool setRow(uint8_t row, float v) {
+  const RowDef *d = dskyRow(g_v.program, row);
+  if (!takesValue(d)) return false;
+  if (d->setOp == OP_LOCAL) {
+    if (spIsPage(g_v.program)) return spSet(g_v.program, row, v);
+    progSet(g_v.program, row, v);
+    return true;
   }
-  if (g_v.nounOpen) { oprErr(); return; }                 // NOUN takes two digits, no ENTR
-  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!d) return;
-  if (!g_v.entryOpen) {
-    if (d->kind == RK_PROGRAM) setProgram(P00_PROGRAM[g_v.highlight]);
-    else if (g_v.program == 1) clKey(true);
-    return;
-  }
-  if (d->setOp == OP_LOCAL) {                           // an expansion program's input: kept here
-    float lv = entryValue(d);
-    float leps = 0.5f / pow10i(d->dec);
-    if (lv < d->lo - leps * 0.01f || lv > d->hi + leps * 0.01f) { g_v.entryBad = true; oprErr(); return; }
-    progSet(g_v.program, g_v.highlight, lv);
-    g_v.entryOpen = false; g_v.entryBad = false; g_v.entryText[0] = 0;
-    return;
-  }
-  if (g_v.masterSilent) { oprErr(); return; }
-  if ((g_v.program == 30 || g_v.program == 35) && apFrames().orbital.phase == BP_PHASE_BURN) { oprErr(); return; }
-  float v = entryValue(d);
-  float eps = 0.5f / pow10i(d->dec);
-  if (v < d->lo - eps * 0.01f || v > d->hi + eps * 0.01f) { g_v.entryBad = true; oprErr(); return; }
-  if (!send(d->setOp, v)) return;
-  g_v.sentRow = (int8_t)g_v.highlight; g_v.sentProg = g_sentProg = g_v.program; g_v.sentValue = v; g_sentMs = millis();
-  g_v.entryOpen = false; g_v.entryBad = false; g_v.entryText[0] = 0;
+  if (!send(d->setOp, v)) return false;
+  noteSent(g_v.program, row, v);
+  return true;
 }
 
-static void doDigit(int dg) {
-  if (g_v.progOpen) {
-    if (g_v.progN >= 2) { oprErr(); return; }
-    g_v.progDigits[g_v.progN++] = (uint8_t)dg;
-    return;
-  }
-  if (g_v.nounOpen) {
-    g_v.nounDigits[g_v.nounN++] = (uint8_t)dg;
-    if (g_v.nounN == 2) {
-      int row = g_v.nounDigits[0] * 10 + g_v.nounDigits[1];
-      g_v.nounOpen = false; g_v.nounN = 0;
-      if (row >= 1 && row <= g_v.rowCount) g_v.highlight = (uint8_t)(row - 1);
-      else oprErr();
+/*-------------------------------------------------------------------------------------
+  The scratch pad (§3): the keystrokes of the entry being keyed, from its initiator
+-------------------------------------------------------------------------------------*/
+static uint8_t g_ks[40], g_ksN;
+static bool    g_bad;                       // the last keystroke was refused: CLEAR takes it off
+
+struct Field { int16_t row; bool neg; uint8_t len, decs; bool point; char txt[16]; };
+struct Item  { int item; uint8_t itemDigits, nf; Field f[8]; };
+
+static bool isSign(uint8_t k) { return k == K_PLUS || k == K_MINUS; }
+
+// The ITEM keystrokes g_ks[1 .. n) against the page: false at the first one that cannot stand
+static bool parseItem(uint8_t n, Item &it) {
+  it.item = -1; it.itemDigits = 0; it.nf = 0;
+  for (uint8_t i = 1; i < n; i++) {
+    uint8_t k = g_ks[i];
+    int dg = keyDigit(k);
+    if (isSign(k)) {
+      if (it.nf == 0 && (it.itemDigits == 0 || it.item < 1 || it.item > g_v.rowCount)) return false;
+      int16_t row = it.nf == 0 ? (int16_t)(it.item - 1) : (int16_t)(it.f[it.nf - 1].row + 1);
+      if (row >= g_v.rowCount || it.nf >= 8) return false;
+      Field &f = it.f[it.nf++];
+      f = {}; f.row = row; f.neg = k == K_MINUS;
+      continue;
     }
-    return;
+    if (it.nf == 0) {                                     // the item number
+      if (dg < 0 || it.itemDigits >= 2) return false;
+      it.item = (it.item < 0 ? 0 : it.item) * 10 + dg; it.itemDigits++;
+      continue;
+    }
+    Field &f = it.f[it.nf - 1];
+    const RowDef *d = dskyRow(g_v.program, (uint8_t)f.row);
+    if (!takesValue(d) || (f.neg && !d->sign)) return false;
+    if (k == K_DOT) {
+      if (f.point || d->dec == 0) return false;
+      f.point = true; f.txt[f.len++] = '.'; f.txt[f.len] = 0;
+      continue;
+    }
+    if (dg < 0) return false;
+    if (f.point) { if (f.decs >= d->dec) return false; f.decs++; }
+    else if (f.len >= intDigits(d)) return false;
+    if ((size_t)f.len + 1 >= sizeof f.txt) return false;
+    f.txt[f.len++] = (char)('0' + dg); f.txt[f.len] = 0;
   }
-  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!takesValue(d)) { oprErr(); return; }
-  if (!g_v.entryOpen) entryOpen(d);
-  if (g_v.entryBad) { oprErr(); return; }                  // CLR or KEY REL first
-  if (g_nd >= maxDigits(d)) { oprErr(); return; }
-  g_digits = g_digits * 10 + (uint64_t)dg;
-  if (g_digits) g_nd++;
-  refreshEntryText();
+  return true;
+}
+static float fieldValue(const Field &f) { float v = (float)atof(f.txt); return f.neg ? -v : v; }
+static bool fieldHasDigits(const Field &f) { for (uint8_t i = 0; i < f.len; i++) if (f.txt[i] != '.') return true; return false; }
+
+static const char *initWord(uint8_t ky) { return ky == KY_OPS ? "OPS" : ky == KY_SPEC ? "SPEC" : "ITEM"; }
+
+// The scratch pad's text, the box's digits and the row being set, from the keystrokes
+static void rebuild(const char *fin = nullptr) {
+  char *b = g_v.scratch; size_t n = sizeof g_v.scratch; int o = 0;
+  o += snprintf(b + o, n - o, "%s", initWord(g_v.keying));
+  bool afterWord = true, delim = false;
+  uint8_t bd = 0;
+  for (uint8_t i = 1; i < g_ksN && o < (int)n - 3; i++) {
+    uint8_t k = g_ks[i];
+    if (isSign(k)) { o += snprintf(b + o, n - o, " %c", k == K_PLUS ? '+' : '-'); afterWord = false; delim = true; continue; }
+    if (afterWord) { b[o++] = ' '; afterWord = false; }
+    int dg = keyDigit(k);
+    b[o++] = k == K_DOT ? '.' : (char)('0' + (dg < 0 ? 0 : dg)); b[o] = 0;
+    if (!delim && dg >= 0 && bd < 2) g_v.boxDigits[bd++] = (char)('0' + dg);
+  }
+  g_v.boxDigits[bd] = 0;
+  if (fin) snprintf(b + o, n - o, " %s", fin);
+  g_v.entryRow = -1; g_v.entryText[0] = 0;
+  if (g_v.keying == KY_ITEM) {
+    Item it; uint8_t ok = g_ksN;
+    while (ok > 1 && !parseItem(ok, it)) ok--;
+    parseItem(ok, it);
+    if (it.nf) {
+      const Field &f = it.f[it.nf - 1];
+      g_v.entryRow = (int8_t)f.row;
+      snprintf(g_v.entryText, sizeof g_v.entryText, "%c%s", f.neg ? '-' : '+', f.txt);
+    }
+  }
 }
 
-static void doSign(bool neg) {
-  if (g_v.progOpen || g_v.nounOpen) { oprErr(); return; }
-  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!takesValue(d) || !d->sign) { oprErr(); return; }
-  if (!g_v.entryOpen) entryOpen(d);
-  g_neg = neg;
-  refreshEntryText();
+static void startKeying(uint8_t ky, uint8_t initiator) {
+  g_v.keying = ky; g_v.scratchLive = true; g_bad = false; g_v.err = false;
+  g_ks[0] = initiator; g_ksN = 1;
+  rebuild();
+}
+static void endKeying(const char *fin, bool keepText) {
+  if (keepText) rebuild(fin); else g_v.scratch[0] = 0;
+  g_v.keying = KY_NONE; g_v.scratchLive = false; g_bad = false;
+  g_v.boxDigits[0] = 0; g_v.entryRow = -1; g_v.entryText[0] = 0;
+  g_ksN = 0;
+}
+static void refuse() { errOn(); }                    // a finishing key that cannot finish: ERR, the entry stays
+
+static void addKey(uint8_t k) {
+  if (g_ksN >= sizeof g_ks) { errOn(); return; }
+  g_ks[g_ksN++] = k;
+  bool ok;
+  if (g_v.keying == KY_ITEM) { Item it; ok = parseItem(g_ksN, it); }
+  else ok = keyDigit(k) >= 0 && g_ksN <= 3;          // OPS and SPEC: two digits
+  if (!ok) { g_bad = true; errOn(); }
+  rebuild();
 }
 
-static void doEncoder(int dir) {
-  if (g_v.progOpen || g_v.nounOpen) return;
-  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (!g_v.entryOpen || !d) { moveHighlight(dir); return; }
-  if (g_v.entryBad) return;
-  float v = entryValue(d) + dir * d->step;
-  if (d->wrap) { float span = d->hi - d->lo + d->step; if (v > d->hi) v -= span; if (v < d->lo) v += span; }
-  if (v > d->hi) v = d->hi;
-  if (v < d->lo) v = d->lo;
-  entrySet(d, v);
+static void finishNumber() {                         // OPS nn PRO, SPEC nn PRO
+  int n = -1;
+  for (uint8_t i = 1; i < g_ksN; i++) n = (n < 0 ? 0 : n) * 10 + keyDigit(g_ks[i]);
+  if (g_v.keying == KY_OPS) {
+    if (n < 0) n = 0;                                 // OPS PRO: the index
+    if (!dskyIsOps((uint8_t)n)) { refuse(); return; }
+    endKeying("PRO", true);
+    setOps((uint8_t)n);
+  } else {
+    if (n < 0 || dskySpecPage((uint8_t)n) == 0xFF) { refuse(); return; }
+    endKeying("PRO", true);
+    openSpec((uint8_t)n);
+  }
 }
 
-static void doEncPush() {
+static void finishItem() {                           // ITEM n EXEC, ITEM n +v … EXEC
+  Item it;
+  if (!parseItem(g_ksN, it) || it.itemDigits == 0 || it.item < 1 || it.item > g_v.rowCount) { refuse(); return; }
+  if (it.nf == 0) { endKeying("EXEC", true); g_v.highlight = (uint8_t)(it.item - 1); doAction(); return; }
+  // every value present must stand before any is sent; the last field may not be empty
+  bool any = false;
+  for (uint8_t i = 0; i < it.nf; i++) {
+    const Field &f = it.f[i];
+    if (!fieldHasDigits(f)) { if (i == it.nf - 1) { refuse(); return; } continue; }
+    const RowDef *d = dskyRow(g_v.program, (uint8_t)f.row);
+    if (!takesValue(d) || !rangeOk(d, fieldValue(f))) { refuse(); return; }
+    if (d->setOp != OP_LOCAL && (g_v.masterSilent || ((g_v.program == 30 || g_v.program == 35) && apFrames().orbital.phase == BP_PHASE_BURN))) { refuse(); return; }
+    any = true;
+  }
+  if (!any) { refuse(); return; }
+  endKeying("EXEC", true);
+  g_v.highlight = (uint8_t)(it.item - 1);
+  for (uint8_t i = 0; i < it.nf; i++) if (fieldHasDigits(it.f[i]) && !setRow((uint8_t)it.f[i].row, fieldValue(it.f[i]))) errOn();
+}
+
+// The open field's value replaced (the encoder): the keystrokes after its delimiter
+static void putFieldValue(const Item &it, float v) {
+  const Field &f = it.f[it.nf - 1];
+  const RowDef *d = dskyRow(g_v.program, (uint8_t)f.row);
+  uint8_t last = 0;
+  for (uint8_t i = 1; i < g_ksN; i++) if (isSign(g_ks[i])) last = i;
+  g_ksN = last;
+  g_ks[g_ksN++] = v < 0 ? K_MINUS : K_PLUS;
+  char t[24]; snprintf(t, sizeof t, "%.*f", d->dec, fabs((double)v));
+  static const uint8_t DK[] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
+  for (char *c = t; *c && g_ksN < sizeof g_ks; c++) g_ks[g_ksN++] = *c == '.' ? (uint8_t)K_DOT : DK[*c - '0'];
+  g_bad = false;
+  rebuild();
+}
+
+static const uint8_t DIGIT_KEY[] = { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 };
+static void openWithValue() {                        // the encoder's push: ITEM n +current
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
-  if (g_v.entryOpen || g_v.progOpen || !takesValue(d)) { doEntr(); return; }
-  if (g_v.nounOpen) return;
   RowState s = dskyRowState(g_v.program, g_v.highlight);
-  entryOpen(d);
   float v = s.hasValue ? s.value : 0.0f;
   if (v < d->lo) v = d->lo;
   if (v > d->hi) v = d->hi;
-  entrySet(d, v);
+  startKeying(KY_ITEM, K_ITEM);
+  uint8_t n = (uint8_t)(g_v.highlight + 1);
+  if (n >= 10) g_ks[g_ksN++] = DIGIT_KEY[n / 10];
+  g_ks[g_ksN++] = DIGIT_KEY[n % 10];
+  g_ks[g_ksN++] = K_PLUS;
+  Item it; parseItem(g_ksN, it);
+  putFieldValue(it, v);
 }
 
-void dskyGoProgram(uint8_t id) { if (pageOf(id)) setProgram(id); }
-void dskyCloseMenu() { g_v.menu = false; }
+static void stepField(int dir) {
+  Item it;
+  if (!parseItem(g_ksN, it)) return;
+  if (it.nf == 0) {                                   // ITEM n, then a turn: the highlight to row n
+    if (it.itemDigits == 0 || it.item < 1 || it.item > g_v.rowCount) { errOn(); return; }
+    endKeying(nullptr, true);
+    g_v.highlight = (uint8_t)(it.item - 1);
+    return;
+  }
+  if (it.nf != 1) return;
+  const Field &f = it.f[0];
+  const RowDef *d = dskyRow(g_v.program, (uint8_t)f.row);
+  if (!takesValue(d)) return;
+  float v;
+  if (fieldHasDigits(f)) v = fieldValue(f);
+  else { RowState s = dskyRowState(g_v.program, (uint8_t)f.row); v = s.hasValue ? s.value : 0.0f; }
+  v += dir * d->step;
+  if (d->wrap) { float span = d->hi - d->lo + d->step; if (v > d->hi) v -= span; if (v < d->lo) v += span; }
+  if (v > d->hi) v = d->hi;
+  if (v < d->lo) v = d->lo;
+  putFieldValue(it, v);
+}
 
+// A key while an entry is keyed: true if it was the entry's
+static bool keyingKey(uint8_t k) {
+  int dg = keyDigit(k);
+  switch (k) {
+    case K_OPS: case K_SPEC: case K_ITEM: return false;          // a new entry: dskyKey starts it
+    case K_CLEAR:
+      g_v.err = false;
+      if (g_ksN > 1) { g_ksN--; g_bad = false; rebuild(); }
+      else endKeying(nullptr, false);
+      return true;
+    case K_RESUME: g_v.err = false; endKeying(nullptr, false); return true;
+    case K_FSUMM: case K_SSUMM: case K_A: case K_B: case K_C: case K_PAGE:
+      endKeying(nullptr, false); return false;                   // a page change abandons, then acts
+    case K_ENC_CW: case K_ENC_CCW:
+      if (g_v.keying == KY_ITEM && !g_bad) stepField(k == K_ENC_CW ? 1 : -1);
+      return true;
+  }
+  bool stroke = dg >= 0 || k == K_DOT || isSign(k) || k == K_PRO || k == K_EXEC || k == K_ENC_PUSH;
+  if (!stroke) return false;                                     // INFO, MENU, MARK, HOLD, ACK, MSG RESET: as ever
+  if (g_bad) { errOn(); return true; }                           // CLEAR or RESUME first
+  if (dg >= 0 || k == K_DOT || isSign(k)) { addKey(k); return true; }
+  if (g_v.keying == KY_ITEM) { if (k == K_PRO) refuse(); else finishItem(); }
+  else { if (k == K_EXEC) refuse(); else finishNumber(); }
+  return true;
+}
+
+/*-------------------------------------------------------------------------------------
+  Softkeys (§4.3): views only, never the vessel
+-------------------------------------------------------------------------------------*/
+static uint8_t specShortcut(uint8_t page) {          // C on an autopilot page: its data SPEC
+  switch (page) { case 11: return 24; case 30: return 20; case 35: return 41; case 63: return 23; }
+  return 0;
+}
+static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 35 || p == 63 || p == 81 || p == 91 || progIs(p); }
+
+const char *dskySoftLabel(uint8_t i) {
+  const uint8_t p = g_v.program;
+  if (i > 2) return "";
+  if (p == 0) { static const char *const L[] = { "OPS", "SPEC", "" }; return L[i]; }
+  if (p == 1) { static const char *const L[] = { "INDEX", "LIST", "" }; return L[i]; }
+  if (p == 2) { static const char *const L[] = { "SUMMARY", "EVENTS", "GRAPHS" }; return L[i]; }
+  if (p == SPEC_BASE + 99) return i == 0 ? "NEWEST" : "";
+  if (rowsPage(p)) {
+    if (i == 0) return "NOW";
+    if (i == 1) return "PANEL";
+    switch (specShortcut(p)) { case 20: return "ORB DATA"; case 24: return "DELTA-V"; case 41: return "TARGET"; case 23: return "SURFACE"; }
+  }
+  return "";
+}
+
+static uint8_t softView() {
+  const uint8_t p = g_v.program;
+  if (p == 0) return g_v.highlight >= 8 ? 1 : 0;
+  if (p == 1) return clOpenList() >= 0 ? 1 : 0;
+  if (p == 2) return recView() <= RV_GRAPHS ? recView() : 0xFF;
+  if (rowsPage(p)) return settings().instruments ? 1 : 0;
+  return 0xFF;
+}
+
+void dskySoftkey(uint8_t i) {
+  const char *lbl = dskySoftLabel(i);
+  if (!lbl[0]) return;                                // a blank box does nothing
+  const uint8_t p = g_v.program;
+  if (p == 0) { g_v.highlight = i == 0 ? 0 : 8; return; }
+  if (p == 1) {
+    if (i == 0) clBack();
+    else if (clOpenList() < 0 && g_clIndexHl < clListCount()) clOpenRow(g_clIndexHl);
+    return;
+  }
+  if (p == 2) {
+    for (uint8_t n = 0; n < RV_COUNT && recView() != i; n++) {
+      g_recHl[recView()] = g_v.highlight;
+      recNextView();
+    }
+    g_v.highlight = g_recHl[recView()]; g_v.top = 0;
+    if (recView() == RV_EVENTS) g_recFollow = true;
+    syncRows();
+    return;
+  }
+  if (p == SPEC_BASE + 99) { g_v.highlight = 0; return; }
+  if (rowsPage(p)) {
+    if (i == 2) { openSpec(specShortcut(p)); return; }
+    Settings &s = settingsEdit();
+    s.instruments = i == 1;
+    if (i == 0) s.showNow = true;
+    settingsChanged();
+  }
+}
+
+/*-------------------------------------------------------------------------------------
+  Keys
+-------------------------------------------------------------------------------------*/
 void dskyTapRow(uint8_t row) {
-  if (g_v.entryOpen || g_v.progOpen || g_v.nounOpen) return;   // a tap never abandons typing
+  if (g_v.keying) return;                             // a tap never abandons keying
   if (row < g_v.rowCount) g_v.highlight = row;
   if (g_v.program == 2 && recView() == RV_EVENTS) g_recFollow = g_v.highlight + 1 >= g_v.rowCount;
+}
+
+static void encPush() {
+  const RowDef *d = dskyRow(g_v.program, g_v.highlight);
+  if (g_v.program == 2) { if (recView() == RV_GRAPHS) recToggleRecent(); return; }   // whole flight / last 10 min
+  if (g_v.program == 1 || (d && d->kind == RK_PROGRAM)) { doAction(); return; }
+  if (takesValue(d)) openWithValue();
 }
 
 void dskyKey(uint8_t k) {
   // The menu covers the page: any key but MENU closes it, then does its own work
   if (g_v.menu && k != K_MENU) g_v.menu = false;
   syncRows();
-  if (vbKey(k)) return;                              // 0.11.0: VERB, its noun, a request, a verb owning the keys
+  // The scratch pad keeps a sent entry, in grey, until the next keystroke (§3.1)
+  if (!g_v.keying && k != K_ENC_CW && k != K_ENC_CCW) g_v.scratch[0] = 0;
+  if (g_v.keying && keyingKey(k)) return;
   int dg = keyDigit(k);
-  if (dg >= 0) { doDigit(dg); return; }
+  if (dg >= 0 || k == K_DOT || isSign(k)) {            // a number with no initiator: ERR
+    errOn(); return;
+  }
+  const SpecView &sp = spView();
   switch (k) {
-    case K_PROG:   closeEntries(); g_v.progOpen = true; g_v.progN = 0; break;
-    case K_NOUN:   if (g_v.entryOpen || g_v.progOpen) { oprErr(); break; }
-                   g_v.nounOpen = true; g_v.nounN = 0; break;
-    case K_ENTR:   doEntr(); break;
-    case K_PRO:    if (g_v.progOpen || g_v.nounOpen) { oprErr(); break; }
-                   doPro(); break;
-    case K_PLUS:   doSign(false); break;
-    case K_MINUS:  doSign(true); break;
-    case K_CLR:    if (g_v.entryOpen) { g_digits = 0; g_nd = 0; g_v.entryBad = false; refreshEntryText(); }
-                   else if (g_v.progOpen) g_v.progN = 0;
-                   else if (g_v.nounOpen) g_v.nounN = 0;
-                   break;
-    case K_KEYREL: closeEntries(); break;
-    case K_RSET:   g_v.oprErr = false; g_v.refused = false; g_v.reason = 0; clRset(); vbRset(); break;
+    case K_OPS:   startKeying(KY_OPS, k); break;
+    case K_SPEC:  startKeying(KY_SPEC, k); break;
+    case K_ITEM:  startKeying(KY_ITEM, k); break;
+    case K_EXEC:  snprintf(g_v.scratch, sizeof g_v.scratch, "EXEC"); doAction(); break;
+    case K_PRO:
+      if (sp.request) { snprintf(g_v.scratch, sizeof g_v.scratch, "PRO"); spAnswer(true); }
+      else errOn();                                     // PRO has no meaning on a row (§3.6)
+      break;
+    case K_RESUME:                                      // back one step: a request, then the SPEC
+      g_v.err = false;
+      if (sp.request) spAnswer(false);
+      else if (g_v.spec) closeSpec();
+      break;
+    case K_CLEAR: g_v.err = false; break;
+    case K_ACK:    spAck(); break;
+    case K_MSGRST: spMsgReset(); g_v.refused = false; clRset(); break;
+    case K_FSUMM:  openSpec(99); break;
+    case K_SSUMM:  openSpec(98); break;
+    case K_A: dskySoftkey(0); break;
+    case K_B: dskySoftkey(1); break;
+    case K_C: dskySoftkey(2); break;
     case K_MARK:   if (g_v.program == 91) { if (send(OP_MARK, 0.0f)) recMark(); }
                    else if (g_v.program == 20) progMark(20);
                    break;
     case K_INFO:   g_v.info = !g_v.info; break;
     case K_MENU:   g_v.menu = !g_v.menu; break;
-    case K_PAGE:   if (g_v.program == 1 && clOpenList() >= 0) clBack();   // P01: a list back to the index
-                   else if (g_v.program == 2 && !g_v.entryOpen) {      // P02: the next view
+    case K_PAGE:   if (g_v.program == 1 && clOpenList() >= 0) clBack();   // OPS 1: a list back to the index
+                   else if (g_v.program == 2) {                          // OPS 2: the next view, PROFILES too
                      g_recHl[recView()] = g_v.highlight;
                      recNextView();
                      g_v.highlight = g_recHl[recView()]; g_v.top = 0;
                      if (recView() == RV_EVENTS) g_recFollow = true;
                      syncRows();
                    }
-                   break;                                      // autopilot pages have one view
+                   break;
     case K_HOLD:   if (progIs(g_v.program)) progHold(g_v.program); break;   // freezes an expansion program's values
-    case K_ENC_CW:  doEncoder(1); break;
-    case K_ENC_CCW: doEncoder(-1); break;
-    case K_ENC_PUSH: if (g_v.program == 2) { if (recView() == RV_GRAPHS) recToggleRecent(); }   // whole flight / last 10 min
-                     else doEncPush();
-                     break;
+    case K_ENC_CW:  moveHighlight(1); break;
+    case K_ENC_CCW: moveHighlight(-1); break;
+    case K_ENC_PUSH: encPush(); break;
   }
   if (g_v.program == 2 && recView() == RV_EVENTS) g_recFollow = g_v.highlight + 1 >= g_v.rowCount;
 }
 
 /*-------------------------------------------------------------------------------------
-  Echoes, timeouts and the key lights (§7.6.5)
+  Echoes, timeouts and the key lights (§6)
 -------------------------------------------------------------------------------------*/
 static const Rgb OFF = { 0, 0, 0 }, WHITE = { 200, 200, 200 }, DIM = { 30, 30, 30 },
-                 GREEN = { 0, 220, 0 }, CYAN = { 0, 200, 200 }, AMBER = { 255, 120, 0 };
+                 GREEN = { 0, 220, 0 }, AMBER = { 255, 120, 0 };
 
 static void lights() {
-  bool flashOn = (millis() / FLASH_HALF_MS) % 2 == 0;
+  bool fl = (millis() / FLASH_HALF_MS) % 2 == 0;
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
   RowState s = dskyRowState(g_v.program, g_v.highlight);
-  bool val = takesValue(d) && !g_v.progOpen && !g_v.nounOpen;
-  bool typing = g_v.progOpen || g_v.nounOpen;
+  const SpecView &sp = spView();
   for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, OFF);
-  // PRO
-  Rgb pro = OFF;
-  if (g_v.pendingRow == (int8_t)g_v.highlight && g_pendProg == g_v.program) pro = CYAN;
-  else if (d && d->kind == RK_PROGRAM) pro = WHITE;
-  else if (g_v.program == 1 && d) pro = WHITE;
-  else if (d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) pro = GREEN;
-  else if (d && d->kind != RK_SETTING && d->kind != RK_DATA) pro = WHITE;
-  const VerbView &vb = vbView();
-  if (vb.request) pro = flashOn ? AMBER : OFF;                 // 0.11.0: PRO answers the request
-  else if (vb.owns) pro = (vb.verb == 26 || vb.verb == 27 || vb.verb == 28 || vb.verb == 29 || vb.verb == 38 || vb.verb == 55) ? WHITE : OFF;
-  ledsSet(K_PRO, pro);
-  if (g_v.entryOpen) ledsSet(K_ENTR, AMBER);
-  if (g_v.program == 1) {
-    int8_t l = clOpenList();
-    if (l < 0 || g_v.highlight == clRows() - 1) ledsSet(K_ENTR, WHITE);   // opens a list, or RESET LIST
-    if (l >= 0) ledsSet(K_PAGE, WHITE);
-  }
-  if (g_v.program == 2) ledsSet(K_PAGE, WHITE);                  // P02: the next view
-  for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) if (val || typing) ledsSet(k, WHITE);
-  if (val && d->sign) { ledsSet(K_PLUS, WHITE); ledsSet(K_MINUS, WHITE); }
-  if (g_v.entryOpen || typing) { ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE); }
-  if ((g_v.oprErr || g_v.refused || g_v.reason || clCautionLit()) && flashOn) ledsSet(K_RSET, AMBER);
-  if (g_v.progOpen && flashOn) ledsSet(K_PROG, WHITE);
-  else if (!g_v.progOpen && clCautionLit()) ledsSet(K_PROG, AMBER);    // a checklist caution (E-42 §6)
-  if (g_v.nounOpen && flashOn) ledsSet(K_NOUN, WHITE);
-  // VERB (0.11.0): flashing while typed, its NOUN too; white while a verb runs; amber flashing with a request
-  if (vb.verbOpen || vb.nounOpen) {
-    if (flashOn) ledsSet(vb.nounOpen ? K_NOUN : K_VERB, WHITE);
-    for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) ledsSet(k, WHITE);
-    ledsSet(K_ENTR, WHITE); ledsSet(K_CLR, WHITE); ledsSet(K_KEYREL, WHITE);
-    if (!vb.nounOpen) ledsSet(K_NOUN, WHITE);
-  } else if (vb.request) ledsSet(K_VERB, flashOn ? AMBER : OFF);
-  else ledsSet(K_VERB, vb.verb ? WHITE : DIM);
-  if (vb.owns) { ledsSet(K_KEYREL, WHITE); if (vb.verb != 5 && vb.verb != 91 && vb.verb != 28) { for (uint8_t k : { K_0, K_1, K_2, K_3, K_4, K_5, K_6, K_7, K_8, K_9 }) ledsSet(k, WHITE); ledsSet(K_ENTR, WHITE); ledsSet(K_CLR, WHITE); } }
+  // the initiators flash while keyed
+  ledsSet(K_ITEM, g_v.keying == KY_ITEM ? (fl ? WHITE : OFF) : DIM);
+  ledsSet(K_OPS,  g_v.keying == KY_OPS  ? (fl ? WHITE : OFF) : DIM);
+  ledsSet(K_SPEC, g_v.keying == KY_SPEC ? (fl ? WHITE : OFF) : DIM);
+  // EXEC
+  Rgb exec = OFF;
+  if (g_v.keying == KY_ITEM) exec = AMBER;
+  else if (g_v.burnWaits) exec = fl ? WHITE : OFF;
+  else if (!g_v.keying && d && (d->kind == RK_MODE || d->kind == RK_ARM) && s.engaged == 1) exec = GREEN;
+  else if (!g_v.keying && d && (g_v.program == 1 || (d->kind != RK_SETTING && d->kind != RK_DATA && g_v.program != 2))) exec = WHITE;
+  ledsSet(K_EXEC, exec);
+  // PRO: a request (amber) or an OPS / SPEC entry (white), flashing
+  if (sp.request && g_v.keying != KY_OPS && g_v.keying != KY_SPEC) ledsSet(K_PRO, fl ? AMBER : OFF);
+  else if (g_v.keying == KY_OPS || g_v.keying == KY_SPEC) ledsSet(K_PRO, fl ? WHITE : OFF);
+  // digits, point and signs
+  const RowDef *vd = d;
+  if (g_v.keying == KY_ITEM && g_v.entryRow >= 0) vd = dskyRow(g_v.program, (uint8_t)g_v.entryRow);
+  bool val = takesValue(vd) && g_v.keying != KY_OPS && g_v.keying != KY_SPEC;
+  if (val || g_v.keying) for (uint8_t k : DIGIT_KEY) ledsSet(k, WHITE);
+  if (val && vd->dec) ledsSet(K_DOT, WHITE);
+  if (val || g_v.keying == KY_ITEM) ledsSet(K_PLUS, WHITE);
+  if ((val && vd->sign) || (g_v.keying == KY_ITEM && g_v.entryRow < 0)) ledsSet(K_MINUS, WHITE);
+  // CLEAR, RESUME
+  if (g_v.keying || g_v.err) ledsSet(K_CLEAR, WHITE);
+  if (g_v.keying || g_v.spec || sp.request) ledsSet(K_RESUME, WHITE);
+  // the fault keys
+  bool lineNew = sp.line >= 0 && !spFaultAt((uint8_t)sp.line).ack;
+  ledsSet(K_FSUMM, lineNew ? (fl ? AMBER : OFF) : sp.line >= 0 ? AMBER : DIM);
+  ledsSet(K_ACK, spFaultNew() ? AMBER : DIM);
+  ledsSet(K_MSGRST, sp.line >= 0 || g_v.refused || clCautionLit() ? AMBER : DIM);
+  ledsSet(K_SSUMM, sp.sysWarn ? AMBER : DIM);
+  // the softkeys
+  for (uint8_t i = 0; i < 3; i++) ledsSet((uint8_t)(K_A + i), dskySoftLabel(i)[0] ? WHITE : OFF);
+  // the page keys
   if (g_v.program == 91 || g_v.program == 20) ledsSet(K_MARK, WHITE);
-  if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : WHITE);
+  if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : DIM);
+  if (g_v.program == 2 || (g_v.program == 1 && clOpenList() >= 0)) ledsSet(K_PAGE, DIM);
   ledsSet(K_MENU, g_v.menu ? WHITE : DIM);
-  ledsSet(K_INFO, DIM);
-  if (menuLampTest()) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
-  int8_t lk = vbLampKey();                                   // V35: all white, then each key in turn
+  ledsSet(K_INFO, g_v.info ? WHITE : DIM);
+  // the lamp test (the menu's LAMP TEST, design §5: every key, then each in turn)
+  int8_t lk = menuLampKey();
   if (lk == -1) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, { 255, 255, 255 });
   else if (lk >= 0) for (uint8_t k = 0; k < KEY_COUNT; k++) ledsSet(k, k == lk ? Rgb{ 255, 255, 255 } : OFF);
 }
 
-// The choices' lifetimes (§2.2, §3.4), the confirmation's window, and TRANSFER's hand-over
-// to KILL REL (§11.4: the highlight to EXEC)
-static void watchChoices(uint32_t now) {
+// The choices' lifetimes (§2.2, §3.4), and TRANSFER's hand-over to KILL REL (§11.4: the
+// highlight to EXEC)
+static void watchChoices() {
   const OrbitalFrame &o = apFrames().orbital;
-  if (burnArmed(BP_MODE_KILL)) vbCancel(RQ_FAR);         // the thing asked about went (§5)
-  if (burnArmed(BP_MODE_TRANSFER) || !progRdv().planeOk) vbCancel(RQ_MATCH_FIRST);
+  if (burnArmed(BP_MODE_KILL)) spCancel(RQ_FAR);         // the thing asked about went
+  if (burnArmed(BP_MODE_TRANSFER) || !progRdv().planeOk) spCancel(RQ_MATCH_FIRST);
   if (burnArmed(BP_MODE_CIRC)) { if (o.phase >= BP_PHASE_BURN) g_circRan = true; }
   else if (g_circRan) { g_circRan = false; g_circAt = 0; }
   if (burnArmed(BP_MODE_MATCH)) { if (o.phase >= BP_PHASE_BURN) g_matchRan = true; }
@@ -960,12 +1183,16 @@ static void watchChoices(uint32_t now) {
   char key[48]; snprintf(key, sizeof key, "%s|%lu", k.vesselName, (unsigned long)k.nameRx);
   if (strcmp(key, g_vesselKey)) { snprintf(g_vesselKey, sizeof g_vesselKey, "%s", key); g_circAt = g_matchAt = 0; }
   bool kx = burnArmed(BP_MODE_KILL) && (o.flags2 & ORB2_KILL_BY_XFER);
-  if (kx && !g_killXfer && g_v.program == 35 && !g_v.entryOpen) g_v.highlight = ROW_EXEC;
+  if (kx && !g_killXfer && g_v.program == 35 && !g_v.keying) g_v.highlight = ROW_EXEC;
   g_killXfer = kx;
+  // EXEC flashes while an armed burn waits for its commit, on its page with EXEC highlighted (§3.5)
+  g_v.burnWaits = (o.flags & ORB_ARMED) && !(o.flags & ORB_EXEC) && o.phase < BP_PHASE_BURN &&
+                  dskyBurnPage(o.mode) == g_v.program && g_v.highlight == ROW_EXEC;
 }
 
 // AUTO PROG (0.11.0, owner 2026-12-28; off by default): an autopilot page follows its
-// autopilot, as the Shuttle's major modes did. Held while anything is being typed.
+// autopilot: OPS 11 to OPS 30 when the ascent ends with a burn armed; on OPS 63 at
+// touchdown, SPEC 23 SURFACE over it. Never while anything is keyed or a SPEC is up.
 static bool    g_ascWas, g_grndWas, g_advSeen;
 static uint8_t g_advance;
 static void watchAdvance() {
@@ -974,60 +1201,70 @@ static void watchAdvance() {
   bool asc = f.summary.valid && (f.summary.ascent & ASC_ARMED);
   bool grnd = k.connected && k.flightScene && (k.situation & 0x03);       // LANDED, SPLASHED
   if (g_advSeen) {
-    if (g_v.program == 11 && g_ascWas && !asc && (f.orbital.flags & ORB_ARMED)) g_advance = 30;
-    if (g_v.program == 63 && !g_grndWas && grnd) g_advance = 23;
+    if (g_v.ops == 11 && g_ascWas && !asc && (f.orbital.flags & ORB_ARMED)) g_advance = 30;
+    if (g_v.ops == 63 && !g_grndWas && grnd) g_advance = 23;
   }
   g_ascWas = asc; g_grndWas = grnd; g_advSeen = true;
   if (!settings().autoProg) { g_advance = 0; return; }
-  if (g_advance && !dskyBusy() && !vbTyping() && !vbView().owns) { setProgram(g_advance); g_advance = 0; }
+  if (g_advance && !g_v.keying && !g_v.spec) {
+    if (g_advance == 23) openSpec(23); else setOps(g_advance);
+    g_advance = 0;
+  }
 }
 
 void dskyService() {
   uint32_t now = millis();
   g_v.masterSilent = extMasterSilent();
   watchReasons(now);
-  watchChoices(now);
+  watchChoices();
   watchAdvance();
   if (g_v.pendingRow >= 0) {
     RowState s = dskyRowState(g_pendProg, (uint8_t)g_v.pendingRow);
     if (s.engaged == g_pendWant) g_v.pendingRow = -1;
-    else if (now - g_pendMs >= ECHO_TIMEOUT_MS) { g_v.pendingRow = -1; g_v.refused = true; }
+    else if (now - g_pendMs >= ECHO_TIMEOUT_MS) {
+      g_v.pendingRow = -1; g_v.refused = true; spFault(HP_REASON_REFUSED, g_pendProg, "REFUSED");
+    }
   }
-  if (g_v.sentRow >= 0) {
-    const RowDef *d = dskyRow(g_sentProg, (uint8_t)g_v.sentRow);
-    RowState s = dskyRowState(g_sentProg, (uint8_t)g_v.sentRow);
-    float tol = 0.5f / pow10i(d->dec) + fabsf(g_v.sentValue) * 1e-6f;
-    if (s.hasValue && fabsf(s.value - g_v.sentValue) <= tol) g_v.sentRow = -1;
-    else if (now - g_sentMs >= ECHO_TIMEOUT_MS) { g_v.sentRow = -1; g_v.refused = true; }
+  for (auto &e : g_sent) {
+    if (!e.on) continue;
+    const RowDef *d = dskyRow(e.prog, e.row);
+    RowState s = dskyRowState(e.prog, e.row);
+    float tol = d ? 0.5f / pow10i(d->dec) + fabsf(e.v) * 1e-6f : 0;
+    if (!d) e.on = false;
+    else if (s.hasValue && fabsf(s.value - e.v) <= tol) e.on = false;
+    else if (now - e.ms >= ECHO_TIMEOUT_MS) { e.on = false; g_v.refused = true; spFault(HP_REASON_REFUSED, e.prog, "REFUSED"); }
   }
+  g_v.softView = softView();
   lights();
 }
 
 void dskyInit() {
   memset(&g_v, 0, sizeof g_v);
   memset(g_hl, 0, sizeof g_hl);
+  memset(g_specHl, 0, sizeof g_specHl);
   memset(g_reasonSeen, 0, sizeof g_reasonSeen);
-  g_v.pendingRow = g_v.sentRow = -1;
-  g_v.confirmRow = -1;
-  g_prevProg = 0; g_ascWas = g_grndWas = g_advSeen = false; g_advance = 0;
+  memset(g_sent, 0, sizeof g_sent);
+  g_v.pendingRow = -1; g_v.confirmRow = -1; g_v.entryRow = -1;
+  g_ascWas = g_grndWas = g_advSeen = false; g_advance = 0;
   g_circAt = g_matchAt = 0; g_circRan = g_matchRan = g_killXfer = false; g_vesselKey[0] = 0;
-  g_v.program = 0;
-  g_v.rowCount = PAGES[0].count;
-  closeEntries();
+  g_ksN = 0; g_bad = false;
+  g_v.program = g_v.ops = 0;
+  g_v.rowCount = P00_COUNT;
+  g_v.softView = 0xFF;
 }
 
 /*-------------------------------------------------------------------------------------
-  The page as text, for the console until the display pages are drawn
+  The page as text, for the console
 -------------------------------------------------------------------------------------*/
 static void clDump(void (*line)(const char *)) {
   char b[128];
   int8_t l = clOpenList();
   if (l < 0) {
-    snprintf(b, sizeof b, "P01 CHECKLIST  N%02u%s", g_v.highlight + 1, g_v.oprErr ? "  OPR ERR" : ""); line(b);
+    snprintf(b, sizeof b, "OPS 1 CHECKLIST  ITEM %u%s", g_v.highlight + 1, g_v.err ? "  ERR" : ""); line(b);
     for (uint8_t i = 0; i < clListCount(); i++) {
       uint8_t done, cnt; clCounts(i, done, cnt);
       const ClList *c = clList(i);
-      snprintf(b, sizeof b, "%c N%02u %-15s %u/%u  %s%s%s", i == g_v.highlight ? '>' : ' ', i + 1, c->name, done, cnt, c->section,
+      snprintf(b, sizeof b, "%c %2u %-15s %u/%u  %s%s%s", i == g_v.highlight ? '>' : ' ', i + 1, c->name, done, cnt, c->section,
                c->follows[0] ? "  after " : "", c->follows);
       line(b);
     }
@@ -1035,44 +1272,45 @@ static void clDump(void (*line)(const char *)) {
   }
   const ClList *c = clList((uint8_t)l);
   uint8_t done, cnt; clCounts((uint8_t)l, done, cnt);
-  snprintf(b, sizeof b, "P01 %s  %s  %u OF %u DONE  N%02u%s", c->name, c->section, done, cnt, g_v.highlight + 1, g_v.oprErr ? "  OPR ERR" : ""); line(b);
+  snprintf(b, sizeof b, "OPS 1 %s  %s  %u OF %u DONE  ITEM %u%s", c->name, c->section, done, cnt, g_v.highlight + 1, g_v.err ? "  ERR" : ""); line(b);
   static const char *const ST[] = { "DONE", "OPEN", "AS REQ", "CHECK", "TICKED", "N/A", "" };
   for (uint8_t i = 0; i < c->count; i++) {
     char now[24]; ClState s = clItemState((uint8_t)l, i, now, sizeof now);
     const ClItem &it = c->items[i];
-    snprintf(b, sizeof b, "%c N%02u %-8s %-16s %-22s %-14s %s%s", i == g_v.highlight ? '>' : ' ', i + 1, it.loc, it.control,
+    snprintf(b, sizeof b, "%c %2u %-8s %-16s %-22s %-14s %s%s", i == g_v.highlight ? '>' : ' ', i + 1, it.loc, it.control,
              it.wantShort, now, ST[s], (it.flags & CLF_PREV) ? "  prev" : "");
     line(b);
   }
-  snprintf(b, sizeof b, "%c N%02u RESET LIST", g_v.highlight == c->count ? '>' : ' ', c->count + 1); line(b);
+  snprintf(b, sizeof b, "%c %2u RESET LIST", g_v.highlight == c->count ? '>' : ' ', c->count + 1); line(b);
 }
 
 void dskyDump(void (*line)(const char *)) {
-  if (g_v.program == 1) { clDump(line); return; }
-  if (g_v.program == 2) { recDump(line); return; }
-  char b[112];
-  const Page *p = cur();
-  char prog[8], noun[8];
-  if (g_v.progOpen) snprintf(prog, sizeof prog, "P%c%c_", g_v.progN > 0 ? '0' + g_v.progDigits[0] : '_', g_v.progN > 1 ? '0' + g_v.progDigits[1] : '_');
-  else snprintf(prog, sizeof prog, "P%02u", p->id);
-  if (g_v.nounOpen) snprintf(noun, sizeof noun, "N%c%c", g_v.nounN > 0 ? '0' + g_v.nounDigits[0] : '_', '_');
-  else snprintf(noun, sizeof noun, "N%02u", g_v.highlight + 1);
-  snprintf(b, sizeof b, "%s %-8s %s%s%s%s%s", prog, p->name, noun, g_v.oprErr ? "  OPR ERR" : "",
-           g_v.refused ? "  REFUSED" : "", g_v.masterSilent ? "  MASTER SILENT" : "", g_v.entryOpen ? "  [entry]" : "");
+  syncRows();
+  char b[128];
+  char head[32];
+  if (g_v.spec) snprintf(head, sizeof head, "OPS %u SPEC %u", g_v.ops, g_v.spec);
+  else snprintf(head, sizeof head, "OPS %u", g_v.ops);
+  snprintf(b, sizeof b, "%s %s  ITEM %u%s%s%s  [%s]%s", head, dskyPageName(g_v.program), g_v.highlight + 1, g_v.err ? "  ERR" : "",
+           g_v.refused ? "  REFUSED" : "", g_v.masterSilent ? "  MASTER SILENT" : "", g_v.scratch, g_v.scratchLive ? "" : " (sent)");
+  if (g_v.program == 1) { line(b); clDump(line); return; }
+  if (g_v.program == 2) { line(b); recDump(line); return; }
   line(b);
-  for (uint8_t r = 0; r < p->count; r++) {
-    const RowDef *d = &p->rows[r];
-    RowState s = dskyRowState(p->id, r);
-    char val[48] = "";
-    if (g_v.entryOpen && r == g_v.highlight) snprintf(val, sizeof val, "%s%s", g_v.entryText, g_v.entryBad ? " !" : "_");
-    else if (g_v.sentRow == (int8_t)r && g_sentProg == p->id) { dskyFormatValue(d, g_v.sentValue, val, sizeof val); strncat(val, " (sent)", sizeof val - strlen(val) - 1); }
-    else if (d->kind == RK_DATA) progValueText(p->id, r, val, sizeof val);
+  for (uint8_t r = 0; r < g_v.rowCount; r++) {
+    const RowDef *d = dskyRow(g_v.program, r);
+    if (!d) break;
+    RowState s = dskyRowState(g_v.program, r);
+    char val[48] = ""; float sv;
+    if (g_v.entryRow == (int8_t)r) snprintf(val, sizeof val, "%s_", g_v.entryText);
+    else if (dskySentValue(g_v.program, r, sv)) { dskyFormatValue(d, sv, val, sizeof val); strncat(val, " (sent)", sizeof val - strlen(val) - 1); }
+    else if (d->kind == RK_DATA) { if (progIs(g_v.program)) progValueText(g_v.program, r, val, sizeof val); else spValueText(g_v.program, r, val, sizeof val); }
+    else if (g_v.program == 0) { uint8_t id = P00_PROGRAM[r]; uint8_t sp = dskySpecOf(id); snprintf(val, sizeof val, "%s %u", sp ? "SPEC" : "OPS", sp ? sp : id); }
     else if (s.note[0]) snprintf(val, sizeof val, "%s%s%s", s.text ? s.text : "", s.text ? " " : "", s.note);
-    else if (s.text) snprintf(val, sizeof val, "%s", s.text);
+    else if (s.text && !(s.hasValue && d->setOp)) snprintf(val, sizeof val, "%s", s.text);
     else if (s.hasValue && d->kind != RK_PROGRAM) dskyFormatValue(d, s.value, val, sizeof val);
     const char *mark = s.engaged == 1 ? "ON " : (s.engaged == 0 ? "off" : "   ");
-    if (g_v.pendingRow == (int8_t)r && g_pendProg == p->id) mark = "...";
-    snprintf(b, sizeof b, "%c N%02u %-10s %s %s %s", r == g_v.highlight ? '>' : ' ', r + 1, d->name, mark, val,
+    if (g_v.pendingRow == (int8_t)r && g_pendProg == g_v.program) mark = "...";
+    if (d->kind == RK_DATA && s.text) mark = s.text;
+    snprintf(b, sizeof b, "%c %2u %-13s %s %s %s", r == g_v.highlight ? '>' : ' ', r + 1, d->name, mark, val,
              d->kind == RK_DATA ? "" : d->units);
     line(b);
   }
