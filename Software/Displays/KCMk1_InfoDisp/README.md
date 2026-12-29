@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.34.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.35.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -546,6 +546,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.35.0** | **The spaceplane ascent, display only** (expansion spec E-45; `Expansion_Autopilot_Modes.md` §7; KCMk1_Master 0.25.0). The ascent frame's byte 3 is read: phases 7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH and 11 ZOOM are named (they read IDLE before), and with bit 0 set the A/P banner leads with `SPACEPLANE` (`A/P  SPACEPLANE  SPEED RUN`). |
 | **1.34.0** | **TOGA and LAND, display only** (expansion spec E-35, E-34; `Expansion_Autopilot_Modes.md` §6, §8; KCMk1_Master 0.24.0). The aircraft frame's byte 7 is read: the A/P banner leads with TOGA's or LAND's phase (`A/P  TOGA ROLL  ATT  ROLL`, `A/P  LAND FLARE  V/S  ROLL`), `UNSTABLE` first while the approach is unstable; the lateral mode 4 reads `RWY` and the throttle mode 3 `TOGA` (on the NAV screen's A/P box with the throttle in per cent); reasons 33 ENG, 34 RTO, 35 NOT LINED UP and 36 UNSTABLE are named on the consoles. |
 | **1.33.0** | **The launch window, display only** (expansion spec E-37; `Expansion_Autopilot_Modes.md` §9; KCMk1_Master 0.23.0). The ascent autopilot's new phase 12 reads `WAIT` (cyan) on the ASCENT console, and the title bar's banner reads `WINDOW T-mm:ss` from the ascent frame's float [8], which in WAIT carries the time to launch. |
 | **1.32.0** | **Landing TGT, display only** (expansion spec E-36; `Expansion_Autopilot_Modes.md` §10; KCMk1_Master 0.22.0). The landing frame `0xA9` byte 3 now carries TGT's state above ENTRY's bit 0: ENTRY is read from bit 0 alone (a master 0.22.0 with TGT on made 1.31.0 and earlier show ENTRY engaged), and the title bar's autopilot banner adds `TGT`, `TGT BESIDE`, `TGT WAIT` or `TGT OVER`. The master still sends the first 44 bytes, so the distance to the aim is not shown here (the expansion's plan view has it). No buttons added |

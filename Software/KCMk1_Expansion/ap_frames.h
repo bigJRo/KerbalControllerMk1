@@ -16,7 +16,7 @@ enum : uint8_t { BP_PHASE_IDLE = 0, BP_PHASE_PLANNED, BP_PHASE_ALIGN, BP_PHASE_W
                  BP_PHASE_WARP, BP_PHASE_BURN, BP_PHASE_DONE, BP_PHASE_ABORT };
 enum : uint8_t { LP_MODE_OFF = 0, LP_MODE_DESC, LP_MODE_HOVR, LP_MODE_BRAKE };
 
-struct AscentFrame   { bool valid; uint8_t flags, phase;
+struct AscentFrame   { bool valid; uint8_t flags, phase, prof;   // prof: byte 3 (0.18.0, master 0.25.0): the spaceplane's bits
                        float targetAp, inc, loft, roll, maxG, cmdPitch, cmdHeading, cmdThrottle, dynPressure; };
 struct AircraftFrame { bool valid; uint8_t flags, pitchMode, latMode, thrMode, reason, reasonAge, tl;   // tl: byte 7 (0.17.0): TOGA bits 0-2, LAND 4-6, bit 7 UNSTABLE
                        float att, aoa, vs, alt, roll, hdg, ias, mach, gs, cmdThrottle; };
@@ -62,10 +62,19 @@ enum : uint8_t { TG_OFF = 0, TG_ROLL, TG_ROTATE, TG_CLIMB, TG_HANDOVER };
 enum : uint8_t { LD_OFF = 0, LD_APPROACH, LD_FLARE, LD_ROLLOUT, LD_DONE };
 enum : uint8_t { US_NONE = 0, US_CROSS, US_SLOPE, US_SINK, US_SPEED, US_GEAR };
 
+// The spaceplane (0.18.0, master 0.25.0; Expansion_Autopilot_Modes.md §7.8): the 0xA1 frame with
+// page byte 12, sent while OPS 12 is on screen; its byte 3 is the ascent frame's byte 3
+struct SpFrame { bool valid; uint8_t phase, prof, engineAg, intakeAg;
+                 float climb, runAlt, runQ, fade, swSpeed, zoom, accel, skin, q; uint32_t ms; };   // runQ, q in kPa
+static const uint8_t SPF_SPACEPLANE = 0x01, SPF_HEAT = 0x08, SPF_NO_THRUST = 0x10, SPF_AIRBORNE = 0x20, SPF_RTO = 0x40;
+enum : uint8_t { SP_LOOP_AIR = 0, SP_LOOP_BLEND, SP_LOOP_ROCKET };
+enum : uint8_t { AP_PHASE_TAKEOFF = 7, AP_PHASE_CLIMB, AP_PHASE_SPEED_RUN, AP_PHASE_SWITCH, AP_PHASE_ZOOM };
+static inline bool ascSpaceplane(uint8_t prof) { return prof & SPF_SPACEPLANE; }
+
 struct ApFrames {
   AscentFrame ascent; AircraftFrame aircraft; RoverFrame rover;
   OrbitalFrame orbital; LandingFrame landing; SummaryFrame summary;
-  OptionsFrame options; WindowFrame window; TlFrame tl;
+  OptionsFrame options; WindowFrame window; TlFrame tl; SpFrame sp;
   uint32_t lastMs[6];          // millis() of the last frame of each kind (0xA5 … 0xAA)
 };
 
@@ -90,6 +99,8 @@ bool apfOptionsFresh();
 bool apfIngestWindow(const uint8_t *b, uint8_t n);    // the 0xA1 frame (0.16.0)
 bool apfIngestTl(const uint8_t *b, uint8_t n);        // the 0xA2 frame (0.17.0)
 bool apfTlFresh();                                    // one within 3 s
+bool apfSpFresh();                                    // a 0xA1 page 12 within 3 s (0.18.0)
+const char *apfAscentPhaseName(uint8_t phase);        // the master's apPhaseName()
 bool apfWindowFresh();                          // one within 3 s, with WINDOW on in the ascent frame                         // one within 3 s
 const ApFrames &apFrames();
 void apfReset();

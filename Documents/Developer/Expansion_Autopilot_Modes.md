@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.5 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9; TOGA and LAND built, §8.9)  
+**Version:** 1.6 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9; TOGA and LAND built, §8.9; the spaceplane ascent built, §7.11)  
 **Date:** 2026-12-27  
 **Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The launch window is built: master 0.23.0, expansion 0.16.0, Information Display 1.33.0 (§9.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -521,6 +521,25 @@ Master selftest: the phases in order on a simulated ascent; arming refused in th
 1. **Engines that switch themselves:** with ENGINE AG at OFF, SPEED RUN still ends on the fade, firing nothing (§7.4).
 2. **The loop hand-over:** by dynamic pressure, 5 kPa down to 2 kPa, one way only (§7.5).
 3. **Abort on the rocket loop:** the ascent autopilot's release, SAS stability (§7.6).
+
+### 7.11 As built (master 0.25.0, expansion 0.18.0, Information Display 1.35.0)
+
+Built as designed, with these differences:
+
+| Design | As built | Why |
+|---|---|---|
+| SPEED RUN's q error to a V/S command | 0.002 m/s per Pa over RUN Q (10 kPa over: climb 20 m/s), clamped −20 to 50 m/s after the heat term, then V/S ≥ 0 under RUN ALT; flown by the hold autopilot's V/S law and gains in the ascent module (`spVsPitch`), not by engaging the hold autopilot | One owner (the ascent) for the whole ascent; the hold autopilot is free for LVL on an abort |
+| The fade's acceleration | dv/dt per velocity sample on the samples' own spacing (a jump limited to 60 m/s²), filtered over 1 s, plus g sin γ with the body's surface gravity | The loop runs faster than the telemetry; a per-loop difference counted each sample many times |
+| SWITCH's recovery | ZOOM once at least 1 s into SWITCH with the acceleration above FADE | Without the 1 s the filter's memory of the jets would pass for the rockets |
+| ZOOM's prograde | Surface prograde blended to orbital as q falls under 1 kPa | KSP's surface and orbital prograde part with speed |
+| The 0xA1 frame for P12: 44 bytes, eight floats | **46 bytes** (the window frame's length, so one length reads both pages): sync, page 12, phase, byte 3, ENGINE AG, INTAKE AG, two reserved, then **nine** float32 from byte 8: CLIMB, RUN ALT, RUN Q (kPa), FADE, SW SPEED, ZOOM, the acceleration, the skin fraction and **q (kPa)** | q added for the panel; one length for both pages of 0xA1 |
+| New reasons AIRBORNE, NO THRUST, HEAT | No new master reason codes: byte 3 of the ascent frame (and the 0xA1 frame) carries bit 3 HEAT, bit 4 NO THRUST, bit 5 AIRBORNE and bit 6 RTO, cleared at the next arm; the expansion raises each as a fault message on OPS 12 as it comes on (its own labels 37 NO THRUST and 38 HEAT beside the master's 4 AIRBORNE and 34 RTO) | The ascent autopilot has no reason field; the flags fit the reserved byte |
+| P12 title's range text with VR, ROT, GEAR | Not shown | The title line has the phase and loop |
+| P00 and the touch menu list P12 | P00 only, after ASCENT | The menu's program buttons are full (as P82) |
+| Panel: the RUN Q line from the body's air; the heating line; a phase strip | The RUN Q line from Kerbin's air (ρ = 1.225 e^(−h / 5,600 m)), a guide; RUN ALT, SW SPEED and the track; the phase, the loop and q at the right; the acceleration against FADE; the skin against 80 % and 90 % marks. No heating line or phase strip | `body_params.h` has no density profile; the strip and title show the phase |
+| Information Display 1.30.0 | 1.35.0 | Its version had moved on |
+
+The takeoff is TOGA's own (the brakes released at arm, the wheels and rudder on the heading at arm, 3°/s to ROTATE at VR, RTO with the throttle at idle 1.5 s) but flown by the ascent module with P82's VR, ROTATE and GEAR UP read from the hold autopilot. The rocket ARM (0x10) arms the rocket profile over a spaceplane ascent, and ARM_SPACEPLANE disarms a rocket ascent first. Console: `ap SP ARM|OFF|CLIMB|RUNALT|RUNQ|FADE|SWSPEED|ZOOM|ENGAG|INTAKEAG`. Master selftest stage 16; expansion `testSpaceplane`.
 
 ---
 

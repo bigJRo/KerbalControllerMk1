@@ -747,7 +747,10 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
         if (s >= 3600) snprintf(w, sizeof w, "WINDOW T-%ld:%02ld:%02ld", s / 3600, (s / 60) % 60, s % 60);
         else snprintf(w, sizeof w, "WINDOW T-%02ld:%02ld", s / 60, s % 60);
         add(w);
-      } else add(state.apPhase == 0 ? "ARMED" : apPhaseName(state.apPhase));
+      } else {
+        if (state.apProf & 0x01) add("SPACEPLANE");   // 1.35.0 (E-45)
+        add(state.apPhase == 0 ? "ARMED" : apPhaseName(state.apPhase));
+      }
       abort = (state.apPhase == 6);
     } break;
   }

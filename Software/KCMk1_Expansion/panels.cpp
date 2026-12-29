@@ -415,6 +415,89 @@ static void pageAircraft() {
   if (part(6, "key")) { T(F12(), 658, 526, "cyan: target engaged", TFT_CYAN); TR(F12(), 1008, 526, "green: now", TFT_GREEN); }
 }
 
+// OPS 12 SPACEPLANE (0.18.0, E-45; Expansion_Autopilot_Modes.md §7.7): altitude against speed,
+// with the RUN Q line (q = ½ρv², Kerbin's air as ρ = 1.225 e^(−h / 5,600 m), a guide), RUN ALT
+// and SW SPEED, the track so far; the phase and loop; the acceleration against FADE; the skin
+// temperature against the 80 % and 90 % marks
+static float g_spTrkV[60], g_spTrkH[60];
+static uint8_t g_spTrkN; static uint32_t g_spTrkMs;
+static void pageSpaceplane() {
+  const KspData &k = ksp(); const SpFrame &p = apFrames().sp; const AscentFrame &a = apFrames().ascent;
+  const bool L = live(), fr = apfSpFresh();
+  const bool on = a.valid && (a.flags & ASC_ARMED) && ascSpaceplane(a.prof);
+  if (part(0, "frame")) frame("INSTRUMENTS");
+  const float v = L && k.velValid ? k.surfaceVel : NAN, h = L && k.altValid ? k.altitude : NAN;
+  const uint32_t now = millis();
+  if (!isnan(v) && !isnan(h) && on && now - g_spTrkMs >= 2000) {
+    g_spTrkMs = now;
+    if (g_spTrkN == 60) { memmove(g_spTrkV, g_spTrkV + 1, 59 * sizeof(float)); memmove(g_spTrkH, g_spTrkH + 1, 59 * sizeof(float)); g_spTrkN--; }
+    g_spTrkV[g_spTrkN] = v; g_spTrkH[g_spTrkN] = h; g_spTrkN++;
+  }
+  if (!on && !L) g_spTrkN = 0;
+  char s[112], b[32];
+  const float runQ = fr ? p.runQ : 40, runAlt = fr ? p.runAlt : NAN, sw = fr ? p.swSpeed : NAN;
+  snprintf(s, sizeof s, "pl|%d|%.0f|%.0f|%.0f|%u|%.0f|%.0f", fr, (double)runQ, (double)runAlt, (double)sw, g_spTrkN,
+           (double)(isnan(v) ? -1 : roundf(v / 20)), (double)(isnan(h) ? -1 : roundf(h / 200)));
+  if (part(1, s)) {
+    Plot pl = { 698, 196, 900, 390, 0, 2400, 0, 40000 };
+    clr(652, 176, 914, 428);
+    TFT.drawRect(pl.x0, pl.y0, pl.x1 - pl.x0 + 1, pl.y1 - pl.y0 + 1, C_FRAME);
+    plotScales(pl, 800, 10000, 1, 1000, "SPEED m/s", "ALT km");
+    int16_t px = -1, py = 0;                            // the RUN Q line
+    for (float vv = 150; vv <= 2400; vv += 25) {
+      float hh = 5600.0f * logf(1.225f * vv * vv / (2000.0f * runQ));
+      if (hh < 0 || hh > 40000) { px = -1; continue; }
+      int16_t x = PX(pl, vv), y = PY(pl, hh);
+      if (px >= 0 && ((int)vv / 25) % 2) TFT.drawLine(px, py, x, y, TFT_ORANGE);
+      px = x; py = y;
+    }
+    snprintf(b, sizeof b, "RUN Q %.0f kPa", (double)runQ); TR(F12(), pl.x1 - 4, pl.y1 - 18, b, TFT_ORANGE);
+    if (!isnan(runAlt)) { dashH(pl.x0 + 1, pl.x1, PY(pl, runAlt), TFT_CYAN); T(F12(), pl.x0 + 4, PY(pl, runAlt) - 15, "RUN ALT", TFT_CYAN); }
+    if (!isnan(sw)) { dashV(PX(pl, sw), pl.y0 + 1, pl.y1, TFT_LIGHT_GREY); TC(F12(), PX(pl, sw), pl.y0 + 4, "SW", TFT_LIGHT_GREY); }
+    px = -1;
+    for (uint8_t i = 0; i < g_spTrkN; i++) {
+      int16_t x = PX(pl, g_spTrkV[i]), y = PY(pl, g_spTrkH[i]);
+      if (px >= 0) { TFT.drawLine(px, py, x, y, TFT_GREEN); TFT.drawLine(px, py - 1, x, y - 1, TFT_GREEN); }
+      px = x; py = y;
+    }
+    if (!isnan(v) && !isnan(h)) vessel(PX(pl, v), PY(pl, h));
+  }
+  const float q = fr ? p.q : NAN;
+  snprintf(s, sizeof s, "ph|%d|%u|%u|%.0f", on, on ? a.phase : 0, on ? a.prof : 0, (double)q);
+  if (part(2, s)) {
+    clr(920, 176, PANEL_X1 - 1, 340);
+    static const char *const LOOP[] = { "AIR", "BLEND", "ROCKET", "?" };
+    T(F12(), 924, 182, "PHASE", C_LBL);
+    T(F16(), 924, 198, on ? apfAscentPhaseName(a.phase) : "---", on ? TFT_GREEN : C_DIM_GREY());
+    T(F12(), 924, 230, "LOOP", C_LBL);
+    T(F16(), 924, 246, on ? LOOP[(a.prof >> 1) & 3] : "---", on ? TFT_WHITE : C_DIM_GREY());
+    T(F12(), 924, 278, "q", C_LBL);
+    if (isnan(q)) snprintf(b, sizeof b, "---"); else snprintf(b, sizeof b, "%.0f kPa", (double)q);
+    T(F16(), 924, 294, b, isnan(q) ? C_DIM_GREY() : TFT_WHITE);
+  }
+  const float acc = fr ? p.accel : NAN, fade = fr ? p.fade : NAN;
+  snprintf(s, sizeof s, "ac|%.1f|%.1f", (double)acc, (double)fade);
+  if (part(3, s)) {
+    clr(652, 432, PANEL_X1 - 1, 470);
+    T(F12(), 660, 438, "ACCEL", C_LBL);
+    if (isnan(acc)) snprintf(b, sizeof b, "---"); else snprintf(b, sizeof b, "%.1f m/s2", (double)acc);
+    bar(740, 434, 266, 20, isnan(acc) ? 0 : fmaxf(0, acc) / 20.0f, !isnan(fade) && acc < fade ? TFT_ORANGE : TFT_GREEN, b);
+    if (!isnan(fade)) TFT.drawFastVLine(742 + (int16_t)(262 * fade / 20.0f), 430, 28, TFT_ORANGE);
+  }
+  const float skin = fr ? p.skin : NAN;
+  snprintf(s, sizeof s, "sk|%.2f", (double)skin);
+  if (part(4, s)) {
+    clr(652, 476, PANEL_X1 - 1, 520);
+    T(F12(), 660, 482, "SKIN", C_LBL);
+    if (isnan(skin)) snprintf(b, sizeof b, "---"); else snprintf(b, sizeof b, "%.0f %%", (double)(skin * 100));
+    bar(740, 480, 266, 18, isnan(skin) ? 0 : skin, skin > 0.9f ? TFT_RED : skin > 0.8f ? TFT_ORANGE : TFT_GREEN, b);
+    for (int i = 0; i < 2; i++) {                      // the 80 % and 90 % marks, above and below the bar
+      int16_t x = 742 + (int16_t)(262 * (i ? 0.9f : 0.8f)); uint16_t c = i ? TFT_RED : TFT_ORANGE;
+      TFT.drawFastVLine(x, 474, 6, c); TFT.drawFastVLine(x, 498, 6, c);
+    }
+  }
+}
+
 // P82 TAKEOFF & LANDING (0.17.0, E-35, E-34; Expansion_Autopilot_Modes.md §6.7, §8.8): the runway
 // from above, threshold left, with the vessel on it (along and across, from the 0xA2 frame); the
 // slope from the side with the slope error; TOGA's and LAND's phases; IAS against VR
@@ -1470,7 +1553,7 @@ static void pagePointing() {
   API
 -------------------------------------------------------------------------------------*/
 bool panelHas(uint8_t p) {
-  switch (p) { case 31: case 11: case 30: case 35: case 63: case 81: case 82: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
+  switch (p) { case 31: case 11: case 12: case 30: case 35: case 63: case 81: case 82: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
   return false;
 }
 bool panelShown(const DskyView &v) { return settings().instruments && !v.menu && !v.info && panelHas(v.program); }
@@ -1489,6 +1572,7 @@ void panelDraw(const DskyView &v, bool full) {
     case 91: pageRover(); break;
     case 63: pageLanding(); break;
     case 11: pageAscent(); break;
+    case 12: pageSpaceplane(); break;
     case 30: pageOrbital(); break;
     case 35: pageRendezvous(); break;
     case 31: pagePointing(); break;

@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.58 (Draft)  
+**Version:** 0.59 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -460,6 +460,7 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 | **1** | CHECKLIST (§4.7, E-42) | — | |
 | **2** | RECORDER (§4.7, E-43) | — | |
 | **11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
+| **12** | SPACEPLANE (the ascent from the runway) | 0xA5, 0xA1 page 12 | No Apollo use (0.59) |
 | **30** | ORBITAL (NODE, Ap, Pe, INC, CIRC burns) | 0xA8 | Apollo P30: external ΔV |
 | **31** | POINTING (E-48): the master's attitude hold | 0xB6 | No Apollo use; the Shuttle's universal pointing |
 | **35** | RENDEZVOUS (MATCH, TRANSFER, KILL REL; APPR, HOLD AT) | 0xA8 | Apollo P35: transfer phase midcourse |
@@ -468,7 +469,7 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 | **82** | TAKEOFF & LANDING (TOGA, LAND) | 0xA6, 0xA2 | No Apollo use (0.58) |
 | **91** | ROVER | 0xA7 | No Apollo use |
 
-OPS 3 (the sequencer, E-40) and 12 (spaceplane ascent, E-45) are planned (§4.6).
+OPS 3 (the sequencer, E-40) is planned (§4.6).
 
 | SPEC | Page | Notes |
 |:-:|---|---|
@@ -591,6 +592,24 @@ OPS 30 and 35 drive the one burn executor: arming on one clears the other's, WAR
 | 9 | AUTO CHUTE | Mode (E-39) | 100 – 5 000 (MAIN AT, radar); reads ARMED, CHUTE SAFE, DROGUE OUT, DONE or OFF | m | 0 | — | 50 | 0x54 / 0x56 |
 | 10 | AUTO GEAR | Mode (E-39) | 20 – 2 000 (GEAR AT, radar); reads ARMED, DONE or OFF | m | 0 | — | 10 | 0x55 / 0x57 |
 | 11 | TGT | Mode (E-36): EXEC steps OFF → ON → BESIDE → OFF; FAR asks first | 1 – 50 (APPR SPD); reads ON, BESIDE, WAIT, OVER, FAR or OFF | m/s | 0 | — | 1 | 0x5F / 0x61 |
+
+**OPS 12 SPACEPLANE** (0.59, E-45; `Expansion_Autopilot_Modes.md` §7)
+
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| 1 | TGT Ap | Setting (P11's) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | — / 0x01 |
+| 2 | INC | Setting (P11's) | 0 – 180 | ° | 1 | — | 0.5 | — / 0x02 |
+| 3 | CLIMB | Setting | 5 – 30 | ° | 0 | — | 1 | — / 0x07 |
+| 4 | RUN ALT | Setting | 3 000 – 25 000 | m | 0 | — | 500 | — / 0x08 |
+| 5 | RUN Q | Setting | 10 – 80 | kPa | 0 | — | 1 | — / 0x09 |
+| 6 | FADE | Setting | 0.5 – 5.0 | m/s² | 1 | — | 0.1 | — / 0x0A |
+| 7 | SW SPEED | Setting | 800 – 2 200 | m/s | 0 | — | 50 | — / 0x0B |
+| 8 | ZOOM | Setting | 10 – 45 | ° | 0 | — | 1 | — / 0x0C |
+| 9 | ENGINE AG | Setting (0 reads OFF) | 0 – 10 | — | 0 | — | 1 | — / 0x0D |
+| 10 | INTAKE AG | Setting (0 reads OFF) | 0 – 10 | — | 0 | — | 1 | — / 0x0E |
+| 11 | ARM | Mode: arms on the runway, disarms; reads the phase, or ON OPS 11 while the rocket profile flies | — | — | — | — | — | 0x0F / — |
+
+The takeoff uses P82's VR, ROTATE and GEAR UP. P11's ARM reads ON OPS 12 while the spaceplane flies; arming either profile disarms the other on the master. HEAT, NO THRUST, AIRBORNE and RTO (the ascent frame's byte 3) are fault messages on OPS 12.
 
 **OPS 81 AIRCRAFT**
 
@@ -786,7 +805,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 |---|---|---|
 | Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the page on screen (the OPS program, the data SPECs 20–24 and 40–42 by their number, other SPECs as 100 + their number), commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
 | Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
-| Master → expansion | Summary 0xAA and the full status frame for the program on screen (OPS 11 0xA5, OPS 30 and 35 0xA8, OPS 63 0xA9, OPS 81 and 82 0xA6, OPS 91 0xA7; with OPS 82 also 0xA2); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
+| Master → expansion | Summary 0xAA and the full status frame for the program on screen (OPS 11 0xA5, OPS 30 and 35 0xA8, OPS 63 0xA9, OPS 81 and 82 0xA6, OPS 91 0xA7; with OPS 82 also 0xA2; OPS 12 0xA5 and 0xA1 page 12); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 | Master → expansion | Panel state 0xA3 (the checklists, master 0.16.0) | Every 100 ms, demo included |
 | Master → expansion | Versions 0xB5: the firmware versions the master knows, for SPEC 91 (master 0.19.0) | On finding it, then every 2 s |
@@ -843,7 +862,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
-| E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
+| E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1. Built in master 0.25.0, expansion 0.18.0 and InfoDisp 1.35.0 (design §7.11) | Built |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The verbs were replaced by E-47's keying (expansion 0.12.0); the master options V46, V48, V49 and V97 are built as E-48 | Built; replaced by E-47 |
 | E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` (0.9): questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). **Built** in expansion firmware 0.12.0 (2026-12-29; the master unchanged): D11–D16, §7.1, §7.6 and §8.2–8.3 describe it (spec 0.51). Still to do: the keycap legend art (E-17) and bench check 14 in the expansion README | Built |
 | E-48 | Closed (built): the verbs' master options, V97 engine-fail restart, V46 / V48 two DAP sets, V49 attitude hold. Design `Expansion_Master_Options_Design.md` (accepted 2026-12-29); built in master 0.20.0 and expansion 0.13.0: the ENG FAIL request and FINISH (0x67), the ENG flameout reason, SPEC 25 DAP, OPS 31 POINTING, the 0xB6 frame (§7.6.1, §7.6.4) | — |
@@ -921,4 +940,5 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
 | 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |
+| 0.59 | 2026-12-29 | **E-45 built** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0). **§7.6.4:** OPS 12 SPACEPLANE, eleven rows; the P00 index gains it after ASCENT |
 | 0.58 | 2026-12-29 | **E-35 and E-34 built** (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0). **§7.6.4:** OPS 82 TAKEOFF & LANDING, nine rows; the P00 index gains it |

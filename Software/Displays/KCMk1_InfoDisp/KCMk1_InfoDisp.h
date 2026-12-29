@@ -213,7 +213,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 34;  // 1.34.0: TOGA and LAND (aircraft frame byte 7, lateral RWY, throttle TOGA, reasons 33-36; E-35, E-34); 1.33.0: ascent phase 12 WAIT and the banner's WINDOW T- (the launch window, E-37); 1.32.0: landing byte 3 split, ENTRY bit 0 and TGT bits 1-5 (E-36); 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 35;  // 1.35.0: the spaceplane's phases 7-11 and the banner's SPACEPLANE (ascent frame byte 3, E-45); 1.34.0: TOGA and LAND (aircraft frame byte 7, lateral RWY, throttle TOGA, reasons 33-36; E-35, E-34); 1.33.0: ascent phase 12 WAIT and the banner's WINDOW T- (the launch window, E-37); 1.32.0: landing byte 3 split, ENTRY bit 0 and TGT bits 1-5 (E-36); 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -381,7 +381,8 @@ struct AppState {
   // command channel. Actual Ap/Pe, g-force and SoI body reuse the existing fields
   // (apoapsis / periapsis / gForce / gameSOI).
   bool      apArmed        = false;   // autopilot engaged
-  uint8_t   apPhase        = 0;       // 0 IDLE,1 VERTICAL,2 GRAVITY TURN,3 COAST,4 CIRCULARIZE,5 COMPLETE,6 ABORT
+  uint8_t   apPhase        = 0;       // 0 IDLE,1 VERTICAL,2 GRAVITY TURN,3 COAST,4 CIRCULARIZE,5 COMPLETE,6 ABORT, 7-11 the spaceplane's, 12 WAIT
+  uint8_t   apProf         = 0;       // 1.35.0: ascent frame byte 3, bit 0 SPACEPLANE, bits 1-2 the loop
   float     apTargetAlt    = 0.0f;    // m   — commanded target apoapsis
   float     apInclination  = 0.0f;    // deg 0-180 (0 equatorial, 90 polar, >90 retrograde)
   bool      apSoutherly    = false;   // launch direction: false = N (ascending), true = S (descending)

@@ -63,7 +63,9 @@ struct DskyView {
 
 // Disconnect / refusal reasons the frames carry (the master's hold_autopilot.h)
 enum : uint8_t { HP_REASON_NONE = 0, HP_REASON_REFUSED = 9, HP_REASON_PILOT = 10,
-                 HP_REASON_FAR = 28, HP_REASON_MATCH_FIRST = 29, HP_REASON_NO_AP = 31, HP_REASON_PE_ATMO = 32 };
+                 HP_REASON_FAR = 28, HP_REASON_MATCH_FIRST = 29, HP_REASON_NO_AP = 31, HP_REASON_PE_ATMO = 32,
+                 HP_REASON_AIRBORNE = 4, HP_REASON_RTO = 34,
+                 HP_REASON_NO_THRUST = 37, HP_REASON_HEAT = 38 };   // 37, 38: the expansion's own (0.18.0)
 const char *dskyReasonLabel(uint8_t r);   // "STICK", "A/P INHIB", … ("" for none)
 
 void dskyInit();

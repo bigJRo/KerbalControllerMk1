@@ -402,15 +402,15 @@ static void testOtherPages() {
   type("OPS PRO");
   CHECK(dskyProgram() == 0, "OPS PRO: the index");
   summary(0, ACF_ANY, 0, 0, 0); tick();
-  CHECK(dskyRowState(0, 4).engaged == 1, "the index shows the aircraft autopilot engaged (summary)");
-  act(7);
-  CHECK(dskyProgram() == 91 && dskyView().ops == 91, "the index: ITEM 7 EXEC opens OPS 91");
+  CHECK(dskyRowState(0, 5).engaged == 1, "the index shows the aircraft autopilot engaged (summary)");
+  act(8);
+  CHECK(dskyProgram() == 91 && dskyView().ops == 91, "the index: ITEM 8 EXEC opens OPS 91");
   ops(0);
-  CHECK(dskyView().highlight == 6, "the index keeps its highlight (ROVER)");
+  CHECK(dskyView().highlight == 7, "the index keeps its highlight (ROVER)");
   keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_EXEC });
   CHECK(dskyProgram() == 30, "the index: encoder and EXEC open OPS 30");
-  ops(0); act(11);
-  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 11 EXEC opens SPEC 20 over OPS 0");
+  ops(0); act(12);
+  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 12 EXEC opens SPEC 20 over OPS 0");
   ops(81);
   CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
 
@@ -482,16 +482,16 @@ static void testScreens() {
   summary(ASC_ARMED, ACF_ANY, ROV_CRUISE | ROV_RHDG, 0, 0);
   aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
   ops(0);
-  goRow(4);
+  goRow(5);
   tick(200);
   shot("P00");
-  CHECK(screenPixel(20, 180 + 4 * 33 + 16) == C_WHITE, "P00: N05 boxed in white (highlighted)");
+  CHECK(screenPixel(20, 180 + 4 * 33 + 16) == C_WHITE, "P00: N06 boxed in white (highlighted)");
 
   press(K_EXEC);                                       // opens P81
   { std::vector<uint8_t> b(LEN_AIRCRAFT, 0); }
   aircraft(HP_PITCH_ALT, HP_LAT_HDG, HP_THR_IAS, 4500, 270, 0.62f);
   tick(200);
-  CHECK(dskyProgram() == 81, "EXEC on the index row 5 opens OPS 81");
+  CHECK(dskyProgram() == 81, "EXEC on the index row 6 opens OPS 81");
   goRow(3);
   tick(100);
   shot("P81");
@@ -932,7 +932,7 @@ static void testPrograms() {
   ops(0);
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 26, "the index lists 26 pages (8 autopilots, OPS 1 and 2, the SPECs)");
+  CHECK(dskyView().rowCount == 27, "the index lists 27 pages (9 autopilots, OPS 1 and 2, the SPECs)");
   goRow(13);
   CHECK(dskyView().highlight == 13 && dskyView().top == 3, "ITEM 14: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -1714,7 +1714,7 @@ static void testRendezvous() {
   CHECK(cmdIs(status(), 0x46, 2.0f) && dskyView().highlight == 8, "PRO on MATCH: 0x46 2 (the DN), to EXEC");
   ackAll(); orb60(ORB_ARMED, BP_MODE_MATCH, BP_PHASE_PLANNED, 2, 0, { { 2, 5.0f }, { 5, (float)dv5 } });
   summary(0, 0, 0, ORB_ARMED, 0); tick(400);
-  CHECK(rs(35, 0).engaged == 1 && rs(0, 2).engaged == 1 && rs(0, 1).engaged == 0, "MATCH ARMED; P00 shows it on RENDEZVOUS, not ORBITAL");
+  CHECK(rs(35, 0).engaged == 1 && rs(0, 3).engaged == 1 && rs(0, 2).engaged == 0, "MATCH ARMED; P00 shows it on RENDEZVOUS, not ORBITAL");
   CHECK(rs(30, 4).engaged == 0 && dskyBurnPage(BP_MODE_MATCH) == 35 && !strcmp(dskyBurnName(BP_MODE_MATCH, 2), "MATCH DN"), "P30 shows nothing of its own armed");
   shot("P35");
   ops(30); tick(200);
@@ -2004,7 +2004,7 @@ static void testOptions() {
   ackAll();
   opts(OPT_POINT | OPT_DAP_B, 10, 90, 0, 4.2f); summary(0, 0, 0, SUM_ORB_POINT, 0); tick(100);
   CHECK(dskyView().pendingRow < 0 && rs(31, 0).engaged == 1 && fabsf(rs(31, 0).value - 4.2f) < 1e-4f, "echoed: HOLD on, error 4.2");
-  CHECK(rs(0, 6).engaged == 1, "the index shows POINTING engaged (summary bit 7)");
+  CHECK(rs(0, 8).engaged == 1 && rs(0, 7).engaged == 0, "the index shows POINTING engaged (summary bit 7)");
   shot("OPS31_Pointing");
   act(4);
   CHECK(cmdIs(status(), 0x6D, PT_ROLL_FREE), "ITEM 4 EXEC: ROLL FREE (1e9)");
@@ -2228,6 +2228,66 @@ static void testTakeoff() {
 }
 
 /*------------------------------------------------------------------------------------
+  The spaceplane (0.18.0, E-45): OPS 12's rows, the 0xA1 page-12 echo, ARM, P11 and P12
+  showing each other's ARM, the faults from byte 3, the strip, the status line, the panel
+------------------------------------------------------------------------------------*/
+static void ascSp(uint8_t flags, uint8_t phase, uint8_t prof) {
+  std::vector<uint8_t> b(LEN_ASCENT, 0); b[0] = SYNC_ASCENT; b[1] = flags; b[2] = phase; b[3] = prof;
+  put(b, 4, 80000); put(b, 8, 0); put(b, 12, 1); put(b, 16, 0); put(b, 20, 3); mwrite(b);
+}
+static void spFrame(uint8_t phase, uint8_t prof, uint8_t eng, uint8_t intake, float accel, float skin, float q) {
+  std::vector<uint8_t> b(LEN_WINDOW, 0); b[0] = SYNC_WINDOW; b[1] = 12; b[2] = phase; b[3] = prof; b[4] = eng; b[5] = intake;
+  float v[9] = { 15, 10000, 40, 2.0f, 1500, 25, accel, skin, q }; memcpy(&b[8], v, sizeof v); mwrite(b);
+}
+static void testSpaceplane() {
+  printf("spaceplane: OPS 12 (0.18.0)\n");
+  ops(12); tick(200);
+  CHECK(dskyProgram() == 12 && dskyView().rowCount == 11 && !strcmp(dskyRow(12, 2)->name, "CLIMB") && !strcmp(dskyRow(12, 10)->name, "ARM"),
+        "OPS 12: 11 rows, CLIMB ... ARM");
+  ascSp(0, 0, 0); spFrame(0, 0, 0, 0, 0, 0.2f, 1); tick(100);
+  CHECK(rs(12, 2).hasValue && rs(12, 2).value == 15 && rs(12, 4).value == 40 && rs(12, 6).value == 1500, "CLIMB 15, RUN Q 40, SW SPEED 1500 from 0xA1 page 12");
+  CHECK(!strcmp(rs(12, 8).note, "OFF") && !rs(12, 8).hasValue, "ENGINE AG 0: OFF");
+  ackAll();
+  type("ITEM 5 +50 EXEC");
+  CHECK(cmdIs(status(), 0x09, 50.0f), "ITEM 5 +50 EXEC: 0x09 50 (RUN Q, kPa)");
+  ackAll();
+  type("ITEM 9 +3 EXEC");
+  CHECK(cmdIs(status(), 0x0D, 3.0f), "ITEM 9 +3 EXEC: 0x0D 3 (ENGINE AG)");
+  ackAll();
+  type("ITEM 6 +9 EXEC");
+  CHECK(dskyView().err, "FADE 9: out of range, ERR");
+  press(K_CLEAR); press(K_CLEAR);
+  act(11);
+  CHECK(cmdIs(status(), 0x0F, 1.0f), "ITEM 11 EXEC: 0x0F 1 (ARM_SPACEPLANE)");
+  ackAll();
+  ascSp(ASC_ARMED, 9, SPF_SPACEPLANE | (SP_LOOP_AIR << 1)); spFrame(9, SPF_SPACEPLANE, 3, 0, 6.5f, 0.84f, 38);
+  summary(ASC_ARMED, 0, 0, 0, 0);
+  stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 12400, 12300 });
+  stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 1200, 1030, 4 });
+  tick(2100);
+  CHECK(rs(12, 10).engaged == 1 && !strcmp(rs(12, 10).text, "SPEED RUN"), "ARM: SPEED RUN");
+  CHECK(rs(11, 10).engaged == 0 && !strcmp(rs(11, 10).text, "ON OPS 12"), "P11's ARM: ON OPS 12");
+  CHECK(rs(0, 1).engaged == 1 && rs(0, 0).engaged == 0, "the index: SPACEPLANE on, ASCENT off");
+  { char st[160]; screenStripText(st, sizeof st); CHECK(strstr(st, "SPL") && strstr(st, "SPEED RUN"), "the strip: SPL SPEED RUN (%s)", st); }
+  shot("P12_Spaceplane");
+  ascSp(ASC_ARMED, 11, SPF_SPACEPLANE | (SP_LOOP_BLEND << 1) | SPF_HEAT); tick(100);
+  { bool heat = false; for (uint8_t i = 0; i < spFaultCount(); i++) if (!strcmp(spFaultAt(i).text, "HEAT") && spFaultAt(i).src == 12) heat = true;
+    CHECK(heat, "byte 3 HEAT: the HEAT message, on OPS 12"); }
+  while (spFaultNew()) press(K_ACK);
+  act(11);
+  CHECK(cmdIs(status(), 0x0F, 0.0f), "EXEC again: 0x0F 0");
+  ackAll();
+  ascSp(0, 0, SPF_NO_THRUST); summary(0, 0, 0, 0, 0); tick(100);
+  { bool nt = false; for (uint8_t i = 0; i < spFaultCount(); i++) if (!strcmp(spFaultAt(i).text, "NO THRUST")) nt = true;
+    CHECK(nt, "byte 3 NO THRUST: the message"); }
+  while (spFaultNew()) press(K_ACK);
+  ascSp(ASC_ARMED, 2, 0); summary(ASC_ARMED, 0, 0, 0, 0); tick(100);
+  CHECK(!strcmp(rs(12, 10).text, "ON OPS 11") && rs(11, 10).engaged == 1, "the rocket armed: P12 reads ON OPS 11");
+  ascSp(0, 0, 0); summary(0, 0, 0, 0, 0); tick(100);
+  ops(0); tick(100);
+}
+
+/*------------------------------------------------------------------------------------
   The launch window (0.16.0, E-37): P11's rows WINDOW, WIN AT, PHASE, LEAD; the steps,
   the NO PASS request, the 0xA1 frame, the strip and the panel
 ------------------------------------------------------------------------------------*/
@@ -2326,6 +2386,7 @@ int main() {
   testTgt();
   testWindow();
   testTakeoff();
+  testSpaceplane();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

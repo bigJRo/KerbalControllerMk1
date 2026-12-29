@@ -65,17 +65,17 @@
 -------------------------------------------------------------------------------------*/
 #define IDX(n) { n, RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false }
 static const RowDef P00[] = {      // 0.12.0: the OPS programs, then the SPECs (design §3.2, §3.3)
-  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("TAKEOFF & LANDING"), IDX("ROVER"), IDX("POINTING"),
+  IDX("ASCENT"), IDX("SPACEPLANE"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("TAKEOFF & LANDING"), IDX("ROVER"), IDX("POINTING"),
   IDX("CHECKLIST"), IDX("RECORDER"),
   IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("DAP"), IDX("ACTION GROUPS"),
   IDX("KEYS"), IDX("CAMERA"), IDX("TRANSFER"), IDX("TARGET"), IDX("PLANE CHANGE"), IDX("WARP"),
   IDX("VERSIONS"), IDX("SYS SUMM"), IDX("FAULT SUMM"),
 };
 #undef IDX
-static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 82, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
+static const uint8_t P00_PROGRAM[] = { 11, 12, 30, 35, 63, 81, 82, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
                                        SPEC_BASE + 28, 40, 41, 42, SPEC_BASE + 55, SPEC_BASE + 91, SPEC_BASE + 98, SPEC_BASE + 99 };
 static const uint8_t P00_COUNT = sizeof P00_PROGRAM;
-static const uint8_t P00_AUTOPILOTS = 8;      // the rows before the expansion's own pages (POINTING, 0.13.0)
+static const uint8_t P00_AUTOPILOTS = 9;      // the rows before the expansion's own pages (POINTING, 0.13.0)
 uint8_t dskyIndexProgram(uint8_t row) { return row < sizeof P00_PROGRAM ? P00_PROGRAM[row] : 0; }
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
@@ -185,6 +185,23 @@ static const RowDef P81[] = {
   { "MACH", RK_MODE,   0.1f, 6.0f, 2, false, 0.01f, 0x27, 0x2F, "",   false },
   { "LVL",  RK_ACTION, 0, 0,       0, false, 0,    0x13, 0,    "",    false },
 };
+// OPS 12 SPACEPLANE (0.18.0, E-45; Expansion_Autopilot_Modes.md §7.7): the ascent autopilot's
+// second profile, from the runway. TGT Ap and INC are P11's own; ARM is 0x0F
+static const RowDef P12[] = {
+  { "TGT Ap",    RK_SETTING, 0, 2.0e9f,    0, false, 1000,  0,    0x01, "m",    false },
+  { "INC",       RK_SETTING, 0, 180,       1, false, 0.5f,  0,    0x02, "deg",  false },
+  { "CLIMB",     RK_SETTING, 5, 30,        0, false, 1,     0,    0x07, "deg",  false },
+  { "RUN ALT",   RK_SETTING, 3000, 25000,  0, false, 500,   0,    0x08, "m",    false },
+  { "RUN Q",     RK_SETTING, 10, 80,       0, false, 1,     0,    0x09, "kPa",  false },
+  { "FADE",      RK_SETTING, 0.5f, 5.0f,   1, false, 0.1f,  0,    0x0A, "m/s2", false },
+  { "SW SPEED",  RK_SETTING, 800, 2200,    0, false, 50,    0,    0x0B, "m/s",  false },
+  { "ZOOM",      RK_SETTING, 10, 45,       0, false, 1,     0,    0x0C, "deg",  false },
+  { "ENGINE AG", RK_SETTING, 0, 10,        0, false, 1,     0,    0x0D, "",     false },
+  { "INTAKE AG", RK_SETTING, 0, 10,        0, false, 1,     0,    0x0E, "",     false },
+  { "ARM",       RK_MODE,    0, 0,         0, false, 0,     0x0F, 0,    "",     false },
+};
+static const uint8_t ROW_SP_ARM = 10;
+
 // OPS 82 TAKEOFF & LANDING (0.17.0, E-35, E-34; Expansion_Autopilot_Modes.md §6, §8): TOGA and LAND
 // on the master's hold autopilot, their settings beside them
 static const RowDef P82[] = {
@@ -224,7 +241,7 @@ static const uint8_t ROW_PT_ROLL = 3;
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 12, "SPACEPLANE", P12, 11 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
   { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 82, "TAKEOFF & LANDING", P82, 9 }, { 91, "ROVER", P91, 8 },
@@ -296,7 +313,8 @@ const char *dskyReasonLabel(uint8_t r) {
     "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC",
     "TOO CLOSE", "TGT SOI", "ALIGNED", "FAR", "MATCH FIRST", "NO ORBIT", "NO Ap", "Pe IN ATMOSPHERE",   // 25–32: 0.10.0
     "ENG",                                                                                        // 33: 0.13.0 (flameout)
-    "RTO", "NOT LINED UP", "UNSTABLE" };                                                          // 34–36: 0.17.0 (TOGA, LAND)
+    "RTO", "NOT LINED UP", "UNSTABLE",                                                            // 34–36: 0.17.0 (TOGA, LAND)
+    "NO THRUST", "HEAT" };                                                                        // 37–38: 0.18.0, the expansion's own, from the spaceplane's bits
   return r < sizeof L / sizeof L[0] ? L[r] : "";
 }
 
@@ -327,6 +345,16 @@ static void watchReasons(uint32_t now) {
     if (same) continue;
     s.reason = src[i].reason; s.setMs = setMs;
     raiseReason(src[i].reason, src[i].prog);
+  }
+  // The spaceplane's ends (0.18.0): its bits in the ascent frame's byte 3, raised as they come on
+  static bool spSeen; static uint8_t spWas;
+  if (f.ascent.valid && now - f.lastMs[0] < 3000) {
+    const uint8_t b = f.ascent.prof & (SPF_HEAT | SPF_NO_THRUST | SPF_AIRBORNE | SPF_RTO), up = spSeen ? (uint8_t)(b & ~spWas) : 0;
+    if (up & SPF_AIRBORNE)  raiseReason(HP_REASON_AIRBORNE, 12);
+    if (up & SPF_RTO)       raiseReason(HP_REASON_RTO, 12);
+    if (up & SPF_NO_THRUST) raiseReason(HP_REASON_NO_THRUST, 12);
+    if (up & SPF_HEAT)      raiseReason(HP_REASON_HEAT, 12);
+    spWas = b; spSeen = true;
   }
 }
 static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0xFF; }
@@ -521,13 +549,16 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       // P30 and P35 share the orbital flags: the burn's page from its mode, APPR on P35
       uint8_t page = dskyBurnPage(f.orbital.mode);
       bool burn = s.orbital & (ORB_ARMED | ORB_EXEC);
+      const bool spaceplane = f.ascent.valid && ascSpaceplane(f.ascent.prof);
       switch (row) {
-        case 0: return st((s.ascent & ASC_ARMED) ? 1 : 0);
-        case 1: return st(burn && page != 35 ? 1 : 0);
-        case 2: return st((burn && page == 35) || (s.orbital & ORB_APPR) ? 1 : 0);
-        case 3: return st((s.landing & LND_ENGAGED) ? 1 : 0);
-        case 4: return st((s.aircraft & ACF_ANY) ? 1 : 0);
-        case 5: return st((s.rover & 0x47) ? 1 : 0);
+        case 0: return st((s.ascent & ASC_ARMED) && !spaceplane ? 1 : 0);
+        case 1: return st((s.ascent & ASC_ARMED) && spaceplane ? 1 : 0);   // 0.18.0
+        case 2: return st(burn && page != 35 ? 1 : 0);
+        case 3: return st((burn && page == 35) || (s.orbital & ORB_APPR) ? 1 : 0);
+        case 4: return st((s.landing & LND_ENGAGED) ? 1 : 0);
+        case 5: return st((s.aircraft & ACF_ANY) ? 1 : 0);
+        case 6: return st(f.aircraft.valid && (f.aircraft.tl & 0x77) ? 1 : 0);
+        case 7: return st((s.rover & 0x47) ? 1 : 0);
         default: return st((s.orbital & SUM_ORB_POINT) ? 1 : 0);
       }
     }
@@ -566,7 +597,33 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
         case 7: return st(-1, a.valid, a.loft);
         case 8: return st((a.flags & ASC_ROLL) ? 1 : 0, a.valid, a.roll);
         case 9: return st(-1, a.valid, a.maxG);
-        case 10: return st((a.flags & ASC_ARMED) ? 1 : 0);
+        case 10: return st((a.flags & ASC_ARMED) && !ascSpaceplane(a.prof) ? 1 : 0, false, 0, (a.flags & ASC_ARMED) && ascSpaceplane(a.prof) ? "ON OPS 12" : nullptr);
+      }
+      break;
+    }
+    case 12: {                         // 0.18.0: the spaceplane
+      const AscentFrame &a = f.ascent; const SpFrame &p = f.sp; const bool ok = apfSpFresh();
+      switch (row) {
+        case 0: return st(-1, a.valid, a.targetAp);
+        case 1: return st(-1, a.valid, a.inc);
+        case 2: return st(-1, ok, p.climb);
+        case 3: return st(-1, ok, p.runAlt);
+        case 4: return st(-1, ok, p.runQ);
+        case 5: return st(-1, ok, p.fade);
+        case 6: return st(-1, ok, p.swSpeed);
+        case 7: return st(-1, ok, p.zoom);
+        case 8: case 9: {                         // an action group, 0 OFF
+          const uint8_t g = row == 8 ? p.engineAg : p.intakeAg;
+          RowState s = st(-1, ok && g, g);
+          if (ok && !g) snprintf(s.note, sizeof s.note, "OFF");
+          return s;
+        }
+        case 10: {
+          const bool on = (a.flags & ASC_ARMED) && ascSpaceplane(a.prof);
+          const bool rocket = (a.flags & ASC_ARMED) && !ascSpaceplane(a.prof);
+          RowState s = st(on ? 1 : 0, false, 0, on ? apfAscentPhaseName(a.phase) : rocket ? "ON OPS 11" : nullptr);
+          return s;
+        }
       }
       break;
     }
@@ -1165,10 +1222,10 @@ static bool keyingKey(uint8_t k) {
   Softkeys (§4.3): views only, never the vessel
 -------------------------------------------------------------------------------------*/
 static uint8_t specShortcut(uint8_t page) {          // C on an autopilot page: its data SPEC
-  switch (page) { case 11: return 24; case 30: return 20; case 35: return 41; case 63: return 23; case 31: return 25; }
+  switch (page) { case 11: case 12: return 24; case 30: return 20; case 35: return 41; case 63: return 23; case 31: return 25; }
   return 0;
 }
-static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 31 || p == 35 || p == 63 || p == 81 || p == 82 || p == 91 || progIs(p); }
+static bool rowsPage(uint8_t p) { return p == 11 || p == 12 || p == 30 || p == 31 || p == 35 || p == 63 || p == 81 || p == 82 || p == 91 || progIs(p); }
 
 const char *dskySoftLabel(uint8_t i) {
   const uint8_t p = g_v.program;
@@ -1387,7 +1444,7 @@ static void watchAdvance() {
   bool asc = f.summary.valid && (f.summary.ascent & ASC_ARMED);
   bool grnd = k.connected && k.flightScene && (k.situation & 0x03);       // LANDED, SPLASHED
   if (g_advSeen) {
-    if (g_v.ops == 11 && g_ascWas && !asc && (f.orbital.flags & ORB_ARMED)) g_advance = 30;
+    if ((g_v.ops == 11 || g_v.ops == 12) && g_ascWas && !asc && (f.orbital.flags & ORB_ARMED)) g_advance = 30;
     if (g_v.ops == 63 && !g_grndWas && grnd) g_advance = 23;
   }
   g_ascWas = asc; g_grndWas = grnd; g_advSeen = true;

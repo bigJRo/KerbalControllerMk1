@@ -173,6 +173,7 @@ enum NowSrc : uint8_t { NS_NONE, NS_AP, NS_PE, NS_INC, NS_ROLL, NS_G, NS_NODE_T,
                         NS_VS, NS_RADAR, NS_PITCH, NS_AOA, NS_ALT, NS_HDG, NS_IAS, NS_MACH, NS_GSPD };
 static NowSrc nowSource(uint8_t prog, uint8_t r) {
   static const NowSrc P11[] = { NS_AP, NS_INC, NS_NONE, NS_NONE, NS_ROLL, NS_G, NS_NONE };
+  static const NowSrc P12[] = { NS_AP, NS_INC, NS_PITCH, NS_ALT, NS_NONE, NS_NONE, NS_GSPD, NS_PITCH };   // 0.18.0
   static const NowSrc P30[] = { NS_NODE_T, NS_AP, NS_PE, NS_INC, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_NONE };
   static const NowSrc P35[] = { NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_CLOSURE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE };
   static const NowSrc P63[] = { NS_VS, NS_RADAR, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_ROLL };
@@ -180,7 +181,7 @@ static NowSrc nowSource(uint8_t prog, uint8_t r) {
   static const NowSrc P82[] = { NS_NONE, NS_IAS, NS_PITCH, NS_VS, NS_RADAR, NS_NONE, NS_RADAR, NS_VS, NS_HDG };   // 0.17.0
   static const NowSrc P91[] = { NS_GSPD, NS_HDG, NS_NONE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE, NS_NONE };
   struct { uint8_t p; const NowSrc *t; uint8_t n; } tab[] = {
-    { 11, P11, sizeof P11 }, { 30, P30, sizeof P30 }, { 35, P35, sizeof P35 }, { 63, P63, sizeof P63 }, { 81, P81, sizeof P81 }, { 82, P82, sizeof P82 }, { 91, P91, sizeof P91 } };
+    { 11, P11, sizeof P11 }, { 12, P12, sizeof P12 }, { 30, P30, sizeof P30 }, { 35, P35, sizeof P35 }, { 63, P63, sizeof P63 }, { 81, P81, sizeof P81 }, { 82, P82, sizeof P82 }, { 91, P91, sizeof P91 } };
   for (auto &e : tab) if (e.p == prog) return r < e.n ? e.t[r] : NS_NONE;
   return NS_NONE;
 }
@@ -248,8 +249,13 @@ static uint8_t stripItems(StripItem *it) {
   uint32_t now = millis();
   uint8_t n = 0;
   if (s.ascent & ASC_ARMED) {
-    const bool wait = f.ascent.valid && f.ascent.phase == AP_PHASE_WAIT && now - f.lastMs[0] < 3000;   // the launch window (0.16.0)
-    it[n].tag = "ASC"; snprintf(it[n].modes, 40, "%s%s", wait ? "WAIT" : "ARMED", (s.ascent & ASC_ROLL) ? " ROLL" : ""); n++;
+    const bool fresh = f.ascent.valid && now - f.lastMs[0] < 3000;
+    const bool wait = fresh && f.ascent.phase == AP_PHASE_WAIT;   // the launch window (0.16.0)
+    if (fresh && ascSpaceplane(f.ascent.prof)) {                   // the spaceplane (0.18.0): its phase
+      it[n].tag = "SPL"; snprintf(it[n].modes, 40, "%s", apfAscentPhaseName(f.ascent.phase)); n++;
+    } else {
+      it[n].tag = "ASC"; snprintf(it[n].modes, 40, "%s%s", wait ? "WAIT" : "ARMED", (s.ascent & ASC_ROLL) ? " ROLL" : ""); n++;
+    }
   }
   if (s.orbital & (ORB_ARMED | ORB_APPR)) {
     it[n].tag = "ORB"; it[n].modes[0] = 0;
@@ -421,6 +427,12 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
       } else if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; }
       else if (f.ascent.valid && (f.ascent.flags & ASC_WINDOW)) { snprintf(txt, n, "WINDOW"); col = TFT_CYAN; }
       break;
+    case 12:                           // 0.18.0: the spaceplane's phase and loop
+      if ((f.summary.ascent & ASC_ARMED) && f.ascent.valid && ascSpaceplane(f.ascent.prof)) {
+        static const char *const LOOP[] = { "AIR", "BLEND", "ROCKET", "" };
+        snprintf(txt, n, "%s  %s", apfAscentPhaseName(f.ascent.phase), LOOP[(f.ascent.prof >> 1) & 3]); col = TFT_GREEN;
+      } else if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ASCENT ON OPS 11"); col = TFT_CYAN; }
+      break;
     case 30: case 35: {                // 0.10.0: a burn armed on the other page says so
       uint8_t page = dskyBurnPage(f.orbital.mode);
       if ((f.orbital.flags & ORB_ARMED) && page && page != v.program) {
@@ -518,7 +530,7 @@ static bool rightTaken(const DskyView &v) { return panelShown(v); }
 /*-------------------------------------------------------------------------------------
   Body: the numbered rows
 -------------------------------------------------------------------------------------*/
-static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns: node, apsides, inclination, circle",
+static const char *const P00_TEXT[] = { "Ascent to orbit", "From the runway to orbit", "Burns: node, apsides, inclination, circle",
                                         "Match planes, transfer, kill, approach", "Descent, hover, braking, entry",
                                         "Hold modes", "Cruise, heading, target, follow",
                                         "Hold a pitch, heading and roll",

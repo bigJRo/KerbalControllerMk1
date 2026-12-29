@@ -365,6 +365,7 @@ static void processApStatus(const uint8_t *buf) {
   state.apSoutherly  = (fl & 0x02) != 0;
   state.apRollEnable = (fl & 0x04) != 0;
   state.apPhase      = buf[2];
+  state.apProf       = buf[3];   // 1.35.0: bit 0 the spaceplane profile, bits 1-2 the loop (master 0.25.0)
 
   float f[9];
   memcpy(f, &buf[4], sizeof(f));   // 9 floats, bytes 4..39

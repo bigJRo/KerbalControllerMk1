@@ -25,6 +25,15 @@ bool apfIngestOptions(const uint8_t *b, uint8_t n) {
 }
 bool apfIngestWindow(const uint8_t *b, uint8_t n) {
   if (n != LEN_WINDOW || b[0] != SYNC_WINDOW) return false;
+  if (b[1] == 12) {                            // the spaceplane's page (0.18.0)
+    SpFrame &p = g_f.sp;
+    p.phase = b[2]; p.prof = b[3]; p.engineAg = b[4]; p.intakeAg = b[5];
+    float f[9]; memcpy(f, b + 8, sizeof f);
+    p.climb = f[0]; p.runAlt = f[1]; p.runQ = f[2]; p.fade = f[3]; p.swSpeed = f[4]; p.zoom = f[5];
+    p.accel = f[6]; p.skin = f[7]; p.q = f[8];
+    p.valid = true; p.ms = millis(); if (!p.ms) p.ms = 1;
+    return true;
+  }
   WindowFrame &w = g_f.window;
   w.page = b[1]; w.mode = b[2]; w.side = b[3]; w.flags = b[4];
   float f[10]; memcpy(f, b + 6, sizeof f);
@@ -43,6 +52,12 @@ bool apfIngestTl(const uint8_t *b, uint8_t n) {
   t.valid = true; t.ms = millis(); if (!t.ms) t.ms = 1;
   return true;
 }
+bool apfSpFresh() { const SpFrame &p = g_f.sp; return p.valid && millis() - p.ms < 3000; }
+const char *apfAscentPhaseName(uint8_t ph) {
+  static const char *const N[] = { "IDLE", "VERTICAL", "GRAVITY TURN", "COAST", "CIRCULARIZE", "COMPLETE", "ABORT",
+                                   "TAKEOFF", "CLIMB", "SPEED RUN", "SWITCH", "ZOOM", "WAIT" };
+  return ph < sizeof N / sizeof N[0] ? N[ph] : "?";
+}
 bool apfTlFresh() { const TlFrame &t = g_f.tl; return t.valid && millis() - t.ms < 3000; }
 bool apfWindowFresh() { const WindowFrame &w = g_f.window; return w.valid && millis() - w.ms < 3000 && (g_f.ascent.flags & ASC_WINDOW); }
 bool apfOptionsFresh() { const OptionsFrame &o = g_f.options; return o.valid && millis() - o.ms < 3000; }
@@ -55,7 +70,7 @@ bool apfIngest(const uint8_t *b, uint8_t n) {
     case SYNC_ASCENT: {
       if (n != LEN_ASCENT) return false;
       AscentFrame &a = g_f.ascent;
-      a.flags = b[1]; a.phase = b[2];
+      a.flags = b[1]; a.phase = b[2]; a.prof = b[3];
       floats(f, b + 4, 9);
       a.targetAp = f[0]; a.inc = f[1]; a.loft = f[2]; a.roll = f[3]; a.maxG = f[4];
       a.cmdPitch = f[5]; a.cmdHeading = f[6]; a.cmdThrottle = f[7]; a.dynPressure = f[8];
