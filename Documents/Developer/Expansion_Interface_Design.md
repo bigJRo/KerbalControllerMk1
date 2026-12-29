@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.1 (for the owner's review)  
+**Version:** 0.2 (for the owner's review)  
 **Date:** 2026-12-29  
 **Status:** Design only. Nothing is built. The keyboard, the main board and the keycaps are not ordered, so the hardware changes here can still be made.
 
@@ -363,6 +363,8 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 ## 8. Questions for the Owner
 
+**The owner's answers (2026-12-29):** questions 1 to 6 accepted as recommended. Question 7 is open.
+
 1. **What is OPS and what is SPEC?** Recommended: **OPS** for what you fly or work through, which replaces the page: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 3 SEQUENCER (planned), 11, 30, 35, 63, 81, 91. **SPEC** for what you look at or use in passing over any page, with RESUME back: the data programs (20–24, 40–42) and the pages of §3.3. Alternative: keep every program an OPS, as today, and use SPEC only for the new pages and the verbs' replacements.
 2. **Item chaining** (`ITEM 2 +120000 +80000 EXEC` sets rows 2 and 3)? Recommended: yes. It is the Shuttle's way, and costs little.
 3. **The registers R1–R3 go**, with SPEC pages in their place. A monitor (V16) stays up through page changes today; a SPEC does not. Recommended: drop them. Alternative: keep a three-value band that a SPEC row can pin.
@@ -377,4 +379,5 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.2 | 2026-12-29 | The owner accepted the recommendations of questions 1 to 6; question 7 open |
 | 0.1 | 2026-12-29 | First draft for the owner's review: the 4 × 8 keyboard and encoder, OPS / SPEC / ITEM keying, the new header, lamps and banner, FAULT SUMM and SYS SUMM, the verbs' new homes, the hardware and firmware changes, and a check against `KerbSKY Complete.step` |
