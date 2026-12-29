@@ -333,7 +333,7 @@ static void drawStrip(const DskyView &v) {
 }
 
 /*-------------------------------------------------------------------------------------
-  Header: lamps, title, PROG / VERB / NOUN
+  Header: lamps, title, OPS / SPEC / ITEM
 -------------------------------------------------------------------------------------*/
 // A lamp: one line, or two where the label is wider than the lamp ("UPLINK" over "ACTY")
 static void lampText(int16_t x, int16_t y, const char *label, uint16_t fg, uint16_t bg) {
@@ -385,9 +385,9 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
     case 30: case 35: {                // 0.10.0: a burn armed on the other page says so
       uint8_t page = dskyBurnPage(f.orbital.mode);
       if ((f.orbital.flags & ORB_ARMED) && page && page != v.program) {
-        snprintf(txt, n, "%s ARMED ON P%02u", burnName(f.orbital.mode, f.orbital.sub), page); col = TFT_CYAN;
+        snprintf(txt, n, "%s ARMED ON OPS %u", burnName(f.orbital.mode, f.orbital.sub), page); col = TFT_CYAN;
       } else if (f.orbital.flags & ORB_ARMED) { snprintf(txt, n, "%s %s", burnName(f.orbital.mode, f.orbital.sub), dskyPhaseName(f.orbital.phase)); col = TFT_GREEN; }
-      else if (f.orbital.flags & ORB_APPR) { snprintf(txt, n, v.program == 35 ? "APPR" : "APPR ON P35"); col = v.program == 35 ? TFT_GREEN : TFT_CYAN; }
+      else if (f.orbital.flags & ORB_APPR) { snprintf(txt, n, v.program == 35 ? "APPR" : "APPR ON OPS 35"); col = v.program == 35 ? TFT_GREEN : TFT_CYAN; }
       break;
     }
     case 63: if ((f.landing.flags & (LND_ENGAGED | LND_BRAKE_ARMED)) || f.landing.entry) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
@@ -645,7 +645,7 @@ static void drawClHeader(const DskyView &v) {
   if (!changed(E_COLHDR, sig)) return;
   box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
   uint16_t c = TFT_GREY;
-  tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
+  tc(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "ITEM", c, TFT_BLACK);
   if (l < 0) {
     tl(F_SMALL, X_NAME, BODY_Y, X_NAME_W, COLHDR_H, "LIST", c, TFT_BLACK);
     tl(F_SMALL, X_ST, BODY_Y, X_ST_W, COLHDR_H, "STATE", c, TFT_BLACK);
@@ -1016,7 +1016,7 @@ static void drawRecHeader(const DskyView &v) {
   if (!changed(E_COLHDR, sig)) return;
   box(0, BODY_Y, SW, ROW_Y0 - BODY_Y, TFT_BLACK);
   uint16_t c = TFT_GREY;
-  tl(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "NOUN", c, TFT_BLACK);
+  tc(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "ITEM", c, TFT_BLACK);
   bool ev = recView() == RV_EVENTS;
   tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, ev ? "TIME" : "SUMMARY", c, TFT_BLACK);
   tl(F_SMALL, C_STATE, BODY_Y, 300, COLHDR_H, ev ? "EVENT" : "", c, TFT_BLACK);
