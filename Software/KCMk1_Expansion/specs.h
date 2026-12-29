@@ -5,6 +5,8 @@
    its new home (design §5).
 
    SPEC pages here, each a page of rows like any other (ITEM, the encoder, EXEC):
+     SPEC 25 DAP            the master's autopilot limits A and B (0.13.0, E-48): IN USE,
+                            then AUTH, RATE, MAX-G, BANK of A (ITEM 2–5) and B (6–9)
      SPEC 26 ACTION GROUPS  a group by KSP's number (1–255) or 1–40 of the control group;
                             EXEC toggles it (opcode 0x65)
      SPEC 27 KEYS           a named KSP key, or a code with a modifier; EXEC sends (0x66).
@@ -27,7 +29,7 @@
 #include "dsky.h"
 
 // The requests (§3.6)
-enum : uint8_t { RQ_NONE = 0, RQ_FAR, RQ_MATCH_FIRST, RQ_CHECKLIST, RQ_RESTART, RQ_LOAD };
+enum : uint8_t { RQ_NONE = 0, RQ_FAR, RQ_MATCH_FIRST, RQ_CHECKLIST, RQ_RESTART, RQ_LOAD, RQ_FINISH };   // RQ_FINISH: 0.13.0
 
 // A fault message (§4.4). src: a program number, or one of FS_*
 enum : uint8_t { FS_LINK = 200, FS_KSP, FS_CHECKLIST, FS_CARD };
@@ -50,7 +52,7 @@ void spService();                            // every loop(): requests' lifetime
 const SpecView &spView();
 
 // The pages
-bool        spIsPage(uint8_t id);            // 126, 127, 128, 155, 191, 198, 199
+bool        spIsPage(uint8_t id);            // 125, 126, 127, 128, 155, 191, 198, 199
 const char *spPageName(uint8_t id);
 uint8_t     spRows(uint8_t id);
 const RowDef *spRow(uint8_t id, uint8_t row);

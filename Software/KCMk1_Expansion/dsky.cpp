@@ -65,17 +65,17 @@
 -------------------------------------------------------------------------------------*/
 #define IDX(n) { n, RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false }
 static const RowDef P00[] = {      // 0.12.0: the OPS programs, then the SPECs (design §3.2, §3.3)
-  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("ROVER"),
+  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("ROVER"), IDX("POINTING"),
   IDX("CHECKLIST"), IDX("RECORDER"),
-  IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("ACTION GROUPS"),
+  IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("DAP"), IDX("ACTION GROUPS"),
   IDX("KEYS"), IDX("CAMERA"), IDX("TRANSFER"), IDX("TARGET"), IDX("PLANE CHANGE"), IDX("WARP"),
   IDX("VERSIONS"), IDX("SYS SUMM"), IDX("FAULT SUMM"),
 };
 #undef IDX
-static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 26, SPEC_BASE + 27,
+static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
                                        SPEC_BASE + 28, 40, 41, 42, SPEC_BASE + 55, SPEC_BASE + 91, SPEC_BASE + 98, SPEC_BASE + 99 };
 static const uint8_t P00_COUNT = sizeof P00_PROGRAM;
-static const uint8_t P00_AUTOPILOTS = 6;      // the rows before the expansion's own pages
+static const uint8_t P00_AUTOPILOTS = 7;      // the rows before the expansion's own pages (POINTING, 0.13.0)
 uint8_t dskyIndexProgram(uint8_t row) { return row < sizeof P00_PROGRAM ? P00_PROGRAM[row] : 0; }
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
@@ -187,10 +187,23 @@ static const RowDef P91[] = {
   { "STOP",   RK_SETTING, 2, 200,  0, false, 1,    0,    0x3A, "m",   false },
 };
 
+// OPS 31 POINTING (0.13.0, E-48; Expansion_Master_Options_Design.md §4): the master's
+// attitude hold on the navball's surface frame. ROLL: EXEC frees it, or holds 0 again
+static const RowDef P31[] = {
+  { "HOLD",  RK_MODE,    0, 0,     1, false, 0, 0x6A, 0,    "deg", false },
+  { "PITCH", RK_SETTING, -90, 90,  1, true,  1, 0,    0x6B, "deg", false },
+  { "HDG",   RK_SETTING, 0, 359,   0, false, 1, 0,    0x6C, "deg", true  },
+  { "ROLL",  RK_SETTING, -180, 180, 0, true, 5, 0,    0x6D, "deg", false },
+  { "NOW",   RK_ACTION,  0, 0,     0, false, 0, 0x6E, 0,    "",    false },
+  { "DAP",   RK_TOGGLE,  0, 0,     0, false, 0, 0x68, 0,    "",    false },
+};
+static const uint8_t ROW_PT_ROLL = 3;
+
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
   { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
+  { 31, "POINTING", P31, 6 },
   { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
@@ -216,7 +229,7 @@ static bool    g_recFollow = true;
 -------------------------------------------------------------------------------------*/
 static DskyView g_v;
 static uint8_t  g_hl[PAGE_COUNT];           // each page keeps its highlight
-static uint8_t  g_specHl[8];                // and each of specs.cpp's pages
+static uint8_t  g_specHl[9];                // and each of specs.cpp's pages
 static int8_t   g_pendWant;                 // the state the pending action asked for
 static uint32_t g_pendMs;
 static uint8_t  g_pendProg;
@@ -258,7 +271,8 @@ const char *dskyReasonLabel(uint8_t r) {
   static const char *const L[] = { "", "STICK", "A/T OFF: LEVER", "BRAKES", "AIRBORNE", "ROLL LIMIT", "NO ATMO",
     "TELEMETRY", "ASCENT ARMED", "REFUSED", "", "NO NODE", "NO TARGET", "SOI CHANGE", "FUEL", "LANDED", "OTHER AP",
     "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC",
-    "TOO CLOSE", "TGT SOI", "ALIGNED", "FAR", "MATCH FIRST", "NO ORBIT", "NO Ap", "Pe IN ATMOSPHERE" };   // 25–32: 0.10.0
+    "TOO CLOSE", "TGT SOI", "ALIGNED", "FAR", "MATCH FIRST", "NO ORBIT", "NO Ap", "Pe IN ATMOSPHERE",   // 25–32: 0.10.0
+    "ENG" };                                                                                      // 33: 0.13.0 (flameout)
   return r < sizeof L / sizeof L[0] ? L[r] : "";
 }
 
@@ -266,20 +280,21 @@ const char *dskyReasonLabel(uint8_t r) {
 // repeat a reason with its age in seconds, so an event is the reason and the time it
 // was set; a repeat of the same event is not raised again.
 struct ReasonSeen { uint8_t reason; uint32_t setMs; };
-static ReasonSeen g_reasonSeen[4];            // aircraft, rover, orbital, landing
+static ReasonSeen g_reasonSeen[5];            // aircraft, rover, orbital, landing, pointing (0.13.0)
 
 static void raiseReason(uint8_t reason, uint8_t prog) { spFault(reason, prog, dskyReasonLabel(reason)); }   // 0.12.0: a fault message (§4.4)
 
 static void watchReasons(uint32_t now) {
   const ApFrames &f = apFrames();
-  const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[4] = {
+  const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[5] = {
     { 81, f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
     { 91, f.rover.valid,    f.rover.reason,    f.rover.reasonAge },
     { (uint8_t)(dskyBurnPage(f.orbital.mode) == 35 || (!f.orbital.mode && g_v.ops == 35) ? 35 : 30),
             f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
     { 63, f.landing.valid,  f.landing.reason,  f.landing.reasonAge },
+    { 31, apfOptionsFresh(), f.options.reason, f.options.reasonAge },
   };
-  for (uint8_t i = 0; i < 4; i++) {
+  for (uint8_t i = 0; i < 5; i++) {
     if (!src[i].valid || src[i].reason == HP_REASON_NONE || src[i].reason == HP_REASON_PILOT || src[i].age > 5) continue;
     uint32_t setMs = now - (uint32_t)src[i].age * 1000u;
     ReasonSeen &s = g_reasonSeen[i];
@@ -291,11 +306,11 @@ static void watchReasons(uint32_t now) {
 }
 static uint8_t pageIndex(uint8_t id) { for (uint8_t i = 0; i < PAGE_COUNT; i++) if (PAGES[i].id == id) return i; return 0xFF; }
 static uint8_t &hlSlot(uint8_t id) {
-  static const uint8_t SP[] = { 26, 27, 28, 55, 91, 98, 99 };
+  static const uint8_t SP[] = { 25, 26, 27, 28, 55, 91, 98, 99 };
   uint8_t i = pageIndex(id);
   if (i != 0xFF) return g_hl[i];
   for (uint8_t j = 0; j < sizeof SP; j++) if (id == SPEC_BASE + SP[j]) return g_specHl[j];
-  return g_specHl[7];
+  return g_specHl[8];
 }
 
 // The rows on screen: DSKY_ROWS_SHOWN from g_v.top, moved only as far as keeps the
@@ -486,12 +501,31 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
         case 2: return st((burn && page == 35) || (s.orbital & ORB_APPR) ? 1 : 0);
         case 3: return st((s.landing & LND_ENGAGED) ? 1 : 0);
         case 4: return st((s.aircraft & ACF_ANY) ? 1 : 0);
-        default: return st((s.rover & 0x47) ? 1 : 0);
+        case 5: return st((s.rover & 0x47) ? 1 : 0);
+        default: return st((s.orbital & SUM_ORB_POINT) ? 1 : 0);
       }
     }
     case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return progRowState(program, row);
-    case SPEC_BASE + 26: case SPEC_BASE + 27: case SPEC_BASE + 28: case SPEC_BASE + 55: case SPEC_BASE + 91:
+    case SPEC_BASE + 25: case SPEC_BASE + 26: case SPEC_BASE + 27: case SPEC_BASE + 28: case SPEC_BASE + 55: case SPEC_BASE + 91:
     case SPEC_BASE + 98: case SPEC_BASE + 99: return spRowState(program, row);
+    case 31: {
+      const OptionsFrame &o = f.options;
+      bool fr = apfOptionsFresh();
+      switch (row) {
+        case 0: { RowState s = st((fr && (o.flags & OPT_POINT)) ? 1 : 0, fr && (o.flags & OPT_POINT), o.error); return s; }
+        case 1: return st(-1, fr, o.pitch);
+        case 2: return st(-1, fr, o.heading);
+        case 3: {
+          bool free_ = fr && (o.flags & OPT_ROLL_FREE);
+          RowState s = st(-1, fr, free_ ? PT_ROLL_FREE : o.roll);
+          if (free_) snprintf(s.note, sizeof s.note, "FREE");
+          return s;
+        }
+        case 4: return st(-1);
+        case 5: return st((fr && (o.flags & OPT_DAP_B)) ? 1 : 0, false, 0, !fr ? nullptr : (o.flags & OPT_DAP_B) ? "B" : "A");
+      }
+      break;
+    }
     case 11: {
       const AscentFrame &a = f.ascent;
       switch (row) {
@@ -714,6 +748,12 @@ static void doAction() {
     uint8_t id = P00_PROGRAM[g_v.highlight];
     uint8_t sp = dskySpecOf(id);
     if (sp) openSpec(sp); else setOps(id);
+    return;
+  }
+  if (g_v.program == 31 && g_v.highlight == ROW_PT_ROLL) {      // ROLL: EXEC frees it, or holds 0 (0.13.0)
+    bool free_ = apfOptionsFresh() && (apFrames().options.flags & OPT_ROLL_FREE);
+    float v = free_ ? 0.0f : PT_ROLL_FREE;
+    if (send(d->setOp, v)) noteSent(31, ROW_PT_ROLL, v);
     return;
   }
   if (d->kind == RK_DATA || d->kind == RK_SETTING) { errOn(); return; }
@@ -981,10 +1021,10 @@ static bool keyingKey(uint8_t k) {
   Softkeys (§4.3): views only, never the vessel
 -------------------------------------------------------------------------------------*/
 static uint8_t specShortcut(uint8_t page) {          // C on an autopilot page: its data SPEC
-  switch (page) { case 11: return 24; case 30: return 20; case 35: return 41; case 63: return 23; }
+  switch (page) { case 11: return 24; case 30: return 20; case 35: return 41; case 63: return 23; case 31: return 25; }
   return 0;
 }
-static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 35 || p == 63 || p == 81 || p == 91 || progIs(p); }
+static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 31 || p == 35 || p == 63 || p == 81 || p == 91 || progIs(p); }
 
 const char *dskySoftLabel(uint8_t i) {
   const uint8_t p = g_v.program;
@@ -993,17 +1033,18 @@ const char *dskySoftLabel(uint8_t i) {
   if (p == 1) { static const char *const L[] = { "INDEX", "LIST", "" }; return L[i]; }
   if (p == 2) { static const char *const L[] = { "SUMMARY", "EVENTS", "GRAPHS" }; return L[i]; }
   if (p == SPEC_BASE + 99) return i == 0 ? "NEWEST" : "";
+  if (p == SPEC_BASE + 25) return i == 2 ? "A <> B" : "";       // 0.13.0: the set in use
   if (rowsPage(p)) {
     if (i == 0) return "NOW";
     if (i == 1) return "PANEL";
-    switch (specShortcut(p)) { case 20: return "ORB DATA"; case 24: return "DELTA-V"; case 41: return "TARGET"; case 23: return "SURFACE"; }
+    switch (specShortcut(p)) { case 20: return "ORB DATA"; case 24: return "DELTA-V"; case 41: return "TARGET"; case 23: return "SURFACE"; case 25: return "DAP"; }
   }
   return "";
 }
 
 static uint8_t softView() {
   const uint8_t p = g_v.program;
-  if (p == 0) return g_v.highlight >= 8 ? 1 : 0;
+  if (p == 0) return g_v.highlight >= 9 ? 1 : 0;
   if (p == 1) return clOpenList() >= 0 ? 1 : 0;
   if (p == 2) return recView() <= RV_GRAPHS ? recView() : 0xFF;
   if (rowsPage(p)) return settings().instruments ? 1 : 0;
@@ -1014,7 +1055,7 @@ void dskySoftkey(uint8_t i) {
   const char *lbl = dskySoftLabel(i);
   if (!lbl[0]) return;                                // a blank box does nothing
   const uint8_t p = g_v.program;
-  if (p == 0) { g_v.highlight = i == 0 ? 0 : 8; return; }
+  if (p == 0) { g_v.highlight = i == 0 ? 0 : 9; return; }
   if (p == 1) {
     if (i == 0) clBack();
     else if (clOpenList() < 0 && g_clIndexHl < clListCount()) clOpenRow(g_clIndexHl);
@@ -1031,6 +1072,7 @@ void dskySoftkey(uint8_t i) {
     return;
   }
   if (p == SPEC_BASE + 99) { g_v.highlight = 0; return; }
+  if (p == SPEC_BASE + 25) { if (!spExec(p, 0)) errOn(); return; }
   if (rowsPage(p)) {
     if (i == 2) { openSpec(specShortcut(p)); return; }
     Settings &s = settingsEdit();

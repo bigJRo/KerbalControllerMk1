@@ -33,9 +33,18 @@ struct LandingFrame  { bool valid; uint8_t flags, mode, entry, reason, reasonAge
                        float descRate, hovrAlt, twr, margin, entryAoa, entryRoll, ignitionAlt, accelEst, cmdThrottle; };
 struct SummaryFrame  { bool valid; uint8_t ascent, aircraft, rover, orbital, landing, landingMode, landingEntry, ctrlGroup; };
 
+// The options frame 0xB6 (0.13.0, master 0.20.0; Expansion_Master_Options_Design.md §5.3)
+struct OptionsFrame  { bool valid; uint8_t flags, reason, reasonAge;
+                       float pitch, heading, roll, error; float set[2][4]; uint32_t ms; };
+static const uint8_t OPT_DAP_B = 0x01, OPT_POINT = 0x02, OPT_ROLL_FREE = 0x04, OPT_FINISH = 0x08, OPT_FINISH_ARMED = 0x10;
+enum : uint8_t { DAP_AUTH = 0, DAP_RATE, DAP_MAXG, DAP_BANK };
+static const float PT_ROLL_FREE = 1.0e9f;       // ROLL FREE, sent as the roll
+static const uint8_t SUM_ORB_POINT = 0x80;      // summary byte 4 bit 7: POINT engaged
+
 struct ApFrames {
   AscentFrame ascent; AircraftFrame aircraft; RoverFrame rover;
   OrbitalFrame orbital; LandingFrame landing; SummaryFrame summary;
+  OptionsFrame options;
   uint32_t lastMs[6];          // millis() of the last frame of each kind (0xA5 … 0xAA)
 };
 
@@ -50,5 +59,7 @@ static const uint8_t ORB2_KILL_BY_XFER = 0x01;                                  
 static const uint8_t LND_ENGAGED = 0x01, LND_BRAKE_ARMED = 0x02, LND_ATT_VERT = 0x08;
 
 bool apfIngest(const uint8_t *b, uint8_t n);     // one frame from the master; false = wrong length or sync
+bool apfIngestOptions(const uint8_t *b, uint8_t n);   // the 0xB6 frame (0.13.0)
+bool apfOptionsFresh();                         // one within 3 s
 const ApFrames &apFrames();
 void apfReset();

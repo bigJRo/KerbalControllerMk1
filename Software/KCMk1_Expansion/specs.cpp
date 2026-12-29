@@ -23,6 +23,8 @@ static const uint32_t COMP_ACTY_MS = 200;
 
 // The master's opcodes for these pages (0.19.0; Mission_Autopilot.md §8)
 static const uint8_t OP_WARP_TO = 0x63, OP_CAMERA = 0x64, OP_ACTION_GROUP = 0x65, OP_KEY = 0x66;
+// 0.13.0 (master 0.20.0; Expansion_Master_Options_Design.md §5.4)
+static const uint8_t OP_FINISH = 0x67, OP_DAP_SELECT = 0x68;
 
 // KSP's situation bits (Simpit flight status)
 static const uint8_t SIT_LANDED = 0x01, SIT_SPLASHED = 0x02, SIT_FLYING = 0x08,
@@ -78,6 +80,21 @@ static bool send(uint8_t op, float v) {
 -------------------------------------------------------------------------------------*/
 #define ACT(n)       { n, RK_ACTION, 0, 0, 0, false, 0, OP_LOCAL, 0, "", false }
 #define DATA(n)      { n, RK_DATA, 0, 0, 0, false, 0, 0, 0, "", false }
+
+// SPEC 25 DAP (V46, V48; 0.13.0): IN USE, then each limit of A, then of B. The values are
+// the master's (the 0xB6 frame); ITEM n +v EXEC sends 0x70–0x77 (dsky.cpp)
+static const RowDef S25[] = {
+  { "IN USE",  RK_TOGGLE,  0, 0,     0, false, 0,    OP_DAP_SELECT, 0, "", false },
+  { "AUTH A",  RK_SETTING, 10, 100,  0, false, 5,    0, 0x70, "%",     false },
+  { "RATE A",  RK_SETTING, 0.5f, 20, 1, false, 0.5f, 0, 0x71, "deg/s", false },
+  { "MAX-G A", RK_SETTING, 0, 20,    1, false, 0.1f, 0, 0x72, "g",     false },
+  { "BANK A",  RK_SETTING, 5, 60,    0, false, 1,    0, 0x73, "deg",   false },
+  { "AUTH B",  RK_SETTING, 10, 100,  0, false, 5,    0, 0x74, "%",     false },
+  { "RATE B",  RK_SETTING, 0.5f, 20, 1, false, 0.5f, 0, 0x75, "deg/s", false },
+  { "MAX-G B", RK_SETTING, 0, 20,    1, false, 0.1f, 0, 0x76, "g",     false },
+  { "BANK B",  RK_SETTING, 5, 60,    0, false, 1,    0, 0x77, "deg",   false },
+};
+static uint8_t dapInUse() { return apfOptionsFresh() && (apFrames().options.flags & OPT_DAP_B) ? 1 : 0; }
 
 // SPEC 26 ACTION GROUPS (V26, V38)
 static const RowDef S26[] = {
@@ -139,6 +156,7 @@ static RowDef  S99[SP_FAULTS];
 
 struct SpPage { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const SpPage PAGES[] = {
+  { SPEC_BASE + 25, "DAP", S25, 9 },
   { SPEC_BASE + 26, "ACTION GROUPS", S26, 3 }, { SPEC_BASE + 27, "KEYS", S27, 12 }, { SPEC_BASE + 28, "CAMERA", S28, 6 },
   { SPEC_BASE + 55, "WARP", S55, 6 }, { SPEC_BASE + 91, "VERSIONS", S91, 8 }, { SPEC_BASE + 98, "SYS SUMM", S98, SY_COUNT },
   { SPEC_BASE + 99, "FAULT SUMM", S99, 0 },
@@ -227,6 +245,12 @@ RowState spRowState(uint8_t id, uint8_t row) {
   const KspData &k = ksp();
   const bool L = live();
   switch (id) {
+    case SPEC_BASE + 25: {
+      bool fr = apfOptionsFresh();
+      if (row == 0) return st(-1, false, 0, fr ? (dapInUse() ? "B" : "A") : nullptr);
+      uint8_t set = (uint8_t)((row - 1) / 4), fld = (uint8_t)((row - 1) % 4);
+      return st(fr && set == dapInUse() ? 1 : -1, fr, apFrames().options.set[set][fld]);
+    }
     case SPEC_BASE + 26:
       if (row == 0) {
         RowState s = st(-1, g_group > 0, (float)g_group);
@@ -326,6 +350,12 @@ void spValueText(uint8_t id, uint8_t row, char *b, size_t n) {
 void spRangeText(uint8_t id, uint8_t row, char *b, size_t n) {
   b[0] = 0;
   switch (id) {
+    case SPEC_BASE + 25: {
+      static const char *const R[] = { "10-100 %", "0.5-20 deg/s", "0-20 g, 0 off", "5-60 deg" };
+      if (row == 0) snprintf(b, n, "EXEC or softkey C");
+      else snprintf(b, n, "%s", R[(row - 1) % 4]);
+      return;
+    }
     case SPEC_BASE + 26:
       if (row == 0) snprintf(b, n, "KSP's own number");
       else if (row == 1) snprintf(b, n, "In the control group");
@@ -364,6 +394,9 @@ static bool sendKey(uint8_t i) {
 
 bool spExec(uint8_t id, uint8_t row) {
   switch (id) {
+    case SPEC_BASE + 25:
+      if (row != 0 || !apfOptionsFresh()) return false;
+      return send(OP_DAP_SELECT, dapInUse() ? 0.0f : 1.0f);
     case SPEC_BASE + 26: {
       if (row == 0) { if (!(g_group > 0) || !send(OP_ACTION_GROUP, (float)g_group)) return false; }
       else if (row == 1) { if (!(g_ctrlGroup > 0) || !send(OP_ACTION_GROUP, -(float)g_ctrlGroup)) return false; }
@@ -462,6 +495,7 @@ void spMsgReset() { g_v.line = -1; }
   Requests (§3.6)
 -------------------------------------------------------------------------------------*/
 static int8_t g_clPrompt = -1;               // the list the checklist request asks about
+static bool   g_finSeen, g_finDeclined, g_finArmedSeen;   // ENG FAIL (0.13.0): the offer as last seen; answered
 static uint8_t g_clPhase, g_clDismissed;
 
 bool spRequest(uint8_t rq, uint8_t prog, int8_t row) {
@@ -474,6 +508,7 @@ bool spRequest(uint8_t rq, uint8_t prog, int8_t row) {
                                   g_clPrompt >= 0 ? clList((uint8_t)g_clPrompt)->section : ""); break;
     case RQ_RESTART:     snprintf(g_v.rqText, sizeof g_v.rqText, "RESTART?  PRO"); break;
     case RQ_LOAD:        snprintf(g_v.rqText, sizeof g_v.rqText, "%s?  PRO send", KEYS[g_loadPick].name); break;
+    case RQ_FINISH:      snprintf(g_v.rqText, sizeof g_v.rqText, "ENG FAIL  PRO stage + finish"); break;
   }
   return true;
 }
@@ -500,6 +535,10 @@ void spAnswer(bool yes) {
       break;
     case RQ_RESTART: if (yes) restart(); break;
     case RQ_LOAD: if (yes && sendKey(g_loadPick)) g_keySent = (int8_t)g_loadPick; break;
+    case RQ_FINISH:                           // answered either way: not asked again while this offer stands
+      g_finDeclined = true;
+      if (yes && !send(OP_FINISH, 0.0f)) spFault(HP_REASON_REFUSED, prog, "REFUSED");
+      break;
   }
 }
 
@@ -588,6 +627,20 @@ bool spIngestVersions(const uint8_t *b, uint8_t n) {
   return true;
 }
 
+// ENG FAIL (§2.2 of the options design, 0.13.0): while the master offers FINISH the request
+// stands on the message line (it waits for another request to go); RESUME declines this
+// offer; the offer gone, the request goes. FINISH ARMED is a message.
+static void watchFinish() {
+  const OptionsFrame &o = apFrames().options;
+  bool fr = apfOptionsFresh(), offer = fr && (o.flags & OPT_FINISH), armed = fr && (o.flags & OPT_FINISH_ARMED);
+  uint8_t page = dskyBurnPage(apFrames().orbital.mode);
+  if (!page) page = 30;
+  if (!offer) { if (g_v.request == RQ_FINISH) spCancel(RQ_FINISH); g_finDeclined = false; }
+  else if (!g_finDeclined && !g_v.request) spRequest(RQ_FINISH, page, -1);
+  if (armed && !g_finArmedSeen) spFault(0, page, "FINISH ARMED");
+  g_finSeen = offer; g_finArmedSeen = armed;
+}
+
 void spService() {
   uint32_t now = millis();
   uint32_t acks = extCommandsAcked();
@@ -596,6 +649,7 @@ void spService() {
   if (g_v.request == RQ_FAR || g_v.request == RQ_MATCH_FIRST) { if (!live() || !ksp().hasTarget) spCancel(0); }
   watchPhase();
   watchFaults();
+  watchFinish();
   g_v.sysWarn = false;
   for (uint8_t r = 0, n = spRows(SPEC_BASE + 98); r < n; r++) if (spRowState(SPEC_BASE + 98, r).warn) g_v.sysWarn = true;
 }
@@ -609,6 +663,7 @@ void spInit() {
   g_lastSit = 0; g_lastInAtmo = g_lastNear = false;
   g_masterSeen = g_masterWas = g_kspSeen = g_kspWas = false; g_cauWas = 0; g_cardWas = RCARD_OK;
   g_verValid = false; memset(g_ver, 0xFF, sizeof g_ver);
+  g_finSeen = g_finDeclined = g_finArmedSeen = false;
   g_group = g_ctrlGroup = 0; g_groupSent = g_keySent = g_warpSent = -1;
   g_keyCode = 0; g_keyMod = 0; g_camSet = 0xFF; g_camNext = false; g_warpMin = 0;
 }

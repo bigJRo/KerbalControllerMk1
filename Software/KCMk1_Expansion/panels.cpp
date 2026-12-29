@@ -1207,11 +1207,68 @@ static void pageRendezvous() {
   rdvPlane(g, at, armed && o.mode == BP_MODE_MATCH);
 }
 
+// OPS 31 POINTING (0.13.0, E-48): the sky seen from above, the zenith at the centre and
+// the horizon at the rim, north up: the nose (yellow) and the target (cyan) placed by
+// heading and pitch, the error and the roll in windows, the DAP set in use
+static void pagePointing() {
+  const KspData &k = ksp(); const OptionsFrame &o = apFrames().options;
+  bool fr = apfOptionsFresh(), L = live() && k.rotValid, on = fr && (o.flags & OPT_POINT);
+  bool rf = fr && (o.flags & OPT_ROLL_FREE);
+  const int16_t cx = 832, cy = 352, R = 125, RC = R + 12;           // RC: what a redraw clears, the nose's triangle included
+  if (part(0, "frame")) {
+    frame("POINTING");
+    TC(F16(), cx, cy - RC - 18, "N", TFT_YELLOW); TC(F12(), cx, cy + RC + 2, "S", C_LBL);
+    T(F12(), cx + RC + 4, cy - 6, "E", C_LBL);     TR(F12(), cx - RC - 4, cy - 6, "W", C_LBL);
+    T(F12(), 658, 530, "cyan: target", TFT_CYAN); TR(F12(), 1008, 530, "yellow: the nose", TFT_YELLOW);
+  }
+  if (!g_liveTick && !g_force) return;
+  char s[112];
+  snprintf(s, sizeof s, "p|%d|%d|%.0f|%.0f|%.0f|%.0f|%d", L, fr, (double)(L ? k.heading : 0), (double)(L ? k.pitch : 0),
+           (double)o.heading, (double)o.pitch, on);
+  auto at = [&](float hdg, float pitch, float &x, float &y) {         // the zenith at the centre, the nadir at the rim
+    float r = (90.0f - pitch) / 180.0f * R, a = (hdg - 90.0f) * (float)M_PI / 180.0f;
+    x = cx + r * cosf(a); y = cy + r * sinf(a);
+  };
+  if (part(1, s)) {
+    TFT.fillCircle(cx, cy, RC, C_BG);
+    TFT.drawCircle(cx, cy, R, C_FRAME);
+    TFT.drawCircle(cx, cy, R / 2, C_DIM_GREY());                     // the horizon: pitch 0
+    dashH(cx - R, cx + R, cy, C_DIM_GREY()); dashV(cx, cy - R, cy + R, C_DIM_GREY());
+    T(F12(), cx + 4, cy - R / 2 - 14, "0\xB0", C_LBL);
+    float tx = 0, ty = 0, nx = 0, ny = 0;
+    if (fr) { at(o.heading, o.pitch, tx, ty); diamond((int16_t)tx, (int16_t)ty, 9, on ? TFT_CYAN : TFT_GREY); }
+    if (L) {
+      at(k.heading, k.pitch, nx, ny);
+      if (fr) for (int i = 1; i < 10; i += 2) {                     // dashes from the nose to the target
+        float a = i / 10.0f, b = (i + 1) / 10.0f;
+        TFT.drawLine((int16_t)(nx + (tx - nx) * a), (int16_t)(ny + (ty - ny) * a), (int16_t)(nx + (tx - nx) * b), (int16_t)(ny + (ty - ny) * b), C_LBL);
+      }
+      vessel((int16_t)nx, (int16_t)ny);
+    } else TC(F16(), cx, cy + 30, "NO ATTITUDE", C_DIM_GREY());
+  }
+  char b[24];
+  if (on) snprintf(b, sizeof b, "%.1f\xB0", (double)o.error); else snprintf(b, sizeof b, "---");
+  snprintf(s, sizeof s, "e|%s", b);
+  if (part(2, s)) window(918, 196, 90, "ERROR", b, on ? (o.error < 2 ? TFT_GREEN : TFT_ORANGE) : C_DIM_GREY());
+  char r[24];
+  if (rf) snprintf(r, sizeof r, "FREE"); else if (fr) snprintf(r, sizeof r, "%+.0f\xB0", (double)o.roll); else snprintf(r, sizeof r, "---");
+  snprintf(s, sizeof s, "r|%s|%.0f|%d", r, (double)(L ? k.roll : 0), L);
+  if (part(3, s)) {
+    window(656, 196, 90, "ROLL TGT", r, rf ? C_LBL : TFT_CYAN);
+    if (L) snprintf(b, sizeof b, "%+.0f\xB0", (double)k.roll); else snprintf(b, sizeof b, "---");
+    window(656, 494, 90, "ROLL", b, L ? TFT_GREEN : C_DIM_GREY());
+  }
+  uint8_t set = fr && (o.flags & OPT_DAP_B) ? 1 : 0;
+  if (fr) snprintf(b, sizeof b, "%s %.1f\xB0/s", set ? "B" : "A", (double)o.set[set][DAP_RATE]); else snprintf(b, sizeof b, "---");
+  snprintf(s, sizeof s, "d|%s", b);
+  if (part(4, s)) window(888, 494, 120, "DAP  RATE", b, fr ? (set ? TFT_ORANGE : TFT_GREEN) : C_DIM_GREY());
+}
+
 /*-------------------------------------------------------------------------------------
   API
 -------------------------------------------------------------------------------------*/
 bool panelHas(uint8_t p) {
-  switch (p) { case 11: case 30: case 35: case 63: case 81: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
+  switch (p) { case 31: case 11: case 30: case 35: case 63: case 81: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
   return false;
 }
 bool panelShown(const DskyView &v) { return settings().instruments && !v.menu && !v.info && panelHas(v.program); }
@@ -1231,6 +1288,7 @@ void panelDraw(const DskyView &v, bool full) {
     case 11: pageAscent(); break;
     case 30: pageOrbital(); break;
     case 35: pageRendezvous(); break;
+    case 31: pagePointing(); break;
     case 20: pageOrbitData(); break;
     case 21: pageManeuver(); break;
     case 22: pageEntry(); break;

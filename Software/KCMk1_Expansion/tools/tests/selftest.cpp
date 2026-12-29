@@ -409,8 +409,8 @@ static void testOtherPages() {
   CHECK(dskyView().highlight == 5, "the index keeps its highlight (ROVER)");
   keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_EXEC });
   CHECK(dskyProgram() == 30, "the index: encoder and EXEC open OPS 30");
-  ops(0); act(9);
-  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 9 EXEC opens SPEC 20 over OPS 0");
+  ops(0); act(10);
+  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 10 EXEC opens SPEC 20 over OPS 0");
   ops(81);
   CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
 
@@ -932,7 +932,7 @@ static void testPrograms() {
   ops(0);
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 23, "the index lists 23 pages (6 autopilots, OPS 1 and 2, the SPECs)");
+  CHECK(dskyView().rowCount == 25, "the index lists 25 pages (7 autopilots, OPS 1 and 2, the SPECs)");
   goRow(13);
   CHECK(dskyView().highlight == 13 && dskyView().top == 3, "ITEM 14: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -1932,6 +1932,113 @@ static void testSpecs() {
   ops(0); tick(200);
 }
 
+// The master options (0.13.0, E-48; master 0.20.0): SPEC 25 DAP, OPS 31 POINTING, ENG FAIL
+static void opts(uint8_t flags, float pitch = 0, float hdg = 0, float roll = 0, float err = 0, uint8_t reason = 0, uint8_t age = 255,
+                 std::initializer_list<float> a = { 100, 10, 0, 30 }, std::initializer_list<float> bset = { 40, 2, 3, 15 }) {
+  std::vector<uint8_t> b(LEN_OPTIONS, 0);
+  b[0] = SYNC_OPTIONS; b[1] = flags; b[2] = reason; b[3] = age;
+  put(b, 4, pitch); put(b, 8, hdg); put(b, 12, roll); put(b, 16, err);
+  int i = 0; for (float v : a) put(b, 20 + 4 * i++, v);
+  i = 0; for (float v : bset) put(b, 36 + 4 * i++, v);
+  mwrite(b);
+}
+static void testOptions() {
+  printf("options: SPEC 25 DAP (0.13.0)\n");
+  spCancel(0); orb60(0, 0, 0); summary(0, 0, 0, 0, 0); press(K_MSGRST);
+  ops(0); tick(100);
+  const uint8_t S25 = SPEC_BASE + 25;
+  spec(25); tick(100);
+  CHECK(dskyProgram() == S25 && !strcmp(dskyPageName(S25), "DAP") && dskyView().rowCount == 9, "SPEC 25 DAP: 9 rows");
+  CHECK(!rs(S25, 1).hasValue, "no 0xB6 frame: no values");
+  opts(OPT_ROLL_FREE); tick(100);
+  CHECK(rs(S25, 0).text && !strcmp(rs(S25, 0).text, "A") && rs(S25, 1).value == 100 && rs(S25, 1).engaged == 1 &&
+        rs(S25, 6).value == 2 && rs(S25, 6).engaged == -1, "the frame: A in use (its rows marked), B RATE 2");
+  shot("SPEC25_DAP");
+  ackAll();
+  type("ITEM 6 +60 EXEC");
+  CHECK(cmdIs(status(), 0x74, 60.0f), "ITEM 6 +60 EXEC: 0x74 60 (B AUTH)");
+  ackAll();
+  opts(OPT_ROLL_FREE, 0, 0, 0, 0, 0, 255, { 100, 10, 0, 30 }, { 60, 2, 3, 15 }); tick(100);
+  CHECK(!dskyView().refused && rs(S25, 5).value == 60, "echoed: no REFUSED");
+  type("ITEM 2 +5 EXEC");
+  CHECK(dskyView().err && extQueued() == 0, "AUTH 5 %%: out of range, ERR");
+  press(K_RESUME);
+  type("ITEM 3 +2.5 +1.5 EXEC");
+  bool chained = cmdIs(status(), 0x71, 2.5f); ackHead();
+  CHECK(chained && cmdIs(status(), 0x72, 1.5f), "ITEM 3 +2.5 +1.5 EXEC: RATE A 2.5, MAX-G A 1.5");
+  ackAll();
+  CHECK(!strcmp(dskySoftLabel(2), "A <> B"), "softkey C: A <> B");
+  press(K_C);
+  CHECK(cmdIs(status(), 0x68, 1.0f), "C: 0x68 1, B");
+  ackAll();
+  opts(OPT_ROLL_FREE | OPT_DAP_B); tick(100);
+  CHECK(rs(S25, 0).text && !strcmp(rs(S25, 0).text, "B") && rs(S25, 5).engaged == 1, "B in use");
+  act(1);
+  CHECK(cmdIs(status(), 0x68, 0.0f), "ITEM 1 EXEC: 0x68 0, back to A");
+  ackAll();
+
+  printf("options: OPS 31 POINTING (0.13.0)\n");
+  ops(31); tick(100);
+  CHECK(dskyProgram() == 31 && dskyView().rowCount == 6 && !strcmp(dskyPageName(31), "POINTING"), "OPS 31 POINTING: 6 rows");
+  CHECK(rs(31, 3).note[0] && !strcmp(rs(31, 3).note, "FREE") && rs(31, 5).text && !strcmp(rs(31, 5).text, "B"), "ROLL FREE; DAP B");
+  type("ITEM 2 +10 +90 +0 EXEC");
+  bool p1 = cmdIs(status(), 0x6B, 10.0f); ackHead();
+  bool p2 = cmdIs(status(), 0x6C, 90.0f); ackHead();
+  CHECK(p1 && p2 && cmdIs(status(), 0x6D, 0.0f), "ITEM 2 +10 +90 +0 EXEC: pitch, heading, roll");
+  ackAll();
+  type("ITEM 2 -95 EXEC");
+  CHECK(dskyView().err && extQueued() == 0, "pitch -95: ERR");
+  press(K_RESUME);
+  act(1);
+  CHECK(cmdIs(status(), 0x6A, 1.0f) && dskyView().pendingRow == 0, "ITEM 1 EXEC: 0x6A 1, pending");
+  ackAll();
+  opts(OPT_POINT | OPT_DAP_B, 10, 90, 0, 4.2f); summary(0, 0, 0, SUM_ORB_POINT, 0); tick(100);
+  CHECK(dskyView().pendingRow < 0 && rs(31, 0).engaged == 1 && fabsf(rs(31, 0).value - 4.2f) < 1e-4f, "echoed: HOLD on, error 4.2");
+  CHECK(rs(0, 6).engaged == 1, "the index shows POINTING engaged (summary bit 7)");
+  shot("OPS31_Pointing");
+  act(4);
+  CHECK(cmdIs(status(), 0x6D, PT_ROLL_FREE), "ITEM 4 EXEC: ROLL FREE (1e9)");
+  ackAll();
+  opts(OPT_POINT | OPT_ROLL_FREE | OPT_DAP_B, 10, 90, 0, 1.0f); tick(100);
+  CHECK(!dskyView().refused, "echoed");
+  act(5);
+  CHECK(cmdIs(status(), 0x6E, 1.0f), "ITEM 5 EXEC: NOW");
+  ackAll();
+  CHECK(!strcmp(dskySoftLabel(2), "DAP"), "softkey C: DAP");
+  press(K_C);
+  CHECK(dskyProgram() == S25 && dskyView().ops == 31, "C: SPEC 25 over OPS 31");
+  press(K_RESUME);
+  opts(OPT_ROLL_FREE | OPT_DAP_B, 10, 90, 0, 0, 22, 0); summary(0, 0, 0, 0, 0); tick(200);
+  CHECK(spFaultCount() && !strcmp(spFaultAt(0).text, "A/P INHIB") && spFaultAt(0).src == 31, "dropped with A/P INHIB: a message from P31");
+  press(K_MSGRST);
+  opts(OPT_ROLL_FREE); tick(100);
+
+  printf("options: ENG FAIL and FINISH (0.13.0)\n");
+  ops(30); tick(100);
+  orb60(0, BP_MODE_CIRC, BP_PHASE_ABORT, 1, 0, {}, 33, 0); opts(OPT_ROLL_FREE | OPT_FINISH); tick(200);
+  CHECK(spFaultCount() && !strcmp(spFaultAt(0).text, "ENG"), "the burn stopped: ENG on the message line");
+  CHECK(spView().request == RQ_FINISH && !strcmp(spView().rqText, "ENG FAIL  PRO stage + finish"), "the request: ENG FAIL  PRO stage + finish");
+  ops(11); tick(100);
+  CHECK(spView().request == RQ_FINISH, "on any page");
+  ackAll();
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x67, 0.0f) && !spView().request, "PRO: 0x67 FINISH");
+  ackAll();
+  opts(OPT_ROLL_FREE | OPT_FINISH_ARMED); tick(200);
+  CHECK(!spView().request && spFaultCount() && !strcmp(spFaultAt(0).text, "FINISH ARMED"), "re-planned for later: FINISH ARMED");
+  opts(OPT_ROLL_FREE); tick(100);
+  opts(OPT_ROLL_FREE | OPT_FINISH); tick(100);
+  CHECK(spView().request == RQ_FINISH, "offered again");
+  press(K_RESUME);
+  tick(300);
+  CHECK(!spView().request && extQueued() == 0, "RESUME declines: not asked again while the offer stands");
+  opts(OPT_ROLL_FREE); tick(100); opts(OPT_ROLL_FREE | OPT_FINISH); tick(100);
+  CHECK(spView().request == RQ_FINISH, "a new offer asks again");
+  opts(OPT_ROLL_FREE); tick(100);
+  CHECK(!spView().request, "the offer lapses: the request goes");
+  press(K_MSGRST); orb60(0, 0, 0); ops(0); tick(100);
+}
+
 int main() {
   setvbuf(stdout, nullptr, _IONBF, 0);
   spHostPrompts(false);                          // the checklist request is tested in testSpecs
@@ -1950,6 +2057,7 @@ int main() {
   testPanels();
   testRendezvous();
   testSpecs();
+  testOptions();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

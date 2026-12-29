@@ -121,7 +121,7 @@ static void tc(const ILI9341_t3_font_t *f, int16_t x, int16_t y, int16_t w, int1
 }
 
 // The panel's fonts carry the degree sign at 0xB0
-static const char *units(const RowDef *d) { return !strcmp(d->units, "deg") ? "\xB0" : d->units; }
+static const char *units(const RowDef *d) { return !strcmp(d->units, "deg") ? "\xB0" : !strcmp(d->units, "deg/s") ? "\xB0/s" : d->units; }
 
 // "12 300" style thousands, the consoles' look; decimals kept
 static void groupDigits(const char *in, char *out, size_t n) {
@@ -281,11 +281,19 @@ static uint8_t stripItems(StripItem *it) {
     for (auto &r : rm) if (s.rover & r.bit) { if (it[n].modes[0]) strncat(it[n].modes, "  ", 39 - strlen(it[n].modes)); strncat(it[n].modes, r.name, 39 - strlen(it[n].modes)); }
     n++;
   }
+  // 0.13.0 (E-48): POINT while it holds; DAP B while B is in use (A, the default, needs no note)
+  const OptionsFrame &op = f.options;
+  if ((s.orbital & SUM_ORB_POINT) || (apfOptionsFresh() && (op.flags & OPT_POINT))) {
+    it[n].tag = "POINT";
+    if (apfOptionsFresh()) snprintf(it[n].modes, 40, "HOLD %.1f\xB0", (double)op.error); else snprintf(it[n].modes, 40, "HOLD");
+    n++;
+  }
+  if (apfOptionsFresh() && (op.flags & OPT_DAP_B)) { it[n].tag = "DAP"; snprintf(it[n].modes, 40, "B"); n++; }
   return n;
 }
 
 static void drawStrip(const DskyView &v) {
-  StripItem it[5];
+  StripItem it[7];
   uint8_t n = stripItems(it);
   const KspData &k = ksp();
   char vessel[56];                                     // right of the strip: the vessel, or why none
@@ -399,6 +407,11 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
     case SPEC_BASE + 26: case SPEC_BASE + 27: case SPEC_BASE + 28: case SPEC_BASE + 55:
       snprintf(txt, n, v.masterSilent ? "NO MASTER" : "EXEC SENDS"); col = v.masterSilent ? TFT_ORANGE : TFT_LIGHT_GREY; break;
     case SPEC_BASE + 91: snprintf(txt, n, "FIRMWARE"); col = TFT_LIGHT_GREY; break;
+    case 31: if (apfOptionsFresh() && (f.options.flags & OPT_POINT)) { snprintf(txt, n, "HOLDING"); col = TFT_GREEN; } break;
+    case SPEC_BASE + 25:
+      if (!apfOptionsFresh()) { snprintf(txt, n, v.masterSilent ? "NO MASTER" : "NO DATA"); col = TFT_ORANGE; }
+      else { snprintf(txt, n, "IN USE  %s", (f.options.flags & OPT_DAP_B) ? "B" : "A"); col = (f.options.flags & OPT_DAP_B) ? TFT_ORANGE : TFT_GREEN; }
+      break;
   }
 }
 
@@ -467,10 +480,12 @@ static bool rightTaken(const DskyView &v) { return panelShown(v); }
 static const char *const P00_TEXT[] = { "Ascent to orbit", "Burns: node, apsides, inclination, circle",
                                         "Match planes, transfer, kill, approach", "Descent, hover, braking, entry",
                                         "Hold modes", "Cruise, heading, target, follow",
+                                        "Hold a pitch, heading and roll",
                                         "The manual's configuration checklists", "The flight: summary, events, graphs",
                                         "Apsides, period, circularising", "The node, the burn, the stage's dV",
                                         "The atmosphere: when, how fast, how steep", "Impact time and speed, gravity",
-                                        "dV and burn time against the orbit", "Toggle an action group",
+                                        "dV and burn time against the orbit", "Autopilot limits A and B",
+                                        "Toggle an action group",
                                         "Send KSP a key", "Camera mode",
                                         "Hohmann to an altitude, a moon, a planet", "Distance, closure, time to",
                                         "To an inclination at the next node", "Warp to an event or a time",
@@ -569,7 +584,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   else if (d->kind == RK_DATA) { progValueText(v.program, r, val, sizeof val); valFg = progHeld(v.program) ? TFT_ORANGE : TFT_WHITE; }
   else if (entry) { char g[32]; groupDigits(v.entryText, g, sizeof g); snprintf(val, sizeof val, "%s%s%s", g, d->units[0] && strcmp(d->units, "deg") ? " " : "", units(d)); valFg = bad ? TFT_RED : C_ENTRY; }
   else if (sent) { valueText(d, sentV, val, sizeof val); valFg = C_SENT; }
-  else if (d->setOp && s.hasValue) { valueText(d, s.value, val, sizeof val); valFg = (d->kind == RK_MODE && s.engaged == 1) ? TFT_GREEN : TFT_LIGHT_GREY; }
+  else if (d->setOp && s.hasValue) { valueText(d, s.value, val, sizeof val); valFg = ((d->kind == RK_MODE || d->kind == RK_SETTING) && s.engaged == 1) ? TFT_GREEN : TFT_LIGHT_GREY; }   // a setting engaged: SPEC 25's set in use
   else if (s.note[0]) { snprintf(val, sizeof val, "%s", s.note); valFg = s.engaged == 1 ? TFT_GREEN : TFT_LIGHT_GREY; }   // 0.10.0
   else if (s.hasValue && d->kind == RK_ARM && v.program == 30 && r == 0) { snprintf(val, sizeof val, "%.1f m/s", (double)s.value); valFg = TFT_LIGHT_GREY; }   // NODE: its dV
   else if (s.hasValue && v.program == 63 && r == 2) { snprintf(val, sizeof val, "IGN %.0f m", (double)s.value); valFg = TFT_LIGHT_GREY; }

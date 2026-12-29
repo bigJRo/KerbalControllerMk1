@@ -13,6 +13,18 @@ static ApFrames g_f;
 const ApFrames &apFrames() { return g_f; }
 void apfReset() { memset(&g_f, 0, sizeof g_f); }
 
+bool apfIngestOptions(const uint8_t *b, uint8_t n) {
+  if (n != LEN_OPTIONS || b[0] != SYNC_OPTIONS) return false;
+  OptionsFrame &o = g_f.options;
+  o.flags = b[1]; o.reason = b[2]; o.reasonAge = b[3];
+  float f[12]; memcpy(f, b + 4, sizeof f);
+  o.pitch = f[0]; o.heading = f[1]; o.roll = f[2]; o.error = f[3];
+  memcpy(o.set, f + 4, sizeof o.set);
+  o.valid = true; o.ms = millis(); if (!o.ms) o.ms = 1;
+  return true;
+}
+bool apfOptionsFresh() { const OptionsFrame &o = g_f.options; return o.valid && millis() - o.ms < 3000; }
+
 static void floats(float *dst, const uint8_t *src, int count) { memcpy(dst, src, 4 * count); }
 
 bool apfIngest(const uint8_t *b, uint8_t n) {

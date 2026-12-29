@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 12
+#define KCM_EXP_VERSION_MINOR 13
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -59,6 +59,7 @@ static const uint8_t SYNC_ORBITAL    = 0xA8, LEN_ORBITAL  = 60, LEN_ORBITAL_OLD 
 static const uint8_t SYNC_LANDING    = 0xA9, LEN_LANDING  = 44;
 static const uint8_t SYNC_SUMMARY    = 0xAA, LEN_SUMMARY  = 9;
 static const uint8_t SYNC_VERSIONS   = 0xB5, LEN_VERSIONS = 19;   // 0.11.0: the units' firmware versions (master 0.19.0; V91)
+static const uint8_t SYNC_OPTIONS    = 0xB6, LEN_OPTIONS  = 52;   // 0.13.0: DAP, POINTING, FINISH (master 0.20.0; E-48)
 static const uint8_t EXT_PUSH_MAX    = 64;    // the target's receive buffer
 
 static const uint8_t CMD_QUEUE_SLOTS = 16;    // 15 usable: one slot tells full from empty
