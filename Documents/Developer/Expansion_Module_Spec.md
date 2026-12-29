@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.48 (Draft)  
+**Version:** 0.49 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -252,15 +252,15 @@ Nothing is refused because a list is open: a checklist informs, it never blocks 
 
 | Board | Designator | Description |
 |-------|------------|-------------|
-| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **Rev D, board V2.0 (2026-12-28 export, released 2026-12-29); not built.** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up R20 on /RESET; 10 kΩ local I2C pull-ups R22, R23); TCA8418 keypad scanner U4 with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the six unused keypad pins; SN74AHCT1G125 LED data level shifter U5 on 5V_LED with a 470 Ω series resistor (R21); 34-pin keyboard connector CN2, which also carries the encoder and its 3.3 V supply (§7.4). RJ45 link jack CN1 with ESD clamps D2, D3 (§3.1); 47 Ω series on EXT_INT_1 (R19); 4.7 kΩ pull-up on EXT_INT_2 (R16); RST through a 10 kΩ pull-up (R17), then 100 Ω (R18) in series with 100 nF (C12) to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 (D1) + polyfuse (F1) input protection, MPM3610 U2 (5 V for the panel and Teensy), MPM3610 U3 (5V_LED for the key LEDs and the level shifter), AP2112K U1 (3.3 V); each MPM3610 has EN pulled up from its input through 100 kΩ (R3, R6), 10 µF input (C5, C7) and 22 µF output (C4, C6), as the main controller's boards |
-| Keyboard Matrix PCB | KC-01-2711 (schematic) / 2712 (board) | **Rev C, board V1.0 (2026-12-28 export, released 2026-12-29); not built.** 32 switches in 4 rows of 8 with their diodes and LEDs, the bulk capacitor, and the encoder with its pull-ups and filters (§7.4, §7.5); 4 layers |
+| Expansion Main Board | KC-01-2701 (schematic) / 2702 (board) | **Rev D, board V2.0 (2026-12-29 export, released 2026-12-29); not built.** Teensy 4.1 on headers (H1, H2); the display circuit of the KC-01-1911 V2.1 (40-pin panel header H3 for the LT7683 bus, backlight and touch; 10 kΩ pull-up R20 on /RESET; 10 kΩ local I2C pull-ups R22, R23); TCA8418 keypad scanner U4 with 1 µF + 100 nF decoupling and 10 kΩ pull-ups on INT, RESET and the six unused keypad pins; SN74AHCT1G125 LED data level shifter U5 on 5V_LED with a 470 Ω series resistor (R21); 34-pin keyboard connector CN2, which also carries the encoder and its 3.3 V supply (§7.4). RJ45 link jack CN1 with ESD clamps D2, D3 (§3.1); 47 Ω series on EXT_INT_1 (R19); 4.7 kΩ pull-up on EXT_INT_2 (R16); RST through a 10 kΩ pull-up (R17), then 100 Ω (R18) in series with 100 nF (C12) to ground at the Teensy; no LTC4311 and no I2C pull-ups on EXT (the Ctrl Module has them). Power: SS34 (D1) + polyfuse (F1) input protection, MPM3610 U2 (5 V for the panel and Teensy), MPM3610 U3 (5V_LED for the key LEDs and the level shifter), AP2112K U1 (3.3 V); each MPM3610 has EN pulled up from its input through 100 kΩ (R3, R6), 10 µF input (C5, C7) and 22 µF output (C4, C6), as the main controller's boards |
+| Keyboard Matrix PCB | KC-01-2711 (schematic) / 2712 (board) | **Rev C, board V1.0 (2026-12-29 export, released 2026-12-29); not built.** 32 switches in 4 rows of 8 with their diodes and LEDs, the bulk capacitor, and the encoder with its pull-ups and filters (§7.4, §7.5); 2 layers |
 | 7" panel | ER-TFT070A2-6-5633 | The main displays' panel and capacitive touch, on the main board's panel header |
 
 **Rev A (2026-12-21).** The board was revised from the Rev - draft of 2026-11-23 in three ways, and is otherwise unchanged net for net (checked against both IPC netlists): (1) the 10-way terminal block CN1 for the GX16-10 is replaced by the RJ45 jack CN1 with ESD clamps D2, D3 (E-29); (2) both converters take the pre-order review fix that the main controller's boards and the 7" display driver already have (`Preorder_Review.md` 1.1, 1.2, 1.2a, 7.4.14; E-28): EN pulled up from IN through 100 kΩ 0402 (UNI-ROYAL 0402WGF1003TCE, C25741) close to pin 17 in place of the EN–IN link (the EN pin's internal clamp needs at least 55 kΩ at 12 V), 10 µF input (Samsung CL21B106KAYQNNE, C3039694) and 22 µF output (Samsung CL21A226MAQNNNE, C45783); (3) the EXT_INT_1 resistor R19 is a 47 Ω 0402 (UNI-ROYAL 0402WGF470JTCE, C25118) in place of the 0603 (C23182). Parts were renumbered. 5V and 5V_LED are separate nets in both netlists, and the resistor values match this section (E-24).
 
 **Rev B (2026-12-24).** The encoder moves from its own board on header H4 to the keyboard PCB (§7.5), so the encoder board is not used and H4 is gone. CN2 is re-pinned to bring the encoder over the ribbon: ENC_A, BTN_EN, 3V3 and ENC_B on pins 1–4, and the keypad lines, 5V_LED and grounds moved to suit (§7.4); 3V3 comes from U1, so the encoder's pull-ups never put more than 3.3 V on a Teensy pin. ENC_A and ENC_B change places on the Teensy (pins 29 and 30, §4.1). Everything else is unchanged net for net (checked against the Rev A IPC netlist); the outline is unchanged.
 
-**Rev D (2026-12-28 export; E-47).** For the 32-key keyboard: the TCA8418's COL7 goes to CN2 as COLUMN_7 and its pull-up R11 is removed (twelve 10 kΩ resistors left); CN2 is re-pinned to match the Rev C keyboard (§7.4). Checked against the Rev C netlist: nothing else changed; the outline is unchanged. Rev C (2026-12-25) was a rename only.
+**Rev D (2026-12-28 and 2026-12-29 exports; E-47).** For the 32-key keyboard: the TCA8418's COL7 goes to CN2 as COLUMN_7 and its pull-up R11 is removed (twelve 10 kΩ resistors left); CN2 is re-pinned to match the Rev C keyboard (§7.4). Checked against the Rev C netlist: nothing else changed; the outline is unchanged. The re-export of 2026-12-29 swaps CN2 pins 5 and 6 (pin 5 open, pin 6 GND) to match the keyboard, and touches up the routing; every net is one copper island. Rev C (2026-12-25) was a rename only.
 
 **Retired:** the Expansion Routing Board (KC-01-EX10) and the Expansion Teensy Carrier (KC-01-EX23), merged into the main board in v0.6; KC-01-EX30 and EX31 (v0.3 display boards); KC-01-EX22 (v0.3 encoder board), replaced by the existing Encoder Carrier in v0.8, which in turn gave way to the encoder on the keyboard PCB in v0.16. No KC-01-1911 is used in the expansion.
 
@@ -379,14 +379,14 @@ The 32 switches are wired as a 4-row × 8-column matrix with one diode per key (
 
 ### 7.3 Per-Key RGB Backlight
 
-One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of the keyboard PCB and shines through a cutout into the Choc V1 housing. The 32 LEDs are daisy-chained DOUT → DIN from LED1 (key A), left to right and top to bottom, so LEDn lights SWn. LED_DIN comes in from the Expansion Main Board on the keyboard connector (pin 33), from the SN74AHCT1G125 level shifter through 470 Ω (the LEDs run at 5 V and need a 5 V data level); LED_DOUT returns on pin 6 and is not used. A 100 µF capacitor (C33) holds up the 5 V rail against the LEDs' switching current. Each LED has a 100 nF decoupling capacitor (C1–C32, C1525) placed close to VDD. The 5 V reaches the LEDs on an inner plane (§7.4).
+One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of the keyboard PCB and shines through a cutout into the Choc V1 housing. The 32 LEDs are daisy-chained DOUT → DIN from LED1 (key A), left to right and top to bottom, so LEDn lights SWn. LED_DIN comes in from the Expansion Main Board on the keyboard connector (pin 33), from the SN74AHCT1G125 level shifter through 470 Ω (the LEDs run at 5 V and need a 5 V data level); LED_DOUT returns on pin 5 and is not used. A 100 µF capacitor (C33) holds up the 5 V rail against the LEDs' switching current. Each LED has a 100 nF decoupling capacitor (C1–C32, C1525) placed close to VDD. The 5 V reaches the LEDs through a pour on the top layer (§7.4).
 
 ### 7.4 Keyboard PCB (KC-01-2711 / 2712)
 
 | Parameter | Value |
 |-----------|-------|
 | Board dimensions | 180 mm × 112 mm, six M3 mounting holes (M1–M6) |
-| Layers | 4 (JLC04161H-7628): signals on the outer layers, a 5 V plane and a GND plane inside |
+| Layers | 2 (JLCPCB standard): a 5 V pour on the top layer, a GND pour on the bottom; every net checked as one copper island (`Preorder_Review.md` 17.7) |
 | Key grid | 21 mm × 21 mm |
 | Switch footprint | Kailh Choc V1, direct solder (hand solder after JLCPCB assembly) |
 | LED placement | SK6812MINI-EA reverse mount on the back, cutout per key (32 routed cutouts 3.60 × 3.20 mm) |
@@ -405,9 +405,9 @@ One SK6812MINI-EA (LCSC C5378731) per key sits reverse-mounted on the back of th
 | 9, 10, 7, 8 | COLUMN_4, COLUMN_5, COLUMN_6, COLUMN_7 |
 | 23, 24, 21, 22 | ROW_0, ROW_1, ROW_2, ROW_3 |
 | 33 | LED_DIN |
-| 6 | LED_DOUT (not used; no connection on the main board) |
+| 5 | LED_DOUT (not used; no connection on the main board) |
 | 13–18 | 5 V (5V_LED from MPM3610 B) |
-| 5, 11, 12, 19, 20, 25–28, 34 | GND |
+| 6, 11, 12, 19, 20, 25–28, 34 | GND |
 
 **BOM (Rev C):**
 
@@ -736,7 +736,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
-| E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` 0.5: questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered; to be built. Boards released for it (2026-12-29): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 4 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). When accepted it replaces D11, D14 and the keying of §7 and §8; the master is unchanged | Design |
+| E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` 0.5: questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered; to be built. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). When accepted it replaces D11, D14 and the keying of §7 and §8; the master is unchanged | Design |
 
 ---
 
@@ -802,3 +802,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.46 | 2026-12-28 | **E-46 built** (expansion 0.11.0, master 0.19.0; `Expansion_Verbs.md` 0.6). **§7.6:** VERB no longer reserved; the lamps are six. **§9.2:** the versions frame 0xB5 and opcodes 0x63–0x66 (I2C spec 2.31) |
 | 0.47 | 2026-12-29 | E-47, the Shuttle-inspired interface: design for review (`Expansion_Interface_Design.md` 0.1), checked against the owner's `KerbSKY Complete.step` (2026-12-28) |
 | 0.48 | 2026-12-29 | The boards for E-47 released: keyboard Rev C and main board Rev D (exports of 2026-12-28). **§5.1–5.3:** board revisions, the 32-key LED power (the backlight cap is now required), the panel as revised. **§7.1–7.5:** the 4 × 8 keyboard, matrix, LED chain, the new CN1 pinout, BOM (SW1–SW32, D1–D32, LED1–LED32, C1–C33, SW33, R1–R5, C34, C35) and encoder; §7.6 marked as the 0.11.0 mapping |
+| 0.49 | 2026-12-29 | The owner's re-exports of 2026-12-29, released at the same revisions: the keyboard on 2 layers (§5.1, §7.4); connector pins 5 and 6 swapped at both ends, LED_DOUT now on pin 5 (§7.3, §7.4) |

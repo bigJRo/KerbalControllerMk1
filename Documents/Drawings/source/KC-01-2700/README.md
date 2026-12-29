@@ -13,18 +13,21 @@ withdrawn). The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-2700.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout, layer colours (`package_docs` 1234: no assembly drawing) | all drawings |
-| `SCH_KC-01-2701_..._2026-12-28.pdf` | EasyEDA Pro schematic export | 2701 SCH |
-| `Gerber_KC-01-2702_..._2026-12-28.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files, probe-test data | 2702 PWB, 2704 PLACE |
-| `IPC-D-356A_KC-01-2702_..._2026-12-28.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
-| `BOM_KC-01-2702_..._2026-12-28.csv` | EasyEDA BOM export (UTF-16, tab separated) | 2703 BOM, 2704 PLACE |
-| `PickAndPlace_KC-01-2702_..._2026-12-28.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2704 PLACE |
-| `ProPrj_KC-01-2700_..._2026-12-28.epro2` | EasyEDA Pro project | reference |
+| `SCH_KC-01-2701_..._2026-12-29.pdf` | EasyEDA Pro schematic export | 2701 SCH |
+| `Gerber_KC-01-2702_..._2026-12-29.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files, probe-test data | 2702 PWB, 2704 PLACE |
+| `IPC-D-356A_KC-01-2702_..._2026-12-29.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
+| `BOM_KC-01-2702_..._2026-12-29.csv` | EasyEDA BOM export (UTF-16, tab separated) | 2703 BOM, 2704 PLACE |
+| `PickAndPlace_KC-01-2702_..._2026-12-29.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2704 PLACE |
+| `ProPrj_KC-01-2700_..._2026-12-29.epro2` | EasyEDA Pro project | reference |
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
 
 ## Export history
 
+- **Rev D re-issued, 2026-12-29 export** (`Preorder_Review.md` 17.7): CN2 pins 5 and 6 swapped (pin 5 open, pin 6
+  GND) to match the keyboard's re-export; routing touched up (two more vias). BOM and placement unchanged. Copper check
+  of all four layers: every net one island, no shorts. DRC: not reported.
 - **Rev D, 2026-12-28 export, released 2026-12-29** (board V2.0; `Preorder_Review.md` 17): for the 32-key keyboard
   (spec E-47). CN2 is re-pinned to match the Rev C keyboard's CN1 (COLUMN_7 on pin 8, the column, row, 5V_LED and
   GND pins moved; ENC_A, BTN_EN, 3V3, ENC_B stay on 1–4, LED_DIN on 33); the TCA8418's COL7 (U4 pin 16) goes to

@@ -36,9 +36,9 @@
       "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-28.pdf",
-  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-28.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-28.csv",
+  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-29.pdf",
+  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.csv",
   "sch_sheets": [
     {
       "rows": [
@@ -360,5 +360,5 @@
   "place_polarised": [
     "D1"
   ],
-  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-28.zip"
+  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.zip"
 }

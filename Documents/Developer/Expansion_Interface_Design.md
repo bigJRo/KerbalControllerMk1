@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.6 (boards released)  
+**Version:** 0.7 (boards released)  
 **Date:** 2026-12-29  
 **Status:** The firmware is not built. The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
@@ -338,9 +338,9 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Board or part | Change |
 |---|---|
-| **Keyboard PCB (KC-01-2711 / 2712)** | **Done: Rev C (export of 2026-12-28, released 2026-12-29).** 32 switches (SW1–SW32) and diodes in a 4 × 8 matrix on the 21 mm grid, row by row from A; 32 SK6812MINI-EA LEDs chained from LED1 at A, left to right and top to bottom, each with its 100 nF (C1–C32); the bulk capacitor is C33; the encoder SW33 above RESUME with R1–R5, C34, C35; 4 layers (5 V and GND planes), 180 × 112 mm, six mounting holes; the switches soldered directly (question 7). Not ordered |
-| **Keyboard connector CN1 / CN2** | **Done.** The owner re-pinned the 34-pin connector rather than use pin 34: COLUMN_7 is on pin 8 and the rest moved to suit (spec §7.4). Both ends match pin for pin |
-| **Expansion Main Board (KC-01-2701 / 2702)** | **Done: Rev D (export of 2026-12-28).** The TCA8418's COL7 goes to CN2 and its 10 kΩ pull-up (R11) is gone; CN2 re-pinned to match the keyboard. Nothing else changed (checked against the Rev C netlist) |
+| **Keyboard PCB (KC-01-2711 / 2712)** | **Done: Rev C (exports of 2026-12-28 and 2026-12-29, released 2026-12-29).** 32 switches (SW1–SW32) and diodes in a 4 × 8 matrix on the 21 mm grid, row by row from A; 32 SK6812MINI-EA LEDs chained from LED1 at A, left to right and top to bottom, each with its 100 nF (C1–C32); the bulk capacitor is C33; the encoder SW33 above RESUME with R1–R5, C34, C35; 2 layers (5 V pour on top, GND on the bottom), 180 × 112 mm, six mounting holes; the switches soldered directly (question 7). Not ordered |
+| **Keyboard connector CN1 / CN2** | **Done.** The owner re-pinned the 34-pin connector rather than use pin 34: COLUMN_7 is on pin 8, LED_DOUT on pin 5, and the rest moved to suit (spec §7.4). Both ends match pin for pin |
+| **Expansion Main Board (KC-01-2701 / 2702)** | **Done: Rev D (exports of 2026-12-28 and 2026-12-29).** The TCA8418's COL7 goes to CN2 and its 10 kΩ pull-up (R11) is gone; CN2 re-pinned to match the keyboard. Nothing else changed (checked against the Rev C netlist) |
 | **Keycaps (E-17)** | 32 MBK caps, single legends (§2.1), was 25 |
 | **Enclosure** | As modelled (§2.4), with any change from question 7 |
 
@@ -381,6 +381,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.7 | 2026-12-29 | §7.1: the boards re-issued from the re-exports of 2026-12-29 (keyboard on 2 layers, LED_DOUT on pin 5) |
 | 0.6 | 2026-12-29 | §7.1: the boards are released, the keyboard as Rev C and the main board as Rev D; the connector re-pinned (COLUMN_7 on pin 8) in place of the pin-34 proposal |
 | 0.5 | 2026-12-29 | Question 7 closed: the switches are soldered. Every question answered |
 | 0.4 | 2026-12-29 | §2.4 against the 22:27 revision: the encoder pocket, no clashes left. Question 7 has only the switch mounting open |

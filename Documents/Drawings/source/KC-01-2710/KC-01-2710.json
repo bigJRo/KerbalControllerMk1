@@ -16,10 +16,10 @@
     "3": "RELEASED",
     "4": "RELEASED"
   },
-  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-28.pdf",
-  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-28.zip",
-  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-28.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-28.csv",
+  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-29.pdf",
+  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.zip",
+  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.csv",
   "sch_sheets": [
     {
       "scale": 0.38,
@@ -118,97 +118,45 @@
       "name": "Top Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
-      "use": "Switch pins, signals, GND pour"
-    },
-    {
-      "layer": "",
-      "name": "Prepreg",
-      "material": "7628, RC 49%",
-      "thickness": "0.210",
-      "use": ""
-    },
-    {
-      "layer": "2",
-      "name": "PWR PL",
-      "material": "Copper 0.5 oz",
-      "thickness": "0.015",
-      "use": "+5 V plane (5V)"
+      "use": "Switch pins, signals, 5V pour"
     },
     {
       "layer": "",
       "name": "Core",
       "material": "FR-4",
-      "thickness": "1.065",
+      "thickness": "1.53",
       "use": ""
     },
     {
-      "layer": "3",
-      "name": "GND",
-      "material": "Copper 0.5 oz",
-      "thickness": "0.015",
-      "use": "Ground plane (GND)"
-    },
-    {
-      "layer": "",
-      "name": "Prepreg",
-      "material": "7628, RC 49%",
-      "thickness": "0.210",
-      "use": ""
-    },
-    {
-      "layer": "4",
+      "layer": "2",
       "name": "Bottom Layer",
       "material": "Copper 1 oz",
       "thickness": "0.035",
       "use": "Components, signals, GND pour"
     }
   ],
-  "stackup_note": "JLCPCB JLC04161H-7628. Finished thickness 1.6 mm ±10 %.",
+  "stackup_note": "JLCPCB standard 2-layer. Finished thickness 1.6 mm ±10 %.",
   "layers": [
     {
       "layer": "1",
       "name": "Top Layer",
       "file": "Gerber_TopLayer.GTL",
-      "net": "Switch pins, signals, GND pour",
+      "net": "Switch pins, signals, 5V pour",
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "The key switches solder to this side; the GND pour fills the open area."
+        "The key switches solder to this side; the 5V pour fills the open area and feeds the key LEDs and C33."
       ]
     },
     {
       "layer": "2",
-      "name": "PWR PL",
-      "file": "Gerber_InnerLayer1.G1",
-      "net": "5V plane",
-      "copper": "0.5 oz",
-      "color": "#b9770e",
-      "notes": [
-        "The 5V plane feeds the key LEDs, their decoupling capacitors and C33. A small 5V pour on the bottom layer sits at C33.",
-        "Plane connections to through-hole pads use thermal reliefs; vias of other nets pass through clearances."
-      ]
-    },
-    {
-      "layer": "3",
-      "name": "GND",
-      "file": "Gerber_InnerLayer2.G2",
-      "net": "GND plane",
-      "copper": "0.5 oz",
-      "color": "#1e8449",
-      "notes": [
-        "GND is the ground reference for both outer layers.",
-        "Plane connections to through-hole pads use thermal reliefs; vias of other nets pass through clearances."
-      ]
-    },
-    {
-      "layer": "4",
       "name": "Bottom Layer",
       "file": "Gerber_BottomLayer.GBL",
       "net": "Components, signals, GND pour",
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts and the reverse-mounted LEDs over their cutouts."
+        "Component side: all SMT parts and the reverse-mounted LEDs over their cutouts; the GND pour fills the open area."
       ]
     }
   ],
@@ -237,15 +185,15 @@
     }
   ],
   "fab_notes": [
-    "1. Material: FR-4, 1.6 mm, 4 layers, JLCPCB JLC04161H-7628 stackup (sheet 1 table).",
-    "2. Copper: 1 oz outer, 0.5 oz inner. Surface finish: lead-free HASL.",
+    "1. Material: FR-4, 1.6 mm, 2 layers, JLCPCB standard (sheet 1 table).",
+    "2. Copper: 1 oz both sides. Surface finish: lead-free HASL.",
     "3. Solder mask black, silkscreen white, both sides. Vias tented.",
     "4. Fabricate to IPC-6012 Class 2. Electrical test 100 %.",
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
     "7. Minimum trace width 0.20 mm. Smallest hole Ø0.30 (vias) on Ø0.61 pads: 0.15 mm annular ring.",
     "8. 32 routed LED cutouts, 3.60 × 3.20 mm. The LED pads sit 0.10 mm from the cutout edge by design (SK6812MINI-EA reverse mount); keep the pads full size.",
-    "9. The 6 plated mounting holes (M1–M6) are not connected to any net; keep them isolated on all layers.",
+    "9. The 6 plated mounting holes (M1–M6) are not connected to any net; keep them isolated on both layers.",
     "10. No controlled impedance, slots (other than the LED cutouts), castellations, edge plating or gold fingers."
   ],
   "bom_notes": [
@@ -519,7 +467,7 @@
     ],
     [
       "C",
-      "4 × 8 keys (SW1–SW32), 4 layers, 180 × 112; CN1 re-pinned",
+      "4 × 8 keys (SW1–SW32), 180 × 112; CN1 re-pinned",
       "2026-12-29",
       "J. Kerman"
     ]

@@ -12,18 +12,22 @@ The released PDFs are in `Documents/Drawings`.
 |---|---|---|
 | `KC-01-2710.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout and per-sheet scales, layer colours, extra BOM lines | all drawings |
 | `Views_KC-01-2710_KerbSKY_Keyboard_2026-12-28.pdf` | Left, top, front and isometric views of the Rev C card at 1:1, hidden-line projections of the keyboard card in the owner's `KerbSKY Complete.step` (2026-12-28 22:27 PST) by `tools/kc_step_views.py` (polygon algorithm, 0.05 mm). Item 3 (90000001) is the MBK keycap; the model's key top is its own shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
-| `SCH_KC-01-2711_..._2026-12-28.pdf` | EasyEDA Pro schematic export | 2711 SCH |
-| `Gerber_KC-01-2712_..._2026-12-28.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
-| `IPC-D-356A_KC-01-2712_..._2026-12-28.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
-| `BOM_KC-01-2712_..._2026-12-28.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
-| `PickAndPlace_KC-01-2712_..._2026-12-28.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
-| `ProPrj_KC-01-2710_..._2026-12-28.epro2` | EasyEDA Pro project | reference |
+| `SCH_KC-01-2711_..._2026-12-29.pdf` | EasyEDA Pro schematic export | 2711 SCH |
+| `Gerber_KC-01-2712_..._2026-12-29.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
+| `IPC-D-356A_KC-01-2712_..._2026-12-29.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
+| `BOM_KC-01-2712_..._2026-12-29.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
+| `PickAndPlace_KC-01-2712_..._2026-12-29.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
+| `ProPrj_KC-01-2710_..._2026-12-29.epro2` | EasyEDA Pro project | reference |
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
 
 ## Export history
 
+- **Rev C re-issued, 2026-12-29 export** (`Preorder_Review.md` 17.7): rerouted on 2 layers (5V pour on top, GND on
+  the bottom; 46 vias); CN1 pins 5 and 6 swapped (LED_OUT on 5, GND on 6), with main board Rev D's matching
+  re-export. BOM and placement unchanged. Copper check: every net one island, no shorts. The stackup, layer sheets
+  and fab notes are back to 2 layers; the schematic crops and the assembly views are unchanged. DRC: not reported.
 - **Rev C, 2026-12-28 export, released 2026-12-29** (board V1.0; `Preorder_Review.md` 17): the 32-key keyboard for
   the Shuttle-inspired interface (spec E-47). 4 × 8 matrix, SW1–SW32 row by row with D1–D32 (anode on the row) and
   LED1–LED32 chained left to right, top to bottom, decoupled by C1–C32; C33 the 100 µF; encoder SW33 above the
