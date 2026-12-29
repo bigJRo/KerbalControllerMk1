@@ -397,3 +397,18 @@ the new boards. Not built.
 | 16.2 | Check of the exports: both IPC netlists match their schematics; the 34-pin connector is the same pin for pin at both ends (CN2 pin 6, LED_DOUT, is open on the main board, as before); against Rev A the main board changes only on CN2 and H1 pins 21 / 22 (ENC_A, ENC_B swapped: now Teensy pins 29, 30) and loses H4; keyboard outline 147 × 100 mm with R3 corners and six mounting holes (the Rev - notch is gone), outline closed as before. DRC (owner, 2026-12-24): main board no errors; keyboard 100 errors, all the LED pads 0.10 mm from their own cutouts (4 pads × 25 LEDs against the 0.152 mm rule), by design and accepted as in Rev - (PWB note 8) | KC-01-2700, 2710 sources | Done |
 | 16.3 | Fit in the enclosure model of 2026-12-24: no interferences; encoder on the old axis within 0.25 mm, 0.5 mm radial clearance in its Ø7.5 hole; RJ45 and USB-C panel mounts 10 mm further back (about 40 mm free in front of them); Teensy USB clear for 35 mm. About 1 mm of bushing thread shows through the 3 mm panel, too little for the nut: no nut, the keyboard standoffs locate the encoder (owner, 2026-12-24; spec E-30 closed) | Expansion enclosure | Done |
 
+## 17. The 32-key keyboard (2026-12-29)
+
+The owner's EasyEDA exports of 2026-12-28 for the Shuttle-inspired interface (`Expansion_Module_Spec.md` E-47,
+`Expansion_Interface_Design.md`), released as KC-01-2710 to 2714 Rev C (keyboard, board V1.0) and KC-01-2701 to 2704
+Rev D (main board, board V2.0). Not built, not ordered.
+
+| # | Item | Where | Status |
+|---|---|---|---|
+| 17.1 | Keyboard: 32 keys in 4 rows of 8 on the 21 mm grid (SW1–SW32 row by row, D1–D32 anode on the row line, LED1–LED32 chained left to right and top to bottom with C1–C32); C33 the 100 µF; the encoder SW33 above RESUME with R1–R5, C34, C35 (the Rev A circuit renumbered); 4 layers with 5 V and GND planes; 180 × 112 mm, six mounting holes, 32 LED cutouts. The switches are soldered (owner, 2026-12-29) | KC-01-2711 / 2712 | Done |
+| 17.2 | The 34-pin connector is re-pinned for COLUMN_7 (on pin 8) rather than taking pin 34. The first keyboard export alone would have put the keyboard's 5 V pins on main board Rev C grounds; the main board was re-exported to match: CN2 re-pinned, TCA8418 COL7 (pin 16) to COLUMN_7, its pull-up R11 removed | KC-01-2712, 2702 | Done |
+| 17.3 | Check of the exports: the two connectors match pin for pin (main board names 5V_LED for the keyboard's 5V; CN2 pin 6, LED_DOUT, open as before); the keyboard netlist matches its schematic; against Rev C the main board changes only at CN2, U4 pin 16 and R11. DRC reports were not sent with these exports | KC-01-2700, 2710 sources | Done; DRC not reported |
+| 17.4 | Fit, in the owner's `KerbSKY Complete.step` of 2026-12-28 22:27 PST: no interferences; keycaps 2.48 mm proud of the face, the screen opening 158.3 × 90 mm, the encoder body in a 16 × 16 × 1.5 mm pocket in the plate, the keyboard on 30 mm standoffs (`Expansion_Interface_Design.md` §2.4) | Expansion enclosure | Done |
+| 17.5 | Drawings: KC-01-2710 Rev C's views are projected from the keyboard card in that model (`kc_step_views.py`; the hot-swap sockets still in the model left out, as the switches are soldered), as there is no Fusion drawing of the new card; PWB at 5:4, layers and placement at 3:2 for the larger board | KC-01-2710 to 2714 Rev C | Done |
+| 17.6 | Key LED power: full white on 32 keys would draw about 1.4 A at 5 V, above the key-LED MPM3610's 1.2 A, so the firmware's 0.9 A backlight cap (E-02) must stay and must count 32 LEDs when E-47 is built (spec §5.2) | Expansion firmware | Open (with E-47) |
+

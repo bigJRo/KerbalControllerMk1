@@ -2,28 +2,41 @@
 
 # KC-01-2710 KerbSKY Keyboard: drawing sources
 
-**Renamed (owner, 2026-12-25):** the keyboard is now titled "KerbSKY Keyboard" (KC-01-2710 to 2714 Rev B), no design change. The source exports (schematic PDF, Gerbers, BOM and placement CSVs, Fusion assembly drawing) keep their file names and their own "Expansion" text until they are next exported.
+**Renamed (owner, 2026-12-25):** the keyboard is titled "KerbSKY Keyboard" (KC-01-2710 to 2714 from Rev B). The EasyEDA exports keep the file names and their own "Expansion" text.
 
 Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711 and PCB KC-01-2712,
-all Rev A).
+now Rev C).
 The released PDFs are in `Documents/Drawings`.
 
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-2710.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout and per-sheet scales, layer colours, extra BOM lines | all drawings |
-| `Fusion_KC-01-2710_..._2026-12-24.pdf` | Fusion 360 assembly drawing of the Rev A card (views and parts list). Item 3 (90000001) is the MBK keycap; the model's key top is a placeholder shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
-| `SCH_KC-01-2711_..._2026-12-24.pdf` | EasyEDA Pro schematic export | 2711 SCH |
-| `Gerber_KC-01-2712_..._2026-12-24.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
-| `IPC-D-356A_KC-01-2712_..._2026-12-24.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
-| `BOM_KC-01-2712_..._2026-12-24.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
-| `PickAndPlace_KC-01-2712_..._2026-12-24.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
-| `ProPrj_KC-01-2710_..._2026-12-24.epro2` | EasyEDA Pro project | reference |
+| `Views_KC-01-2710_KerbSKY_Keyboard_2026-12-28.pdf` | Left, top, front and isometric views of the Rev C card at 1:1, hidden-line projections of the keyboard card in the owner's `KerbSKY Complete.step` (2026-12-28 22:27 PST) by `tools/kc_step_views.py` (polygon algorithm, 0.05 mm). Item 3 (90000001) is the MBK keycap; the model's key top is its own shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
+| `SCH_KC-01-2711_..._2026-12-28.pdf` | EasyEDA Pro schematic export | 2711 SCH |
+| `Gerber_KC-01-2712_..._2026-12-28.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
+| `IPC-D-356A_KC-01-2712_..._2026-12-28.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
+| `BOM_KC-01-2712_..._2026-12-28.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
+| `PickAndPlace_KC-01-2712_..._2026-12-28.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
+| `ProPrj_KC-01-2710_..._2026-12-28.epro2` | EasyEDA Pro project | reference |
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
 
 ## Export history
 
+- **Rev C, 2026-12-28 export, released 2026-12-29** (board V1.0; `Preorder_Review.md` 17): the 32-key keyboard for
+  the Shuttle-inspired interface (spec E-47). 4 × 8 matrix, SW1–SW32 row by row with D1–D32 (anode on the row) and
+  LED1–LED32 chained left to right, top to bottom, decoupled by C1–C32; C33 the 100 µF; encoder SW33 above the
+  top-right key with R1–R5, C34, C35 (the Rev A circuit, renumbered). CN1 re-pinned (COLUMN_7 on pin 8); main board
+  Rev D matches it. 4 layers (JLC04161H-7628: 5V plane on layer 2, GND on layer 3), 180 × 112 mm, six mounting
+  holes, 32 LED cutouts. The netlist matches the schematic. DRC: not reported with this export.
+  The schematic is now one larger page, so its crops are new; the encoder block masks a corner of the EasyEDA title
+  block (`masks`, new in `kc_package.py`). PWB at 5:4, layer and placement sheets at 3:2 for the larger board.
+- **Assembly drawing Rev C, 2026-12-29:** no Fusion drawing of the Rev C card, so the views are projected from the
+  owner's `KerbSKY Complete.step`: the keyboard card's 267 solids (board, parts, switches, keycaps, encoder and knob)
+  picked by their box, without the panel, the standoffs and screws, and the 32 hot-swap sockets still in the model
+  (the switches are soldered), then moved so the board's corner is the origin. Balloons on sheet 2 are placed from the
+  projected model points.
 - **Assembly drawing Rev A, 2026-12-24:** views from the owner's Fusion export of the Rev A card with the encoder
   and its knob (item 4, B0DTZ1ZWLK, 15 × 15 mm); orthographic views now at 5:4 so the knob fits. SW26 is fitted by
   JLCPCB (it is in the BOM, C143797). Standoffs and screws are left to the module's mechanical assembly drawing.

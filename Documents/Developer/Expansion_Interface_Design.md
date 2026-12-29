@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.5 (questions answered)  
+**Version:** 0.6 (boards released)  
 **Date:** 2026-12-29  
-**Status:** Design only. Nothing is built. The keyboard, the main board and the keycaps are not ordered, so the hardware changes here can still be made.
+**Status:** The firmware is not built. The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
 The expansion was designed around Apollo's DSKY: PROG, VERB and NOUN, and a numbered list of rows worked with highlight and PRO (spec D11). After reviewing the Apollo, Shuttle, Orion and Crew Dragon interfaces, the owner chose **one interface, inspired by the Space Shuttle's keyboard and displays but not copying them** (owner, 2026-12-29):
 
@@ -338,9 +338,9 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Board or part | Change |
 |---|---|
-| **Keyboard PCB (KC-01-2711 / 2712)** | 32 switches and diodes in a 4 × 8 matrix on the 21 mm grid; 32 SK6812MINI-EA LEDs chained from LED_0 at A, left to right and top to bottom; 32 decoupling capacitors (C2–C33); the encoder SW26 above column 8 at the model's position; the board 180 × 112 mm with the model's mounting holes; the switches soldered directly, no hot-swap sockets (question 7). Not ordered yet |
-| **Keyboard connector CN1 / CN2** | One more column, **COLUMN_7**. Proposed on **pin 34**, today a GND (eleven other GND pins remain), on both boards |
-| **Expansion Main Board (KC-01-2701 / 2702)** | Route the TCA8418's **COL7** to CN2 pin 34 and remove its 10 kΩ pull-up (spec §7.2). Nothing else: the TCA8418 handles up to 8 × 10 |
+| **Keyboard PCB (KC-01-2711 / 2712)** | **Done: Rev C (export of 2026-12-28, released 2026-12-29).** 32 switches (SW1–SW32) and diodes in a 4 × 8 matrix on the 21 mm grid, row by row from A; 32 SK6812MINI-EA LEDs chained from LED1 at A, left to right and top to bottom, each with its 100 nF (C1–C32); the bulk capacitor is C33; the encoder SW33 above RESUME with R1–R5, C34, C35; 4 layers (5 V and GND planes), 180 × 112 mm, six mounting holes; the switches soldered directly (question 7). Not ordered |
+| **Keyboard connector CN1 / CN2** | **Done.** The owner re-pinned the 34-pin connector rather than use pin 34: COLUMN_7 is on pin 8 and the rest moved to suit (spec §7.4). Both ends match pin for pin |
+| **Expansion Main Board (KC-01-2701 / 2702)** | **Done: Rev D (export of 2026-12-28).** The TCA8418's COL7 goes to CN2 and its 10 kΩ pull-up (R11) is gone; CN2 re-pinned to match the keyboard. Nothing else changed (checked against the Rev C netlist) |
 | **Keycaps (E-17)** | 32 MBK caps, single legends (§2.1), was 25 |
 | **Enclosure** | As modelled (§2.4), with any change from question 7 |
 
@@ -381,6 +381,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.6 | 2026-12-29 | §7.1: the boards are released, the keyboard as Rev C and the main board as Rev D; the connector re-pinned (COLUMN_7 on pin 8) in place of the pin-34 proposal |
 | 0.5 | 2026-12-29 | Question 7 closed: the switches are soldered. Every question answered |
 | 0.4 | 2026-12-29 | §2.4 against the 22:27 revision: the encoder pocket, no clashes left. Question 7 has only the switch mounting open |
 | 0.3 | 2026-12-29 | §2.4 against the revised model: keycaps 2.48 mm proud, screen opening 158.3 × 90, and the encoder's body now 1.33 mm into the plate |

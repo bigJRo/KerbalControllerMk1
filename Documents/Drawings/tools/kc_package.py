@@ -765,7 +765,8 @@ def doc_sch(cfg, work):
     """Schematic sheets built from blocks cut out of the EasyEDA pages.
 
     Each sheet is {"rows": [row, ...]}; a row is a list of columns and a column is a list of
-    blocks stacked top to bottom. Block: {page, crop:[x0,y0,x1,y1] in page pt (top-down), label}.
+    blocks stacked top to bottom. Block: {page, crop:[x0,y0,x1,y1] in page pt (top-down), label,
+    optional masks: [[x0,y0,x1,y1], ...] page-pt areas inside the crop to white out}.
     Every block is drawn at one scale (sch_scale, mm per pt) on every sheet. Rows are stretched
     to the full drawing width, columns to the row height, and each circuit is centred in its
     box with its label at the bottom left. The block group is centred vertically between the
@@ -819,6 +820,9 @@ def doc_sch(cfg, work):
                     s.add(f'<svg x="{cx:.3f}" y="{cy:.3f}" width="{w:.3f}" height="{h:.3f}" '
                           f'viewBox="{x0} {y0} {x1 - x0} {y1 - y0}" overflow="hidden">'
                           f'<use href="#sch-page-{b["page"]}" xlink:href="#sch-page-{b["page"]}"/></svg>')
+                    for m0, n0, m1, n1 in b.get("masks", []):   # white-out [x0, y0, x1, y1], page pt, inside the crop
+                        s.add(f'<rect x="{cx + (m0 - x0) * k:.3f}" y="{cy + (n0 - y0) * k:.3f}" '
+                              f'width="{(m1 - m0) * k:.3f}" height="{(n1 - n0) * k:.3f}" fill="#ffffff" stroke="none"/>')
                     s.text(x + 2.0, by + bh - 1.7, b["label"], size=3.0, c=SCH_LABEL)
                     by += bh
                 x += cw
