@@ -37,6 +37,7 @@ static volatile bool    g_blReady;
 static Slot             g_frames[6];          // 0xA5 … 0xAA
 static Slot             g_panelSlot;          // 0xA3, the panel-state frame (0.7.0)
 static Slot             g_verSlot;            // 0xB5, the versions (0.11.0, master 0.19.0; V91)
+static Slot             g_winSlot;            // 0xA1, the launch window (0.16.0, master 0.23.0)
 static Slot             g_optSlot;            // 0xB6, DAP, POINTING, FINISH (0.13.0, master 0.20.0)
 static volatile uint32_t g_ctlCount;          // CONTROL writes seen (ISR)
 
@@ -90,6 +91,9 @@ static void onReceive(int n) {
   } else if (n == LEN_VERSIONS && tmp[0] == SYNC_VERSIONS) {
     for (int i = 0; i < n; i++) g_verSlot.b[i] = tmp[i];
     g_verSlot.n = (uint8_t)n; g_verSlot.ready = true;
+  } else if (n == LEN_WINDOW && tmp[0] == SYNC_WINDOW) {
+    for (int i = 0; i < n; i++) g_winSlot.b[i] = tmp[i];
+    g_winSlot.n = (uint8_t)n; g_winSlot.ready = true;
   } else if (n == LEN_OPTIONS && tmp[0] == SYNC_OPTIONS) {
     for (int i = 0; i < n; i++) g_optSlot.b[i] = tmp[i];
     g_optSlot.n = (uint8_t)n; g_optSlot.ready = true;
@@ -116,6 +120,7 @@ void extTargetBegin() {
   g_panelSlot.ready = false;
   g_verSlot.ready = false;
   g_optSlot.ready = false;
+  g_winSlot.ready = false;
   interrupts();
   EXT_BUS.begin(ADDR_EXPANSION);
   EXT_BUS.onReceive(onReceive);
@@ -193,6 +198,14 @@ void extTargetService() {
     if (r) { n = g_optSlot.n; for (int i = 0; i < n; i++) b[i] = g_optSlot.b[i]; g_optSlot.ready = false; }
     interrupts();
     if (r && apfIngestOptions(b, n)) g_framesRx++;
+  }
+  {
+    uint8_t b[EXT_PUSH_MAX], n = 0; bool r;
+    noInterrupts();
+    r = g_winSlot.ready;
+    if (r) { n = g_winSlot.n; for (int i = 0; i < n; i++) b[i] = g_winSlot.b[i]; g_winSlot.ready = false; }
+    interrupts();
+    if (r && apfIngestWindow(b, n)) g_framesRx++;
   }
   publish();
 }

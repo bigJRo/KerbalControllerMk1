@@ -46,15 +46,26 @@ enum : uint8_t { DAP_AUTH = 0, DAP_RATE, DAP_MAXG, DAP_BANK };
 static const float PT_ROLL_FREE = 1.0e9f;       // ROLL FREE, sent as the roll
 static const uint8_t SUM_ORB_POINT = 0x80;      // summary byte 4 bit 7: POINT engaged
 
+// The launch window frame 0xA1 (0.16.0, master 0.23.0; Expansion_Autopilot_Modes.md §9.6), sent
+// while P11 (or P12) is on screen with WINDOW on
+struct WindowFrame   { bool valid; uint8_t page, mode, side, flags;
+                       float angleAt, phase, phaseErr, tWindow, azimuth, leftover, lead, searched, inc, insertion; uint32_t ms; };
+static const uint8_t LW_OFF = 0, LW_AN = 1, LW_DN = 2, LW_AUTO = 3, LW_PLANE = 0, LW_PHASE = 1;
+static const uint8_t LWF_ON = 0x01, LWF_DN = 0x02, LWF_NOPASS = 0x04, LWF_PHASE = 0x08, LWF_NOPHASE = 0x10,
+                     LWF_ANYTIME = 0x20, LWF_LATE = 0x40, LWF_VALID = 0x80;
+static const uint8_t AP_PHASE_WAIT = 12;       // the ascent's phase while waiting for the window
+
 struct ApFrames {
   AscentFrame ascent; AircraftFrame aircraft; RoverFrame rover;
   OrbitalFrame orbital; LandingFrame landing; SummaryFrame summary;
-  OptionsFrame options;
+  OptionsFrame options; WindowFrame window;
   uint32_t lastMs[6];          // millis() of the last frame of each kind (0xA5 … 0xAA)
 };
 
 // Flag bits (the master's idl*Flags helpers)
 static const uint8_t ASC_ARMED = 0x01, ASC_SOUTH = 0x02, ASC_ROLL = 0x04;
+// 0.16.0 (master 0.23.0): the launch window's bits
+static const uint8_t ASC_WINDOW = 0x08, ASC_WIN_DN = 0x10, ASC_NOPASS = 0x20, ASC_PHASE = 0x40, ASC_NOPHASE = 0x80;
 static const uint8_t ACF_ANY = 0x01;
 static const uint8_t ROV_CRUISE = 0x01, ROV_RHDG = 0x02, ROV_RTGT = 0x04, ROV_TGT_AVAIL = 0x20, ROV_FOLLOW = 0x40;
 static const uint8_t ORB_ARMED = 0x01, ORB_EXEC = 0x02, ORB_WARP = 0x04, ORB_STAGE = 0x08, ORB_APPR = 0x40;
@@ -68,6 +79,8 @@ static const uint8_t LO_CHUTE_ARMED = 0x01, LO_DROGUE_FIRED = 0x02, LO_MAIN_FIRE
 
 bool apfIngest(const uint8_t *b, uint8_t n);     // one frame from the master; false = wrong length or sync
 bool apfIngestOptions(const uint8_t *b, uint8_t n);   // the 0xB6 frame (0.13.0)
-bool apfOptionsFresh();                         // one within 3 s
+bool apfOptionsFresh();
+bool apfIngestWindow(const uint8_t *b, uint8_t n);    // the 0xA1 frame (0.16.0)
+bool apfWindowFresh();                          // one within 3 s, with WINDOW on in the ascent frame                         // one within 3 s
 const ApFrames &apFrames();
 void apfReset();

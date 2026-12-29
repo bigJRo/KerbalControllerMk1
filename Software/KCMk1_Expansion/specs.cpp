@@ -505,6 +505,7 @@ bool spRequest(uint8_t rq, uint8_t prog, int8_t row) {
     case RQ_FAR:         snprintf(g_v.rqText, sizeof g_v.rqText, "KILL REL FAR?  PRO arm"); break;
     case RQ_MATCH_FIRST: snprintf(g_v.rqText, sizeof g_v.rqText, "MATCH FIRST?  PRO arm"); break;
     case RQ_TGT_FAR:     snprintf(g_v.rqText, sizeof g_v.rqText, "TGT FAR?  PRO engage"); break;
+    case RQ_WINDOW:      snprintf(g_v.rqText, sizeof g_v.rqText, (apFrames().ascent.flags & ASC_NOPASS) ? "NO PASS?  PRO arm" : "NO PHASE?  PRO arm"); break;
     case RQ_CHECKLIST:   snprintf(g_v.rqText, sizeof g_v.rqText, "CHECKLIST %s OPEN  PRO open",
                                   g_clPrompt >= 0 ? clList((uint8_t)g_clPrompt)->section : ""); break;
     case RQ_RESTART:     snprintf(g_v.rqText, sizeof g_v.rqText, "RESTART?  PRO"); break;
@@ -529,7 +530,7 @@ void spAnswer(bool yes) {
   uint8_t rq = g_v.request, prog = g_v.rqProg; int8_t row = g_v.rqRow;
   spCancel(0);
   switch (rq) {
-    case RQ_FAR: case RQ_MATCH_FIRST: case RQ_TGT_FAR: dskyAnswer(rq, yes, prog, row); break;
+    case RQ_FAR: case RQ_MATCH_FIRST: case RQ_TGT_FAR: case RQ_WINDOW: dskyAnswer(rq, yes, prog, row); break;
     case RQ_CHECKLIST:
       if (yes && g_clPrompt >= 0) dskyOpenChecklist((uint8_t)g_clPrompt);
       else g_clDismissed = g_clPhase;         // RESUME: not again in this phase (question 4)

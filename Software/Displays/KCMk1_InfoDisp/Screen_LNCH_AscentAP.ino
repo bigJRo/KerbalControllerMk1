@@ -159,6 +159,7 @@ const char *apPhaseName(uint8_t p) {
   switch (p) {
     case 1: return "VERTICAL"; case 2: return "GRAVITY TURN"; case 3: return "COAST";
     case 4: return "CIRCULARIZE"; case 5: return "COMPLETE"; case 6: return "ABORT";
+    case 12: return "WAIT";          // 1.33.0: on the pad for the launch window (master 0.23.0, E-37)
     default: return "IDLE";
   }
 }
@@ -168,6 +169,7 @@ static uint16_t apPhaseColor(uint8_t p) {
     case 3: case 4: return TFT_CYAN;
     case 5:         return TFT_SKY;
     case 6:         return TFT_RED;
+    case 12:        return TFT_CYAN;
     default:        return TFT_DARK_GREY;
   }
 }

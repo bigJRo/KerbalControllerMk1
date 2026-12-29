@@ -479,6 +479,10 @@ The transport is unchanged. New opcodes:
 | `0x38` | `ENGAGE_FOLLOW` | 1/0 | `hpEngage(HP_MODE_FOLLOW, on)` |
 | `0x39` | `SET_FOLLOW_RANGE` | m | `hpSetFollowRange(v)` |
 | `0x3A` | `SET_STOP_DIST` | m | `hpSetStopDist(v)` |
+| `0x3B` | `SET_WINDOW` | 0 off, 1 AN, 2 DN, 3 nearer | `lwSetWindow(v)` (master 0.23.0, E-37) |
+| `0x3C` | `SET_LEAD` | s | `lwSetLead(v)` |
+| `0x3D` | `SET_WINDOW_MODE` | 0 PLANE, 1 PHASE | `lwSetMode(v)` |
+| `0x3E` | `SET_PHASE` | ° | `lwSetPhase(v)` |
 | `0x40`–`0x43` | `ARM_NODE`, `ARM_AP`, `ARM_PE`, `ARM_INC` | 1 arm / 0 disarm | `bpArm(mode, on)` |
 | `0x44` | `ENGAGE_APPR` | 1/0 | `bpEngageApproach(on)` |
 | `0x45` | `ARM_CIRC` | 0 disarm / 1 at Ap / 2 at Pe | `bpArmCirc(at)` — the expansion's (master 0.18.0; `Expansion_Autopilot_Modes.md` §2) |
@@ -518,7 +522,8 @@ unchanged.
 
 | Sync | Console | Length | Layout |
 |------|---------|--------|--------|
-| `0xA5` | ASCENT | 40 | unchanged |
+| `0xA5` | ASCENT | 40 | unchanged, except (master 0.23.0, E-37): byte 1 bits 3–7 the launch window (WINDOW on, the DN window, NO PASS, PHASE, PHASE not met); byte 2 phase 12 WAIT; in WAIT float [6] the launch azimuth and [8] the time to launch, s |
+| `0xA1` | (expansion only) | 46 | the launch window, while OPS 11 is shown with WINDOW on: page, mode, side, flags, then ten floats (I2C spec §15.5) |
 | `0xA6` | AIRCRAFT AP | **48** | as before, `latMode` 3 = NAV, `pitchMode` 5 = GS, float [8] = gs angle, [9] = cmdThrottle |
 | `0xA7` | ROVER AP | **36** | as before plus flags bit6 follow, floats [5] followRange, [6] stopDist, [7] cmdWheel |
 | `0xA8` | ORBITAL | 60 to the expansion, its first 52 to Information Display 2 (master 0.18.0) | byte 1 flags: bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 targetAvailable, bit5 nodeAvailable, bit6 apprEngaged; byte 2 mode (0 none, 1 NODE, 2 AP, 3 PE, 4 INC, 5 CIRC, 6 MATCH, 7 KILL, 8 TRANSFER); byte 3 phase (0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARPING, 5 BURN, 6 DONE, 7 ABORT; a re-plan returns to 1 PLANNED with reason REPLAN); byte 4 reason (25–32 for the rendezvous modes: TOO CLOSE, TGT SOI, ALIGNED, FAR, MATCH FIRST, NO ORBIT, NO Ap, Pe IN ATMOSPHERE; 33 ENG, a flameout, master 0.20.0); byte 5 reasonAge; byte 6 the mode's choice (CIRC 1 Ap / 2 Pe; MATCH 1 AN / 2 DN; KILL bit1 FAR, bit2 KILL NOW, bit3 on RCS; TRANSFER bit0 lowering, bit1 MATCH FIRST; else 0); byte 7 bit0 KILL armed by TRANSFER; floats [0] targetAp, [1] targetPe, [2] targetInc (MATCH: the relative inclination), [3] apprRate, [4] apprDist, [5] dvTotal, [6] dvRemaining, [7] tIgnition, [8] burnDuration, [9] accelEst, [10] cmdThrottle; expansion only: [11] closest-approach distance (m), [12] time to it (s) |

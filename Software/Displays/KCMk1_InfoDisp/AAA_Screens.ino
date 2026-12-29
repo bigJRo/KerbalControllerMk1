@@ -735,7 +735,12 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
       if (state.rvFlags & 0x40) add("FOLLOW");
     } break;
     default: {   // ascent
-      add(state.apPhase == 0 ? "ARMED" : apPhaseName(state.apPhase));
+      if (state.apPhase == 12) {           // 1.33.0: WINDOW T-mm:ss, the time to launch in float 8 (E-37)
+        long s = labs(lroundf(state.apDynPressure)); char w[24];
+        if (s >= 3600) snprintf(w, sizeof w, "WINDOW T-%ld:%02ld:%02ld", s / 3600, (s / 60) % 60, s % 60);
+        else snprintf(w, sizeof w, "WINDOW T-%02ld:%02ld", s / 60, s % 60);
+        add(w);
+      } else add(state.apPhase == 0 ? "ARMED" : apPhaseName(state.apPhase));
       abort = (state.apPhase == 6);
     } break;
   }

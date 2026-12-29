@@ -213,7 +213,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 32;  // 1.32.0: landing byte 3 split, ENTRY bit 0 and TGT bits 1-5 (E-36); 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 33;  // 1.33.0: ascent phase 12 WAIT and the banner's WINDOW T- (the launch window, E-37); 1.32.0: landing byte 3 split, ENTRY bit 0 and TGT bits 1-5 (E-36); 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -392,7 +392,7 @@ struct AppState {
   float     apCmdPitch     = 0.0f;    // deg above horizon (commanded)
   float     apCmdHeading   = 0.0f;    // deg azimuth (commanded)
   float     apCmdThrottle  = 0.0f;    // 0..1 (commanded)
-  float     apDynPressure  = 0.0f;    // Pa (dynamic pressure)
+  float     apDynPressure  = 0.0f;    // Pa (dynamic pressure); in phase 12 WAIT the time to launch, s (1.33.0)
 
   // Hold-mode autopilot — status echoed from Controller_Main (HoldStatus over I2C, the
   // 44-byte aircraft frame and the 28-byte rover frame; Hold_Mode_Autopilot.md §8.2).

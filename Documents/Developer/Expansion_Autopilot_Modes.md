@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.3 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9)  
+**Version:** 1.4 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9)  
 **Date:** 2026-12-27  
-**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
+**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The launch window is built: master 0.23.0, expansion 0.16.0, Information Display 1.33.0 (§9.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
@@ -14,7 +14,7 @@
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
-| 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
+| 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written); built (§9.9) |
 | 9 | E-36 | TGT (landing) | P63 | §10, answers taken; built (§10.9) |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | §11, answers taken |
 | 11 | E-40 | Event sequencer | P03 SEQUENCER | §12, answers taken |
@@ -661,6 +661,33 @@ PLANE (§9.2) gives the two windows a day. PHASE keeps only those windows at whi
 - **Ends WAIT:** as PLANE; a target whose orbit changes (it burns) moves the window, and the countdown with it.
 
 PHASE (§9.8) was taken as written by the owner on 2026-12-28.
+
+### 9.9 As built (2026-12-29)
+
+Built in master 0.23.0 (`launch_window.*`, the ascent autopilot's WAIT; selftest stage 14), expansion 0.16.0 and Information Display 1.33.0, as designed except for these points:
+
+| Where | As designed | As built | Why |
+|---|---|---|---|
+| The rows | N04–N07, PRO steps | ITEM 4–7. EXEC on WINDOW steps OFF → PLANE → PHASE → OFF (0x3D 0 then 0x3B 3; 0x3D 1; 0x3B 0); `ITEM 6 -20 EXEC` sets PHASE, `ITEM 7 +30 EXEC` LEAD | E-47's keying |
+| WINDOW's value | `T-1:23:45` | the chip reads PLANE, PHASE, NO PASS, NO PHASE (amber), ANY TIME or LATE (amber); the value column the time to the window, `T-h:mm:ss` (hours past 24 rather than days) | |
+| WIN AT | a toggle starting at the nearer, its value the azimuth and inclination | the chip reads AN or DN, the plan's side; EXEC forces the other side (0x3B 1 or 2, amber), EXEC again goes back to the nearer (0x3B 3). The azimuth and inclination are on the panel | The row has one value column |
+| NO PASS, NO PHASE | a second PRO within 5 s | ARM asks `NO PASS?  PRO arm` (or `NO PHASE?`) on the message line; PRO sends ARM with payload 2, which the master requires; ARM 1 is refused | The question pattern of FAR and MATCH FIRST |
+| LAUNCH | P11's LAUNCH row turns the stage on | P11's LAUNCH row is the launch direction (0x03, N/S) and stays so; the stage at T−0 is the ascent autopilot's existing `autoLaunch` config (`ap AUTOLAUNCH 1` on the master's console, off by default, so `GO` is printed and the crew stages) | The row already had another meaning |
+| LATE | the banner `LATE +25 s` | the 0xA1 flag LATE (bit 6), set while still on the ground 20 s after T−0; WINDOW reads LATE in amber and the panel's clock goes red | The 0xA1 frame carries it; nothing is printed |
+| Warp | the burn executor's rail steps, 1× at T−30 s | one KSP warp-to (`TIMEWARP_TO`) to T−30 s, on arming into WAIT, with the burn executor's WARP on | KSP's warp-to stops on time by itself |
+| The plan | remade every second | every 1 s (PLANE) or 10 s (PHASE) from fresh telemetry, so warp does not throw it; held in the last 30 s, then counted on the wall clock | |
+| The site | ORBIT_INFO's angles | the inclination and argument of periapsis in degrees and the true anomaly in radians (KSP's `Orbit` units, as Simpit sends them); μ = g·R² from the body's surface gravity | |
+| NO PASS | the nearest moment, `θ = atan2(B, A) + π` | `atan2(B, A) + π` when C > 0, `atan2(B, A)` when C < 0 (the least `|n · up|` either way); WIN AT is ignored | The sign of C picks the side |
+| PHASE's search | both sides unless flipped | as designed; the side forced by WIN AT limits it | |
+| The insertion angle | the banner at COMPLETE, `TGT +3.2° AHEAD` | float [9] of the 0xA1 frame, worked at COMPLETE from the target's line of sight; P11's status line reads `TGT +3.2 AHEAD` | |
+| The 0xA1 frame | eight floats | ten (46 bytes): adds the plan's inclination and the insertion angle; sent only for P11 (P12 comes with E-45) | INC reads `TGT` and its value from it |
+| Reasons | new reasons NO PASS, LATE, NO PHASE | flags in the ascent frame (bits 5, 7) and the 0xA1 frame; WAIT ending prints `NO TARGET - disarmed` or `left the ground in WAIT - disarmed` | The ascent frame has no reason byte |
+| A changed target | the plan redone | the same: the next refresh solves for the new one | |
+| Panel | the site and the target's ground track sweeping toward it | a schematic globe: the equator, the target's plane at its inclination, the launch heading from the site; the countdown, the side and azimuth, INC, PHASE's angle and error, NO PASS with what is left over | The expansion knows no spin rate to sweep a track |
+| Information Displays | `WINDOW T-1:23:45`, 1.30.0 | phase 12 is `WAIT`; the banner reads `WINDOW T-mm:ss` from float [8]; Information Display 1.33.0 | |
+| Strip | | `ASC WAIT` while waiting; P11's status line `WAIT T-mm:ss` | |
+
+Bench checks: master README item 31, expansion README item 18.
 
 ---
 

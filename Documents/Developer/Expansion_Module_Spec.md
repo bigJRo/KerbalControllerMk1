@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.56 (Draft)  
+**Version:** 0.57 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -534,10 +534,16 @@ Ranges, signs and decimals are the consoles' (InfoDisp `Screen_*_AP.ino`); Dec. 
 | 1 | TGT Ap | Setting | 0 – 2 000 000 000 | m | 0 | — | 1 000 | — / 0x01 |
 | 2 | INC | Setting | 0 – 180 | ° | 1 | — | 0.5 | — / 0x02 |
 | 3 | LAUNCH | Toggle | N / S | — | — | — | — | 0x03 / — |
-| 4 | LOFT | Setting | 0.50 – 2.00 | — | 2 | — | 0.05 | — / 0x04 |
-| 5 | ROLL | Mode | −180 – 180 | ° | 0 | yes | 5 | 0x05 on at the set angle / off (1e9); a value sets the angle and turns roll hold on, as the console |
-| 6 | MAX-G | Setting | 0 – 20 (0 = off) | g | 1 | — | 0.1 | — / 0x06 |
-| 7 | ARM | Action | — | — | — | — | — | 0x10 arm / 0x11 disarm |
+| 4 | WINDOW | Mode (E-37): EXEC steps OFF → PLANE → PHASE → OFF; reads PLANE, PHASE, NO PASS, NO PHASE, ANY TIME, LATE or OFF; the value the time to the window | — | s | — | — | — | 0x3D then 0x3B / — |
+| 5 | WIN AT | Mode: reads the plan's side, AN or DN; EXEC forces the other side (amber), again the nearer | — | — | — | — | — | 0x3B 1, 2 or 3 / — |
+| 6 | PHASE | Setting, PHASE only (`----` in PLANE) | −180 – 180 | ° | 0 | yes | 1 | — / 0x3E |
+| 7 | LEAD | Setting | −300 – 300 | s | 0 | yes | 5 | — / 0x3C |
+| 8 | LOFT | Setting | 0.50 – 2.00 | — | 2 | — | 0.05 | — / 0x04 |
+| 9 | ROLL | Mode | −180 – 180 | ° | 0 | yes | 5 | 0x05 on at the set angle / off (1e9); a value sets the angle and turns roll hold on, as the console |
+| 10 | MAX-G | Setting | 0 – 20 (0 = off) | g | 1 | — | 0.1 | — / 0x06 |
+| 11 | ARM | Action; with WINDOW on, into WAIT; NO PASS and NO PHASE ask first (`NO PASS?  PRO arm`, PRO sends 0x10 2) | — | — | — | — | — | 0x10 arm / 0x11 disarm |
+
+With WINDOW on, INC reads `TGT` and the plan's inclination (from the 0xA1 frame, which the master sends while OPS 11 is on screen with WINDOW on). Rows 4–7 are new in 0.16.0; LOFT, ROLL, MAX-G and ARM moved from 4–7 to 8–11.
 
 **OPS 30 ORBITAL**
 
@@ -812,7 +818,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-34 | Aircraft LAND on P82 (§4.6). Design `Expansion_Autopilot_Modes.md` §8, answers taken (owner, 2026-12-27): an automatic go-around if unstable at 50 m; APPROACH on GS and the runway centreline (the flag as threshold, RWY HDG rounded to 10° at engage), gear at 300 m, FLARE to a set sink, ROLLOUT on the centreline and the brakes to a stop; the stability check at 100 m; opcodes 0x1C–0x1F; P82's echo on a new 0xA2 frame, the aircraft frame staying 48 bytes | Design done |
 | E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
 | E-36 | Landing TGT on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §10, answers taken (owner, 2026-12-28): DESC or HOVR keeps the vertical, a three-loop lateral law tilts the vertical hold toward the aim (approach speed, a stopping profile, TILT); ON or BESIDE (25 m short of a vessel); the descent held under 50 m until within 10 m; upright in the last 10 m; P63 N11, landing frame 64 bytes, opcodes 0x5F and 0x61. Built in master 0.22.0, expansion 0.15.0 and InfoDisp 1.32.0 (design §10.9) | Built |
-| E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11 | Design done |
+| E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11. Built in master 0.23.0, expansion 0.16.0 and InfoDisp 1.33.0 (design §9.9) | Built |
 | E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Built: master 0.18.0, expansion 0.10.0 (§13 of the design) |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes. Built in master 0.21.0, expansion 0.14.0 and InfoDisp 1.31.0 (design §4.10) | Built |
 | E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12, answers taken (owner, 2026-12-28): one list per craft, ten rules, armed only on PRO; P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design done |
@@ -897,3 +903,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.54 | 2026-12-29 | **E-48 built** (master 0.20.0, expansion 0.13.0). **§2.1:** D13 lists OPS 31. **§9:** the 0xB6 frame and opcodes 0x67–0x77. **§7.6.1:** OPS 31 POINTING and SPEC 25 DAP; the index at 25 rows. **§7.6.4:** their rows, and the ENG FAIL request |
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
+| 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |

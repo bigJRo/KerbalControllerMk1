@@ -246,7 +246,10 @@ static uint8_t stripItems(StripItem *it) {
   const SummaryFrame &s = f.summary;
   uint32_t now = millis();
   uint8_t n = 0;
-  if (s.ascent & ASC_ARMED) { it[n].tag = "ASC"; snprintf(it[n].modes, 40, "ARMED%s", (s.ascent & ASC_ROLL) ? " ROLL" : ""); n++; }
+  if (s.ascent & ASC_ARMED) {
+    const bool wait = f.ascent.valid && f.ascent.phase == AP_PHASE_WAIT && now - f.lastMs[0] < 3000;   // the launch window (0.16.0)
+    it[n].tag = "ASC"; snprintf(it[n].modes, 40, "%s%s", wait ? "WAIT" : "ARMED", (s.ascent & ASC_ROLL) ? " ROLL" : ""); n++;
+  }
   if (s.orbital & (ORB_ARMED | ORB_APPR)) {
     it[n].tag = "ORB"; it[n].modes[0] = 0;
     if (s.orbital & ORB_ARMED) {
@@ -405,7 +408,14 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
       else if (progHasData(v.program)) { snprintf(txt, n, "LIVE"); col = TFT_GREEN; }
       else snprintf(txt, n, "NO DATA");
       break;
-    case 11: if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; } break;
+    case 11:
+      if ((f.summary.ascent & ASC_ARMED) && f.ascent.valid && f.ascent.phase == AP_PHASE_WAIT) {   // 0.16.0
+        long t = lroundf(f.ascent.dynPressure); snprintf(txt, n, "WAIT T-%ld:%02ld", t / 60, labs(t) % 60); col = TFT_GREEN;
+      } else if (apfWindowFresh() && !isnan(f.window.insertion) && f.ascent.phase == 5) {   // COMPLETE after a windowed launch
+        snprintf(txt, n, "TGT %+.1f AHEAD", (double)f.window.insertion); col = TFT_CYAN;     // the target's angle at insertion
+      } else if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; }
+      else if (f.ascent.valid && (f.ascent.flags & ASC_WINDOW)) { snprintf(txt, n, "WINDOW"); col = TFT_CYAN; }
+      break;
     case 30: case 35: {                // 0.10.0: a burn armed on the other page says so
       uint8_t page = dskyBurnPage(f.orbital.mode);
       if ((f.orbital.flags & ORB_ARMED) && page && page != v.program) {
@@ -610,6 +620,11 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   else if (s.note[0]) { snprintf(val, sizeof val, "%s", s.note); valFg = s.engaged == 1 ? TFT_GREEN : TFT_LIGHT_GREY; }   // 0.10.0
   else if (s.hasValue && d->kind == RK_ARM && v.program == 30 && r == 0) { snprintf(val, sizeof val, "%.1f m/s", (double)s.value); valFg = TFT_LIGHT_GREY; }   // NODE: its dV
   else if (s.hasValue && v.program == 63 && r == 2) { snprintf(val, sizeof val, "IGN %.0f m", (double)s.value); valFg = TFT_LIGHT_GREY; }
+  else if (s.hasValue && v.program == 11 && r == 3) {   // WINDOW (0.16.0): the time to the window
+    long t = labs(lroundf(s.value));
+    if (t >= 3600) snprintf(val, sizeof val, "T-%ld:%02ld:%02ld", t / 3600, (t / 60) % 60, t % 60); else snprintf(val, sizeof val, "T-%02ld:%02ld", t / 60, t % 60);
+    valFg = TFT_LIGHT_GREY;
+  }
   else if (d->setOp) { snprintf(val, sizeof val, "---"); valFg = C_DIM; }
 
   char range[64] = "";

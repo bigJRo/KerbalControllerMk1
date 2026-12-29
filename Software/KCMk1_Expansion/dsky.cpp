@@ -124,6 +124,12 @@ static const RowDef P11[] = {
   { "TGT Ap", RK_SETTING, 0, 2.0e9f, 0, false, 1000, 0,    0x01, "m",  false },
   { "INC",    RK_SETTING, 0, 180,    1, false, 0.5f, 0,    0x02, "deg", false },
   { "LAUNCH", RK_TOGGLE,  0, 0,      0, false, 0,    0x03, 0,    "",   false },
+  // The launch window (0.16.0, E-37; Expansion_Autopilot_Modes.md §9.4): EXEC on WINDOW steps
+  // OFF -> PLANE -> PHASE -> OFF; WIN AT flips to the other side and back to the nearer
+  { "WINDOW", RK_MODE,    0, 0,      0, false, 0,    0x3B, 0,    "s",  false },
+  { "WIN AT", RK_MODE,    0, 0,      0, false, 0,    0x3B, 0,    "",   false },
+  { "PHASE",  RK_SETTING, -180, 180, 0, true,  1,    0,    0x3E, "deg", true },
+  { "LEAD",   RK_SETTING, -300, 300, 0, true,  5,    0,    0x3C, "s",  false },
   { "LOFT",   RK_SETTING, 0.5f, 2.0f, 2, false, 0.05f, 0,  0x04, "",   false },
   { "ROLL",   RK_MODE,    -180, 180, 0, true,  5,    0x05, 0x05, "deg", false },
   { "MAX-G",  RK_SETTING, 0, 20,     1, false, 0.1f, 0,    0x06, "g",  false },
@@ -204,7 +210,7 @@ static const uint8_t ROW_PT_ROLL = 3;
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
   { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
@@ -370,6 +376,7 @@ static bool takesValue(const RowDef *d) { return d && d->setOp != 0; }
 static RowState st(int8_t e, bool hv = false, float v = 0, const char *t = nullptr) {
   RowState s{}; s.engaged = e; s.hasValue = hv; s.value = v; s.text = t; return s;
 }
+static RowState windowRow(uint8_t row);     // P11's launch window rows (0.16.0)
 
 /* The choices kept here (0.10.0): 0 follows the rule, else the operator's 1 / 2 */
 static uint8_t g_circAt, g_matchAt;
@@ -533,12 +540,17 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
       const AscentFrame &a = f.ascent;
       switch (row) {
         case 0: return st(-1, a.valid, a.targetAp);
-        case 1: return st(-1, a.valid, a.inc);
+        case 1: {                                   // with WINDOW on: the target's, from the plan
+          const WindowFrame &w = f.window;
+          if (apfWindowFresh() && (w.flags & LWF_VALID)) { RowState s = st(-1, true, w.inc, "TGT"); return s; }
+          return st(-1, a.valid, a.inc);
+        }
         case 2: return st((a.flags & ASC_SOUTH) ? 1 : 0, false, 0, (a.flags & ASC_SOUTH) ? "S" : "N");
-        case 3: return st(-1, a.valid, a.loft);
-        case 4: return st((a.flags & ASC_ROLL) ? 1 : 0, a.valid, a.roll);
-        case 5: return st(-1, a.valid, a.maxG);
-        case 6: return st((a.flags & ASC_ARMED) ? 1 : 0);
+        case 3: case 4: case 5: case 6: return windowRow(row);
+        case 7: return st(-1, a.valid, a.loft);
+        case 8: return st((a.flags & ASC_ROLL) ? 1 : 0, a.valid, a.roll);
+        case 9: return st(-1, a.valid, a.maxG);
+        case 10: return st((a.flags & ASC_ARMED) ? 1 : 0);
       }
       break;
     }
@@ -747,6 +759,47 @@ static void armBurn(const RowDef *d, const RowState &s) {
   g_v.highlight = ROW_EXEC;                             // to row 9, EXEC
 }
 
+// The launch window's rows on P11 (0.16.0, E-37): WINDOW, WIN AT, PHASE, LEAD
+static RowState windowRow(uint8_t row) {
+  const ApFrames &f = apFrames();
+  const AscentFrame &a = f.ascent; const WindowFrame &w = f.window;
+  const bool on = a.valid && (a.flags & ASC_WINDOW), fr = on && apfWindowFresh();
+  const bool phase = on && (a.flags & ASC_PHASE);
+  switch (row) {
+    case 3: {                                         // WINDOW: the mode, the time to the window
+      if (!on) return st(0, false, 0, "OFF");
+      const char *t = (w.flags & LWF_LATE) ? "LATE" : (a.flags & ASC_NOPASS) ? "NO PASS" : (a.flags & ASC_NOPHASE) ? "NO PHASE" :
+                      (fr && (w.flags & LWF_ANYTIME)) ? "ANY TIME" : phase ? "PHASE" : "PLANE";
+      RowState s = st(1, fr && (w.flags & LWF_VALID), fr ? w.tWindow : 0, t);
+      s.warn = (a.flags & (ASC_NOPASS | ASC_NOPHASE)) || (fr && (w.flags & LWF_LATE));
+      return s;
+    }
+    case 4: {                                         // WIN AT: the plan's side, amber when not the nearer
+      if (!on) return st(-1, false, 0, "----");
+      RowState s = st(fr && w.side != LW_AUTO ? 1 : 0, false, 0, (a.flags & ASC_WIN_DN) ? "DN" : "AN");
+      s.warn = fr && w.side != LW_AUTO;
+      return s;
+    }
+    case 5: return phase && fr ? st(-1, true, w.phase) : st(-1, false, 0, "----");
+    case 6: return fr ? st(-1, true, w.lead) : st(-1, false, 0, "----");
+  }
+  return st(-1);
+}
+// EXEC on WINDOW: OFF -> PLANE (the nearer side) -> PHASE -> OFF; on WIN AT: the other side, then the nearer again
+static void stepWindow(bool winAt) {
+  const AscentFrame &a = apFrames().ascent; const WindowFrame &w = apFrames().window;
+  const bool on = a.valid && (a.flags & ASC_WINDOW);
+  if (winAt) {
+    if (!on) { errOn(); return; }
+    const float v = (apfWindowFresh() && w.side != LW_AUTO) ? LW_AUTO : (a.flags & ASC_WIN_DN) ? LW_AN : LW_DN;
+    if (send(0x3B, v)) pending(v == LW_AUTO ? 0 : 1);
+    return;
+  }
+  if (!on) { if (send(0x3D, LW_PLANE) && send(0x3B, LW_AUTO)) pending(1); return; }
+  if (!(a.flags & ASC_PHASE)) { if (send(0x3D, LW_PHASE)) pending(1); return; }
+  if (send(0x3B, LW_OFF)) pending(0);
+}
+
 // TGT (0.15.0, E-36): the target beyond 5 km horizontally, from the expansion's own Simpit
 bool dskyTgtFar() {
   const KspData &k = ksp();
@@ -766,6 +819,10 @@ static void stepTgt(const RowDef *d) {
 void dskyAnswer(uint8_t rq, bool yes, uint8_t prog, int8_t row) {
   if (!yes || row < 0) return;
   const RowDef *d = dskyRow(prog, (uint8_t)row);
+  if (d && rq == RQ_WINDOW && prog == 11 && d->proOp == 0x10) {   // NO PASS / NO PHASE (0.16.0): ARM 2
+    if (send(0x10, 2.0f)) { g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis(); }
+    return;
+  }
   if (d && rq == RQ_TGT_FAR && d->proOp == 0x5F) {       // TGT FAR (0.15.0): ON, confirmed
     if (send(0x5F, 5.0f)) { g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis(); }
     return;
@@ -811,10 +868,16 @@ static void doAction() {
       return;
     case RK_ACTION:
       if (g_v.program == 11) {                            // P11 ARM: arm / disarm
+        const uint8_t af = apFrames().ascent.flags;      // NO PASS / NO PHASE ask first (0.16.0)
+        if (!s.engaged && (af & ASC_WINDOW) && (af & (ASC_NOPASS | ASC_NOPHASE))) {
+          if (!spRequest(RQ_WINDOW, g_v.program, (int8_t)g_v.highlight)) errOn();
+          return;
+        }
         if (send(s.engaged ? OP_DISARM : d->proOp, 1.0f)) pending(s.engaged ? 0 : 1);
       } else send(d->proOp, 1.0f);                        // EXEC, LVL
       return;
     case RK_MODE: case RK_ARM: {
+      if (d->proOp == 0x3B) { stepWindow(g_v.highlight == 4); return; }   // WINDOW, WIN AT (0.16.0)
       if (g_v.program == 11) {                            // P11 ROLL: on at the set angle, off as 1e9
         float angle = apFrames().ascent.valid ? apFrames().ascent.roll : 0.0f;
         if (send(d->proOp, s.engaged ? ROLL_OFF : angle)) pending(s.engaged ? 0 : 1);

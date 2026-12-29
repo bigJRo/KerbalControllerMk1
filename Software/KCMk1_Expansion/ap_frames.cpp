@@ -23,6 +23,17 @@ bool apfIngestOptions(const uint8_t *b, uint8_t n) {
   o.valid = true; o.ms = millis(); if (!o.ms) o.ms = 1;
   return true;
 }
+bool apfIngestWindow(const uint8_t *b, uint8_t n) {
+  if (n != LEN_WINDOW || b[0] != SYNC_WINDOW) return false;
+  WindowFrame &w = g_f.window;
+  w.page = b[1]; w.mode = b[2]; w.side = b[3]; w.flags = b[4];
+  float f[10]; memcpy(f, b + 6, sizeof f);
+  w.angleAt = f[0]; w.phase = f[1]; w.phaseErr = f[2]; w.tWindow = f[3]; w.azimuth = f[4];
+  w.leftover = f[5]; w.lead = f[6]; w.searched = f[7]; w.inc = f[8]; w.insertion = f[9];
+  w.valid = true; w.ms = millis(); if (!w.ms) w.ms = 1;
+  return true;
+}
+bool apfWindowFresh() { const WindowFrame &w = g_f.window; return w.valid && millis() - w.ms < 3000 && (g_f.ascent.flags & ASC_WINDOW); }
 bool apfOptionsFresh() { const OptionsFrame &o = g_f.options; return o.valid && millis() - o.ms < 3000; }
 
 static void floats(float *dst, const uint8_t *src, int count) { memcpy(dst, src, 4 * count); }

@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.34  
+**Version:** 2.35  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -814,6 +814,20 @@ When the master finds the expansion, and every 20th EXT cycle (2 s) after, it wr
 | 13–15 | The Resource Display (0xFF) |
 | 16–18 | The System Info Display |
 
+**Launch window 0xA1** (master 0.23.0, expansion 0.16.0)
+
+While the expansion shows OPS 11 and the launch window is on, the master writes it every EXT cycle after the ascent frame (expansion spec E-37, `Expansion_Autopilot_Modes.md` §9). 46 bytes:
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA1** |
+| 1 | The page it is for (11) |
+| 2 | Mode: 0 PLANE, 1 PHASE |
+| 3 | The side asked for: 0 off, 1 AN, 2 DN, 3 the nearer |
+| 4 | Flags: bit 0 on, 1 the DN window, 2 NO PASS, 3 PHASE, 4 PHASE not met, 5 ANY TIME, 6 LATE, 7 the plan stands |
+| 5 | Reserved, 0 |
+| 6–45 | float32 ×10: the target's angle ahead at the window (°), PHASE (echo), the phase error (°), the time to the window (s), the launch azimuth (°), the inclination left over (NO PASS, °), LEAD (echo, s), the windows looked at, the target's inclination (°), the target's angle ahead at insertion (°, NaN until a windowed launch reaches COMPLETE) |
+
 **Options 0xB6** (master 0.20.0, expansion 0.13.0)
 
 Every EXT cycle the master writes the state of the options that only the expansion sets: the DAP sets, POINTING and the burn's FINISH (expansion spec E-48, `Expansion_Master_Options_Design.md`). Floats are float32 little-endian. The expansion keeps the latest and counts one older than 3 s as stale.
@@ -847,6 +861,11 @@ Every console opcode of Information Display 2 is accepted from the expansion and
 | **0x56**, **0x57** | **SET_MAIN_AT**, **SET_GEAR_AT** | New. The radar height for the main chute (100–5,000 m) and the gear (20–2,000 m); out of range is refused |
 | **0x5F** | **ENGAGE_TGT** | New (master 0.22.0, E-36). Payload bits: 0 on, 1 BESIDE, 2 FAR confirmed; 0 = off. With nothing flying the vertical it engages HOVR first. Refused under ENTRY, with no target, and beyond 5 km without bit 2 (reason FAR) |
 | **0x61** | **SET_APPR_SPD** | New. TGT's approach speed, 1–50 m/s |
+| **0x3B** | **SET_WINDOW** | New (master 0.23.0, E-37). The launch window: 0 off, 1 the AN window, 2 the DN, 3 the nearer (or the one PHASE finds). Refused in the last 30 s |
+| **0x3C** | **SET_LEAD** | New. The launch's lead on the window, −300–300 s |
+| **0x3D** | **SET_WINDOW_MODE** | New. 0 PLANE, 1 PHASE |
+| **0x3E** | **SET_PHASE** | New. PHASE's angle ahead, −180–180° |
+| 0x10 | ARM | With WINDOW on (master 0.23.0): into the ascent's WAIT; payload 2 confirms NO PASS or NO PHASE, which payload 1 is refused on |
 | **0x67** | **FINISH** | New (master 0.20.0). While FINISH is offered (0xB6 bit 3): stage, then re-plan and restart the stopped burn; the payload is 0. Refused under A/P INHIB or with the throttle not live |
 | **0x68** | **DAP_SELECT** | New. Payload 0 set A, 1 set B; saved in the master's EEPROM |
 | **0x6A** | **POINT** | New. Payload 1 engage POINTING on the present targets, 0 disengage. Refused under A/P INHIB |
@@ -907,6 +926,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
 | 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
 | 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
+| 2.35 | 2026-12-29 | §15.5: the launch window frame **0xA1** (46 bytes, while OPS 11 is shown with WINDOW on); opcodes **0x3B** SET_WINDOW, **0x3C** SET_LEAD, **0x3D** SET_WINDOW_MODE, **0x3E** SET_PHASE; ARM payload 2; the ascent frame's byte 1 bits 3–7 and phase 12 WAIT (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0; expansion spec E-37) |
 | 2.34 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 64 bytes for the expansion (byte 3 bits 1–5 TGT ON, BESIDE, WAIT, OVER, FAR above ENTRY's bit 0; floats [11]–[13]); `IDL_FRAME_MAX` 64; opcodes **0x5F** ENGAGE_TGT and **0x61** SET_APPR_SPD (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0; expansion spec E-36) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |

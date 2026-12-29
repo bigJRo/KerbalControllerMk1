@@ -585,6 +585,53 @@ static void pageLanding() {
   T(F12(), p.x0 + 4, p.y1 - 16, "orange: 1 g stop", TFT_ORANGE);
 }
 
+// P11 with WINDOW on, before the launch (0.16.0, E-37; Expansion_Autopilot_Modes.md §9.7): a
+// small globe, the equator and the target's plane at its inclination, the launch heading from
+// the site; the countdown, the side and azimuth, PHASE's angle and its error
+static void windowView(const AscentFrame &a) {
+  const WindowFrame &w = apFrames().window;
+  const bool fr = apfWindowFresh(), ok = fr && (w.flags & LWF_VALID), wait = a.phase == AP_PHASE_WAIT && (a.flags & ASC_ARMED);
+  char s[112];
+  snprintf(s, sizeof s, "win|%d|%d|%.0f|%.0f|%.1f|%.1f|%u|%u", ok, wait, ok ? (double)(wait ? a.dynPressure : w.tWindow) : 0.0,
+           (double)w.azimuth, (double)w.inc, (double)w.angleAt, w.flags, a.flags);
+  if (!part(5, s)) return;
+  clr(652, 176, 914, 428);
+  const int16_t cx = 730, cy = 300, r = 70;
+  TFT.drawCircle(cx, cy, r, C_FRAME); TFT.drawCircle(cx, cy, r - 1, C_FRAME);
+  TFT.drawFastHLine(cx - r, cy, 2 * r, C_DIM_GREY());
+  T(F12(), cx - r + 8, cy + 4, "EQUATOR", C_DIM_GREY(), C_BG);
+  if (ok) {
+    float i = w.inc * 0.0174533f, dx = cosf(i) * r, dy = sinf(i) * r;
+    TFT.drawLine(cx - dx, cy + dy, cx + dx, cy - dy, TFT_CYAN);
+    float az = w.azimuth * 0.0174533f;
+    TFT.drawLine(cx, cy, cx + sinf(az) * (r - 14), cy - cosf(az) * (r - 14), TFT_GREEN);
+    tri(cx + sinf(az) * r, cy - cosf(az) * r, cx + sinf(az - 0.25f) * (r - 16), cy - cosf(az - 0.25f) * (r - 16),
+        cx + sinf(az + 0.25f) * (r - 16), cy - cosf(az + 0.25f) * (r - 16), TFT_GREEN);
+  }
+  TFT.fillCircle(cx, cy, 4, TFT_YELLOW);
+  char b[24];
+  T(F12(), 820, 196, wait ? "LAUNCH" : "WINDOW", C_LBL);
+  if (ok) fmtClock(wait ? a.dynPressure : w.tWindow, b, sizeof b); else snprintf(b, sizeof b, "---");
+  T(F20(), 820, 214, b, (w.flags & LWF_LATE) ? TFT_RED : wait ? TFT_GREEN : TFT_WHITE);
+  T(F12(), 820, 252, "AT", C_LBL);
+  if (ok) snprintf(b, sizeof b, "%s %03d", (w.flags & LWF_DN) ? "DN" : "AN", (int)lrintf(w.azimuth) % 360); else snprintf(b, sizeof b, "---");
+  T(F16(), 820, 268, b, w.side != LW_AUTO && ok ? TFT_ORANGE : TFT_WHITE);
+  T(F12(), 820, 298, "INC", C_LBL);
+  if (ok) snprintf(b, sizeof b, "%.1f", (double)w.inc); else snprintf(b, sizeof b, "---");
+  T(F16(), 820, 314, b, TFT_CYAN);
+  if (w.flags & LWF_PHASE) {
+    T(F12(), 820, 344, "TGT AHEAD", C_LBL);
+    if (ok) snprintf(b, sizeof b, "%+.0f (%+.0f)", (double)w.angleAt, (double)w.phaseErr); else snprintf(b, sizeof b, "---");
+    T(F16(), 820, 360, b, (w.flags & LWF_NOPHASE) ? TFT_ORANGE : TFT_WHITE);
+  }
+  const char *note = (w.flags & LWF_LATE) ? "LATE" : (w.flags & LWF_NOPASS) ? "NO PASS" : (w.flags & LWF_NOPHASE) ? "NO PHASE" :
+                     (w.flags & LWF_ANYTIME) ? "ANY TIME" : nullptr;
+  if (note) {
+    TC(F16(), cx, cy + r + 14, note, (w.flags & LWF_LATE) ? TFT_RED : TFT_ORANGE);
+    if ((w.flags & LWF_NOPASS) && ok) { snprintf(b, sizeof b, "%.1f deg left", (double)w.leftover); TC(F12(), cx, cy + r + 36, b, TFT_ORANGE); }
+  }
+}
+
 // P11 ASCENT: the climb so far against downrange with TGT Ap, the Ap tape, g against MAX-G
 static void pageAscent() {
   const KspData &k = ksp(); const AscentFrame &a = apFrames().ascent;
@@ -617,6 +664,7 @@ static void pageAscent() {
   if (part(4, s)) { window(800, 496, 70, nullptr, b, L && k.rotValid ? TFT_GREEN : C_DIM_GREY()); T(F12(), 876, 504, "HDG", C_LBL); }
   if (!g_liveTick && !g_force) return;
   uint16_t n; const RecPoint *pt = recProfile(RP_ASCENT, n);
+  if (fr && (a.flags & ASC_WINDOW) && (a.phase == AP_PHASE_WAIT || !(a.flags & ASC_ARMED))) { windowView(a); return; }   // 0.16.0
   float tgt = fr ? a.targetAp : NAN, atmo = progAtmosphere(k.soi);
   float xmax = 20000, ymax = !isnan(tgt) ? tgt * 1.15f : 20000;
   for (uint16_t i = 0; i < n; i++) { xmax = fmaxf(xmax, pt[i].x * 1.15f); ymax = fmaxf(ymax, pt[i].y * 1.1f); }

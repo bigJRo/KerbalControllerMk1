@@ -2,7 +2,7 @@
 
 # KCMk1_InfoDisp
 
-**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.32.0
+**Kerbal Controller Mk1 — Information Display Panel Sketch** · v1.33.0
 Teensy 4.1 firmware for the KSP flight information display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -546,6 +546,7 @@ label-and-value rows elsewhere.
 
 | Version | Notes |
 |---------|-------|
+| **1.33.0** | **The launch window, display only** (expansion spec E-37; `Expansion_Autopilot_Modes.md` §9; KCMk1_Master 0.23.0). The ascent autopilot's new phase 12 reads `WAIT` (cyan) on the ASCENT console, and the title bar's banner reads `WINDOW T-mm:ss` from the ascent frame's float [8], which in WAIT carries the time to launch. |
 | **1.32.0** | **Landing TGT, display only** (expansion spec E-36; `Expansion_Autopilot_Modes.md` §10; KCMk1_Master 0.22.0). The landing frame `0xA9` byte 3 now carries TGT's state above ENTRY's bit 0: ENTRY is read from bit 0 alone (a master 0.22.0 with TGT on made 1.31.0 and earlier show ENTRY engaged), and the title bar's autopilot banner adds `TGT`, `TGT BESIDE`, `TGT WAIT` or `TGT OVER`. The master still sends the first 44 bytes, so the distance to the aim is not shown here (the expansion's plan view has it). No buttons added |
 | **1.31.0** | **AUTO CHUTE and AUTO GEAR, display only** (expansion spec E-39; `Expansion_Autopilot_Modes.md` §4.7; KCMk1_Master 0.21.0). The landing frame `0xA9` byte 7, reserved until now, carries the options: the title bar's autopilot banner adds `CHUTE` and `GEAR` while they are armed, after the landing modes, or alone (`A/P  CHUTE  GEAR`) with no autopilot flying. The master sends this display the frame's first 44 bytes and keeps sending it while an option is armed; a banner entry lapses 1.5 s after the last frame. No buttons added |
 | **1.30.0** | **The rendezvous modes, display only** (expansion spec E-31, E-32, E-33, E-38; `Expansion_Autopilot_Modes.md` §2.6, §3.6, §5.5, §11.5; KCMk1_Master 0.18.0). The orbital frame `0xA8` carries modes 5 CIRC, 6 MATCH, 7 KILL REL and 8 TRANSFER, armed from the expansion: the ORBITAL AP console's banner names them (`CIRC Ap`, `CIRC Pe`, `MATCH AN`, `MATCH DN`, `KILL REL`, `TRANSFER`; before, mode 5 read past a four-entry list) and its four burn buttons show none armed; byte 6, reserved until now, is read as the mode's choice. The ORB screen's planned orbit takes CIRC (the circle at the burn apsis, burning there; PLAN line `CIRCULARISE AT Ap`) and MATCH (the PLAN line `MATCH PLANE AT AN`; the orbit's shape does not change, and this unit has no target plane to mark the node). Reasons 25–32: `TOO CLOSE`, `TGT SOI`, `ALIGNED`, `FAR`, `MATCH FIRST`, `NO ORBIT`, `NO Ap`, `Pe IN ATMOSPHERE`. The master still sends this display the frame's first 52 bytes; a 60-byte frame is read too. No buttons added (spec §4.6). Checked by `tools/behaviour_selftest.py` |

@@ -2164,6 +2164,82 @@ static void testTgt() {
   ops(0); tick(100);
 }
 
+/*------------------------------------------------------------------------------------
+  The launch window (0.16.0, E-37): P11's rows WINDOW, WIN AT, PHASE, LEAD; the steps,
+  the NO PASS request, the 0xA1 frame, the strip and the panel
+------------------------------------------------------------------------------------*/
+static void asc(uint8_t flags, uint8_t phase, float inc = 28.5f, float az = 0, float tl = 0) {
+  std::vector<uint8_t> b(LEN_ASCENT, 0); b[0] = SYNC_ASCENT; b[1] = flags; b[2] = phase;
+  put(b, 4, 80000); put(b, 8, inc); put(b, 12, 1); put(b, 16, 0); put(b, 20, 3);
+  put(b, 4 + 6 * 4, az); put(b, 4 + 8 * 4, tl); mwrite(b);
+}
+static void win(uint8_t mode, uint8_t side, uint8_t flags, float tWin, float az, float inc, float phase = 15, float ahead = 0, float err = 0, float left = 0) {
+  std::vector<uint8_t> b(LEN_WINDOW, 0); b[0] = SYNC_WINDOW; b[1] = 11; b[2] = mode; b[3] = side; b[4] = flags;
+  float v[10] = { ahead, phase, err, tWin, az, left, 0, 3, inc, NAN }; memcpy(&b[6], v, sizeof v); mwrite(b);
+}
+static void testWindow() {
+  printf("launch window: OPS 11 (0.16.0)\n");
+  ops(11); asc(0, 0); tick(200);
+  CHECK(dskyView().rowCount == 11 && !strcmp(dskyRow(11, 3)->name, "WINDOW") && !strcmp(dskyRow(11, 10)->name, "ARM") &&
+        !strcmp(rs(11, 3).text, "OFF") && !strcmp(rs(11, 5).text, "----"), "11 rows; WINDOW OFF, PHASE ----");
+  ackAll();
+  act(4);
+  CHECK(extQueued() == 2 && cmdIs(status(), 0x3D, 0.0f), "ITEM 4 EXEC: 0x3D 0 (PLANE) ...");
+  ackHead();
+  CHECK(cmdIs(status(), 0x3B, 3.0f), "... then 0x3B 3 (the nearer)");
+  ackAll();
+  asc(ASC_WINDOW, 0); win(LW_PLANE, LW_AUTO, LWF_ON | LWF_VALID, 3725, 47.3f, 51.6f); tick(100);
+  RowState w = rs(11, 3);
+  CHECK(!strcmp(w.text, "PLANE") && w.hasValue && fabsf(w.value - 3725) < 0.5f && !strcmp(rs(11, 4).text, "AN") && !rs(11, 4).warn,
+        "WINDOW PLANE, 3,725 s; WIN AT AN");
+  CHECK(!strcmp(rs(11, 1).text, "TGT") && fabsf(rs(11, 1).value - 51.6f) < 0.01f, "INC reads the target's 51.6");
+  tick(1100);
+  shot("P11_Window");
+  act(5);
+  CHECK(cmdIs(status(), 0x3B, 2.0f), "ITEM 5 EXEC (WIN AT): 0x3B 2, the DN window");
+  ackAll(); asc(ASC_WINDOW | ASC_WIN_DN, 0); win(LW_PLANE, LW_DN, LWF_ON | LWF_DN | LWF_VALID, 14000, 132.7f, 51.6f); tick(100);
+  CHECK(!strcmp(rs(11, 4).text, "DN") && rs(11, 4).warn, "DN, amber: not the nearer");
+  act(5);
+  CHECK(cmdIs(status(), 0x3B, 3.0f), "again: back to the nearer");
+  ackAll(); asc(ASC_WINDOW, 0); win(LW_PLANE, LW_AUTO, LWF_ON | LWF_VALID, 3700, 47.3f, 51.6f); tick(100);
+  act(4);
+  CHECK(cmdIs(status(), 0x3D, 1.0f), "WINDOW again: 0x3D 1 (PHASE)");
+  ackAll(); asc(ASC_WINDOW | ASC_PHASE, 0); win(LW_PHASE, LW_AUTO, LWF_ON | LWF_PHASE | LWF_VALID, 30000, 47.3f, 51.6f, 15, 17, 2); tick(100);
+  CHECK(!strcmp(rs(11, 3).text, "PHASE") && rs(11, 5).hasValue && rs(11, 5).value == 15, "PHASE: 15 deg");
+  type("ITEM 6 -20 EXEC");
+  CHECK(cmdIs(status(), 0x3E, -20.0f), "ITEM 6 -20 EXEC: 0x3E -20");
+  ackAll();
+  type("ITEM 7 +30 EXEC");
+  CHECK(cmdIs(status(), 0x3C, 30.0f), "ITEM 7 +30 EXEC: 0x3C 30 (LEAD)");
+  ackAll();
+  // NO PHASE asks before ARM
+  asc(ASC_WINDOW | ASC_PHASE | ASC_NOPHASE, 0); win(LW_PHASE, LW_AUTO, LWF_ON | LWF_PHASE | LWF_NOPHASE | LWF_VALID, 30000, 47.3f, 51.6f, 15, 60, 45); tick(100);
+  CHECK(!strcmp(rs(11, 3).text, "NO PHASE") && rs(11, 3).warn, "NO PHASE in amber");
+  act(11);
+  CHECK(extQueued() == 0 && spView().request == RQ_WINDOW && !strcmp(spView().rqText, "NO PHASE?  PRO arm"), "ARM asks NO PHASE? (%s)", spView().rqText);
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x10, 2.0f), "PRO: 0x10 2 (ARM, confirmed)");
+  ackAll();
+  asc(ASC_ARMED | ASC_WINDOW, AP_PHASE_WAIT, 51.6f, 47.3f, 754); win(LW_PLANE, LW_AUTO, LWF_ON | LWF_VALID, 754, 47.3f, 51.6f);
+  mwrite({ SYNC_SUMMARY, ASC_ARMED | ASC_WINDOW, 0, 0, 0, 0, 0, 0, 1 }); tick(300);
+  { char st[160]; screenStripText(st, sizeof st);
+    CHECK(strstr(st, "ASC WAIT") != nullptr, "the strip: ASC WAIT (%s)", st); }
+  shot("P11_WindowWait");
+  act(4);
+  CHECK(cmdIs(status(), 0x3D, 1.0f), "WINDOW in PLANE: 0x3D 1 (the master holds it in the last 30 s)");
+  ackAll(); asc(ASC_WINDOW | ASC_PHASE, 0); tick(100);
+  act(4);
+  CHECK(cmdIs(status(), 0x3B, 0.0f), "WINDOW in PHASE: 0x3B 0 (OFF)");
+  ackAll();
+  { std::vector<uint8_t> b(LEN_WINDOW, 0); b[0] = SYNC_WINDOW; b[1] = 11; b[4] = LWF_ON | LWF_PHASE | LWF_VALID;
+    float v[10] = { 15, 15, 0, 0, 47, 0, 0, 1, 51.6f, 3.2f }; memcpy(&b[6], v, sizeof v); mwrite(b); }
+  asc(ASC_ARMED | ASC_WINDOW | ASC_PHASE, 5); mwrite({ SYNC_SUMMARY, ASC_ARMED | ASC_WINDOW | ASC_PHASE, 0, 0, 0, 0, 0, 0, 1 }); tick(100);
+  CHECK(apFrames().window.insertion == 3.2f, "the 0xA1 frame's insertion angle: +3.2 (P11's status line at COMPLETE)");
+  asc(0, 0); mwrite({ SYNC_SUMMARY, 0, 0, 0, 0, 0, 0, 0, 1 }); tick(100);
+  CHECK(!strcmp(rs(11, 3).text, "OFF") && !strcmp(rs(11, 1).text ? rs(11, 1).text : "", ""), "WINDOW off: INC its own again");
+  ops(0); tick(100);
+}
+
 int main() {
   setvbuf(stdout, nullptr, _IONBF, 0);
   spHostPrompts(false);                          // the checklist request is tested in testSpecs
@@ -2185,6 +2261,7 @@ int main() {
   testOptions();
   testLandingOptions();
   testTgt();
+  testWindow();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }
