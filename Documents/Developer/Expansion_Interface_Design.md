@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.3 (for the owner's review)  
+**Version:** 0.4 (for the owner's review)  
 **Date:** 2026-12-29  
 **Status:** Design only. Nothing is built. The keyboard, the main board and the keycaps are not ordered, so the hardware changes here can still be made.
 
@@ -14,7 +14,7 @@ The expansion was designed around Apollo's DSKY: PROG, VERB and NOUN, and a numb
 
 Crew Dragon's style of automation is already the expansion's sequencer (E-40) and is not affected.
 
-**Sources.** The Shuttle's keyboard, keying and displays are from the *Space Shuttle Crew Operations Manual* (USA007587, OI-33), §2.6 (Data Processing System) and the MEDS pages, from the Virtual AGC site's Shuttle library (www.ibiblio.org/apollo/Shuttle). Orion's display controls are from NASA's *Software Verification of Orion Cockpit Displays* (NTRS 20170007938, 2017). The panel's measurements are from the owner's model `KerbSKY Complete.step` (revised 2026-12-28 22:09 PST; §2.4).
+**Sources.** The Shuttle's keyboard, keying and displays are from the *Space Shuttle Crew Operations Manual* (USA007587, OI-33), §2.6 (Data Processing System) and the MEDS pages, from the Virtual AGC site's Shuttle library (www.ibiblio.org/apollo/Shuttle). Orion's display controls are from NASA's *Software Verification of Orion Cockpit Displays* (NTRS 20170007938, 2017). The panel's measurements are from the owner's model `KerbSKY Complete.step` (revised 2026-12-28 22:27 PST; §2.4).
 
 ---
 
@@ -91,9 +91,9 @@ The **encoder** stands above RESUME, between the keyboard and the screen. It is 
 
 The keyboard is wider than tall, to sit under a landscape screen. Every function has its own key, so nothing needs a shift or a long press. The decimal point is kept so values can be typed as written. The encoder needs a place clear of the digits and PRO, which the top-right corner above the grid gives without a fifth row.
 
-### 2.4 Check against the model (`KerbSKY Complete.step`, revised 2026-12-28 22:09 PST)
+### 2.4 Check against the model (`KerbSKY Complete.step`, revised 2026-12-28 22:27 PST)
 
-The revision raises the keyboard 2 mm on 30 mm standoffs (were 28) and widens the screen opening. Nothing else moved.
+The revisions raise the keyboard 2 mm on 30 mm standoffs (were 28), widen the screen opening, and add a pocket for the encoder in the back of the plate. Nothing else moved. A solid intersection of every part against the plate finds no overlap.
 
 Measured with the model turned square to the 15° front panel.
 
@@ -103,7 +103,7 @@ Measured with the model turned square to the 15° front panel.
 | Key holes | 32, 18.5 × 17.5 mm, on a **21 × 21 mm** grid, 4 rows × 8 columns, evenly spaced, centred under the screen | The render's grouping gaps are not in the model. The blocks can be told apart by keycap colour instead (question 6) |
 | Keycaps | 32, 17.45 × 16.45 mm, about 0.5 mm clear of each hole | |
 | Keycap height | Cap tops **2.48 mm in front of** the panel face | Was 0.48 mm in front (first export) and 2.3 mm behind (2026-12-24 model). A Choc V1 actuates at 1.5 mm and bottoms at 3 mm, so a key actuates 1 mm in front of the face and bottoms 0.5 mm behind it |
-| Encoder | Ø7.5 mm hole on the RESUME column, 114.75 mm up; the body on the keyboard board; the 15.8 mm knob 6.3 mm off the face | 4.6 mm from the RESUME hole, 4.4 mm from the screen's frame. **The raised board pushes the encoder's body 1.33 mm into the back of the plate** (a 12 × 13.4 mm area round the hole; found with a solid intersection; nothing else clashes). It needs a pocket in the back of the plate, about 14 × 15.5 mm and 1.5 mm deep, leaving 1.5 mm of plate (question 7) |
+| Encoder | Ø7.5 mm hole on the RESUME column, 114.75 mm up; the body on the keyboard board; the 15.8 mm knob 6.3 mm off the face | 4.6 mm from the RESUME hole, 4.4 mm from the screen's frame. The body sits in a pocket in the back of the plate, 16 × 16 mm, 1.5 mm deep with R0.5 corners, centred on the hole: 1.5 mm of plate is left in front, 0.17 mm clear of the body's face and about 1.3 mm round it. The pocket leaves a 4.5 mm web to the RESUME key hole |
 | Switches and lights | 32 Choc V1 switches, 32 hot-swap sockets, 32 reverse-mount LEDs | The current keyboard BOM has the switches soldered directly (spec §7.4) |
 | Keyboard board | 180 × 112 × 1.6 mm (was 147 × 100) | |
 | Screen | The opening through the plate is **158.3 × 90 mm**, 2 mm round the active area (was 154.3 × 86, the active area itself); a 4 mm step at the face, then a raised frame 2 mm high, 166.3 × 98 inside and 174.3 × 102 outside | The glass sits 3.2 mm below the face, so the 2 mm border keeps the whole picture in view up to about 32° off the panel's axis. The raised frame is 4 mm wide at the sides and 2 mm at the top and bottom |
@@ -365,7 +365,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 ## 8. Questions for the Owner
 
-**The owner's answers (2026-12-29):** questions 1 to 6 accepted as recommended. Question 7: the keycaps are raised and the screen opening widened in the revised model (§2.4); the encoder pocket and the switch mounting are open.
+**The owner's answers (2026-12-29):** questions 1 to 6 accepted as recommended. Question 7: the keycaps are raised and the screen opening widened in the revised model (§2.4); the encoder pocket is added (22:27 PST revision); the switch mounting is open.
 
 1. **What is OPS and what is SPEC?** Recommended: **OPS** for what you fly or work through, which replaces the page: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 3 SEQUENCER (planned), 11, 30, 35, 63, 81, 91. **SPEC** for what you look at or use in passing over any page, with RESUME back: the data programs (20–24, 40–42) and the pages of §3.3. Alternative: keep every program an OPS, as today, and use SPEC only for the new pages and the verbs' replacements.
 2. **Item chaining** (`ITEM 2 +120000 +80000 EXEC` sets rows 2 and 3)? Recommended: yes. It is the Shuttle's way, and costs little.
@@ -373,7 +373,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 4. **The checklist request.** RESUME dismisses it for the flight phase; today's V32 "ask again in 5 minutes" is dropped. Recommended: yes.
 5. **FAULT SUMM:** 15 messages, kept for the session in RAM. Recommended: yes. Alternative: kept on the microSD card across sessions, as the recorder's events are.
 6. **Keycap colours.** The model's keys are evenly spaced, so colour can mark the blocks. Recommended: dark grey for columns 1–3, light grey for the entry block and column 8, and PRO and EXEC in a third colour.
-7. **The model** (§2.4): ~~raise the keycaps to 2–3 mm in front of the panel~~ (done, 2.48 mm); ~~give the screen opening a 1–2 mm border~~ (done, 2 mm); add the encoder pocket in the back of the plate; and choose hot-swap sockets (the model) or soldered switches (the current BOM).
+7. **The model** (§2.4): ~~raise the keycaps to 2–3 mm in front of the panel~~ (done, 2.48 mm); ~~give the screen opening a 1–2 mm border~~ (done, 2 mm); ~~add the encoder pocket in the back of the plate~~ (done, 16 × 16 × 1.5 mm); and choose hot-swap sockets (the model) or soldered switches (the current BOM).
 
 ---
 
@@ -381,6 +381,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.4 | 2026-12-29 | §2.4 against the 22:27 revision: the encoder pocket, no clashes left. Question 7 has only the switch mounting open |
 | 0.3 | 2026-12-29 | §2.4 against the revised model: keycaps 2.48 mm proud, screen opening 158.3 × 90, and the encoder's body now 1.33 mm into the plate |
 | 0.2 | 2026-12-29 | The owner accepted the recommendations of questions 1 to 6; question 7 open |
 | 0.1 | 2026-12-29 | First draft for the owner's review: the 4 × 8 keyboard and encoder, OPS / SPEC / ITEM keying, the new header, lamps and banner, FAULT SUMM and SYS SUMM, the verbs' new homes, the hardware and firmware changes, and a check against `KerbSKY Complete.step` |
