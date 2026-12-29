@@ -8,7 +8,7 @@ drawing is involved.
 
 | File | What it is |
 |------|------------|
-| `KerbSKY Main STP.zip` | The owner's Fusion assembly (KerbSKY Main, 2026-12-24): boards, display, Teensy, hardware, rear connectors and the shells, in the unit frame |
+| `KerbSKY Complete STP.zip` | The owner's Fusion assembly (KerbSKY Complete, 2026-12-29 08:39): the stands and their screws, and KerbSKY Main (boards, display, Teensy, hardware, rear connectors and the shells) in the unit frame. Only KerbSKY Main's parts are used. Until Rev B the source was `KerbSKY Main STP.zip` (2026-12-24), now in git history only |
 | `make_drawings.py` | Builds the assembly and writes the view PDFs and `KC-01-2000.json` |
 | `KC-01-2000_Overall.pdf` | Front and right views (1:2) and the isometric view of the unit on its stands |
 | `KC-01-2000_Step1.pdf` … `Step6.pdf` | The exploded view of each assembly step |
@@ -26,13 +26,17 @@ maps, for layout work (balloons, tables, text) only.
 
 ## How the assembly is put together
 
-- **Shells:** the released KC-01-2011/2012/2013 models (`../KC-01-2010`), placed where the owner's
-  model has its shells. The released Cover's counterbores are 3.0 deep, so the nine shell
-  screws (91772A161) sit 1.0 lower than in the owner's model.
+- **Shells:** the released KC-01-2011/2012/2013 models (`../KC-01-2010`, taken from this model),
+  placed where the owner's model has its shells. The eight shell screws (91772A161) are where the
+  model has them (until Rev B they were moved 1.0 down, for the released Cover's deeper counterbores).
+- **Screws M3 x 10 (item 12):** sixteen: ten from the back of the Base into the standoffs, and six
+  through the keyboard into its standoffs (the M3 x 6 screws are gone). The script keeps the six
+  apart (`KB_SCREWS`) so that step 1 and step 2 each show their own.
 - **Stands:** not in KerbSKY Main. The released KC-01-2020 model, placed as in the owner's earlier
   Expansion Complete model (checked: the same desk-frame extents): the unit's bottom edge on the
   stands' front faces, its back (the Back's flange, unit Z = −28) on them, the stands' centres
-  under the flange holes at X ±113.5.
+  under the flange holes at X ±113.5. The owner's KerbSKY Complete has the stands too, with nine
+  91772A158 of which :5 duplicates :1; the drawing has four per stand.
 - **Stand screws:** 91772A158 (6-32 × 1-3/4 in, from the owner's Expansion Complete model),
   made from the owner's 91772A161 cut to 44.45 under the head, seated on the Cover flange's
   counterbore floor (Z = 5): 11.5 mm into each stand.
@@ -50,16 +54,21 @@ maps, for layout work (balloons, tables, text) only.
 
 ## Changes
 
+- **2026-12-29:** Rev C, for the 32-key panel, drawn from the owner's KerbSKY Complete
+  (2026-12-29 08:39): items 1, 2 and 3 to the Cover Rev B, Base Rev B and Back Rev D; item 5 the
+  keyboard Rev C (32 keys, 180 × 112) and item 6 the main CCA Rev D; item 9 the 30 mm standoffs
+  94868A181 (were 28 mm, 94868A745); item 12 sixteen M3 x 10 screws, the six M3 x 6 gone, so the
+  items after 12 move up one (now 19 items); item 14 eight enclosure screws (were nine).
 - **2026-12-26:** Rev B: item 3 calls up the Back at Rev C (hole D Ø24.0, flats 22.0); views redrawn
   with it.
 - **2026-12-25:** released at Rev A (owner).
 
 ## Notes
 
-- **Item 17, RJ45 panel mount:** Adafruit 4215 (owner, 2026-12-25) in place of the PENGLIN PL173.
+- **Item 16 (17 until Rev B), RJ45 panel mount:** Adafruit 4215 (owner, 2026-12-25) in place of the PENGLIN PL173.
   The views still show the PL173 from the owner's model. The 4215 sits in the Back's hole C
   (Ø25.0, flats 24.0), the size made for the Adafruit round panel mounts.
 - **Patch cord dropped** (owner, 2026-12-25): the 4215's own lead plugs into CN1 of the main CCA.
-  The ribbon cable and the adapter are items 19 and 20.
-- **Hole D for the USB-C panel mount (item 18, Adafruit 4218):** Ø24.0 with flats 22.0 from the Back's
+  The ribbon cable and the adapter are items 18 and 19 (19 and 20 until Rev B).
+- **Hole D for the USB-C panel mount (item 17, Adafruit 4218):** Ø24.0 with flats 22.0 from the Back's
   Rev C, inside the 21.5 to 27 mm hole Adafruit gives for the 4218.

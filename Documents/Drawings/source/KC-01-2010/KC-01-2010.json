@@ -74,12 +74,44 @@
   ]
  ],
  "doc_rev": {
-  "3": "C"
+  "1": "B",
+  "2": "B",
+  "3": "D"
  },
  "doc_date": {
-  "3": "2026-12-26"
+  "1": "2026-12-29",
+  "2": "2026-12-29",
+  "3": "2026-12-29"
  },
  "doc_revisions": {
+  "1": [
+   [
+    "A",
+    "Initial release (drawn from the STEP model)",
+    "2026-12-25",
+    "J. Kerman"
+   ],
+   [
+    "B",
+    "32 key holes; encoder moved, pocket behind; larger window; no centre boss",
+    "2026-12-29",
+    "J. Kerman"
+   ]
+  ],
+  "2": [
+   [
+    "A",
+    "Initial release (drawn from the STEP model)",
+    "2026-12-25",
+    "J. Kerman"
+   ],
+   [
+    "B",
+    "Centre bar now a 6.0 plate; tabs moved for the wider keyboard; no centre hole",
+    "2026-12-29",
+    "J. Kerman"
+   ]
+  ],
   "3": [
    [
     "A",
@@ -98,6 +130,12 @@
     "Hole D Ø22.0 to Ø24.0, flats 21.5 to 22.0 apart",
     "2026-12-26",
     "J. Kerman"
+   ],
+   [
+    "D",
+    "Centre boss and insert A5 removed: eight inserts",
+    "2026-12-29",
+    "J. Kerman"
    ]
   ]
  },
@@ -108,7 +146,7 @@
    "notes": [
     "1. The model KC-01-2011_Cover.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: grey, from the print service's range. Finish: colour vapor smoothed, all faces.",
-    "3. A: the nine enclosure screws, heads in the counterbores; B: the stand screws. Key holes and display window per the tables; the encoder hole C takes the encoder shaft (no nut).",
+    "3. A: the eight enclosure screws, heads in the counterbores; B: the stand screws. Key holes and display window per the tables; the encoder hole C takes the encoder shaft (no nut), its body in the pocket behind.",
     "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
    "parts": [],
@@ -229,7 +267,7 @@
        ],
        "k": 0.6,
        "at": [
-        45.0,
+        22.0,
         58.85
        ],
        "label": "FRONT VIEW",
@@ -269,7 +307,7 @@
         },
         {
          "at": [
-          132.0,
+          232.0,
           132.5
          ],
          "r": 1.9,
@@ -277,19 +315,11 @@
         },
         {
          "at": [
-          232.0,
-          132.5
-         ],
-         "r": 1.9,
-         "text": "A6"
-        },
-        {
-         "at": [
           32.0,
           250.0
          ],
          "r": 1.9,
-         "text": "A7"
+         "text": "A6"
         },
         {
          "at": [
@@ -297,7 +327,7 @@
           250.0
          ],
          "r": 1.9,
-         "text": "A8"
+         "text": "A7"
         },
         {
          "at": [
@@ -305,7 +335,7 @@
           250.0
          ],
          "r": 1.9,
-         "text": "A9"
+         "text": "A8"
         },
         {
          "at": [
@@ -373,16 +403,16 @@
         },
         {
          "at": [
-          195.0,
-          156.25
+          205.5,
+          140.25
          ],
-         "r": 3.8,
+         "r": 3.75,
          "text": "C1"
         },
         {
          "at": [
-          69.0,
-          156.5
+          58.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K1",
@@ -390,8 +420,8 @@
         },
         {
          "at": [
-          90.0,
-          156.5
+          79.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K2",
@@ -399,8 +429,8 @@
         },
         {
          "at": [
-          111.0,
-          156.5
+          100.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K3",
@@ -408,8 +438,8 @@
         },
         {
          "at": [
-          132.0,
-          156.5
+          121.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K4",
@@ -417,8 +447,8 @@
         },
         {
          "at": [
-          153.0,
-          156.5
+          142.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K5",
@@ -426,8 +456,8 @@
         },
         {
          "at": [
-          174.0,
-          156.5
+          163.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K6",
@@ -435,8 +465,8 @@
         },
         {
          "at": [
-          90.0,
-          177.5
+          184.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K7",
@@ -444,8 +474,8 @@
         },
         {
          "at": [
-          111.0,
-          177.5
+          205.5,
+          161.5
          ],
          "r": 0.0,
          "text": "K8",
@@ -453,8 +483,8 @@
         },
         {
          "at": [
-          132.0,
-          177.5
+          58.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K9",
@@ -462,8 +492,8 @@
         },
         {
          "at": [
-          153.0,
-          177.5
+          79.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K10",
@@ -471,8 +501,8 @@
         },
         {
          "at": [
-          174.0,
-          177.5
+          100.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K11",
@@ -480,8 +510,8 @@
         },
         {
          "at": [
-          69.0,
-          188.0
+          121.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K12",
@@ -489,8 +519,8 @@
         },
         {
          "at": [
-          195.0,
-          188.0
+          142.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K13",
@@ -498,8 +528,8 @@
         },
         {
          "at": [
-          90.0,
-          198.5
+          163.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K14",
@@ -507,8 +537,8 @@
         },
         {
          "at": [
-          111.0,
-          198.5
+          184.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K15",
@@ -516,8 +546,8 @@
         },
         {
          "at": [
-          132.0,
-          198.5
+          205.5,
+          182.5
          ],
          "r": 0.0,
          "text": "K16",
@@ -525,8 +555,8 @@
         },
         {
          "at": [
-          153.0,
-          198.5
+          58.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K17",
@@ -534,8 +564,8 @@
         },
         {
          "at": [
-          174.0,
-          198.5
+          79.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K18",
@@ -543,8 +573,8 @@
         },
         {
          "at": [
-          69.0,
-          209.0
+          100.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K19",
@@ -552,8 +582,8 @@
         },
         {
          "at": [
-          195.0,
-          209.0
+          121.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K20",
@@ -561,8 +591,8 @@
         },
         {
          "at": [
-          90.0,
-          219.5
+          142.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K21",
@@ -570,8 +600,8 @@
         },
         {
          "at": [
-          111.0,
-          219.5
+          163.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K22",
@@ -579,8 +609,8 @@
         },
         {
          "at": [
-          132.0,
-          219.5
+          184.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K23",
@@ -588,8 +618,8 @@
         },
         {
          "at": [
-          153.0,
-          219.5
+          205.5,
+          203.5
          ],
          "r": 0.0,
          "text": "K24",
@@ -597,11 +627,74 @@
         },
         {
          "at": [
-          174.0,
-          219.5
+          58.5,
+          224.5
          ],
          "r": 0.0,
          "text": "K25",
+         "size": 1.7
+        },
+        {
+         "at": [
+          79.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K26",
+         "size": 1.7
+        },
+        {
+         "at": [
+          100.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K27",
+         "size": 1.7
+        },
+        {
+         "at": [
+          121.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K28",
+         "size": 1.7
+        },
+        {
+         "at": [
+          142.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K29",
+         "size": 1.7
+        },
+        {
+         "at": [
+          163.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K30",
+         "size": 1.7
+        },
+        {
+         "at": [
+          184.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K31",
+         "size": 1.7
+        },
+        {
+         "at": [
+          205.5,
+          224.5
+         ],
+         "r": 0.0,
+         "text": "K32",
          "size": 1.7
         }
        ],
@@ -616,11 +709,11 @@
         {
          "a": [
           10.0,
-          132.5
+          140.25
          ],
          "b": [
           254.0,
-          132.5
+          140.25
          ],
          "text": "A",
          "look": [
@@ -650,7 +743,7 @@
      "tables": [
       {
        "at": [
-        205.0,
+        182.0,
         60.85
        ],
        "cols": [
@@ -702,30 +795,24 @@
         ],
         [
          "A5",
-         "0.00",
-         "0.00",
-         "Ø3.80 THRU, CBORE Ø9.0 × 3.0"
-        ],
-        [
-         "A6",
          "100.00",
          "0.00",
          "Ø3.80 THRU, CBORE Ø10.0 × 3.0"
         ],
         [
-         "A7",
+         "A6",
          "-100.00",
          "-117.50",
          "Ø3.80 THRU, CBORE Ø10.0 × 3.0"
         ],
         [
-         "A8",
+         "A7",
          "0.00",
          "-117.50",
          "Ø3.80 THRU, CBORE Ø10.0 × 3.0"
         ],
         [
-         "A9",
+         "A8",
          "100.00",
          "-117.50",
          "Ø3.80 THRU, CBORE Ø10.0 × 3.0"
@@ -780,9 +867,9 @@
         ],
         [
          "C1",
-         "63.00",
-         "-23.75",
-         "Ø7.60 THRU (ENCODER)"
+         "73.50",
+         "-7.75",
+         "Ø7.50 THRU (ENCODER)"
         ]
        ],
        "size": 2.3,
@@ -790,7 +877,7 @@
       },
       {
        "at": [
-        299.0,
+        276.0,
         60.85
        ],
        "cols": [
@@ -813,76 +900,76 @@
        "rows": [
         [
          "K1",
-         "-63.00",
-         "-24.00"
+         "-73.50",
+         "-29.00"
         ],
         [
          "K2",
-         "-42.00",
-         "-24.00"
+         "-52.50",
+         "-29.00"
         ],
         [
          "K3",
-         "-21.00",
-         "-24.00"
+         "-31.50",
+         "-29.00"
         ],
         [
          "K4",
-         "0.00",
-         "-24.00"
+         "-10.50",
+         "-29.00"
         ],
         [
          "K5",
-         "21.00",
-         "-24.00"
+         "10.50",
+         "-29.00"
         ],
         [
          "K6",
-         "42.00",
-         "-24.00"
+         "31.50",
+         "-29.00"
         ],
         [
          "K7",
-         "-42.00",
-         "-45.00"
+         "52.50",
+         "-29.00"
         ],
         [
          "K8",
-         "-21.00",
-         "-45.00"
+         "73.50",
+         "-29.00"
         ],
         [
          "K9",
-         "0.00",
-         "-45.00"
+         "-73.50",
+         "-50.00"
         ],
         [
          "K10",
-         "21.00",
-         "-45.00"
+         "-52.50",
+         "-50.00"
         ],
         [
          "K11",
-         "42.00",
-         "-45.00"
+         "-31.50",
+         "-50.00"
         ],
         [
          "K12",
-         "-63.00",
-         "-55.50"
+         "-10.50",
+         "-50.00"
         ],
         [
          "K13",
-         "63.00",
-         "-55.50"
+         "10.50",
+         "-50.00"
         ]
        ],
        "size": 2.3,
-       "title": "KEY HOLES K1–K25: 18.50 × 17.50, R1.50 CORNERS, THRU"
+       "title": "KEY HOLES K1–K32: 18.50 × 17.50, R1.50 CORNERS, THRU"
       },
       {
        "at": [
-        345.0,
+        322.0,
         60.85
        ],
        "cols": [
@@ -905,70 +992,131 @@
        "rows": [
         [
          "K14",
-         "-42.00",
-         "-66.00"
+         "31.50",
+         "-50.00"
         ],
         [
          "K15",
-         "-21.00",
-         "-66.00"
+         "52.50",
+         "-50.00"
         ],
         [
          "K16",
-         "0.00",
-         "-66.00"
+         "73.50",
+         "-50.00"
         ],
         [
          "K17",
-         "21.00",
-         "-66.00"
+         "-73.50",
+         "-71.00"
         ],
         [
          "K18",
-         "42.00",
-         "-66.00"
+         "-52.50",
+         "-71.00"
         ],
         [
          "K19",
-         "-63.00",
-         "-76.50"
+         "-31.50",
+         "-71.00"
         ],
         [
          "K20",
-         "63.00",
-         "-76.50"
+         "-10.50",
+         "-71.00"
         ],
         [
          "K21",
-         "-42.00",
-         "-87.00"
+         "10.50",
+         "-71.00"
         ],
         [
          "K22",
-         "-21.00",
-         "-87.00"
+         "31.50",
+         "-71.00"
         ],
         [
          "K23",
-         "0.00",
-         "-87.00"
+         "52.50",
+         "-71.00"
         ],
         [
          "K24",
-         "21.00",
-         "-87.00"
+         "73.50",
+         "-71.00"
         ],
         [
          "K25",
-         "42.00",
-         "-87.00"
+         "-73.50",
+         "-92.00"
+        ],
+        [
+         "K26",
+         "-52.50",
+         "-92.00"
         ]
        ],
        "size": 2.3
       },
       {
        "at": [
-        299.0,
+        368.0,
+        60.85
+       ],
+       "cols": [
+        [
+         "TAG",
+         10,
+         "middle"
+        ],
+        [
+         "X",
+         16,
+         "end"
+        ],
+        [
+         "Y",
+         16,
+         "end"
+        ]
+       ],
+       "rows": [
+        [
+         "K27",
+         "-31.50",
+         "-92.00"
+        ],
+        [
+         "K28",
+         "-10.50",
+         "-92.00"
+        ],
+        [
+         "K29",
+         "10.50",
+         "-92.00"
+        ],
+        [
+         "K30",
+         "31.50",
+         "-92.00"
+        ],
+        [
+         "K31",
+         "52.50",
+         "-92.00"
+        ],
+        [
+         "K32",
+         "73.50",
+         "-92.00"
+        ]
+       ],
+       "size": 2.3
+      },
+      {
+       "at": [
+        276.0,
         134.85
        ],
        "title": "DISPLAY WINDOW (CENTRE X 0.00, Y 55.50)",
@@ -992,17 +1140,17 @@
        "rows": [
         [
          "Bezel, raised from the face",
-         "168.30 × 100.00",
+         "174.30 × 106.00",
          "2.0 high"
         ],
         [
          "Recess in the bezel",
-         "160.30 × 92.00",
+         "166.30 × 98.00",
          "2.0 deep"
         ],
         [
          "Opening through the plate",
-         "154.30 × 86.00",
+         "158.30 × 90.00",
          "THRU"
         ]
        ],
@@ -1010,7 +1158,7 @@
       },
       {
        "at": [
-        299.0,
+        276.0,
         162.85
        ],
        "title": "PANEL",
@@ -1030,6 +1178,10 @@
         [
          "Face plate",
          "3.0 thick (Z 37 to 40)"
+        ],
+        [
+         "Encoder pocket (back)",
+         "16.00 × 16.00 × 1.5, R0.50, at C1"
         ],
         [
          "Side flanges",
@@ -1054,8 +1206,8 @@
        ],
        "k": 1.0,
        "at": [
-        79.0,
-        57.75
+        69.75,
+        64.1
        ],
        "label": "SECTION A–A",
        "dims": [
@@ -1112,6 +1264,15 @@
          ],
          "off": 0,
          "text": "37.0"
+        },
+        {
+         "h": [
+          197.5,
+          213.5,
+          15.0
+         ],
+         "off": 10,
+         "text": "16.0"
         }
        ],
        "callouts": [
@@ -1128,16 +1289,16 @@
         },
         {
          "at": [
-          136.5,
-          34.0
+          205.5,
+          12.8
          ],
          "to": [
-          14,
-          -6
+          24,
+          -22
          ],
          "text": [
-          "CENTRE BOSS Ø9.0, Z 0 TO 35.0,",
-          "R2.0 FILLET TO THE PLATE"
+          "ENCODER HOLE C1 Ø7.5 THROUGH 1.5 OF PLATE;",
+          "POCKET 16.0 × 16.0 × 1.5 DEEP BEHIND, R0.5 CORNERS"
          ]
         }
        ]
@@ -1153,8 +1314,8 @@
        ],
        "k": 1.0,
        "at": [
-        79.0,
-        135.75
+        69.75,
+        142.1
        ],
        "label": "SECTION B–B",
        "dims": [
@@ -1189,7 +1350,7 @@
        "callouts": [
         {
          "at": [
-          297.0,
+          295.0,
           11.0
          ],
          "to": [
@@ -1200,7 +1361,7 @@
         },
         {
          "at": [
-          303.0,
+          299.0,
           12.0
          ],
          "to": [
@@ -1209,7 +1370,7 @@
          ],
          "text": [
           "RECESS 2.0 DEEP,",
-          "LIP 3.0 ROUND THE OPENING"
+          "LIP 4.0 ROUND THE OPENING"
          ]
         },
         {
@@ -1259,20 +1420,24 @@
          "8.0 thick, 17.0 wide (X ±105.00 to ±122.00), Z 0 to 8"
         ],
         [
-         "Centre boss",
-         "Ø9.0, Z 0 to 35.0, R2.0 fillet to the plate; hole A5 through it"
+         "Key holes",
+         "32, 18.50 × 17.50 on a 21.00 grid, 4 rows × 8 columns: X ±10.50 to ±73.50, Y −29.00 to −92.00"
+        ],
+        [
+         "Encoder",
+         "Hole C1 Ø7.50 at X 73.50, Y −7.75, through 1.5 of plate; pocket 16.00 × 16.00 × 1.5 behind (Z 37 to 38.5), R0.5"
         ],
         [
          "Display bezel",
-         "168.30 × 100.00, 2.0 high (4.0 wide round the recess), corners R2.0"
+         "174.30 × 106.00, 2.0 high (4.0 wide round the recess), corners R2.0"
         ],
         [
          "Display recess, opening",
-         "Recess 160.30 × 92.00 × 2.0 deep; opening 154.30 × 86.00 (3.0 lip); corners R2.0"
+         "Recess 166.30 × 98.00 × 2.0 deep; opening 158.30 × 90.00 (4.0 lip); centre X 0.00, Y 55.50"
         ],
         [
          "Corners",
-         "Outer vertical edges and flange corners R5.0; cavity corners R2.0; key holes R1.5"
+         "Outer vertical edges and flange corners R5.0; cavity corners R2.0; bezel R2.0; key holes R1.5"
         ]
        ],
        "size": 2.3
@@ -1287,7 +1452,7 @@
    "notes": [
     "1. The model KC-01-2012_Base.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
-    "3. A: the nine enclosure screws and the eight stand screws pass through; B: the board standoff screws, through the 6.0 mm tabs, heads from the back.",
+    "3. A: the eight enclosure screws and the eight stand screws pass through; B: the board standoff screws, through the 6.0 mm tabs, heads from the back.",
     "4. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
    "parts": [],
@@ -1480,7 +1645,7 @@
         },
         {
          "at": [
-          132.0,
+          232.0,
           132.5
          ],
          "r": 1.9,
@@ -1488,15 +1653,15 @@
         },
         {
          "at": [
-          232.0,
-          132.5
+          18.5,
+          148.5
          ],
          "r": 1.9,
          "text": "A10"
         },
         {
          "at": [
-          18.5,
+          245.5,
           148.5
          ],
          "r": 1.9,
@@ -1504,15 +1669,15 @@
         },
         {
          "at": [
-          245.5,
-          148.5
+          18.5,
+          239.0
          ],
          "r": 1.9,
          "text": "A12"
         },
         {
          "at": [
-          18.5,
+          245.5,
           239.0
          ],
          "r": 1.9,
@@ -1520,19 +1685,11 @@
         },
         {
          "at": [
-          245.5,
-          239.0
-         ],
-         "r": 1.9,
-         "text": "A14"
-        },
-        {
-         "at": [
           32.0,
           250.0
          ],
          "r": 1.9,
-         "text": "A15"
+         "text": "A14"
         },
         {
          "at": [
@@ -1540,7 +1697,7 @@
           250.0
          ],
          "r": 1.9,
-         "text": "A16"
+         "text": "A15"
         },
         {
          "at": [
@@ -1548,7 +1705,7 @@
           250.0
          ],
          "r": 1.9,
-         "text": "A17"
+         "text": "A16"
         },
         {
          "at": [
@@ -1584,8 +1741,8 @@
         },
         {
          "at": [
-          62.5,
-          142.0
+          46.0,
+          147.0
          ],
          "r": 1.8,
          "text": "B5"
@@ -1593,23 +1750,23 @@
         {
          "at": [
           132.0,
-          142.0
+          147.0
          ],
          "r": 1.8,
          "text": "B6"
         },
         {
          "at": [
-          201.5,
-          142.0
+          218.0,
+          147.0
          ],
          "r": 1.8,
          "text": "B7"
         },
         {
          "at": [
-          62.5,
-          234.0
+          46.0,
+          239.0
          ],
          "r": 1.8,
          "text": "B8"
@@ -1617,15 +1774,15 @@
         {
          "at": [
           132.0,
-          234.0
+          239.0
          ],
          "r": 1.8,
          "text": "B9"
         },
         {
          "at": [
-          201.5,
-          234.0
+          218.0,
+          239.0
          ],
          "r": 1.8,
          "text": "B10"
@@ -1642,11 +1799,11 @@
         {
          "a": [
           10.0,
-          234.0
+          239.0
          ],
          "b": [
           254.0,
-          234.0
+          239.0
          ],
          "text": "A",
          "look": [
@@ -1767,54 +1924,48 @@
         ],
         [
          "A9",
-         "0.00",
-         "0.00",
-         "Ø3.80 THRU"
-        ],
-        [
-         "A10",
          "100.00",
          "0.00",
          "Ø3.80 THRU"
         ],
         [
-         "A11",
+         "A10",
          "-113.50",
+         "-16.00",
+         "Ø3.80 THRU"
+        ],
+        [
+         "A11",
+         "113.50",
          "-16.00",
          "Ø3.80 THRU"
         ],
         [
          "A12",
-         "113.50",
-         "-16.00",
-         "Ø3.80 THRU"
-        ],
-        [
-         "A13",
          "-113.50",
          "-106.50",
          "Ø3.80 THRU"
         ],
         [
-         "A14",
+         "A13",
          "113.50",
          "-106.50",
          "Ø3.80 THRU"
         ],
         [
-         "A15",
+         "A14",
          "-100.00",
          "-117.50",
          "Ø3.80 THRU"
         ],
         [
-         "A16",
+         "A15",
          "0.00",
          "-117.50",
          "Ø3.80 THRU"
         ],
         [
-         "A17",
+         "A16",
          "100.00",
          "-117.50",
          "Ø3.80 THRU"
@@ -1834,6 +1985,12 @@
         [
          "B3",
          "-88.60",
+         "8.81",
+         "Ø3.60 THRU"
+        ],
+        [
+         "B4",
+         "85.40",
          "8.81",
          "Ø3.60 THRU"
         ]
@@ -1870,45 +2027,39 @@
        ],
        "rows": [
         [
-         "B4",
-         "85.40",
-         "8.81",
-         "Ø3.60 THRU"
-        ],
-        [
          "B5",
-         "-69.50",
-         "-9.50",
+         "-86.00",
+         "-14.50",
          "Ø3.60 THRU"
         ],
         [
          "B6",
          "0.00",
-         "-9.50",
+         "-14.50",
          "Ø3.60 THRU"
         ],
         [
          "B7",
-         "69.50",
-         "-9.50",
+         "86.00",
+         "-14.50",
          "Ø3.60 THRU"
         ],
         [
          "B8",
-         "-69.50",
-         "-101.50",
+         "-86.00",
+         "-106.50",
          "Ø3.60 THRU"
         ],
         [
          "B9",
          "0.00",
-         "-101.50",
+         "-106.50",
          "Ø3.60 THRU"
         ],
         [
          "B10",
-         "69.50",
-         "-101.50",
+         "86.00",
+         "-106.50",
          "Ø3.60 THRU"
         ]
        ],
@@ -1952,16 +2103,34 @@
          ],
          "off": 8,
          "text": "20.0"
+        },
+        {
+         "h": [
+          124.5,
+          139.5,
+          10.0
+         ],
+         "off": -6,
+         "text": "15.0"
+        },
+        {
+         "h": [
+          210.5,
+          227.0,
+          10.0
+         ],
+         "off": -6,
+         "text": "16.5"
         }
        ],
        "callouts": [
         {
          "at": [
-          202.0,
+          213.0,
           13.0
          ],
          "to": [
-          10,
+          -8,
           10
          ],
          "text": "TAB 6.0 THICK"
@@ -1995,40 +2164,42 @@
         },
         {
          "h": [
-          396.5,
-          406.5,
+          408.5,
+          423.5,
           10.0
          ],
          "off": -6,
-         "text": "10.0"
+         "text": "15.0"
         },
         {
          "h": [
-          406.5,
-          418.5,
-          16.0
-         ],
-         "off": 6,
-         "text": "12.0"
-        },
-        {
-         "h": [
-          495.5,
+          500.5,
           514.0,
           16.0
          ],
          "off": 6,
-         "text": "18.5"
+         "text": "13.5"
         }
        ],
        "callouts": [
         {
          "at": [
-          412.5,
+          410.5,
           13.0
          ],
          "to": [
           14,
+          -12
+         ],
+         "text": "CENTRE PLATE 6.0 THICK"
+        },
+        {
+         "at": [
+          506.5,
+          13.0
+         ],
+         "to": [
+          10,
           -12
          ],
          "text": "TAB 6.0 THICK"
@@ -2063,11 +2234,11 @@
         {
          "h": [
           655.19,
-          666.5,
+          693.5,
           16.0
          ],
          "off": 6,
-         "text": "11.31"
+         "text": "38.31"
         },
         {
          "h": [
@@ -2111,14 +2282,14 @@
         },
         {
          "at": [
-          659.0,
+          658.0,
           13.0
          ],
          "to": [
           24,
           -27
          ],
-         "text": "UPPER TAB 6.0 THICK, HOLE B3"
+         "text": "CENTRE PLATE WING, HOLE B3"
         }
        ]
       }
@@ -2149,23 +2320,23 @@
         ],
         [
          "Walls",
-         "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50); centre bar 10.0 (Y −5.00 to 5.00)"
+         "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50)"
         ],
         [
          "Openings",
-         "Two, 190.0 × 107.5: Y 5.00 to 112.50 and −112.50 to −5.00; corners R2.0"
+         "190.0 × 225.0 below Z −6; at the top face two, 190.0 wide: Y −7.00 to 112.50 and −112.50 to −22.00"
         ],
         [
-         "Tabs",
-         "Ten, 6.0 thick (Z −6 to 0), corners R2.0; holes B1 to B10 through them"
+         "Centre plate",
+         "6.0 thick (Z −6 to 0), Y −22.00 to −7.00; wings to Y 16.31 at X −95.00 to −78.50 and 75.79 to 95.00; B3 to B7"
         ],
         [
          "Upper tabs",
-         "Left X −95.00 to −81.10, right X 75.79 to 95.00; Y 5.00 to 16.31 and 99.31 to 112.50; holes B1 to B4 (section C–C)"
+         "6.0 thick, Y 99.31 to 112.50; left X −95.00 to −81.10, right X 75.79 to 95.00; holes B1, B2 (section C–C)"
         ],
         [
          "Lower tabs",
-         "15.0 wide at X 0.00 and ±69.50; Y −17.00 to −5.00 and −112.50 to −94.00"
+         "6.0 thick, Y −112.50 to −99.00: centre 15.0 wide (X ±7.50), corners X ±78.50 to ±95.00; holes B8 to B10; R2.0 fillets"
         ]
        ],
        "size": 2.3
@@ -2180,7 +2351,7 @@
    "notes": [
     "1. The model KC-01-2013_Back.step is the master for all geometry; dimensions here are for inspection. General tolerance: the print service's standard for MJF (about ±0.3 mm).",
     "2. Material: HP Multi Jet Fusion (MJF) PA12 (nylon 12). Colour: dyed black. Finish: standard (bead blasted).",
-    "3. Inserts: nine McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the print service, one in each hole A1 to A9: square to the mating face, flush to 0.2 mm below it. They take the nine enclosure screws (KC-01-2000).",
+    "3. Inserts: eight McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), fitted by the print service, one in each hole A1 to A8: square to the mating face, flush to 0.2 mm below it. They take the eight enclosure screws (KC-01-2000).",
     "4. C and D are the rear connector holes: C the USB-C panel mount (Adafruit 4218), D the RJ45 coupler (PENGLIN PL173), each through the 6.0 mm wall with two flats parallel to Y.",
     "5. Front is the side towards the panel face; views third-angle. Hole positions from the model origin at the part's centre, X right and Y up as the FRONT VIEW on sheet 2 shows them. Sheet 1 at 1:2, sheet 2 at 3:5, sheet 3 (sections and features) at 1:1, on A3; isometric view not to scale."
    ],
@@ -2342,7 +2513,7 @@
         },
         {
          "at": [
-          132.0,
+          232.0,
           132.5
          ],
          "r": 2.35,
@@ -2350,19 +2521,11 @@
         },
         {
          "at": [
-          232.0,
-          132.5
-         ],
-         "r": 2.35,
-         "text": "A6"
-        },
-        {
-         "at": [
           32.0,
           250.0
          ],
          "r": 2.35,
-         "text": "A7"
+         "text": "A6"
         },
         {
          "at": [
@@ -2370,7 +2533,7 @@
           250.0
          ],
          "r": 2.35,
-         "text": "A8"
+         "text": "A7"
         },
         {
          "at": [
@@ -2378,7 +2541,7 @@
           250.0
          ],
          "r": 2.35,
-         "text": "A9"
+         "text": "A8"
         },
         {
          "at": [
@@ -2558,30 +2721,24 @@
         ],
         [
          "A5",
-         "0.00",
-         "0.00",
-         "Ø4.70 × 10.0, INSERT"
-        ],
-        [
-         "A6",
          "100.00",
          "0.00",
          "Ø4.70 × 10.0, INSERT"
         ],
         [
-         "A7",
+         "A6",
          "-100.00",
          "-117.50",
          "Ø4.70 × 10.0, INSERT"
         ],
         [
-         "A8",
+         "A7",
          "0.00",
          "-117.50",
          "Ø4.70 × 10.0, INSERT"
         ],
         [
-         "A9",
+         "A8",
          "100.00",
          "-117.50",
          "Ø4.70 × 10.0, INSERT"
@@ -2666,7 +2823,7 @@
        ],
        "k": 1.0,
        "at": [
-        57.65,
+        87.05,
         55.5
        ],
        "label": "SECTION A–A",
@@ -2722,17 +2879,14 @@
         },
         {
          "at": [
-          142.0,
-          25.0
+          32.0,
+          15.0
          ],
          "to": [
-          128,
-          -14
+          -30,
+          14
          ],
-         "text": [
-          "CENTRE BOSS Ø20.0, Z 0 TO 37.0,",
-          "R5.0 FILLET TO THE BACK WALL, INSERT A5"
-         ]
+         "text": "INSERT HOLE Ø4.7 × 10.0"
         }
        ]
       },
@@ -2747,7 +2901,7 @@
        ],
        "k": 1.0,
        "at": [
-        57.65,
+        87.05,
         139.5
        ],
        "label": "SECTION B–B",
@@ -2835,10 +2989,6 @@
         [
          "Shell",
          "210.0 × 245.0 (X ±105.00) to Z 48.0; walls 10.0, cavity 190.0 × 225.0, 42.0 deep; back wall 6.0"
-        ],
-        [
-         "Centre boss",
-         "Ø20.0, Z 0 to 37.0, R5.0 fillet to the back wall; insert hole A5 in it"
         ],
         [
          "Connector step (outside)",

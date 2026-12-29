@@ -6,15 +6,15 @@ make_drawings.py -- KC-01-2000 KerbSKY Final Assembly: views from the models and
     python3 ../../tools/kc_package.py KC-01-2000.json --out ../..
 
 Sources:
-  KerbSKY Main STP.zip     the owner's Fusion assembly (2026-12-24): boards, display, hardware,
-                           connectors and the three shells, in the unit frame (X right, Y up the
-                           panel, Z out of the panel face; the Base's top face at Z = 0).
-  ../KC-01-2010/*.step     the released shells (KC-01-2011/2012/2013 Rev A), placed where the
-                           owner's model has them (the released Cover has 3.0 deep counterbores,
-                           so the nine shell screws sit 1.0 lower than in the owner's model).
+  KerbSKY Complete STP.zip the owner's Fusion assembly (2026-12-29): the stands and their screws,
+                           and KerbSKY Main (boards, display, hardware, connectors and the three
+                           shells) in the unit frame (X right, Y up the panel, Z out of the panel
+                           face; the Base's top face at Z = 0). Only KerbSKY Main's parts are used.
+  ../KC-01-2010/*.step     the released shells (KC-01-2011/2012/2013 Rev B, B, D), taken from this
+                           model and placed where it has them.
   ../KC-01-2020/*.step     the released stand, two per unit; the stand screws (91772A158, 6-32 x
-                           1-3/4 in) seat in the Cover's flange counterbores (Z = 5). Not in the
-                           owner's KerbSKY Main; placed as in his Expansion Complete model.
+                           1-3/4 in) seat in the Cover's flange counterbores (Z = 5), placed as in
+                           the owner's model.
 
 The first run unpacks the owner's model and caches each top-level part, without solids under
 3 mm (SMD parts that no view shows), in .cache/ (not in git). Views use the polygon hidden-line
@@ -42,7 +42,7 @@ from OCP.TopExp import TopExp_Explorer                             # noqa: E402
 from OCP.TopoDS import TopoDS_Compound, TopoDS_Shape               # noqa: E402
 from OCP.gp import gp_Trsf, gp_Vec                                 # noqa: E402
 
-ZIP = "KerbSKY Main STP.zip"
+ZIP = "KerbSKY Complete STP.zip"
 CACHE = os.path.join(HERE, ".cache")
 POLY = 0.05                                     # mesh deflection for the hidden-line views, mm
 B = BRep_Builder()
@@ -51,28 +51,29 @@ S15, C15 = math.sin(math.radians(15)), math.cos(math.radians(15))
 # ----------------------------------------------------------------------------- parts list
 ITEMS = [
     # (pn, name, desc, qty)
-    ("KC-01-2011", "KerbSKY Cover", "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev A", 1),
-    ("KC-01-2012", "KerbSKY Base", "Printed internal frame, MJF PA12, dyed black; to KC-01-2012 Rev A", 1),
-    ("KC-01-2013", "KerbSKY Back", "Printed back shell, MJF PA12, dyed black, nine heat-set inserts fitted by the print service; to KC-01-2013 Rev C", 1),
+    ("KC-01-2011", "KerbSKY Cover", "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev B", 1),
+    ("KC-01-2012", "KerbSKY Base", "Printed internal frame, MJF PA12, dyed black; to KC-01-2012 Rev B", 1),
+    ("KC-01-2013", "KerbSKY Back", "Printed back shell, MJF PA12, dyed black, eight heat-set inserts fitted by the print service; to KC-01-2013 Rev D", 1),
     ("KC-01-2020", "KerbSKY Stand", "Printed stand, MJF PA12, natural grey, four heat-set inserts fitted by the print service; to KC-01-2020 Rev A", 2),
-    ("KC-01-2710", "KerbSKY Keyboard Complete", "Keyboard CCA with its 25 key switches, keycaps and the encoder knob, to its own drawing package; knob fitted in step 5", 1),
+    ("KC-01-2710", "KerbSKY Keyboard Complete", "Keyboard CCA with its 32 key switches, keycaps and the encoder knob, to its own drawing package (Rev C); knob fitted in step 5", 1),
     ("KC-01-2702", "7in TFT KerbSKY Unit", "Assembled main CCA (JLCPCB), to its drawings KC-01-2701 to KC-01-2704", 1),
     ("TEENSY41_NE_PINS", "Teensy 4.1 (With Headers)", "Teensy USB Board, Version 4.1, without Ethernet chip, with pins (PJRC); plugs into H1 and H2 of item 6", 1),
     ("ER-TFT070A2-6-5633", "ER-TFT070A2-6", "7 inch 1024x600 IPS TFT display with capacitive touch, pin header 8080, 5 V (BuyDisplay); its 2 x 20 header plugs into H3 of item 6", 1),
-    ("94868A745", "Standoff - M3 - 28mm", "Female threaded hex standoff, M3 x 0.5 mm thread, 28 mm long (McMaster)", 6),
+    ("94868A181", "Standoff - M3 - 30mm", "Female threaded hex standoff, M3 x 0.5 mm thread, 30 mm long (McMaster)", 6),
     ("94868A011", "Standoff - M3 - 19mm", "Female threaded hex standoff, M3 x 0.5 mm thread, 19 mm long (McMaster)", 4),
     ("92871A303", "Spacer - M3 - 11mm", "Round unthreaded spacer for M3 screws, 4.6 mm OD, 3.3 mm ID, 11 mm long (McMaster)", 4),
-    ("92000A120", "Screw - M3 - 10mm", "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 10 mm long", 10),
-    ("92000A116", "Screw - M3 - 6mm", "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 6 mm long", 6),
+    ("92000A120", "Screw - M3 - 10mm", "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 10 mm long", 16),
     ("92000A127", "Screw - M3 - 18mm", "Passivated 18-8 stainless steel pan head Phillips screw, M3 x 0.5 mm thread, 18 mm long", 4),
-    ("91772A161", "Screw - 6-32 - 2-1/2in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 2-1/2\" long", 9),
+    ("91772A161", "Screw - 6-32 - 2-1/2in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 2-1/2\" long", 8),
     ("91772A158", "Screw - 6-32 - 1-3/4in", "Passivated 18-8 stainless steel pan head Phillips screw, 6-32 thread, 1-3/4\" long", 8),
     ("4215", "Panel Mount - RJ45 Extension", "RJ-45 Ethernet round panel mount extension cable, 30 cm, socket to plug; Adafruit; in the Back's hole C", 1),
     ("4218", "Panel Mount - USB-C Extension", "USB Type-C round panel mount extension cable, socket to plug; Adafruit; in the Back's hole D", 1),
     ("B0GJ6C4DTS", "Ribbon Cable - IDC 34-pin - 10cm", "2.54 mm IDC ribbon cable, 2 x 17, female-female, straight (plugs on the same side), 10 cm (Amazon): CN1 of item 5 to CN2 of item 6", 1),
-    ("757818460778", "Adapter - USB-C to Micro-B", "KUXIYAN USB-C socket to Micro-B plug adapter: item 18's USB-C plug into the Teensy's Micro-USB", 1),
+    ("757818460778", "Adapter - USB-C to Micro-B", "KUXIYAN USB-C socket to Micro-B plug adapter: item 17's USB-C plug into the Teensy's Micro-USB", 1),
 ]
 N = {pn: i for i, (pn, *_rest) in enumerate(ITEMS, 1)}      # part number -> item number
+KB_SCREWS = 112          # the six M3 x 10 screws (item 12) on the keyboard, kept apart from the ten under the Base
+LABEL = {KB_SCREWS: 12}
 
 
 # ----------------------------------------------------------------------------- geometry
@@ -144,6 +145,15 @@ def extract():
     st.GetFreeShapes(roots)
     kids = Sequence_TDF_Label()
     st.GetComponents_s(roots.Value(1), kids)
+    for i in range(1, kids.Length() + 1):              # the parts of KerbSKY Main, in its own (unit) frame
+        main = TDF_Label()
+        st.GetReferredShape_s(kids.Value(i), main)
+        if name(main) == "KerbSKY Main":
+            kids = Sequence_TDF_Label()
+            st.GetComponents_s(main, kids)
+            break
+    else:
+        sys.exit("no KerbSKY Main in " + ZIP)
     out = []
     for i in range(1, kids.Length() + 1):
         k = kids.Value(i)
@@ -191,14 +201,16 @@ def build():
         if part == "Configuration 1":                       # the owner's shells: use the released ones
             shells.append(read(os.path.join(CACHE, f"{i:02d}.loc.brep")).Location().Transformation())
             continue
-        pn = {"Expansion Keyboard Complete": "KC-01-2710", '7" TFT Expansion Unit': "KC-01-2702",
+        pn = {"KerbSKY Keyboard Complete": "KC-01-2710", "KerbSKY Main Board": "KC-01-2702",
               "Teensy 4.1 (With Headers)": "TEENSY41_NE_PINS", "ER-TFT070A2-6": "ER-TFT070A2-6-5633",
               "Panel Mount - Ethernet": "4215", "Panel Mount - USB-C Connector": "4218"}.get(part, part)
         s = read(os.path.join(CACHE, f"{i:02d}.brep"))
-        if pn == "91772A161":                               # 3.0 counterbores in the released Cover
+        if pn == "91772A161":                               # the stand screws are made from it
             a161 = a161 or (s, bbox(s))
-            s = moved(s, trsf(dz=-1.0))
-        sh.setdefault(N[pn], []).append(s)
+        it = N[pn]
+        if pn == "92000A120" and bbox(s)[2] > 0:           # above the Base: the keyboard's screws
+            it = KB_SCREWS
+        sh.setdefault(it, []).append(s)
     d10 = os.path.join(HERE, "..", "KC-01-2010")
     released = {1: "KC-01-2011_Cover.step", 2: "KC-01-2012_Base.step", 3: "KC-01-2013_Back.step"}
     for item, f in released.items():
@@ -211,7 +223,7 @@ def build():
     winv = W.Inverted()
     stand = kp.load(os.path.join(HERE, "..", "KC-01-2020", "KC-01-2020_Stand.step"))
     sh[4] = [moved(moved(stand, trsf(dx=x)), winv) for x in STAND_X]
-    sh[16] = [moved(stand_screw(*a161), trsf(x, y, 0)) for x in (113.5, -113.5) for y in (-106.5, -16.0, 16.0, 106.5)]
+    sh[15] = [moved(stand_screw(*a161), trsf(x, y, 0)) for x in (113.5, -113.5) for y in (-106.5, -16.0, 16.0, 106.5)]
     return sh
 
 
@@ -425,7 +437,7 @@ def place_balloons(sh, items, ex, desk, view, pg, k, shape, fixed=None, dist=22.
         L, ang, c = found
         centres.append(c)
         leaders.append(((x * k, y * k), c))
-        out.append(balloon(pg, q, (L * math.cos(ang), L * math.sin(ang)), it, k))
+        out.append(balloon(pg, q, (L * math.cos(ang), L * math.sin(ang)), LABEL.get(it, it), k))
     return out
 
 
@@ -483,6 +495,7 @@ def explode_paths(sh, ex, desk, view, pg, shape, items, host=None, small=70.0):
 
 
 def step_table(at, items, title):
+    items = [(LABEL.get(i, i), q) for i, q in items]
     rows = [[str(i), str(ITEMS[i - 1][3]) if q is None else str(q), ITEMS[i - 1][0], ITEMS[i - 1][1]]
             for i, q in items]
     return {"at": at, "title": title, "size": 2.3,
@@ -496,7 +509,7 @@ def text_block(x, y, lines, size=2.5):
 
 
 def sheet_overall(sh):
-    allitems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    allitems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, KB_SCREWS, 13, 14, 15, 16, 17]
     desk = assembled(sh, allitems, desk=True)
     pdf = "KC-01-2000_Overall.pdf"
     res = render_views(desk, pdf, [("front", "front", None), ("right", "right", None), ("iso", "iso:-1,-1,0.8", None)])
@@ -532,52 +545,52 @@ def face_pt(x, top):
 
 STEPS = [
     {"title": "STEP 1: STANDOFFS ON THE BASE",
-     "items": [(2, None), (9, None), (10, None), (12, None)],
+     "items": [(2, None), (9, None), (10, None), (12, 10)],
      "show": [2, 9, 10, 12], "explode": {9: (0, 0, 55), 10: (0, 0, 55), 12: (0, 0, -45)}, "view": LOW_ISO,
      "detail": {"name": "Step1_Back", "items": [2, 9, 10, 12], "explode": {12: (0, 0, -45)},
                 "view": look(0.62, 0.3, -0.72), "label": "VIEW FROM THE BACK",
                 "sublabel": "M3 x 10 screws (12) through the tabs into the standoffs", "balloons": [12]},
-     "text": ["Fit the six 28 mm standoffs (9) on the Base's lower tabs (B5 to B10) and the four",
+     "text": ["Fit the six 30 mm standoffs (9) on the Base's lower tabs (B5 to B10) and the four",
               "19 mm standoffs (10) on its upper tabs (B1 to B4), each with an M3 x 10 screw (12) from",
               "the back. Hand tight: the tabs are printed PA12."]},
     {"title": "STEP 2: KEYBOARD",
-     "items": [(5, None), (13, None), (19, None)],
-     "show": [2, 9, 10, 12, 5, 13], "explode": {5: (0, 0, 50), 13: (0, 0, 100)}, "view": SIDE_ISO,
+     "items": [(5, None), (KB_SCREWS, 6), (18, None)],
+     "show": [2, 9, 10, 12, 5, KB_SCREWS], "explode": {5: (0, 0, 50), KB_SCREWS: (0, 0, 100)}, "view": SIDE_ISO,
      "text": ["Take the encoder knob off the keyboard (5) if it is fitted: it goes on after the Cover (step 5).",
-              "Plug the ribbon cable (19) into the keyboard's CN1, then fix the keyboard on the six 28 mm",
-              "standoffs with six M3 x 6 screws (13)."]},
+              "Plug the ribbon cable (18) into the keyboard's CN1, then fix the keyboard on the six 30 mm",
+              "standoffs with six M3 x 10 screws (12)."]},
     {"title": "STEP 3: MAIN CCA AND DISPLAY",
-     "items": [(7, None), (6, None), (8, None), (11, None), (14, None)],
-     "show": [2, 9, 10, 12, 5, 13, 7, 6, 8, 11, 14],
-     "explode": {7: (0, 0, 35), 6: (0, 0, 35), 11: (0, 0, 75), 8: (0, 0, 110), 14: (0, 0, 165)}, "view": SIDE_ISO,
+     "items": [(7, None), (6, None), (8, None), (11, None), (13, None)],
+     "show": [2, 9, 10, 12, 5, KB_SCREWS, 7, 6, 8, 11, 13],
+     "explode": {7: (0, 0, 35), 6: (0, 0, 35), 11: (0, 0, 75), 8: (0, 0, 110), 13: (0, 0, 165)}, "view": SIDE_ISO,
      "host": {11: 6},
      "detail": {"name": "Step3_Teensy", "items": [6, 7], "explode": {7: (0, 0, -50)},
                 "view": look(0.8, 0.3, -0.52), "label": "VIEW FROM THE BACK",
                 "sublabel": "Teensy (7) into H1 and H2 of the main CCA (6)"},
      "text": ["Plug the Teensy (7) into H1 and H2 on the back of the main CCA (6): view from the back.",
-              "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (19) into its CN2.",
+              "Set the CCA on the four 19 mm standoffs and plug the ribbon cable (18) into its CN2.",
               "Plug the display (8) into H3, an 11 mm spacer (11) under each of its corners, and fix",
-              "display, spacers and CCA to the standoffs with four M3 x 18 screws (14)."]},
+              "display, spacers and CCA to the standoffs with four M3 x 18 screws (13)."]},
     {"title": "STEP 4: BACK CONNECTORS",
-     "items": [(3, None), (17, None), (18, None), (20, None)],
-     "show": [3, 17, 18], "explode": {17: (0, 0, -60), 18: (0, 0, -60)}, "view": look(0.75, 0.3, -0.6),
-     "balloon_dir": {17: (24.0, -6.0), 18: (16.0, 15.0)},
-     "text": ["Fit the RJ45 panel mount (17) in the Back's hole C and the USB-C panel mount (18) in hole D,",
+     "items": [(3, None), (16, None), (17, None), (19, None)],
+     "show": [3, 16, 17], "explode": {16: (0, 0, -60), 17: (0, 0, -60)}, "view": look(0.75, 0.3, -0.6),
+     "balloon_dir": {16: (24.0, -6.0), 17: (16.0, 15.0)},
+     "text": ["Fit the RJ45 panel mount (16) in the Back's hole C and the USB-C panel mount (17) in hole D,",
               "flanges outside, nuts inside. Plug the RJ45 panel mount's lead into the main CCA's CN1, and",
-              "the USB-C panel mount's lead through the adapter (20) into the Teensy's Micro-USB, when the",
+              "the USB-C panel mount's lead through the adapter (19) into the Teensy's Micro-USB, when the",
               "Back is offered up in step 5."]},
     {"title": "STEP 5: CLOSE THE ENCLOSURE",
-     "items": [(1, None), (15, None)],
-     "show": [1, 2, 9, 10, 12, 5, 13, 7, 6, 8, 11, 14, 3, 17, 18, 15],
-     "explode": {1: (0, 0, 80), 15: (0, 0, 175), 3: (0, 0, -80), 17: (0, 0, -80), 18: (0, 0, -80)}, "view": SIDE_ISO,
+     "items": [(1, None), (14, None)],
+     "show": [1, 2, 9, 10, 12, 5, KB_SCREWS, 7, 6, 8, 11, 13, 3, 16, 17, 14],
+     "explode": {1: (0, 0, 80), 14: (0, 0, 175), 3: (0, 0, -80), 16: (0, 0, -80), 17: (0, 0, -80)}, "view": SIDE_ISO,
      "text": ["Set the Cover (1) over the Base assembly, the keycaps through the key holes and the encoder",
               "shaft through its hole. Offer up the Back (3) with the cables connected (step 4). Fix with",
-              "nine 6-32 x 2-1/2 in screws (15) through the Cover and the Base into the Back's inserts.",
+              "eight 6-32 x 2-1/2 in screws (14) through the Cover and the Base into the Back's inserts.",
               "Fit the encoder knob."]},
     {"title": "STEP 6: STANDS",
-     "items": [(4, None), (16, None)],
+     "items": [(4, None), (15, None)],
      "show": "all", "explode": {}, "view": "iso:1,-1,0.8", "desk": True,
-     "text": ["Fix the two stands (4) to the back of the enclosure, each with four 6-32 x 1-3/4 in screws (16)",
+     "text": ["Fix the two stands (4) to the back of the enclosure, each with four 6-32 x 1-3/4 in screws (15)",
               "through the Cover's flange, the Base and the Back's flange into the stand's inserts."]},
 ]
 
@@ -585,11 +598,11 @@ STEPS = [
 def stand_explode(sh, dist_stand, dist_screw):
     """Desk-frame explode of the stands (away from the unit, along the leg's face normal) and their
     screws (out of the front): in the unit frame that is along Z."""
-    return {4: (0, 0, -dist_stand), 16: (0, 0, dist_screw)}
+    return {4: (0, 0, -dist_stand), 15: (0, 0, dist_screw)}
 
 
 def sheet_step(sh, n, st):
-    allitems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]
+    allitems = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, KB_SCREWS, 13, 14, 15, 16, 17]
     show = allitems if st["show"] == "all" else st["show"]
     ex = dict(st["explode"])
     if st.get("desk"):
@@ -635,24 +648,25 @@ def sheet_step(sh, n, st):
 
 def main():
     sh = build()
-    for it in range(1, 19):
+    for it in range(1, 18):
         assert it in sh, it
-    counts = {it: len(v) for it, v in sh.items()}
+    counts = {it: len(v) for it, v in sh.items() if it != KB_SCREWS}
+    counts[12] += len(sh[KB_SCREWS])
     expect = {it: ITEMS[it - 1][3] for it in counts}
     assert counts == expect, (counts, expect)
     sheets = [sheet_overall(sh),
-              {"scale": None, "views": [], "parts_list": {"items": [1, 20]}, "notes": True}]
+              {"scale": None, "views": [], "parts_list": {"items": [1, 19]}, "notes": True}]
     for n, st in enumerate(STEPS, 1):
         sheets.append(sheet_step(sh, n, st))
         print("step", n, "done", flush=True)
     notes = [
-        "1. KerbSKY (the expansion module) final assembly, drawn from the owner's Fusion model (KerbSKY Main, "
-        "2026-12-24) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list "
+        "1. KerbSKY (the expansion module) final assembly, drawn from the owner's Fusion model (KerbSKY Complete, "
+        "2026-12-29) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list "
         "and notes; sheets 3 to 8: assembly steps 1 to 6 in order, each listing the items it fits.",
         "2. Items 1 to 6 are made to their own drawing packages; the heat-set inserts in items 3 and 4 are fitted "
         "by the print service (their part drawings).",
         "3. Screws into the printed parts and their inserts: hand tight, snug; do not over-tighten into PA12.",
-        "4. The ribbon cable, the panel mounts' leads and the adapter (items 19 and 20) are not modelled; route them clear of the standoffs and the display's header.",
+        "4. The ribbon cable, the panel mounts' leads and the adapter (items 18 and 19) are not modelled; route them clear of the standoffs and the display's header.",
         "5. Not to scale, on A3.",
     ]
     cfg = {
@@ -660,10 +674,10 @@ def main():
         "name": "KerbSKY Final Assembly",
         "title": "KerbSKY Final Assembly",
         "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-        "rev": "B",
+        "rev": "C",
         "board_version": "KerbSKY",
         "version_label": "Unit",
-        "date": "2026-12-26",
+        "date": "2026-12-29",
         "status": "RELEASED",
         "created_by": "J. Rostoker",
         "approved_by": "J. Kerman",
@@ -675,7 +689,8 @@ def main():
         "doc_title": {"0": "KerbSKY Final Assembly"},
         "doc_name": {"0": "KerbSKY Final Assembly"},
         "revisions": [["A", "Initial release (drawn from the models)", "2026-12-25", "J. Kerman"],
-                      ["B", "Item 3 to KC-01-2013 Rev C (hole D Ø24.0, flats 22.0)", "2026-12-26", "J. Kerman"]],
+                      ["B", "Item 3 to KC-01-2013 Rev C (hole D Ø24.0, flats 22.0)", "2026-12-26", "J. Kerman"],
+                      ["C", "32-key panel: items 1 to 3, 5 and 6 to new revisions; 30 mm standoffs; 8 shell screws", "2026-12-29", "J. Kerman"]],
         "view_docs": {"0": {"pdf": "KC-01-2000_Overall.pdf", "line_scale": 1.0, "notes": notes,
                             "parts": [{"qty": q, "pn": pn, "name": nm, "desc": ds} for pn, nm, ds, q in ITEMS],
                             "sheets": sheets}},
