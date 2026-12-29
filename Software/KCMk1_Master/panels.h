@@ -61,7 +61,8 @@ uint16_t timePreWarpMinutes();                           // the Pre-Warp lead
 // Vehicle: brakes held by a button (BRAKES, or the RVR stick button from stage 5).
 // While any source holds them the brakes are on; when the last lets go they come off
 // unless BRAKE is on LOCK (Inventory §8.4).
-enum : uint8_t { BRAKE_SRC_BUTTON = 0x01, BRAKE_SRC_STICK = 0x02 };
+enum : uint8_t { BRAKE_SRC_BUTTON = 0x01, BRAKE_SRC_STICK = 0x02, BRAKE_SRC_LAND = 0x04 };   // LAND: LAND's rollout (0.24.0)
+bool vehicleBrakeHeldBy(uint8_t source);
 void vehicleBrakeHold(uint8_t source, bool held);
 // The chute buttons' state machines (E-39 AUTO CHUTE): 0 READY, 1 DEPLOYED, 2 CUT, as KSP
 // reports the groups. Deploy activates the deploy group as a press would, only from READY

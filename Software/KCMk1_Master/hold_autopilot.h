@@ -35,8 +35,13 @@
    Modes
 ****************************************************************************************/
 enum HpPitchMode : uint8_t { HP_PITCH_OFF = 0, HP_PITCH_ATT, HP_PITCH_AOA, HP_PITCH_VS, HP_PITCH_ALT, HP_PITCH_GS };
-enum HpLatMode   : uint8_t { HP_LAT_OFF   = 0, HP_LAT_ROLL,  HP_LAT_HDG, HP_LAT_NAV };
-enum HpThrMode   : uint8_t { HP_THR_OFF   = 0, HP_THR_IAS,   HP_THR_MACH };
+enum HpLatMode   : uint8_t { HP_LAT_OFF   = 0, HP_LAT_ROLL,  HP_LAT_HDG, HP_LAT_NAV, HP_LAT_RWY };   // RWY: LAND's centreline (0.24.0)
+enum HpThrMode   : uint8_t { HP_THR_OFF   = 0, HP_THR_IAS,   HP_THR_MACH, HP_THR_TOGA };          // TOGA: full or idle, TOGA's and LAND's (0.24.0)
+
+// TOGA and LAND (0.24.0, expansion spec E-35, E-34; Expansion_Autopilot_Modes.md §6, §8)
+enum HpToga : uint8_t { TG_OFF = 0, TG_ROLL, TG_ROTATE, TG_CLIMB, TG_HANDOVER };
+enum HpLand : uint8_t { LD_OFF = 0, LD_APPROACH, LD_FLARE, LD_ROLLOUT, LD_DONE };
+enum HpUnstable : uint8_t { US_NONE = 0, US_CROSS, US_SLOPE, US_SINK, US_SPEED, US_GEAR };
 
 // Engage handle — one per mode button on the consoles.
 enum HpMode : uint8_t {
@@ -63,7 +68,9 @@ enum HpReason : uint8_t {
   HP_REASON_TOO_CLOSE, HP_REASON_TGT_SOI, HP_REASON_ALIGNED, HP_REASON_FAR, HP_REASON_MATCH_FIRST,
   HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO,
   // 0.20.0 (Expansion_Master_Options_Design.md §2.3): 33
-  HP_REASON_ENG
+  HP_REASON_ENG,
+  // 0.24.0 (Expansion_Autopilot_Modes.md §6.5, §8.6): 34..36
+  HP_REASON_RTO, HP_REASON_NOT_LINED_UP, HP_REASON_UNSTABLE
 };
 
 /***************************************************************************************
@@ -135,6 +142,15 @@ struct HoldStatus {
   float   cmdWheel;                      // -1..1
 };
 
+// TOGA and LAND's state and settings, for the P82 frame (0xA2) and the aircraft frame's byte 7
+struct TlStatus {
+  uint8_t toga, land;                    // HpToga, HpLand
+  bool    unstable;                      // LAND: the 100 m check failed
+  uint8_t unstableItem;                  // HpUnstable, the first failing item
+  float   vr, rotate, climb, gearUp, flare, sink, rwyHdg;
+  float   along, cross, slopeErr;        // m (negative before the threshold), m (right +), deg (above the slope +)
+};
+
 /***************************************************************************************
    Public API
 ****************************************************************************************/
@@ -193,5 +209,19 @@ void hpIngestBrakes(bool on);
 void hpIngestTarget(bool available, float bearingDeg, float elevationDeg, float distance, float closingRate);   // closing > 0 = opening
 void hpIngestThrottle(float t01);                   // game throttle echo (THROTTLE_CMD_MESSAGE)
 void hpVesselChanged();                             // vessel / scene change: drop everything silently
+// TOGA and LAND (0.24.0)
+bool     hpEngageToga(bool on);                     // takeoff on the ground, go-around in the air
+bool     hpEngageLand(bool on);
+bool     hpSetVr(float mps);
+bool     hpSetRotate(float deg);
+bool     hpSetClimb(float mps);
+bool     hpSetGearUp(float m);
+bool     hpSetFlare(float m);
+bool     hpSetSink(float mps);
+bool     hpSetRwyHdg(float deg);
+TlStatus hpTlStatus();
+uint8_t  hpTlByte();                                // the aircraft frame's byte 7: TOGA bits 0-2, LAND bits 4-6, bit 7 UNSTABLE
+void     hpIngestRadar(float surface);
+void     hpIngestGear(bool down);
 
 #endif  // HOLD_AUTOPILOT_H

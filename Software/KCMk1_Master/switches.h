@@ -35,7 +35,7 @@ enum SwitchId : uint8_t {
 
 // Who is asking SWITCH ERR to look away from a switch (several can at once).
 enum : uint8_t { SUPP_INVERT = 0x01, SUPP_AUTOPILOT = 0x02, SUPP_BRAKE_HELD = 0x04, SUPP_CONSOLE_AP = 0x08,
-                 SUPP_AUTO_GEAR = 0x10 };   // GEAR lowered by AUTO GEAR (E-39) until the switch says DOWN
+                 SUPP_AUTO_GEAR = 0x10, SUPP_TL_GEAR = 0x20 };   // TL: TOGA or LAND moved the gear (0.24.0) until the switch agrees   // GEAR lowered by AUTO GEAR (E-39) until the switch says DOWN
 
 static const uint32_t SWITCH_ERR_SETTLE_MS = 1000;
 

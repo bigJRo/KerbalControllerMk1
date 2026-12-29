@@ -99,6 +99,9 @@ enum {
   IDL_CMD_SET_CRUISE = 0x33, IDL_CMD_SET_RHDG, IDL_CMD_SET_MAXSPD, IDL_CMD_SET_MAXSLOPE, IDL_CMD_SET_MAXROLL,
   // Mission autopilot (Mission_Autopilot.md §8)
   IDL_CMD_ENGAGE_NAV = 0x14, IDL_CMD_ENGAGE_GS = 0x15, IDL_CMD_SET_GS = 0x16,
+  // TOGA and LAND (0.24.0, Expansion_Autopilot_Modes.md §6.5, §8.6): from the expansion
+  IDL_CMD_ENGAGE_TOGA = 0x17, IDL_CMD_SET_VR = 0x18, IDL_CMD_SET_ROTATE = 0x19, IDL_CMD_SET_CLIMB_VS = 0x1A, IDL_CMD_SET_GEAR_UP = 0x1B,
+  IDL_CMD_ENGAGE_LAND = 0x1C, IDL_CMD_SET_FLARE = 0x1D, IDL_CMD_SET_SINK = 0x1E, IDL_CMD_SET_RWY_HDG = 0x1F,
   IDL_CMD_ENGAGE_FOLLOW = 0x38, IDL_CMD_SET_FOLLOW_RANGE = 0x39, IDL_CMD_SET_STOP_DIST = 0x3A,
   // The launch window (0.23.0, Expansion_Autopilot_Modes.md §9.5): from the expansion
   IDL_CMD_SET_WINDOW = 0x3B, IDL_CMD_SET_LEAD = 0x3C, IDL_CMD_SET_WINDOW_MODE = 0x3D, IDL_CMD_SET_PHASE = 0x3E,
@@ -154,7 +157,7 @@ static bool idlEngages(uint8_t op, float v) {
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC: case IDL_CMD_ENGAGE_APPR:
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE: case IDL_CMD_ENGAGE_ENTRY:
-    case IDL_CMD_ENGAGE_TGT:
+    case IDL_CMD_ENGAGE_TGT: case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND:
       return v != 0.0f;
   }
   return false;
@@ -169,6 +172,7 @@ static bool idlUsesThrottle(uint8_t op) {
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE:
     case IDL_CMD_ENGAGE_TGT:              // HOVR, when nothing flies the vertical
+    case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND:
       return true;
   }
   return false;
@@ -237,6 +241,15 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_ENGAGE_NAV:      hpEngage(HP_MODE_NAV, v != 0.0f); break;
     case IDL_CMD_ENGAGE_GS:       hpEngage(HP_MODE_GS,  v != 0.0f); break;
     case IDL_CMD_SET_GS:          hpSetGs(v); break;
+    case IDL_CMD_ENGAGE_TOGA:     hpEngageToga(v != 0.0f); break;
+    case IDL_CMD_SET_VR:          hpSetVr(v); break;
+    case IDL_CMD_SET_ROTATE:      hpSetRotate(v); break;
+    case IDL_CMD_SET_CLIMB_VS:    hpSetClimb(v); break;
+    case IDL_CMD_SET_GEAR_UP:     hpSetGearUp(v); break;
+    case IDL_CMD_ENGAGE_LAND:     hpEngageLand(v != 0.0f); break;
+    case IDL_CMD_SET_FLARE:       hpSetFlare(v); break;
+    case IDL_CMD_SET_SINK:        hpSetSink(v); break;
+    case IDL_CMD_SET_RWY_HDG:     hpSetRwyHdg(v); break;
     case IDL_CMD_ENGAGE_FOLLOW:   hpEngage(HP_MODE_FOLLOW, v != 0.0f); break;
     case IDL_CMD_SET_FOLLOW_RANGE: hpSetFollowRange(v); break;
     case IDL_CMD_SET_STOP_DIST:   hpSetStopDist(v); break;
@@ -375,7 +388,7 @@ static uint8_t idlBuildAircraft(uint8_t *st) {
   st[0] = IDL_SYNC_AIRCRAFT;
   st[1] = idlAircraftFlags(s);
   st[2] = s.pitchMode; st[3] = s.latMode; st[4] = s.thrMode;
-  st[5] = s.reason;    st[6] = s.reasonAge; st[7] = 0;
+  st[5] = s.reason;    st[6] = s.reasonAge; st[7] = hpTlByte();   // 0.24.0: TOGA bits 0-2, LAND bits 4-6, bit 7 UNSTABLE
   float f[10] = { s.att, s.aoa, s.vs, s.alt, s.roll, s.hdg, s.ias, s.mach, s.gs, s.cmdThrottle };
   memcpy(&st[8], f, sizeof(f));
   return IDL_LEN_AIRCRAFT;
@@ -437,6 +450,16 @@ uint8_t idlEngagedSync() {
 
 static uint8_t g_idlMarks = 0;                   // MARKs from the expansion, mod 256 (E-22)
 void idlMark() { g_idlMarks++; }
+
+// The P82 frame 0xA2 (0.24.0): TOGA and LAND's settings and live numbers, for the expansion
+uint8_t idlBuildP82(uint8_t *st) {
+  TlStatus t = hpTlStatus();
+  memset(st, 0, IDL_LEN_P82);
+  st[0] = IDL_SYNC_P82; st[1] = t.toga; st[2] = (uint8_t)(t.land | (t.unstable ? 0x80 : 0)); st[3] = t.unstableItem;
+  float f[10] = { t.vr, t.rotate, t.climb, t.gearUp, t.flare, t.sink, t.rwyHdg, t.along, t.cross, t.slopeErr };
+  memcpy(st + 4, f, sizeof f);
+  return IDL_LEN_P82;
+}
 
 uint8_t idlBuildFrame(uint8_t sync, uint8_t *buf) {
   switch (sync) {

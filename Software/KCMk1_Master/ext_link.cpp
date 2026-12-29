@@ -301,7 +301,7 @@ static uint8_t frameFor(uint8_t program, uint8_t engaged) {
     case 11: own = IDL_SYNC_ASCENT;   break;
     case 30: case 35: own = IDL_SYNC_ORBITAL;  break;   // P35 RENDEZVOUS drives the same executor (0.18.0)
     case 63: own = IDL_SYNC_LANDING;  break;
-    case 81: own = IDL_SYNC_AIRCRAFT; break;
+    case 81: case 82: own = IDL_SYNC_AIRCRAFT; break;   // P82 TAKEOFF & LANDING (0.24.0)
     case 91: own = IDL_SYNC_ROVER;    break;
     default: return engaged;
   }
@@ -387,6 +387,7 @@ static void pushFrames() {
   extBusWrite(ADDR_EXPANSION, buf, n);
   uint8_t sync = frameFor(g_ext.program, idlEngagedSync());
   if (sync && (n = idlBuildFrame(sync, buf)) != 0) extBusWrite(ADDR_EXPANSION, buf, n);
+  if (g_ext.program == 82) { n = idlBuildP82(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA2 (0.24.0)
   if (g_ext.program == 11 && lwOn()) { n = lwBuildFrame(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA1, the window (0.23.0)
 }
 

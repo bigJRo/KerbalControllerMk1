@@ -65,7 +65,7 @@ template <class T> static bool take(T &out, const byte *msg, byte size) {
 void autopilotsIngest(byte type, const byte *msg, byte size) {
   switch (type) {
     case ACTIONSTATUS_MESSAGE:
-      if (size == 1) { hpIngestBrakes((msg[0] & BRAKES_ACTION) != 0); bpIngestRcs((msg[0] & RCS_ACTION) != 0); }
+      if (size == 1) { hpIngestBrakes((msg[0] & BRAKES_ACTION) != 0); hpIngestGear((msg[0] & GEAR_ACTION) != 0); bpIngestRcs((msg[0] & RCS_ACTION) != 0); }
       break;
     case FLIGHT_STATUS_MESSAGE: {
       flightStatusMessage m;
@@ -98,6 +98,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       if (!take(m, msg, size)) break;
       apIngestAltitude(m.sealevel, m.surface);
       hpIngestAltitude(m.sealevel);
+      hpIngestRadar(m.surface);
       lpIngestAltitude(m.sealevel, m.surface);
       loIngestAltitude(m.surface);
       lwIngestAltitude(m.sealevel);
