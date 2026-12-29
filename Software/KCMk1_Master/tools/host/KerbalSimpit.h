@@ -173,7 +173,7 @@ class KerbalSimpit {
   void update() { stubSimpit().updateCalls++; }
   void inboundHandler(void (*h)(byte, byte *, byte)) { stubSimpit().handler = h; }
   void registerChannel(byte c) { stubSimpit().registered.push_back(c); }
-  void deregisterChannel(byte) {}
+  void deregisterChannel(byte c) { auto &r = stubSimpit().registered; for (size_t i = 0; i < r.size();) { if (r[i] == c) r.erase(r.begin() + i); else i++; } }
   void requestMessageOnChannel(byte) {}
   void printToKSP(String, byte = 0) {}
   template <class T> void send(byte t, T &m) { record(t, (const uint8_t *)&m, sizeof(T)); }

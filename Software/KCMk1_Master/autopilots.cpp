@@ -20,6 +20,7 @@
 #include "interlocks.h"
 #include "switches.h"
 #include "hold.h"
+#include "sequencer.h"
 #include <KerbalSimpit.h>
 #include <math.h>
 #include <string.h>
@@ -43,6 +44,7 @@ static void onDrop(DropReason why) {
   switch (why) {
     case DROP_AP_INHIB:
       loDisarmAll();                               // AUTO CHUTE / GEAR (E-39), whatever flies
+      seqApInhib();                                // the sequencer (E-40)
       if (holdUsesHoldAutopilot()) return;         // HOLD's own hold modes are not the consoles'
       if (autopilotsEngaged()) arbAllOffReason(HP_REASON_AP_INHIB);
       break;
@@ -63,6 +65,7 @@ template <class T> static bool take(T &out, const byte *msg, byte size) {
 }
 
 void autopilotsIngest(byte type, const byte *msg, byte size) {
+  seqIngest(type, msg, size);                      // the sequencer keeps its own copy (0.26.0)
   switch (type) {
     case ACTIONSTATUS_MESSAGE:
       if (size == 1) { apIngestBrakes((msg[0] & BRAKES_ACTION) != 0); hpIngestBrakes((msg[0] & BRAKES_ACTION) != 0); hpIngestGear((msg[0] & GEAR_ACTION) != 0); bpIngestRcs((msg[0] & RCS_ACTION) != 0); }
@@ -82,10 +85,10 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       break;
     }
     case SCENE_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // leaving flight
+      if (size >= 1 && msg[0] != 0) { seqVesselChanged(); apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // leaving flight
       break;
     case VESSEL_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // switched vessel
+      if (size >= 1 && msg[0] == 1) { seqVesselChanged(); apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // switched vessel
       break;
     case THROTTLE_CMD_MESSAGE: {
       throttleMessage m;
@@ -247,6 +250,7 @@ void autopilotsChannels(void (*reg)(byte channel)) {
     SOI_MESSAGE, THROTTLE_CMD_MESSAGE,
   };
   for (byte c : kCh) reg(c);
+  seqChannels(reg);                                // an armed list's resources (0.26.0)
 }
 
 /***************************************************************************************
@@ -264,6 +268,7 @@ static void cmdPt(const char *a) { conLine(ptConsoleLine, a, "point"); }
 static void cmdDap(const char *a) { conLine(dapConsoleLine, a, "dap"); }
 static void cmdLo(const char *a) { conLine(loConsoleLine, a, "lo"); }
 static void cmdLw(const char *a) { conLine(lwConsoleLine, a, "lw"); }
+static void cmdSeq(const char *a) { conLine(seqConsoleLine, a, "seq"); }
 
 void autopilotsInit() {
   apInit();
@@ -276,6 +281,7 @@ void autopilotsInit() {
   arbInit();
   dapInit();                                       // after the autopilots: it sets their MAX-G and bank limit
   idlInit();
+  seqInit();
   g_stageDv = g_stageBurn = 0;
   g_hasTarget = false;
   interlockOnDrop(onDrop);
@@ -286,6 +292,7 @@ void autopilotsInit() {
   consoleRegister("point", "attitude hold: point STATUS | ON | OFF | NOW | PITCH 10 | HDG 90 | ROLL 0|FREE", cmdPt);
   consoleRegister("lw", "launch window: lw STATUS | WINDOW 0-3 | MODE 0|1 | PHASE 15 | LEAD 0", cmdLw);
   consoleRegister("lo", "AUTO CHUTE / GEAR: lo STATUS | CHUTE 1|0 | GEAR 1|0 | MAIN 1000 | GEARAT 200", cmdLo);
+  consoleRegister("seq", "event sequencer: seq STATUS | OFF", cmdSeq);
   consoleRegister("dap", "autopilot limit sets: dap | dap A|B | dap B AUTH 40 (RATE, MAXG, BANK)", cmdDap);
 }
 
@@ -299,6 +306,7 @@ void autopilotsService() {
     ptUpdate();
     loUpdate();
     lwUpdate();
+    seqUpdate();
   } else {
     if (autopilotsEngaged()) arbAllOffReason(HP_REASON_PILOT);   // no flight, no autopilot
     loDisarmAll();

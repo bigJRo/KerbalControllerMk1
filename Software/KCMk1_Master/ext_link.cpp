@@ -74,6 +74,7 @@
 #include "hold.h"
 #include "interlocks.h"
 #include "dap.h"
+#include "sequencer.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -253,6 +254,7 @@ static bool applyOption(uint8_t op, float v) {
 static void applyCommand(uint8_t op, float v) {
   g_ext.commands++;
   if (applyOption(op, v)) return;
+  if (seqCommand(op, v)) return;                   // the sequencer's list (0.26.0)
   switch (op) {
     case EXT_OP_WARP_TO: case EXT_OP_CAMERA: case EXT_OP_ACTION_GROUP: case EXT_OP_KEY:
       if (applyVerb(op, v)) dbg(DBG_AP, "expansion: op %02X %ld sent to KSP", op, lrintf(v));
@@ -390,6 +392,7 @@ static void pushFrames() {
   if (sync && (n = idlBuildFrame(sync, buf)) != 0) extBusWrite(ADDR_EXPANSION, buf, n);
   if (g_ext.program == 82) { n = idlBuildP82(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA2 (0.24.0)
   if (g_ext.program == 12) { n = spBuildFrame(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA1 page 12, the spaceplane (0.25.0)
+  if (g_ext.program == 3 || seqWantsFrame()) { n = seqBuildFrame(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA0 (0.26.0)
   if (g_ext.program == 11 && lwOn()) { n = lwBuildFrame(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA1, the window (0.23.0)
 }
 
