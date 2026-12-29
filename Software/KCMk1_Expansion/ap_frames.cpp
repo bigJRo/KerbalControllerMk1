@@ -28,7 +28,7 @@ bool apfOptionsFresh() { const OptionsFrame &o = g_f.options; return o.valid && 
 static void floats(float *dst, const uint8_t *src, int count) { memcpy(dst, src, 4 * count); }
 
 bool apfIngest(const uint8_t *b, uint8_t n) {
-  float f[13];
+  float f[14];
   switch (b[0]) {
     case SYNC_ASCENT: {
       if (n != LEN_ASCENT) return false;
@@ -73,12 +73,14 @@ bool apfIngest(const uint8_t *b, uint8_t n) {
       break;
     }
     case SYNC_LANDING: {
-      if (n != LEN_LANDING && n != LEN_LANDING_OLD) return false;
+      if (n != LEN_LANDING && n != LEN_LANDING_52 && n != LEN_LANDING_OLD) return false;
       LandingFrame &l = g_f.landing;
-      l.flags = b[1]; l.mode = b[2]; l.entry = b[3]; l.reason = b[4]; l.reasonAge = b[5]; l.accelSource = b[6];
-      floats(f, b + 8, n == LEN_LANDING ? 11 : 9);
-      if (n != LEN_LANDING) { f[9] = f[10] = 0; }
-      l.opts = n == LEN_LANDING ? b[7] : 0; l.mainAt = f[9]; l.gearAt = f[10];
+      l.flags = b[1]; l.mode = b[2]; l.entry = b[3] & 0x01; l.reason = b[4]; l.reasonAge = b[5]; l.accelSource = b[6];
+      const uint8_t nf = (uint8_t)((n - 8) / 4);                 // 9, 11 or 14
+      for (uint8_t i = nf; i < 14; i++) f[i] = 0;
+      floats(f, b + 8, nf);
+      l.opts = n >= LEN_LANDING_52 ? b[7] : 0; l.mainAt = f[9]; l.gearAt = f[10];
+      l.tgt = n == LEN_LANDING ? (uint8_t)(b[3] & 0x3E) : 0; l.apprSpd = f[11]; l.tgtDist = f[12]; l.tgtTilt = f[13];
       l.descRate = f[0]; l.hovrAlt = f[1]; l.twr = f[2]; l.margin = f[3]; l.entryAoa = f[4];
       l.entryRoll = f[5]; l.ignitionAlt = f[6]; l.accelEst = f[7]; l.cmdThrottle = f[8];
       l.valid = true;

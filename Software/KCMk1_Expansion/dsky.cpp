@@ -164,6 +164,7 @@ static const RowDef P63[] = {
   { "ROLL",    RK_SETTING, -180, 180, 0, true, 5,    0,    0x5D, "deg", false },
   { "AUTO CHUTE", RK_MODE, 100, 5000, 0, false, 50, 0x54, 0x56, "m",   false },   // 0.14.0 (E-39): MAIN AT
   { "AUTO GEAR",  RK_MODE, 20, 2000,  0, false, 10, 0x55, 0x57, "m",   false },   // GEAR AT
+  { "TGT",        RK_MODE, 1, 50,      0, false, 1,  0x5F, 0x61, "m/s", false },   // APPR SPD (0.15.0, E-36): EXEC steps OFF, ON, BESIDE
 };
 static const RowDef P81[] = {
   { "ATT",  RK_MODE,   -45, 45,    1, true,  0.5f, 0x20, 0x28, "deg", false },
@@ -206,7 +207,7 @@ static const Page PAGES[] = {
   { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
-  { 63, "LANDING",  P63, 10 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
+  { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
 };
@@ -340,7 +341,7 @@ static void syncRows() {
 const DskyView &dskyView() {
   syncRows(); fixTop();
   const SpecView &sp = spView();                 // FAR and MATCH FIRST are requests (specs.h)
-  bool rq = sp.request == RQ_FAR || sp.request == RQ_MATCH_FIRST;
+  bool rq = sp.request == RQ_FAR || sp.request == RQ_MATCH_FIRST || sp.request == RQ_TGT_FAR;
   g_v.confirmRow = rq ? sp.rqRow : (int8_t)-1; g_v.confirmProg = sp.rqProg;
   return g_v;
 }
@@ -566,6 +567,15 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
           bool armed = l.opts & LO_GEAR_ARMED;
           return st(armed ? 1 : 0, l.valid && l.gearAt > 0, l.gearAt, armed ? "ARMED" : (l.opts & LO_GEAR_FIRED) ? "DONE" : "OFF");
         }
+        case 10: {                                  // TGT (0.15.0, E-36)
+          bool on = l.tgt & LT_ON;
+          bool far = on ? (l.tgt & LT_FAR) != 0 : dskyTgtFar();
+          const char *t = !on ? (far ? "FAR" : "OFF") : (l.tgt & LT_OVER) ? "OVER" : (l.tgt & LT_FAR) ? "FAR"
+                        : (l.tgt & LT_WAIT) ? "WAIT" : (l.tgt & LT_BESIDE) ? "BESIDE" : "ON";
+          RowState s = st(on ? 1 : 0, l.valid && l.apprSpd > 0, l.apprSpd, t);
+          s.warn = far;
+          return s;
+        }
       }
       break;
     }
@@ -737,10 +747,29 @@ static void armBurn(const RowDef *d, const RowState &s) {
   g_v.highlight = ROW_EXEC;                             // to row 9, EXEC
 }
 
+// TGT (0.15.0, E-36): the target beyond 5 km horizontally, from the expansion's own Simpit
+bool dskyTgtFar() {
+  const KspData &k = ksp();
+  return k.connected && k.flightScene && k.hasTarget && k.tgtValid && k.tgtDistance * cosf(k.tgtPitch * 0.0174532925f) > TGT_FAR_M;
+}
+// EXEC on TGT steps OFF -> ON -> BESIDE -> OFF (payload bits: 1 on, 2 BESIDE, 4 FAR confirmed);
+// from OFF beyond 5 km it asks first, as KILL REL's FAR
+static void stepTgt(const RowDef *d) {
+  const LandingFrame &l = apFrames().landing;
+  const uint8_t t = l.valid ? l.tgt : 0;
+  if (!(t & LT_ON) && dskyTgtFar()) { if (!spRequest(RQ_TGT_FAR, g_v.program, (int8_t)g_v.highlight)) errOn(); return; }
+  const float v = !(t & LT_ON) ? 1.0f : (t & LT_BESIDE) ? 0.0f : 3.0f;
+  if (send(d->proOp, v)) pending(v != 0.0f ? 1 : 0);
+}
+
 // The answer to FAR or MATCH FIRST (specs.cpp): yes arms it confirmed (payload 2)
 void dskyAnswer(uint8_t rq, bool yes, uint8_t prog, int8_t row) {
   if (!yes || row < 0) return;
   const RowDef *d = dskyRow(prog, (uint8_t)row);
+  if (d && rq == RQ_TGT_FAR && d->proOp == 0x5F) {       // TGT FAR (0.15.0): ON, confirmed
+    if (send(0x5F, 5.0f)) { g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis(); }
+    return;
+  }
   if (!d || (rq == RQ_FAR && d->proOp != 0x47) || (rq == RQ_MATCH_FIRST && d->proOp != 0x62)) return;
   if (!send(d->proOp, 2.0f)) return;
   g_v.pendingRow = row; g_v.pendingProg = g_pendProg = prog; g_pendWant = 1; g_pendMs = millis();
@@ -791,6 +820,7 @@ static void doAction() {
         if (send(d->proOp, s.engaged ? ROLL_OFF : angle)) pending(s.engaged ? 0 : 1);
         return;
       }
+      if (d->proOp == 0x5F) { stepTgt(d); return; }
       bool arming = !s.engaged;
       if (send(d->proOp, arming ? 1.0f : 0.0f)) pending(arming ? 1 : 0);
       return;

@@ -450,6 +450,62 @@ static void pageRover() {
 }
 
 // P63 LANDING: radar altitude and V/S tapes, and V/S against radar altitude with the 1 g stop curve
+// TGT's plan view (0.15.0, E-36; Expansion_Autopilot_Modes.md §10.6), north up: the aim at
+// the centre with its 3 m and 10 m rings, the vessel on the target's bearing at the
+// master's distance to the aim, its sideways velocity, BESIDE's target beyond the aim,
+// and the lean against TILT (20, the master's default)
+static void tgtPlan(const KspData &k, const LandingFrame &l, bool L) {
+  const float D2R = 0.0174532925f;
+  char s[112];
+  float d = l.tgtDist;
+  float brg = L && k.tgtValid && k.hasTarget ? k.tgtHeading : NAN;
+  float vh = L && k.velValid && k.rotValid ? k.surfaceVel * cosf(k.srfVelPitch * D2R) : NAN;
+  float vhd = L && k.rotValid ? k.srfVelHeading : NAN;
+  static const float RANGES[] = { 15, 30, 60, 150, 300, 600, 1500, 3000, 6000, 15000 };
+  float R = RANGES[9];
+  for (float r : RANGES) if (d * 1.2f <= r) { R = r; break; }
+  snprintf(s, sizeof s, "tp|%.0f|%.0f|%.0f|%.1f|%.0f|%.1f|%u", (double)R, (double)(d < 100 ? d * 2 : d / 5), (double)brg,
+           (double)vh, (double)vhd, (double)l.tgtTilt, l.tgt);
+  if (!part(3, s)) return;
+  clr(836, 180, PANEL_X1 - 1, 530);
+  TC(F12(), 934, 196, "TGT PLAN", C_LBL);
+  const int16_t cx = 930, cy = 322, Rp = 82;
+  TFT.drawCircle(cx, cy, Rp, C_FRAME);
+  TC(F12(), cx, cy - Rp - 16, "N", C_LBL);
+  for (float ring : { 3.0f, 10.0f }) {
+    int16_t r = (int16_t)(ring / R * Rp);
+    if (r >= 3) TFT.drawCircle(cx, cy, r, TFT_DARK_GREEN);
+  }
+  TFT.drawFastHLine(cx - 8, cy, 17, TFT_CYAN); TFT.drawFastVLine(cx, cy - 8, 17, TFT_CYAN);
+  bool over = l.tgt & LT_OVER;
+  if (!isnan(brg)) {
+    const float sb = sinf(brg * D2R), cb = cosf(brg * D2R), dp = fminf(d / R, 1.0f) * Rp;
+    int16_t vx = (int16_t)(cx - sb * dp), vy = (int16_t)(cy + cb * dp);
+    if (l.tgt & LT_BESIDE) {
+      int16_t tx = (int16_t)(cx + sb * fminf(25 / R, 1.0f) * Rp), ty = (int16_t)(cy - cb * fminf(25 / R, 1.0f) * Rp);
+      TFT.fillRect(tx - 4, ty - 4, 9, 9, TFT_ORANGE);
+    }
+    if (!isnan(vh) && !isnan(vhd) && vh > 0.05f) {
+      float len = fminf(vh / 10.0f, 1.0f) * 50.0f;
+      int16_t ex = (int16_t)(vx + sinf(vhd * D2R) * len), ey = (int16_t)(vy - cosf(vhd * D2R) * len);
+      TFT.drawLine(vx, vy, ex, ey, TFT_YELLOW);
+      TFT.fillCircle(ex, ey, 3, TFT_YELLOW);
+    }
+    TFT.fillCircle(vx, vy, 6, over ? TFT_GREEN : TFT_WHITE);
+  }
+  char b[24];
+  fmtNum(R, 0, b, sizeof b); strcat(b, " m"); TR(F12(), PANEL_X1 - 6, cy + Rp - 12, b, C_LBL);
+  if (isnan(brg)) snprintf(s, sizeof s, "%.0f m", (double)d);
+  else snprintf(s, sizeof s, "%.0f m  %03d", (double)d, (int)lrintf(wrap360(brg)) % 360);
+  TC(F16(), cx, 418, s, TFT_GREEN);
+  T(F12(), 848, 452, "TILT", C_LBL);
+  snprintf(b, sizeof b, "%.0f\xC2\xB0", (double)l.tgtTilt);
+  bar(890, 448, 118, 20, l.tgtTilt / 20.0f, l.tgtTilt > 19.5f ? TFT_ORANGE : TFT_GREEN, b);
+  const char *w = over ? "OVER" : (l.tgt & LT_FAR) ? "FAR" : (l.tgt & LT_WAIT) ? "WAIT" : (l.tgt & LT_BESIDE) ? "BESIDE" : "ON";
+  uint16_t wc = over ? TFT_GREEN : ((l.tgt & (LT_FAR | LT_WAIT)) ? TFT_ORANGE : TFT_CYAN);
+  TC(F16(), cx, 488, w, wc);
+}
+
 static void pageLanding() {
   const KspData &k = ksp(); const LandingFrame &l = apFrames().landing;
   bool L = live(), fr = l.valid && fresh(4);
@@ -493,6 +549,7 @@ static void pageLanding() {
   snprintf(s, sizeof s, "vv|%.1f|%.1f|%.0f", (double)vv, (double)vb, (double)lim);
   if (part(2, s)) tape(754, 232, 62, 282, "V/S m/s", !isnan(vv), vv, { 40, 2.5f, 4, 1, 0 }, vb, TFT_CYAN, lim, 1, TFT_GREEN);
   if (!g_liveTick && !g_force) return;
+  if (fr && (l.tgt & LT_ON)) { tgtPlan(k, l, L); return; }   // TGT (0.15.0): the plan view in the plot's place
   // the plot
   float hmax = 100;
   for (uint16_t i = 0; i < g_trN; i++) if (g_tr[i].vv < 0 && g_tr[i].radar < 5000) hmax = fmaxf(hmax, g_tr[i].radar);

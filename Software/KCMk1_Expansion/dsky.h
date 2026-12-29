@@ -90,6 +90,7 @@ const char *dskyPhaseName(uint8_t phase);   // the orbital burn phase ("PLANNED"
 const char *dskyBurnName(uint8_t mode, uint8_t sub);   // "Ap", "CIRC Pe", "MATCH AN", "KILL REL", … ("" none)
 uint8_t     dskyBurnPage(uint8_t mode);     // the page a burn is armed from: 30 or 35 (0 none)
 uint8_t     dskyIndexProgram(uint8_t row);  // OPS 0's row → its page id
+bool        dskyTgtFar();                   // OPS 63 TGT (0.15.0): the target beyond 5 km horizontally
 uint8_t     dskyCircAt();                   // P30 CIRC AT: 1 Ap, 2 Pe (as shown)
 uint8_t     dskyMatchAt();                  // P35 MATCH AT: 1 AN, 2 DN (as shown)
 // For specs.cpp

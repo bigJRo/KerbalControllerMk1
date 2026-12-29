@@ -1,9 +1,9 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.2 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10)  
+**Version:** 1.3 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9)  
 **Date:** 2026-12-27  
-**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
+**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
@@ -15,7 +15,7 @@
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
 | 7 | E-45 | SPACEPLANE ASCENT, runway to orbit (owner, 2026-12-27) | P12 | §7, answers taken |
 | 8 | E-37 | Launch window | P11 | §9, answers taken (PHASE taken as written) |
-| 9 | E-36 | TGT (landing) | P63 | §10, answers taken |
+| 9 | E-36 | TGT (landing) | P63 | §10, answers taken; built (§10.9) |
 | 10 | E-38 | Rendezvous TRANSFER | P35 | §11, answers taken |
 | 11 | E-40 | Event sequencer | P03 SEQUENCER | §12, answers taken |
 
@@ -735,6 +735,26 @@ Master selftest: `d` and the aim from the target's line of sight; BESIDE's aim 2
 1. **The rows:** one row, TGT with APPR SPD as its value; TILT fixed at 20° in the master's config (§10.6).
 2. **Holding height:** the descent stops under 50 m until within 10 m of the aim (§10.4).
 3. **Vessels:** BESIDE as the row's third state, 25 m short on the approach side (§10.2).
+
+### 10.9 As built (2026-12-29)
+
+Built in master 0.22.0 (`landing_autopilot.*`, selftest stage 13), expansion 0.15.0 and Information Display 1.32.0, as designed except for these points:
+
+| Where | As designed | As built | Why |
+|---|---|---|---|
+| The row | N11, PRO steps | ITEM 11: EXEC steps OFF → ON → BESIDE → OFF (payload 1, 3, 0); `ITEM 11 +20 EXEC` sets APPR SPD | E-47's keying |
+| FAR | a second PRO | the expansion works out the horizontal distance from its own Simpit line of sight; beyond 5 km the row reads FAR and EXEC asks `TGT FAR?  PRO engage` on the message line (as KILL REL's FAR); PRO sends 0x5F 5. The master refuses an engage beyond 5 km without bit 2 (reason FAR), and flags FAR while engaged beyond it | The question pattern the rendezvous modes use |
+| Steering | the vertical hold's reference tilted toward `a` | the nose's wanted horizontal component less its own, split along and across the current heading into a pitch error and a heading error for the shared loop, the heading rate scaled by cos(pitch) | The shared loop's heading error is a heading, which near the zenith is not the angle the nose must move |
+| Feedforward | `1 / cos(tilt)` on the throttle | on DESC's and HOVR's loop output; the loop slews from its own value before the feedforward | So the lean does not wind the integrator |
+| The far flag | `FAR` (bit 5) | set while engaged and the aim is beyond 5 km (after a confirmed engage) | The row stays amber while it flies a long way |
+| A lost target | the aim becomes the vessel's own position | the speed wanted is zero (the drift nulled), then TGT ends with `NO TARGET` once under 0.5 m/s | The same, without a position to hold |
+| The stick | past its deadband | the pilot's pitch or yaw demand over 0.1 | The master keeps the pilot's demand while an autopilot flies |
+| ON → BESIDE | not set out | the approach side is fixed when BESIDE is chosen, from ON or OFF; the FAR check applies only from OFF | |
+| Panel | the plan view in place of the radar tape | in place of the 1 g stop plot; the radar and V/S tapes stay. The vessel is drawn on the target's bearing at the master's distance to the aim; BESIDE's target is drawn 25 m beyond the aim on that line; TILT is drawn against 20° (the master's default; the frame does not carry the limit) | The tapes are still needed in the last 50 m; the frame carries a distance but no bearing |
+| Information Displays | `TGT 120 m` on their LANDING console | the banner adds `TGT`, `TGT BESIDE`, `TGT WAIT` or `TGT OVER`; no distance | They still get 44 bytes (as §4.10); 1.31.0 and earlier read byte 3 whole as ENTRY, so 1.32.0 is needed with master 0.22.0 |
+| TILT | the master's config | the config and `lp SET TILT 20` on the master's console (1–45°) | |
+
+Bench checks: master README item 30, expansion README item 17.
 
 ---
 

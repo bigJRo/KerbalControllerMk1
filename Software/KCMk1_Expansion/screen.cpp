@@ -258,6 +258,7 @@ static uint8_t stripItems(StripItem *it) {
   }
   // 0.14.0 (E-39): AUTO CHUTE and AUTO GEAR while armed, from a fresh landing frame (the master sends it while they are)
   uint8_t lo = (f.landing.valid && now - f.lastMs[SYNC_LANDING - SYNC_ASCENT] < 3000) ? (uint8_t)(f.landing.opts & (LO_CHUTE_ARMED | LO_GEAR_ARMED)) : 0;
+  uint8_t tg = (f.landing.valid && now - f.lastMs[SYNC_LANDING - SYNC_ASCENT] < 3000) ? f.landing.tgt : 0;   // TGT (0.15.0)
   if ((s.landing & (LND_ENGAGED | LND_BRAKE_ARMED)) || s.landingEntry || lo) {
     static const char *const lm[] = { "", "DESC", "HOVR", "BRAKE" };
     it[n].tag = "LDG"; it[n].modes[0] = 0;
@@ -267,6 +268,7 @@ static uint8_t stripItems(StripItem *it) {
     if (s.landingEntry) strncat(it[n].modes, it[n].modes[0] ? "  ENTRY" : "ENTRY", 39 - strlen(it[n].modes));
     if (lo & LO_CHUTE_ARMED) strncat(it[n].modes, it[n].modes[0] ? "  CHUTE" : "CHUTE", 39 - strlen(it[n].modes));
     if (lo & LO_GEAR_ARMED) strncat(it[n].modes, it[n].modes[0] ? "  GEAR" : "GEAR", 39 - strlen(it[n].modes));
+    if (tg & LT_ON) strncat(it[n].modes, (tg & LT_BESIDE) ? "  TGT BESIDE" : "  TGT", 39 - strlen(it[n].modes));   // 0.15.0 (E-36)
     n++;
   }
   if (s.aircraft & ACF_ANY) {

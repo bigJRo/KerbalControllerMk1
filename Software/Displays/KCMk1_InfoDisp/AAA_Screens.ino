@@ -723,6 +723,8 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
       add(state.ldMode >= 1 && state.ldMode <= 3 ? M[state.ldMode - 1] : "");
       if (state.ldEntry) add("ENTRY");
       if (state.ldFlags & 0x04) add("FIRING");
+      if (state.ldTgt & 0x02)   // TGT (1.32.0, E-36): set on the expansion
+        add((state.ldTgt & 0x10) ? "TGT OVER" : (state.ldTgt & 0x08) ? "TGT WAIT" : (state.ldTgt & 0x04) ? "TGT BESIDE" : "TGT");
       addLo();
     } break;
     case screen_ACFTAP: _apAircraftModes(t); break;

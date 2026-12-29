@@ -31,7 +31,11 @@ struct OrbitalFrame  { bool valid; uint8_t flags, mode, phase, reason, reasonAge
                              tIgnition, burnDuration, accelEst, cmdThrottle, caDist, caTime; };
 struct LandingFrame  { bool valid; uint8_t flags, mode, entry, reason, reasonAge, accelSource;
                        float descRate, hovrAlt, twr, margin, entryAoa, entryRoll, ignitionAlt, accelEst, cmdThrottle;
-                       uint8_t opts; float mainAt, gearAt; };   // 0.14.0 (E-39): byte 7, floats 9 and 10; 0 from a 44-byte frame
+                       uint8_t opts; float mainAt, gearAt;     // 0.14.0 (E-39): byte 7, floats 9 and 10; 0 from a 44-byte frame
+                       uint8_t tgt; float apprSpd, tgtDist, tgtTilt; };   // 0.15.0 (E-36): byte 3 bits 1-5, floats 11-13; 0 from shorter frames
+// TGT's bits in the landing frame's byte 3 (bit 0 is ENTRY)
+static const uint8_t LT_ON = 0x02, LT_BESIDE = 0x04, LT_WAIT = 0x08, LT_OVER = 0x10, LT_FAR = 0x20;
+static const float   TGT_FAR_M = 5000.0f;      // beyond this an engage asks first (the master refuses it unconfirmed)
 struct SummaryFrame  { bool valid; uint8_t ascent, aircraft, rover, orbital, landing, landingMode, landingEntry, ctrlGroup; };
 
 // The options frame 0xB6 (0.13.0, master 0.20.0; Expansion_Master_Options_Design.md §5.3)

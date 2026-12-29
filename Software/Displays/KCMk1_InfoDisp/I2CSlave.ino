@@ -422,7 +422,7 @@ static void processObStatus(const uint8_t *buf) {
 }
 
 static void processLdStatus(const uint8_t *buf) {
-  state.ldFlags = buf[1]; state.ldMode = buf[2]; state.ldEntry = buf[3];
+  state.ldFlags = buf[1]; state.ldMode = buf[2]; state.ldEntry = buf[3] & 0x01; state.ldTgt = buf[3] & 0x3E;   // 1.32.0: bit 0 ENTRY, bits 1-5 TGT
   state.ldReason = buf[4]; state.ldReasonAge = buf[5]; state.ldAccelSource = buf[6];
   state.ldOpts = buf[7]; state.ldOptsMs = millis();   // AUTO CHUTE / GEAR (master 0.21.0; 0 from older masters)
   float f[9];

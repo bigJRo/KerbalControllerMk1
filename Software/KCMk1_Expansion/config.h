@@ -12,7 +12,7 @@
 #include <Arduino.h>
 
 #define KCM_EXP_VERSION_MAJOR 0
-#define KCM_EXP_VERSION_MINOR 14
+#define KCM_EXP_VERSION_MINOR 15
 #define KCM_EXP_VERSION_PATCH 0
 #define KCM_EXP_VSTR_(x) #x
 #define KCM_EXP_VSTR(x)  KCM_EXP_VSTR_(x)
@@ -56,7 +56,7 @@ static const uint8_t SYNC_ASCENT     = 0xA5, LEN_ASCENT   = 40;
 static const uint8_t SYNC_AIRCRAFT   = 0xA6, LEN_AIRCRAFT = 48;
 static const uint8_t SYNC_ROVER      = 0xA7, LEN_ROVER    = 36;
 static const uint8_t SYNC_ORBITAL    = 0xA8, LEN_ORBITAL  = 60, LEN_ORBITAL_OLD = 52;   // 60 from 0.10.0 (master 0.18.0)
-static const uint8_t SYNC_LANDING    = 0xA9, LEN_LANDING  = 52, LEN_LANDING_OLD = 44;   // 52 from 0.14.0 (master 0.21.0, E-39)
+static const uint8_t SYNC_LANDING    = 0xA9, LEN_LANDING  = 64, LEN_LANDING_52 = 52, LEN_LANDING_OLD = 44;   // 52 from 0.14.0 (master 0.21.0, E-39), 64 from 0.15.0 (master 0.22.0, E-36)
 static const uint8_t SYNC_SUMMARY    = 0xAA, LEN_SUMMARY  = 9;
 static const uint8_t SYNC_VERSIONS   = 0xB5, LEN_VERSIONS = 19;   // 0.11.0: the units' firmware versions (master 0.19.0; V91)
 static const uint8_t SYNC_OPTIONS    = 0xB6, LEN_OPTIONS  = 52;   // 0.13.0: DAP, POINTING, FINISH (master 0.20.0; E-48)

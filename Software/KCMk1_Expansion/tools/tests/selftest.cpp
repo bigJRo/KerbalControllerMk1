@@ -2050,18 +2050,19 @@ static void testOptions() {
 }
 
 // AUTO CHUTE and AUTO GEAR on OPS 63 (0.14.0, E-39; master 0.21.0)
-static void landing52(uint8_t flags, uint8_t opts, float mainAt, float gearAt, int len = LEN_LANDING) {
-  std::vector<uint8_t> b(len, 0); b[0] = SYNC_LANDING; b[1] = flags; b[2] = flags ? LP_MODE_DESC : 0; b[5] = 0xFF; b[7] = (uint8_t)opts;
-  float v[] = { -3.5f, 50, 0, 100, 10, 0, 0, 0, 0, mainAt, gearAt };
-  for (int i = 0; i < (len == LEN_LANDING ? 11 : 9); i++) put(b, 8 + 4 * i, v[i]);
+static void landing52(uint8_t flags, uint8_t opts, float mainAt, float gearAt, int len = LEN_LANDING,
+                      uint8_t tgt = 0, float appr = 10, float dist = 0, float tilt = 0) {
+  std::vector<uint8_t> b(len, 0); b[0] = SYNC_LANDING; b[1] = flags; b[2] = flags ? LP_MODE_DESC : 0; b[3] = tgt; b[5] = 0xFF; b[7] = (uint8_t)opts;
+  float v[] = { -3.5f, 50, 0, 100, 10, 0, 0, 0, 0, mainAt, gearAt, appr, dist, tilt };
+  for (int i = 0; i < (len - 8) / 4; i++) put(b, 8 + 4 * i, v[i]);
   mwrite(b);
 }
 static void testLandingOptions() {
   printf("landing options: OPS 63 AUTO CHUTE and AUTO GEAR (0.14.0)\n");
   spCancel(0); orb60(0, 0, 0); summary(0, 0, 0, 0, 0); press(K_MSGRST);
   ops(63); tick(100);
-  CHECK(dskyView().rowCount == 10 && !strcmp(dskyRow(63, 8)->name, "AUTO CHUTE") && !strcmp(dskyRow(63, 9)->name, "AUTO GEAR"),
-        "OPS 63: ten rows, AUTO CHUTE and AUTO GEAR last");
+  CHECK(dskyView().rowCount == 11 && !strcmp(dskyRow(63, 8)->name, "AUTO CHUTE") && !strcmp(dskyRow(63, 9)->name, "AUTO GEAR"),
+        "OPS 63: AUTO CHUTE and AUTO GEAR rows 9 and 10");
   landing52(0, 0, 1000, 200); tick(100);
   CHECK(rs(63, 8).text && !strcmp(rs(63, 8).text, "OFF") && rs(63, 8).value == 1000 && rs(63, 9).value == 200, "OFF, MAIN AT 1000, GEAR AT 200");
   ackAll();
@@ -2104,6 +2105,65 @@ static void testLandingOptions() {
   ops(0); tick(100);
 }
 
+// TGT on OPS 63 (0.15.0, E-36; master 0.22.0)
+static void tgtSimpit(float d, float hdg, float below) {
+  targetMessage tm{}; tm.distance = sqrtf(d * d + below * below); tm.heading = hdg; tm.pitch = -atan2f(below, d) * 57.2958f;
+  stubSimpitDeliver(TARGETINFO_MESSAGE, tm);
+}
+static void testTgt() {
+  printf("landing TGT: OPS 63 ITEM 11 (0.15.0)\n");
+  newFlight("Lander", 0x08); F.flags = FLIGHT_IN_FLIGHT | FLIGHT_HAS_TARGET; F.radar = 400; F.alt = 1400; F.vv = -3; F.vsrf = 3; F.rho = 0; step();
+  tgtSimpit(1000, 45, 400);
+  ops(63); landing52(LND_ENGAGED, 0, 1000, 200); tick(200);
+  CHECK(dskyView().rowCount == 11 && !strcmp(dskyRow(63, 10)->name, "TGT") && !strcmp(rs(63, 10).text, "OFF") && rs(63, 10).value == 10,
+        "row 11 TGT: OFF, APPR SPD 10 m/s");
+  ackAll();
+  act(11);
+  CHECK(cmdIs(status(), 0x5F, 1.0f), "ITEM 11 EXEC: 0x5F 1 (ON)");
+  ackAll(); landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON, 10, 1000, 20); tick(100);
+  CHECK(!strcmp(rs(63, 10).text, "ON") && rs(63, 10).engaged == 1, "the echo: ON");
+  act(11);
+  CHECK(cmdIs(status(), 0x5F, 3.0f), "again: 0x5F 3 (BESIDE)");
+  ackAll(); landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON | LT_BESIDE, 10, 975, 20); tick(100);
+  CHECK(!strcmp(rs(63, 10).text, "BESIDE"), "BESIDE");
+  act(11);
+  CHECK(cmdIs(status(), 0x5F, 0.0f), "again: 0x5F 0 (OFF)");
+  ackAll(); landing52(LND_ENGAGED, 0, 1000, 200); tick(100);
+  type("ITEM 11 +20 EXEC");
+  CHECK(cmdIs(status(), 0x61, 20.0f), "ITEM 11 +20 EXEC: 0x61 20 (APPR SPD)");
+  ackAll(); landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, 0, 20); tick(100);
+  type("ITEM 11 +60 EXEC");
+  CHECK(dskyView().err && extQueued() == 0, "60 m/s: out of range, ERR");
+  press(K_RESUME);
+  // FAR: beyond 5 km, from the expansion's own line of sight
+  tgtSimpit(8000, 45, 400); tick(200);
+  CHECK(!strcmp(rs(63, 10).text, "FAR") && rs(63, 10).warn && rs(63, 10).engaged == 0, "8 km: FAR in amber");
+  act(11);
+  CHECK(extQueued() == 0 && spView().request == RQ_TGT_FAR && !strcmp(spView().rqText, "TGT FAR?  PRO engage"), "EXEC asks TGT FAR? (%s)", spView().rqText);
+  press(K_PRO);
+  CHECK(cmdIs(status(), 0x5F, 5.0f), "PRO: 0x5F 5 (ON, FAR confirmed)");
+  ackAll(); landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON | LT_FAR, 20, 8000, 20); tick(100);
+  CHECK(!strcmp(rs(63, 10).text, "FAR") && rs(63, 10).warn && rs(63, 10).engaged == 1, "engaged far: FAR in amber from the master");
+  tgtSimpit(40, 45, 30);
+  landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON | LT_WAIT, 20, 40, 14); tick(100);
+  CHECK(!strcmp(rs(63, 10).text, "WAIT") && !rs(63, 10).warn, "WAIT");
+  mwrite({ SYNC_SUMMARY, 0, 0, 0, 0, LND_ENGAGED, LP_MODE_DESC, 0, 1 }); tick(100);
+  { char st[160]; screenStripText(st, sizeof st);
+    CHECK(strstr(st, "LDG DESC  TGT") != nullptr, "the strip: LDG DESC  TGT (%s)", st); }
+  F.vsrf = 4; F.vv = -1; F.hdg = 45; step();
+  tgtSimpit(120, 45, 300); F.radar = 300;
+  landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON, 10, 120, 12); tick(300);
+  shot("P63_TgtPlan");
+  landing52(LND_ENGAGED, 0, 1000, 200, LEN_LANDING, LT_ON | LT_OVER, 10, 1, 0); tick(200);
+  CHECK(!strcmp(rs(63, 10).text, "OVER"), "OVER");
+  landing52(LND_ENGAGED | 0, 0, 1000, 200, LEN_LANDING_52); tick(100);
+  CHECK(apFrames().landing.tgt == 0 && apFrames().landing.apprSpd == 0 && apFrames().landing.mainAt == 1000, "a 52-byte frame (master 0.21.0): no TGT");
+  landing52(LND_ENGAGED, 0, 0, 0, LEN_LANDING, LT_ON | 0x01, 10, 50, 5); tick(100);
+  CHECK(apFrames().landing.entry == 1 && apFrames().landing.tgt == LT_ON, "byte 3: ENTRY's bit 0 apart from TGT's");
+  summary(0, 0, 0, 0, 0);
+  ops(0); tick(100);
+}
+
 int main() {
   setvbuf(stdout, nullptr, _IONBF, 0);
   spHostPrompts(false);                          // the checklist request is tested in testSpecs
@@ -2124,6 +2184,7 @@ int main() {
   testSpecs();
   testOptions();
   testLandingOptions();
+  testTgt();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }
