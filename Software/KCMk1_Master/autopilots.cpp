@@ -9,6 +9,7 @@
 #include "landing_autopilot.h"
 #include "point_autopilot.h"
 #include "landing_options.h"
+#include "launch_window.h"
 #include "dap.h"
 #include "ext_link.h"
 #include "infodisp_link.h"
@@ -76,13 +77,14 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       lpIngestFlightStatus(m.vesselType, m.vesselSituation);
       if (!g_hasTarget) lpIngestTarget(false, 0, 0, 0);
       loIngestFlightStatus(m.vesselSituation);
+      lwIngestFlightStatus(m.vesselSituation, g_hasTarget);
       break;
     }
     case SCENE_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); }   // leaving flight
+      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // leaving flight
       break;
     case VESSEL_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); }   // switched vessel
+      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); lwVesselChanged(); }   // switched vessel
       break;
     case THROTTLE_CMD_MESSAGE: {
       throttleMessage m;
@@ -98,6 +100,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       hpIngestAltitude(m.sealevel);
       lpIngestAltitude(m.sealevel, m.surface);
       loIngestAltitude(m.surface);
+      lwIngestAltitude(m.sealevel);
       break;
     }
     case VELOCITY_MESSAGE: {
@@ -107,6 +110,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       hpIngestVelocity(m.surface, m.vertical);
       lpIngestVelocity(m.surface, m.vertical);
       loIngestVelocity(m.surface, m.vertical);
+      lwIngestVelocity(m.orbital);
       bpIngestVelocity(m.orbital);
       break;
     }
@@ -137,6 +141,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       orbitInfoMessage m;
       if (!take(m, msg, size)) break;
       apIngestOrbit(m.inclination);
+      lwIngestOrbit(m.inclination, m.argPeriapsis, m.trueAnomaly);   // the true anomaly in radians (KSP's Orbit)
       bpIngestOrbit(m.eccentricity, m.semiMajorAxis, m.inclination, m.longAscendingNode, m.argPeriapsis,
                     m.trueAnomaly, m.period);
       break;
@@ -150,6 +155,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       bpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
       lpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
       lpIngestSrfVel(m.surfaceVelocityHeading, m.surfaceVelocityPitch);
+      lwIngestAttitude(m.orbitalVelocityHeading, m.orbitalVelocityPitch);
       ptIngestAttitude(m.heading, m.pitch, m.roll);
       break;
     }
@@ -184,6 +190,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       bpIngestBody(b.radius, b.gravity, body);
       bpIngestBodyLimits(b.hasAtmo ? b.lowSpace : b.minSafe, b.soiAlt > 1e12 ? 1e12f : (float)b.soiAlt);
       lpIngestBody(b.gravity, b.flyHigh, body, b.radius);
+      lwIngestBody(b.radius, b.gravity);
       break;
     }
     case ATMO_CONDITIONS_MESSAGE: {
@@ -217,6 +224,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       hpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance, opening);
       bpIngestTarget(g_hasTarget, m.distance, m.velocity, m.heading, m.pitch, tvHdg, -m.velocityPitch);
       lpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance);
+      lwIngestTarget(g_hasTarget, m.distance, m.velocity, m.heading, m.pitch, m.velocityHeading, m.velocityPitch);
       break;
     }
     case MANEUVER_MESSAGE: {
@@ -252,6 +260,7 @@ static void cmdLp(const char *a) { conLine(lpConsoleLine, a, "lp"); }
 static void cmdPt(const char *a) { conLine(ptConsoleLine, a, "point"); }
 static void cmdDap(const char *a) { conLine(dapConsoleLine, a, "dap"); }
 static void cmdLo(const char *a) { conLine(loConsoleLine, a, "lo"); }
+static void cmdLw(const char *a) { conLine(lwConsoleLine, a, "lw"); }
 
 void autopilotsInit() {
   apInit();
@@ -260,6 +269,7 @@ void autopilotsInit() {
   lpInit();
   ptInit();
   loInit();
+  lwInit();
   arbInit();
   dapInit();                                       // after the autopilots: it sets their MAX-G and bank limit
   idlInit();
@@ -271,6 +281,7 @@ void autopilotsInit() {
   consoleRegister("bp", "burn autopilot: bp STATUS | ARM NODE | EXEC | OFF | ...", cmdBp);
   consoleRegister("lp", "landing autopilot: lp STATUS | ENG DESC | OFF | ...", cmdLp);
   consoleRegister("point", "attitude hold: point STATUS | ON | OFF | NOW | PITCH 10 | HDG 90 | ROLL 0|FREE", cmdPt);
+  consoleRegister("lw", "launch window: lw STATUS | WINDOW 0-3 | MODE 0|1 | PHASE 15 | LEAD 0", cmdLw);
   consoleRegister("lo", "AUTO CHUTE / GEAR: lo STATUS | CHUTE 1|0 | GEAR 1|0 | MAIN 1000 | GEARAT 200", cmdLo);
   consoleRegister("dap", "autopilot limit sets: dap | dap A|B | dap B AUTH 40 (RATE, MAXG, BANK)", cmdDap);
 }
@@ -284,6 +295,7 @@ void autopilotsService() {
     lpUpdate();
     ptUpdate();
     loUpdate();
+    lwUpdate();
   } else {
     if (autopilotsEngaged()) arbAllOffReason(HP_REASON_PILOT);   // no flight, no autopilot
     loDisarmAll();

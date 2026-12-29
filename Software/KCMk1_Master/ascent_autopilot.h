@@ -31,7 +31,8 @@ enum AscentPhase {
   AP_PHASE_COAST,        // Engines off, coasting to apoapsis (optionally SAS prograde)
   AP_PHASE_CIRCULARIZE,  // Prograde burn near apoapsis to raise periapsis to target
   AP_PHASE_COMPLETE,     // Target orbit achieved — control handed back to pilot
-  AP_PHASE_ABORT         // Failsafe tripped (e.g. telemetry loss) — throttle cut
+  AP_PHASE_ABORT,        // Failsafe tripped (e.g. telemetry loss) — throttle cut
+  AP_PHASE_WAIT = 12     // 0.23.0 (E-37): on the pad, waiting for the launch window (7..11 kept for the spaceplane's phases)
 };
 
 /***************************************************************************************
@@ -142,6 +143,7 @@ bool         apSetMaxG(float g);                       // acceleration cap in g 
 const char  *apPhaseName(AscentPhase phase);           // Human-readable phase label
 
 void         apArm();                      // Engage the autopilot from the current state
+bool         apArmWith(float v);           // ARM from a console: with WINDOW on, into WAIT (v 2 = NO PASS / NO PHASE confirmed)
 void         apDisarm();                   // Hand control back to the pilot (zeroes commands)
 void         apVesselChanged();            // vessel / scene change: disarm silently
 bool         apIsArmed();

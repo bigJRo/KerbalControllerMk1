@@ -54,6 +54,7 @@
    that will never have one, the functions below are empty and the `ext` command says so.
 ****************************************************************************************/
 #include "ext_link.h"
+#include "launch_window.h"
 #include "config.h"
 #include "state.h"
 #include "debug.h"
@@ -386,6 +387,7 @@ static void pushFrames() {
   extBusWrite(ADDR_EXPANSION, buf, n);
   uint8_t sync = frameFor(g_ext.program, idlEngagedSync());
   if (sync && (n = idlBuildFrame(sync, buf)) != 0) extBusWrite(ADDR_EXPANSION, buf, n);
+  if (g_ext.program == 11 && lwOn()) { n = lwBuildFrame(buf); extBusWrite(ADDR_EXPANSION, buf, n); }   // 0xA1, the window (0.23.0)
 }
 
 void extSendBacklight(const uint8_t *frame, uint8_t n) {

@@ -19,6 +19,7 @@
 #include "control_links.h"
 #include "debug.h"
 #include "body_params.h"
+#include "launch_window.h"
 #include <strings.h>
 #include <string.h>
 #include <stdlib.h>
@@ -44,6 +45,9 @@ static bool     g_sasProgradeSet = false;  // we have commanded stock SAS on + p
 
 // Attitude loop state (shared attitude controller — attitude_controller.h)
 static AttState g_att;
+static bool     g_window = false;          // 0.23.0: this ascent was armed into WAIT
+static bool     g_warpSent = false;
+static uint32_t g_launchMs = 0;
 static uint32_t g_lastUpdateMs  = 0;       // wall clock of last apUpdate (for dt)
 
 /***************************************************************************************
@@ -381,9 +385,35 @@ void apSetTargets(float apoapsisM, float inclinationDeg, float loft) {
 
 const char *apCurrentBody() { return g_tel.bodyName; }
 
+// ARM from a console (0.23.0). With WINDOW on: the plan must stand, on the ground, with a
+// target; NO PASS and NO PHASE need the confirmation (payload 2). Then WAIT: only the throttle
+// is taken, held at zero.
+bool apArmWith(float v) {
+  if (!lwOn()) { apArm(); return true; }
+  const LwPlan &p = lwGetPlan();
+  if (!lwOnGround() || !lwHasTarget() || !p.valid) { kspPrint("Ascent AP: no launch window (pad, target)"); return false; }
+  if ((p.noPass || p.noPhase) && v < 1.5f) { kspPrint(p.noPass ? "Ascent AP: NO PASS - confirm" : "Ascent AP: NO PHASE - confirm"); return false; }
+  g_armed = true; g_phase = AP_PHASE_WAIT; g_window = true; g_warpSent = false;
+  arbTakeThrottle(AP_OWNER_ASCENT);
+  g_lastUpdateMs = millis();
+  lwNoteLate(false, 0); lwNoteInsertion(NAN);
+  return true;
+}
+
+// T-0 from WAIT: the plan's inclination, side and latitude into the ascent's own azimuth law
+static void apLaunchFromWait() {
+  const LwPlan &p = lwGetPlan();
+  g_cfg.targetInclination = p.inc; g_cfg.launchSoutherly = p.dn; g_cfg.launchLatitude = p.latitude;
+  lwFreeze(false);
+  apArm();
+  g_window = true; g_launchMs = millis();
+  if (!g_cfg.autoLaunch) kspPrint("Ascent AP: GO");
+}
+
 void apArm() {
   g_armed          = true;
   g_phase          = AP_PHASE_VERTICAL;
+  g_window         = false;
   attReset(g_att);
   arbTakeAttitude(AP_OWNER_ASCENT);   // arming takes the vehicle from any other autopilot (ap_arbiter.cpp)
   arbTakeThrottle(AP_OWNER_ASCENT);
@@ -415,6 +445,7 @@ static void apReleaseOwners() {
 void apDisarm() {
   g_armed = false;
   g_phase = AP_PHASE_IDLE;
+  g_window = false; lwFreeze(false); lwNoteLate(false, 0);
   apReleaseOwners();
   // Give the rotation channel back (it sends the pilot's stick, neutral at worst).
   rotClearAutoAxes();
@@ -437,6 +468,7 @@ const char *apPhaseName(AscentPhase phase) {
     case AP_PHASE_CIRCULARIZE:  return "CIRCULARIZE";
     case AP_PHASE_COMPLETE:     return "COMPLETE";
     case AP_PHASE_ABORT:        return "ABORT";
+    case AP_PHASE_WAIT:         return "WAIT";
     default:                    return "?";
   }
 }
@@ -514,6 +546,27 @@ void apUpdate() {
     return;
   }
 
+  // WAIT (0.23.0, E-37): on the pad until the window, the throttle held at zero, nothing else
+  if (g_phase == AP_PHASE_WAIT) {
+    if (!lwOnGround())  { apDisarm(); kspPrint("Ascent AP: left the ground in WAIT - disarmed"); return; }
+    if (!lwHasTarget()) { apDisarm(); kspPrint("Ascent AP: NO TARGET - disarmed"); return; }
+    apSendThrottle(0.0f);
+    const float t = lwTimeToLaunch();
+    if (isnan(t)) return;                         // the plan is being remade
+    g_cmdHeading = lwGetPlan().azimuth; g_dynPressure = t;
+    if (t <= 30.0f) lwFreeze(true);               // held fixed in the last 30 s
+    if (!g_warpSent && t > 60.0f && bpGetStatus().autoWarp) {   // the shared WARP option
+      kspTimewarpTo(TIMEWARP_TO_NOW, t - 30.0f); g_warpSent = true;
+    }
+    if (t <= 0.0f) apLaunchFromWait();
+    return;
+  }
+  // LATE (0.23.0): a windowed launch still on the ground 20 s after T-0
+  if (g_window && g_phase == AP_PHASE_VERTICAL) {
+    const float s = (now - g_launchMs) * 0.001f;
+    lwNoteLate(lwOnGround() && s > 20.0f, s);
+  }
+
   // Keep stock SAS consistent with the current steering mode (off while we send raw
   // rotation; on + prograde while we defer to it during coast/circularization).
   apReconcileSAS();
@@ -578,6 +631,7 @@ void apUpdate() {
     }
 
     case AP_PHASE_COMPLETE: {
+      if (g_window) { lwNoteInsertion(lwAheadNow()); g_window = false; }   // the target's angle ahead at insertion (PHASE's check)
       apSendThrottle(0.0f);
       // Hand back to the pilot with stock SAS enabled in stability-hold (attitude hold).
       kspActionGroup(SAS_ACTION, true);
@@ -604,7 +658,7 @@ void apUpdate() {
 ****************************************************************************************/
 bool apConsoleLine(const char *buf) {
   bool ok = true;
-  if      (strncasecmp(buf, "ARM", 3) == 0)     apArm();
+  if      (strncasecmp(buf, "ARM", 3) == 0)     ok = apArmWith(atof(buf + 3) > 0 ? atof(buf + 3) : 1.0f);   // ARM [2]: WINDOW on, WAIT
   else if (strncasecmp(buf, "DISARM", 6) == 0)  apDisarm();
   else if (strncasecmp(buf, "ALT ", 4) == 0)    ok = apSetTargetAltitude(atof(buf + 4));
   else if (strncasecmp(buf, "INC ", 4) == 0)    ok = apSetTargetInclination(atof(buf + 4));
@@ -613,6 +667,7 @@ bool apConsoleLine(const char *buf) {
   else if (strncasecmp(buf, "ROLLOFF", 7) == 0) ok = apSetRoll(false, g_cfg.targetRoll);
   else if (strncasecmp(buf, "MAXG ", 5) == 0)   ok = apSetMaxG(atof(buf + 5));
   else if (strncasecmp(buf, "SOUTH ", 6) == 0)  ok = apSetLaunchSoutherly(atoi(buf + 6) != 0);
+  else if (strncasecmp(buf, "AUTOLAUNCH ", 11) == 0) g_cfg.autoLaunch = atoi(buf + 11) != 0;   // 0.23.0: staged at the window
   else if (strncasecmp(buf, "STATUS", 6) == 0 || !*buf) {
     conPrintf("AP armed=%d phase=%s body=%s tgtAp=%s Ap=%s Pe=%s pitch=%s hdg=%s thr=%s g=%s", g_armed,
               apPhaseName(g_phase), g_tel.bodyName[0] ? g_tel.bodyName : "?", fstr(g_cfg.targetApoapsis, 0),

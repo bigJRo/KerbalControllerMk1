@@ -48,6 +48,7 @@
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
 #include "landing_options.h"
+#include "launch_window.h"
 #include "point_autopilot.h"
 #include "config.h"
 #include "state.h"
@@ -99,6 +100,8 @@ enum {
   // Mission autopilot (Mission_Autopilot.md §8)
   IDL_CMD_ENGAGE_NAV = 0x14, IDL_CMD_ENGAGE_GS = 0x15, IDL_CMD_SET_GS = 0x16,
   IDL_CMD_ENGAGE_FOLLOW = 0x38, IDL_CMD_SET_FOLLOW_RANGE = 0x39, IDL_CMD_SET_STOP_DIST = 0x3A,
+  // The launch window (0.23.0, Expansion_Autopilot_Modes.md §9.5): from the expansion
+  IDL_CMD_SET_WINDOW = 0x3B, IDL_CMD_SET_LEAD = 0x3C, IDL_CMD_SET_WINDOW_MODE = 0x3D, IDL_CMD_SET_PHASE = 0x3E,
   IDL_CMD_ARM_NODE = 0x40, IDL_CMD_ARM_AP, IDL_CMD_ARM_PE, IDL_CMD_ARM_INC, IDL_CMD_ENGAGE_APPR = 0x44,
   // The rendezvous modes (0.18.0, Expansion_Autopilot_Modes.md §2.5, §3.5, §5.5, §11.5): from the expansion
   IDL_CMD_ARM_CIRC = 0x45, IDL_CMD_ARM_MATCH = 0x46, IDL_CMD_ARM_KILL = 0x47, IDL_CMD_ARM_TRANSFER = 0x62,
@@ -201,7 +204,7 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_SET_LOFT:        apSetLoft(v); break;
     case IDL_CMD_SET_ROLL:        if (v >= 1.0e8f) apSetRoll(false, 0.0f); else apSetRoll(true, v); break;
     case IDL_CMD_SET_MAXG:        apSetMaxG(v); break;
-    case IDL_CMD_ARM:             apArm(); break;
+    case IDL_CMD_ARM:             apArmWith(v); break;          // with WINDOW on: WAIT (0.23.0)
     case IDL_CMD_DISARM:          apDisarm(); break;
     // ---- Hold-mode autopilot ----
     case IDL_CMD_HOLD_AP_OFF:     holdRelease("console A/P OFF"); arbAllOff(); break;   // everything, HOLD in every mode too
@@ -237,6 +240,10 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_ENGAGE_FOLLOW:   hpEngage(HP_MODE_FOLLOW, v != 0.0f); break;
     case IDL_CMD_SET_FOLLOW_RANGE: hpSetFollowRange(v); break;
     case IDL_CMD_SET_STOP_DIST:   hpSetStopDist(v); break;
+    case IDL_CMD_SET_WINDOW:      lwSetWindow((uint8_t)(v + 0.5f)); break;
+    case IDL_CMD_SET_LEAD:        lwSetLead(v); break;
+    case IDL_CMD_SET_WINDOW_MODE: lwSetMode((uint8_t)(v + 0.5f)); break;
+    case IDL_CMD_SET_PHASE:       lwSetPhase(v); break;
     case IDL_CMD_ARM_NODE:        bpArm(BP_MODE_NODE, v != 0.0f); break;
     case IDL_CMD_ARM_AP:          bpArm(BP_MODE_AP,   v != 0.0f); break;
     case IDL_CMD_ARM_PE:          bpArm(BP_MODE_PE,   v != 0.0f); break;
@@ -308,7 +315,11 @@ static void idlPoll() {
 ****************************************************************************************/
 // Flag bytes, one helper per autopilot, shared by the full frames and the summary.
 static uint8_t idlAscentFlags(const AscentStatus &s, const AscentConfig &c) {
-  return (s.armed ? 0x01 : 0) | (c.launchSoutherly ? 0x02 : 0) | (c.rollControlEnabled ? 0x04 : 0);
+  // 0.23.0 (E-37): bit 3 WINDOW on, 4 the DN window, 5 NO PASS, 6 PHASE mode, 7 PHASE not met
+  const uint8_t w = lwFlags();
+  return (s.armed ? 0x01 : 0) | (c.launchSoutherly ? 0x02 : 0) | (c.rollControlEnabled ? 0x04 : 0) |
+         ((w & LWF_ON) ? 0x08 : 0) | ((w & LWF_DN) ? 0x10 : 0) | ((w & LWF_NOPASS) ? 0x20 : 0) |
+         ((w & LWF_PHASE) ? 0x40 : 0) | ((w & LWF_NOPHASE) ? 0x80 : 0);
 }
 static uint8_t idlAircraftFlags(const HoldStatus &s) {
   return (s.anyEngaged ? 0x01 : 0) | (s.thrustEngaged ? 0x02 : 0) | (s.leverTouched ? 0x04 : 0) |
