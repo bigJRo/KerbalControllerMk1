@@ -4,6 +4,7 @@
    Contract and design notes in hold_autopilot.h; design document in
    Documents/Developer/Hold_Mode_Autopilot.md.
 ****************************************************************************************/
+#include "dap.h"
 #include "hold_autopilot.h"
 #include "attitude_controller.h"
 #include "control_links.h"
@@ -438,11 +439,11 @@ static void hpUpdateAircraft(uint32_t now, float dt) {
     if (hp_c.steerLikeRocket) {
       float cmdHeading = (hp_latMode == HP_LAT_HDG) ? hp_spHdg : hp_holdHeading;
       c = attSteerRocket(hp_att, hp_c.rocketGains, m, hp_cmdPitch, cmdHeading,
-                         hp_latMode == HP_LAT_ROLL, hp_spRoll, hp_c.maxControlDeflection, dt);
+                         hp_latMode == HP_LAT_ROLL, hp_spRoll, hp_c.maxControlDeflection * dapAuth(), dt);
       if (hp_latMode != HP_LAT_OFF) mask |= ROT_AXIS_YAW;
     } else {
       c = attSteerAircraft(hp_att, hp_c.acftGains, m, hp_cmdPitch, hp_cmdBank,
-                           hp_c.coordinateTurn, hp_c.maxControlDeflection, dt);
+                           hp_c.coordinateTurn, hp_c.maxControlDeflection * dapAuth(), dt);
       if (hp_c.coordinateTurn && hp_latMode != HP_LAT_OFF) mask |= ROT_AXIS_YAW;
     }
     rotSetAutoAxes(c.pitch, c.yaw, c.roll, mask);
@@ -632,7 +633,7 @@ const char *hpReasonName(uint8_t r) {
     case HP_REASON_TOO_CLOSE: return "TOO CLOSE";     case HP_REASON_TGT_SOI: return "TGT SOI";
     case HP_REASON_ALIGNED: return "ALIGNED";         case HP_REASON_FAR: return "FAR";
     case HP_REASON_MATCH_FIRST: return "MATCH FIRST"; case HP_REASON_NO_ORBIT: return "NO ORBIT";
-    case HP_REASON_NO_AP: return "NO Ap";             case HP_REASON_PE_ATMO: return "Pe IN ATMOSPHERE";
+    case HP_REASON_ENG: return "ENG";            case HP_REASON_NO_AP: return "NO Ap";             case HP_REASON_PE_ATMO: return "Pe IN ATMOSPHERE";
     default: return "";
   }
 }

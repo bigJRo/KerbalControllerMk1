@@ -3,6 +3,7 @@
    Contract in burn_autopilot.h; design in Mission_Autopilot.md §4, §7.1, §7.3, §7.7, and for
    CIRC, MATCH PLANE, KILL REL and TRANSFER (0.18.0) Expansion_Autopilot_Modes.md §2, §3, §5, §11.
 ****************************************************************************************/
+#include "dap.h"
 #include "burn_autopilot.h"
 #include "attitude_controller.h"
 #include "control_links.h"
@@ -61,6 +62,17 @@ static bool     bp_xferConfirm = false, bp_xferLower = false, bp_xferMatchFirst 
 static float    bp_xferR2 = 0.0f, bp_xferArrive = 0.0f, bp_xferT = 0.0f;   // m; s after the plan was made; s
 static float    bp_caDist = 0.0f, bp_caTime = 0.0f, bp_caRelSpeed = 0.0f;  // m, s from bp_caMs, m/s
 static uint32_t bp_caMs = 0;
+// FINISH and the flameout check, 0.20.0 (Expansion_Master_Options_Design.md §2)
+static const uint32_t BP_FIN_OFFER_MS = 120000, BP_FIN_STAGE_WAIT_MS = 1000, BP_ENG_MS = 2000;
+static const float    BP_ENG_THROTTLE = 0.5f, BP_ENG_FRACTION = 0.2f;
+static bool     bp_finOffer = false, bp_finUsed = false, bp_finArmed = false, bp_inFinish = false;
+static BpMode   bp_finMode = BP_MODE_NONE;
+static uint8_t  bp_finStage = 0;      // 1: staged, throttle held at zero
+static uint32_t bp_finMs = 0;
+static float    bp_burnAccel = 0.0f;  // the acceleration expected at full throttle, at ignition
+static uint32_t bp_engSince = 0;
+static bool     bp_engStaged = false;
+static bool     bp_finDue = false;    // a FINISH whose ignition had passed: due through ALIGN, never rolled to the next orbit
 
 static void bpSetReason(uint8_t r) { if (r == HP_REASON_PILOT) r = HP_REASON_NONE; bp_reason = r; bp_reasonMs = millis(); }
 static inline float bpMu() { return bp_t.bodyGravity * bp_t.bodyRadius * bp_t.bodyRadius; }
@@ -572,6 +584,8 @@ static bool bpPlanChanged(const BurnPlan &a, const BurnPlan &b) {
 }
 
 bool bpArm(BpMode mode, bool on) {
+  bp_finDue = false;
+  if (!bp_inFinish) { bp_finOffer = false; bp_finUsed = false; bp_finArmed = false; }   // the pilot's own arming
   if (!on) {
     if (bp_mode == mode) { if (bp_phase >= BP_PHASE_ALIGN && bp_phase <= BP_PHASE_BURN) bpAbort(HP_REASON_PILOT); bp_mode = BP_MODE_NONE; bp_phase = BP_PHASE_IDLE; bp_plan.valid = false; bp_killByXfer = false; }
     return true;
@@ -615,6 +629,10 @@ bool bpExecute() {
 
 void bpAbort(uint8_t reason) {
   bool was = (bp_phase >= BP_PHASE_ALIGN && bp_phase <= BP_PHASE_BURN), planned = (bp_phase == BP_PHASE_PLANNED);
+  bp_finArmed = false; bp_finDue = false;
+  if (was && bp_phase == BP_PHASE_BURN && (reason == HP_REASON_FUEL || reason == HP_REASON_ENG) && !bp_finUsed && bp_mode != BP_MODE_NONE) {
+    bp_finOffer = true; bp_finMode = bp_mode; bp_finMs = millis();    // the burn stopped short: offer FINISH (§2.2)
+  }
   if (was) { bpReleaseVehicle(true); bp_phase = BP_PHASE_ABORT; bp_doneMs = millis(); bpSetReason(reason); }
   else if (bp_phase != BP_PHASE_IDLE) { bp_phase = BP_PHASE_IDLE; }
   bp_mode = BP_MODE_NONE; bp_plan.valid = false; bp_killByXfer = false;
@@ -645,7 +663,36 @@ bool bpArmTransfer(uint8_t how) {
   return bpArm(BP_MODE_TRANSFER, true);
 }
 
-void bpArbiterDrop() { bpAbort(HP_REASON_OTHER_AP); }
+void bpArbiterDrop() { bp_finStage = 0; bpAbort(HP_REASON_OTHER_AP); }
+
+// FINISH (§2.2): stage once with the throttle at zero; bpUpdate re-plans after 1 s.
+bool bpFinish() {
+  if (!bp_finOffer) { bpSetReason(HP_REASON_REFUSED); return false; }
+  if ((millis() - bp_t.lastMs) > bp_c.telemetryTimeout) { bpSetReason(HP_REASON_TELEMETRY); return false; }
+  bp_finOffer = false; bp_finUsed = true;
+  arbTakeThrottle(AP_OWNER_BURN);
+  bpThrottle(0.0f);
+  kspActionGroup(STAGE_ACTION, true);
+  bp_finStage = 1; bp_finMs = millis();
+  bpSetReason(HP_REASON_NONE);
+  return true;
+}
+
+static void bpFinishService(uint32_t now) {
+  if (bp_finOffer && now - bp_finMs > BP_FIN_OFFER_MS) bp_finOffer = false;
+  if (bp_finStage != 1) return;
+  bpThrottle(0.0f);
+  if (now - bp_finMs < BP_FIN_STAGE_WAIT_MS) return;
+  bp_finStage = 0;
+  thrAutoRelease(THR_OWNER_BURN); arbReleaseThrottle(AP_OWNER_BURN);
+  bp_killConfirm = bp_xferConfirm = true;          // the crew confirmed them when they first armed
+  bp_inFinish = true;
+  bool ok = bpArm(bp_finMode, true);
+  bp_inFinish = false;
+  if (!ok) return;                                 // refused: its reason stands
+  if (bp_plan.tIgnition <= bp_c.alignLeadS) { bpExecute(); bp_finDue = bp_plan.tIgnition <= 0.0f; }   // due: the burn goes on
+  else bp_finArmed = true;                         // moved later: armed, EXEC as usual
+}
 
 bool bpEngageApproach(bool on) {
   if (!on) { if (bp_appr) { bp_appr = false; bpReleaseVehicle(true); } return true; }
@@ -737,6 +784,7 @@ void bpUpdate() {
   if (dt <= 0.0f || dt > 0.5f) dt = 0.02f;
 
   if ((bp_phase == BP_PHASE_DONE || bp_phase == BP_PHASE_ABORT) && now - bp_doneMs > 5000) bp_phase = BP_PHASE_IDLE;
+  bpFinishService(now);
   if (!bp_appr && !bp_killRcs) trnClearAuto();      // the approach hold and the KILL REL finish have let go
   if (!bpAnyEngaged()) return;
 
@@ -761,7 +809,7 @@ void bpUpdate() {
 
   // Re-plan while the pilot can still see it: a material change drops back to PLANNED. KILL
   // REL's straight line is cheap and moves as the craft close, so it is remade every update.
-  if (bp_phase == BP_PHASE_PLANNED || bp_phase == BP_PHASE_ALIGN || bp_phase == BP_PHASE_WARP_READY) {
+  if ((bp_phase == BP_PHASE_PLANNED || bp_phase == BP_PHASE_ALIGN || bp_phase == BP_PHASE_WARP_READY) && !bp_finDue) {
     bool second = now - bp_lastPlanMs >= 1000;
     if (second || bp_mode == BP_MODE_KILL) {
       BurnPlan p = bpPlan(bp_mode);
@@ -782,7 +830,7 @@ void bpUpdate() {
   AttMeasure m; m.pitch = bp_t.pitch; m.heading = bp_t.heading; m.roll = bp_t.roll;
   attUpdateRates(bp_att, m, dt);
   if (bp_steer) {          // KILL REL: the master's own loop, SAS off (§5.3), as the ascent autopilot steers
-    AttCommand c = attSteerRocket(bp_att, attRocketGains(), m, bp_killRefP, bp_killRefH, false, 0.0f, bp_c.killMaxDeflection, dt);
+    AttCommand c = attSteerRocket(bp_att, attRocketGains(), m, bp_killRefP, bp_killRefH, false, 0.0f, bp_c.killMaxDeflection * dapAuth(), dt);
     rotSetAutoAxes(c.pitch, c.yaw, c.roll, ROT_AXIS_PITCH | ROT_AXIS_YAW);
   }
 
@@ -800,8 +848,10 @@ void bpUpdate() {
     case BP_PHASE_WARP: {
       // Alignment is re-checked continuously (a pilot warp can disturb it); ignition when due.
       if (bpPointingError() > bp_c.alignTolDeg * 2.0f && bp_phase == BP_PHASE_WARP_READY) { bp_phase = BP_PHASE_ALIGN; bp_alignStartMs = now; bp_settledSince = 0; break; }
-      if (bpTIgnitionLive() <= 0.0f) {
+      if (bpTIgnitionLive() <= 0.0f || bp_finDue) {
+        bp_finDue = false;
         bp_phase = BP_PHASE_BURN; bp_burnStartMs = now; bp_prevRemaining = bpRemainingLive();
+        bp_burnAccel = aeAccel(); bp_engSince = 0; bp_engStaged = false; bp_finArmed = false;
       }
       break;
     }
@@ -841,6 +891,17 @@ void bpUpdate() {
       }
       bp_prevRemaining = rem;
       if (aeStageDv() < 5.0f && !asEnabled() && rem > 5.0f) { bpAbort(HP_REASON_FUEL); return; }
+      // Flameout (§2.3): at more than half throttle in vacuum, the felt acceleration under a fifth of
+      // the expected for 2 s. With AUTO STAGE on, one stage is tried first.
+      if (!aeInAtmo() && aeFeltFresh() && bp_thrOut > BP_ENG_THROTTLE && bp_burnAccel > 0.0f) {
+        if (aeFeltAccel() < BP_ENG_FRACTION * bp_burnAccel * bp_thrOut) {
+          if (bp_engSince == 0) bp_engSince = now;
+          else if (now - bp_engSince >= BP_ENG_MS) {
+            if (asEnabled() && !bp_engStaged) { kspActionGroup(STAGE_ACTION, true); bp_engStaged = true; bp_engSince = now; }
+            else { bpAbort(HP_REASON_ENG); return; }
+          }
+        } else bp_engSince = 0;
+      }
       bpThrottle(thr);
       asMaybeStage(asEnabled(), thr, rem);
       break;
@@ -878,6 +939,8 @@ BurnStatus bpGetStatus() {
   s.caDist = ca ? bp_caDist : 0.0f;
   s.caTime = ca ? fmaxf(0.0f, bpCaTimeLive()) : 0.0f;
   s.relInc = bpTargetFresh() ? bp_relInc : 0.0f;
+  s.finishOffered = bp_finOffer || bp_finStage == 1;
+  s.finishArmed = bp_finArmed && bp_phase == BP_PHASE_PLANNED;
   return s;
 }
 
@@ -963,12 +1026,14 @@ void bpIngestBody(float radius, float gravity, const char *name) {
   if (radius > 0.0f) bp_t.bodyRadius = radius;
   if (gravity > 0.0f) bp_t.bodyGravity = gravity;
   if (name) { strncpy(bp_t.bodyName, name, sizeof(bp_t.bodyName) - 1); bp_t.bodyName[sizeof(bp_t.bodyName) - 1] = '\0'; }
+  if (changed) bp_finOffer = false;
   if (changed && bpAnyEngaged()) bpAbort(HP_REASON_SOI);
 }
 void bpVesselChanged() {
   bp_mode = BP_MODE_NONE; bp_phase = BP_PHASE_IDLE; bp_plan.valid = false; bp_appr = false;
   if (bp_steer) { rotClearAutoAxes(); bp_steer = false; }
   bp_killRcs = bp_killByXfer = false; bp_circAt = 0; bp_matchAt = 1;
+  bp_finOffer = bp_finUsed = bp_finArmed = false; bp_finStage = 0;
   arbReleaseAttitude(AP_OWNER_BURN); arbReleaseThrottle(AP_OWNER_BURN);
   bp_reason = HP_REASON_NONE; bp_t.lastMs = millis();
 }

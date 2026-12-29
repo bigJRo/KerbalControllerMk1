@@ -190,6 +190,7 @@ struct OrbSim {
   double t = 0;
   uint8_t sasMode = AP_STABILITYASSIST; bool sasOn = true;
   float trn[3] = { 0, 0, 0 }, rotP = 0, rotY = 0;   // what KSP holds: the last command of each
+  bool felt = false; double engOut = 1.0, lastA = 0; int stages = 0;   // the g-force and vacuum messages; the engine's share; STAGE seen (0.20.0)
 
   void send() {
     using namespace orb;
@@ -204,6 +205,10 @@ struct OrbSim {
     deltaVMessage dv = { 2000.0f, 2000.0f }; inbound(DELTAV_MESSAGE, &dv, sizeof dv);
     burnTimeMessage bt = { (float)(2000.0 / aMax), (float)(2000.0 / aMax) }; inbound(BURNTIME_MESSAGE, &bt, sizeof bt);
     byte act = rcs ? RCS_ACTION : 0; inbound(ACTIONSTATUS_MESSAGE, &act, 1);
+    if (felt) {
+      airspeedMessage as = { 0.0f, 0.0f, (float)(lastA / 9.81) }; inbound(AIRSPEED_MESSAGE, &as, sizeof as);
+      atmoConditionsMessage at = {}; at.atmoCharacteristics = HAS_ATMOSPHERE; inbound(ATMO_CONDITIONS_MESSAGE, &at, sizeof at);
+    }
     flightStatus(hasTarget);
     if (hasTarget) {
       V d = tgt.r - ves.r, rv = ves.v - tgt.v;          // Simpit: the vessel's velocity relative to the target
@@ -230,6 +235,7 @@ struct OrbSim {
     for (auto &x : stubSimpit().sent) {
       if (x.type == SAS_MODE_MESSAGE && !x.b.empty()) sasMode = x.b[0];
       if (x.type == AGACTIVATE_MESSAGE && !x.b.empty() && (x.b[0] & SAS_ACTION)) sasOn = true;
+      if (x.type == AGACTIVATE_MESSAGE && !x.b.empty() && (x.b[0] & STAGE_ACTION)) stages++;
       if (x.type == AGDEACTIVATE_MESSAGE && !x.b.empty() && (x.b[0] & SAS_ACTION)) sasOn = false;
       if (x.type == TRANSLATION_MESSAGE && x.b.size() >= 6) for (int k = 0; k < 3; k++) trn[k] = i16(x, 2 * k);
       if (x.type == ROTATION_MESSAGE && x.b.size() >= 6) { rotP = i16(x, 0); rotY = i16(x, 4); }   // pitch, roll, yaw
@@ -248,7 +254,8 @@ struct OrbSim {
     runFor((uint32_t)(h * 1000.0), loopStep);
     readCommands(h);
     V nose = dir(ves.r, hdg, pitch);
-    V thrust = nose * (bpGetStatus().cmdThrottle * aMax);
+    lastA = bpGetStatus().cmdThrottle * aMax * engOut;
+    V thrust = nose * lastA;
     {                                        // RCS: X right, Y up, Z forward
       V right = dir(ves.r, hdg + 90.0f, 0.0f), up = un(cr(right, nose));
       thrust = thrust + (right * trn[0] + up * trn[1] + nose * trn[2]) * rcsAcc;
@@ -463,6 +470,86 @@ static void testTransfer(Bench &b) {
   bpArmTransfer(0);
 }
 
+// FINISH and the flameout check (0.20.0, Expansion_Master_Options_Design.md §2): the engine
+// quits halfway through a CIRC burn; ENG stops it and offers FINISH; FINISH stages,
+// re-plans the rest and burns it.
+static void testFinish(Bench &b) {
+  using namespace orb;
+  (void)b;
+  printf("FINISH: the flameout check, ENG, the restart (0.20.0)\n");
+  OrbSim s;
+  s.hasTarget = false; s.felt = true;
+  asSetEnabled(false);
+  D a = RB + 115000.0, e = 35000.0 / (RB + 115000.0), P = 2 * PI_ * sqrt(a * a * a / MU), n = 2 * PI_ / P;
+  D M = PI_ - 40.0 * n, E = M; for (int i = 0; i < 30; i++) E -= (E - e * sin(E) - M) / (1 - e * cos(E));
+  s.ves = orbit(80000, 150000, 0, 0, 0, 2 * atan(sqrt((1 + e) / (1 - e)) * tan(E / 2)) * 180 / PI_);
+  for (int i = 0; i < 4; i++) s.fly(0.05);
+  CHECK(!bpFinish() && bpGetStatus().reason == HP_REASON_REFUSED, "FINISH with nothing offered: refused");
+  CHECK(bpArmCirc(1) && bpExecute(), "CIRC at Ap armed and executed");
+  for (double t0 = s.t; s.t - t0 < 200 && bpGetStatus().phase != BP_PHASE_BURN; ) s.fly(0.05);
+  for (int i = 0; i < 100; i++) s.fly(0.05);     // 5 s into the burn
+  float dvLeft = bpGetStatus().dvRemaining;
+  CHECK(bpGetStatus().phase == BP_PHASE_BURN && !bpGetStatus().finishOffered, "burning, %.0f m/s to go", dvLeft);
+  s.engOut = 0.0;                                // flameout
+  double tOut = s.t;
+  while (s.t - tOut < 5 && bpGetStatus().phase == BP_PHASE_BURN) s.fly(0.05);
+  CHECK(bpGetStatus().phase == BP_PHASE_ABORT && bpGetStatus().reason == HP_REASON_ENG, "stopped with reason ENG (phase %u reason %u)",
+        bpGetStatus().phase, bpGetStatus().reason);
+  CHECK(s.t - tOut > 1.9 && s.t - tOut < 2.6, "after 2 s without thrust (%.2f s)", s.t - tOut);
+  CHECK(bpGetStatus().finishOffered, "FINISH offered");
+  orb::Elems el;
+  CHECK(s.stages == 0, "AUTO STAGE off: nothing staged");
+  s.engOut = 1.0;                                // the next stage lights
+  CHECK(bpFinish() && s.stages == 0, "FINISH taken");
+  s.fly(0.05);
+  CHECK(s.stages == 1 && bpGetStatus().cmdThrottle == 0.0f, "staged once, the throttle held at zero");
+  CHECK(!bpFinish(), "FINISH is offered once");
+  for (int i = 0; i < 25; i++) s.fly(0.05);
+  BurnStatus st = bpGetStatus();
+  CHECK(st.mode == BP_MODE_CIRC && st.phase == BP_PHASE_PLANNED && st.finishArmed && st.tIgnition > 1000.0f,
+        "1 s later: re-planned; past Ap, so the next Ap: FINISH ARMED (%.0f s)", st.tIgnition);
+  CHECK(!st.finishOffered, "the offer gone");
+  bpArmCirc(0);
+  CHECK(!bpGetStatus().finishArmed, "disarmed: the flag clears");
+
+  // A long burn (1 m/s²) stopped early: the rest is due now, so FINISH burns it.
+  s.aMax = 1.0;
+  M = PI_ - 150.0 * n; E = M; for (int i = 0; i < 30; i++) E -= (E - e * sin(E) - M) / (1 - e * cos(E));
+  s.ves = orbit(80000, 150000, 0, 0, 0, 2 * atan(sqrt((1 + e) / (1 - e)) * tan(E / 2)) * 180 / PI_);
+  for (int i = 0; i < 4; i++) s.fly(0.05);
+  CHECK(bpArmCirc(1) && bpExecute(), "a long CIRC executed");
+  for (double t0 = s.t; s.t - t0 < 300 && bpGetStatus().phase != BP_PHASE_BURN; ) s.fly(0.05);
+  for (int i = 0; i < 40; i++) s.fly(0.05);
+  s.engOut = 0.0; tOut = s.t;
+  while (s.t - tOut < 5 && bpGetStatus().phase == BP_PHASE_BURN) s.fly(0.05);
+  s.engOut = 1.0;
+  CHECK(bpGetStatus().reason == HP_REASON_ENG && bpFinish(), "ENG, FINISH");
+  for (int i = 0; i < 25; i++) s.fly(0.05);
+  st = bpGetStatus();
+  CHECK(st.mode == BP_MODE_CIRC && st.phase >= BP_PHASE_ALIGN && st.phase <= BP_PHASE_BURN && !st.finishArmed,
+        "1 s later: re-planned and executing (phase %u, ignition %.1f s)", st.phase, st.tIgnition);
+  s.flyUntil(burnOver, 400);
+  el = elems(s.ves);
+  CHECK(bpGetStatus().phase == BP_PHASE_DONE && el.e < 0.004, "finished: DONE, e %.4f (phase %u reason %u stages %d)", el.e, bpGetStatus().phase, bpGetStatus().reason, s.stages);
+  s.aMax = 5.0;
+
+  printf("FINISH: the lapse, AUTO STAGE first\n");
+  s.ves = orbit(80000, 150000, 0, 0, 0, 2 * atan(sqrt((1 + e) / (1 - e)) * tan(E / 2)) * 180 / PI_);
+  for (int i = 0; i < 4; i++) s.fly(0.05);
+  CHECK(bpArmCirc(1) && bpExecute(), "armed again");
+  for (double t0 = s.t; s.t - t0 < 200 && bpGetStatus().phase != BP_PHASE_BURN; ) s.fly(0.05);
+  asSetEnabled(true);
+  s.engOut = 0.0; s.stages = 0; tOut = s.t;
+  while (s.t - tOut < 8 && bpGetStatus().phase == BP_PHASE_BURN) s.fly(0.05);
+  CHECK(s.stages == 1 && bpGetStatus().reason == HP_REASON_ENG && s.t - tOut > 3.8, "AUTO STAGE: staged once at 2 s, ENG at 4 s (%.1f s)", s.t - tOut);
+  asSetEnabled(false);
+  CHECK(bpGetStatus().finishOffered, "offered");
+  bpArmCirc(1);
+  CHECK(!bpGetStatus().finishOffered, "the pilot arms something: the offer lapses");
+  bpArmCirc(0);
+  s.engOut = 1.0;
+}
+
 static void testConsoleOps(Bench &b) {
   using namespace orb;
   printf("rendezvous: the opcodes 0x45, 0x46, 0x47, 0x62 through the console path\n");
@@ -492,5 +579,6 @@ void runStage10() {
   testKill(b);
   testTransfer(b);
   testConsoleOps(b);
+  testFinish(b);
   leaveFlight();
 }

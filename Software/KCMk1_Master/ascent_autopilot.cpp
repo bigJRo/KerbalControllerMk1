@@ -10,6 +10,7 @@
   Licensed under the GNU General Public License v3.0 (GPL-3.0).
   Written for Jeb's Controller Works.
 ********************************************************************************************************************************/
+#include "dap.h"
 #include "ascent_autopilot.h"
 #include "attitude_controller.h"
 #include "hold_autopilot.h"
@@ -241,7 +242,7 @@ static void apSteer(float cmdPitch, float cmdHeading, float dt) {
 
   AttCommand c = attSteerRocket(g_att, g, m, cmdPitch, cmdHeading,
                                 g_cfg.rollControlEnabled, g_cfg.targetRoll,
-                                g_cfg.maxControlDeflection, dt);
+                                g_cfg.maxControlDeflection * dapAuth(), dt);
 
   // The axes go to the rotation channel like every autopilot's (ksp_frame.h); roll only
   // when roll control is on.
@@ -490,6 +491,7 @@ bool apSetRoll(bool enabled, float deg) {
 bool apSetMaxG(float g) {
   if (g_armed || g < 0.0f) return false;
   g_cfg.maxG = g;
+  dapNoteMaxG(g);                                   // into the DAP set in use (0.20.0)
   return true;
 }
 

@@ -51,7 +51,8 @@ void aeIngestStage(float stageDv, float stageBurnTime) {
   ae_prevStageDv = ae_stageDv;
   ae_stageDv = stageDv; ae_burnTime = stageBurnTime;
 }
-void aeIngestGForce(float gForce)     { ae_gForce = gForce; }
+static uint32_t ae_gMs = 0;
+void aeIngestGForce(float gForce)     { ae_gForce = gForce; ae_gMs = millis(); if (!ae_gMs) ae_gMs = 1; }
 void aeIngestAtmo(bool inAtmosphere)  { ae_inAtmo = inAtmosphere; }
 
 void aeNoteThrottle(float commanded) {
@@ -83,3 +84,6 @@ float aeAccel() {
 
 float aeBurnDuration(float dv) { float a = aeAccel(); return (a > 0.0f) ? fabsf(dv) / a : 0.0f; }
 float aeStageDv()              { return ae_stageDv; }
+float aeFeltAccel()            { return ae_gForce * 9.81f; }
+bool  aeInAtmo()               { return ae_inAtmo; }
+bool  aeFeltFresh()            { return ae_gMs && millis() - ae_gMs < 1000; }

@@ -2,6 +2,7 @@
    landing_autopilot.cpp — DESC / HOVR / BRAKE / ENTRY.
    Contract in landing_autopilot.h; design in Mission_Autopilot.md §5, §7.2, §7.7.
 ****************************************************************************************/
+#include "dap.h"
 #include "landing_autopilot.h"
 #include "attitude_controller.h"
 #include "control_links.h"
@@ -274,7 +275,7 @@ static void lpVertHold(float dt) {
   AttMeasure m; m.pitch = lp_t.pitch; m.heading = lp_t.heading; m.roll = lp_t.roll;
   attUpdateRates(lp_att, m, dt);
   AttCommand c = attSteerRocket(lp_att, lp_c.vertGains, m, 90.0f, lp_t.heading,
-                                false, 0.0f, lp_c.maxControlDeflection, dt);
+                                false, 0.0f, lp_c.maxControlDeflection * dapAuth(), dt);
   rotSetAutoAxes(c.pitch, c.yaw, 0.0f, ROT_AXIS_PITCH | ROT_AXIS_YAW);
 }
 
@@ -355,7 +356,7 @@ static void lpUpdateEntry(uint32_t now, float dt) {
   float refHdg = attWrap360(lp_t.orbVelHeading + 180.0f);
   float refPitch = -lp_t.orbVelPitch;
   AttCommand c = attSteerRocket(lp_att, lp_c.entryGains, m, attClampf(refPitch + lp_entryAoa, -89.0f, 89.0f), refHdg,
-                                true, lp_entryRoll, lp_c.maxControlDeflection, dt);
+                                true, lp_entryRoll, lp_c.maxControlDeflection * dapAuth(), dt);
   rotSetAutoAxes(c.pitch, c.yaw, c.roll, ROT_AXIS_PITCH | ROT_AXIS_YAW | ROT_AXIS_ROLL);
 }
 

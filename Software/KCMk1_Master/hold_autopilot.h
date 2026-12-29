@@ -61,7 +61,9 @@ enum HpReason : uint8_t {
   HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC,
   // The rendezvous modes, 0.18.0 (Expansion_Autopilot_Modes.md §2, §3, §5, §11): 25..32
   HP_REASON_TOO_CLOSE, HP_REASON_TGT_SOI, HP_REASON_ALIGNED, HP_REASON_FAR, HP_REASON_MATCH_FIRST,
-  HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO
+  HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO,
+  // 0.20.0 (Expansion_Master_Options_Design.md §2.3): 33
+  HP_REASON_ENG
 };
 
 /***************************************************************************************

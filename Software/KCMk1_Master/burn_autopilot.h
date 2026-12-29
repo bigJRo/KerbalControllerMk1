@@ -81,6 +81,9 @@ struct BurnStatus {
   uint8_t flags2;       // bit0 KILL REL armed by TRANSFER at its DONE
   float   caDist, caTime;   // KILL / TRANSFER: the closest approach, m, and the time to it, s (0 = none)
   float   relInc;           // the relative inclination to the target, deg (0 = no target)
+  // 0.20.0 (Expansion_Master_Options_Design.md §2): the engine-fail restart
+  bool    finishOffered;    // a burn stopped on FUEL or ENG: FINISH may be sent
+  bool    finishArmed;      // FINISH re-planned the burn for later: armed, EXEC goes on
 };
 
 BurnConfig  bpDefaultConfig();
@@ -96,6 +99,7 @@ bool        bpExecute();                            // EXEC (from PLANNED) or WA
 void        bpAbort(uint8_t reason);                // any phase -> ABORT / disarm
 bool        bpEngageApproach(bool on);
 void        bpArbiterDrop();                        // another module took attitude or throttle
+bool        bpFinish();                             // FINISH (0x67): stage once, re-plan, burn or arm (0.20.0)
 
 bool        bpSetTargetAp(float m);
 bool        bpSetTargetPe(float m);

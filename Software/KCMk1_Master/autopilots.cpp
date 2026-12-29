@@ -7,6 +7,8 @@
 #include "hold_autopilot.h"
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
+#include "point_autopilot.h"
+#include "dap.h"
 #include "ext_link.h"
 #include "infodisp_link.h"
 #include "body_params.h"
@@ -23,7 +25,7 @@
 static float g_stageDv, g_stageBurn;               // DELTAV and BURNTIME feed one estimate together
 static bool  g_hasTarget;                          // FLIGHT_STATUS, for TARGETINFO
 
-bool autopilotsEngaged() { return apIsArmed() || hpAnyEngaged() || bpAnyEngaged() || lpAnyEngaged(); }
+bool autopilotsEngaged() { return apIsArmed() || hpAnyEngaged() || bpAnyEngaged() || lpAnyEngaged() || ptEngaged(); }
 
 /***************************************************************************************
    Drop notices (interlocks.h)
@@ -73,10 +75,10 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       break;
     }
     case SCENE_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); }   // leaving flight
+      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); }   // leaving flight
       break;
     case VESSEL_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); }   // switched vessel
+      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); }   // switched vessel
       break;
     case THROTTLE_CMD_MESSAGE: {
       throttleMessage m;
@@ -141,6 +143,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       hpIngestAttitude(m.heading, m.pitch, m.roll, m.surfaceVelocityHeading, m.surfaceVelocityPitch);
       bpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
       lpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
+      ptIngestAttitude(m.heading, m.pitch, m.roll);
       break;
     }
     case DELTAV_MESSAGE: {
@@ -237,13 +240,17 @@ static void cmdAp(const char *a) { conLine(apConsoleLine, a, "ap"); }
 static void cmdHp(const char *a) { conLine(hpConsoleLine, a, "hp"); }
 static void cmdBp(const char *a) { conLine(bpConsoleLine, a, "bp"); }
 static void cmdLp(const char *a) { conLine(lpConsoleLine, a, "lp"); }
+static void cmdPt(const char *a) { conLine(ptConsoleLine, a, "point"); }
+static void cmdDap(const char *a) { conLine(dapConsoleLine, a, "dap"); }
 
 void autopilotsInit() {
   apInit();
   hpInit();
   bpInit();
   lpInit();
+  ptInit();
   arbInit();
+  dapInit();                                       // after the autopilots: it sets their MAX-G and bank limit
   idlInit();
   g_stageDv = g_stageBurn = 0;
   g_hasTarget = false;
@@ -252,6 +259,8 @@ void autopilotsInit() {
   consoleRegister("hp", "hold autopilot: hp STATUS | ENG ALT | SET IAS 180 | OFF | ...", cmdHp);
   consoleRegister("bp", "burn autopilot: bp STATUS | ARM NODE | EXEC | OFF | ...", cmdBp);
   consoleRegister("lp", "landing autopilot: lp STATUS | ENG DESC | OFF | ...", cmdLp);
+  consoleRegister("point", "attitude hold: point STATUS | ON | OFF | NOW | PITCH 10 | HDG 90 | ROLL 0|FREE", cmdPt);
+  consoleRegister("dap", "autopilot limit sets: dap | dap A|B | dap B AUTH 40 (RATE, MAXG, BANK)", cmdDap);
 }
 
 void autopilotsService() {
@@ -261,9 +270,11 @@ void autopilotsService() {
     hpUpdate();
     bpUpdate();
     lpUpdate();
+    ptUpdate();
   } else if (autopilotsEngaged()) {
     arbAllOffReason(HP_REASON_PILOT);              // no flight, no autopilot
   }
+  dapService();
   idlService();
   extService();                                    // the expansion console (I2C spec §15.5)
   bool any = autopilotsEngaged();

@@ -29,4 +29,5 @@ const ExtStatus &extStatus();
 #if KCM_EXPANSION
 uint8_t extBuildVersions(uint8_t *f);           // the 0xB5 frame into f (VERSIONS_LEN); its length (0.19.0)
 uint8_t extBuildPanelState(uint8_t *f);         // the 0xA3 frame into f (PANEL_STATE_LEN); its length
+uint8_t extBuildOptions(uint8_t *f);            // the 0xB6 frame into f (OPTIONS_LEN); its length (0.20.0)
 #endif

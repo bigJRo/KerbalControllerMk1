@@ -11,6 +11,7 @@
 #include "hold_autopilot.h"
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
+#include "point_autopilot.h"
 
 static uint8_t arb_att = AP_OWNER_NONE;
 static uint8_t arb_thr = AP_OWNER_NONE;
@@ -23,6 +24,7 @@ static void arbDropAttitude(uint8_t owner) {
     case AP_OWNER_HOLD:    hpArbiterDropAttitude(); break;
     case AP_OWNER_BURN:    bpArbiterDrop(); break;
     case AP_OWNER_LANDING: lpArbiterDropAttitude(); break;
+    case AP_OWNER_POINT:   ptArbiterDrop(); break;
     default: break;
   }
 }
@@ -65,5 +67,6 @@ void arbAllOffReason(uint8_t reason) {
   hpDisconnectAll(reason);
   bpAbort(reason);
   lpDisconnectAll(reason);
+  ptDisconnect(reason);
   arb_att = arb_thr = AP_OWNER_NONE;
 }

@@ -47,6 +47,7 @@
 #include "hold_autopilot.h"
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
+#include "point_autopilot.h"
 #include "config.h"
 #include "state.h"
 #include "debug.h"
@@ -322,7 +323,7 @@ static uint8_t idlBuildSummary(uint8_t *st) {
   st[1] = idlAscentFlags(apGetStatus(), apGetConfig());
   st[2] = idlAircraftFlags(h);
   st[3] = idlRoverFlags(h);
-  st[4] = idlOrbitalFlags(bpGetStatus());
+  st[4] = (uint8_t)(idlOrbitalFlags(bpGetStatus()) | (ptEngaged() ? 0x80 : 0));   // bit 7 POINT (0.20.0), summary only
   st[5] = idlLandingFlags(l);
   st[6] = l.mode;
   st[7] = l.entry ? 1 : 0;

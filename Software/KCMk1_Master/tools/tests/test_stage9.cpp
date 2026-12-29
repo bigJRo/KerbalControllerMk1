@@ -11,6 +11,9 @@
 #include "sysinfo.h"
 #include "keys.h"
 #include "ksp_frame.h"
+#include "dap.h"
+#include "point_autopilot.h"
+#include "burn_autopilot.h"
 
 #if KCM_EXPANSION
 
@@ -283,12 +286,60 @@ static void testVerbs(Bench &b) {
   Wire1.detach(ADDR_EXPANSION);
 }
 
+// The master options (0.20.0): the opcodes 0x67-0x77 and the 0xB6 frame.
+static void dapReset() { DapSet a, c; dapDefaults(a, c); dapSelect(0); for (int i = 0; i < DAP_FIELDS; i++) { dapSet(0, i, a.v[i]); dapSet(1, i, c.v[i]); } }
+static float frameF(const std::vector<uint8_t> &f, int o) { float v; memcpy(&v, &f[o], 4); return v; }
+static void testOptions(Bench &b) {
+  printf("expansion: DAP, POINTING and FINISH opcodes, the 0xB6 frame (0.20.0)\n");
+  g_attach = true; g_exp = ExpansionSim();
+  powerOnBoot(b, 1, preset);
+  dapReset();
+  enterFlight(); fly(300);
+  const auto *f = g_exp.last(SYNC_OPTIONS);
+  CHECK(f && f->size() == OPTIONS_LEN && g_exp.count(SYNC_OPTIONS, OPTIONS_LEN) >= 3, "0xB6 every cycle, 52 bytes");
+  if (f) CHECK((*f)[1] == 0x04 && frameF(*f, 20) == 100.0f && frameF(*f, 24) == 10.0f && frameF(*f, 36) == 40.0f && frameF(*f, 48) == 15.0f,
+               "flags: ROLL FREE only; set A at 20, set B at 36");
+  g_exp.command(0x68, 1.0f); fly(150);
+  CHECK(dapInUse() == 1 && ((*g_exp.last(SYNC_OPTIONS))[1] & 0x01), "0x68 1: DAP B, flag bit 0");
+  g_exp.command(0x72, 2.5f); g_exp.command(0x77, 20.0f); fly(200);
+  CHECK(dapGet(0, DAP_MAXG) == 2.5f && dapGet(1, DAP_BANK) == 20.0f && frameF(*g_exp.last(SYNC_OPTIONS), 28) == 2.5f,
+        "0x72 A MAX-G 2.5, 0x77 B BANK 20, in the frame");
+  int n = g_exp.acked;
+  g_exp.command(0x70, 5.0f); fly(150);
+  CHECK(dapGet(0, DAP_AUTH) == 100.0f && g_exp.acked == n + 1, "0x70 5 %%: out of range, refused, ACKed");
+  g_exp.command(0x6B, 20.0f); g_exp.command(0x6C, 45.0f); g_exp.command(0x6D, 0.0f); fly(200);
+  f = g_exp.last(SYNC_OPTIONS);
+  CHECK(frameF(*f, 4) == 20.0f && frameF(*f, 8) == 45.0f && frameF(*f, 12) == 0.0f && !((*f)[1] & 0x04), "0x6B-0x6D: pitch, hdg, roll in the frame");
+  b.m(MOD_FUNCTION).release(SG1_AP); runFor(100);   // A/P INHIB
+  g_exp.command(0x6A, 1.0f); fly(150);
+  CHECK(!g_panel.apArm && !ptEngaged(), "0x6A 1 under A/P INHIB: refused");
+  b.m(MOD_FUNCTION).press(SG1_AP); runFor(100);
+  g_exp.command(0x6A, 1.0f); fly(150);
+  f = g_exp.last(SYNC_OPTIONS);
+  CHECK(ptEngaged() && ((*f)[1] & 0x02), "0x6A 1: POINT engaged, flag bit 1");
+  const auto *sm = g_exp.last(0xAA);
+  CHECK(sm && ((*sm)[4] & 0x80), "summary byte 4 bit 7: POINT");
+  g_exp.command(0x6E, 0.0f); fly(150);
+  CHECK(fabsf(frameF(*g_exp.last(SYNC_OPTIONS), 4) - 2.0f) < 0.5f, "0x6E NOW: the pitch now (2 deg)");
+  g_exp.command(0x6A, 0.0f); fly(150);
+  CHECK(!ptEngaged() && !((*g_exp.last(SYNC_OPTIONS))[1] & 0x02), "0x6A 0: off");
+  n = g_exp.acked;
+  g_exp.command(0x67, 1.0f); fly(150);
+  CHECK(g_exp.acked == n + 1 && !bpGetStatus().finishOffered && bpGetStatus().reason == HP_REASON_REFUSED, "0x67 with nothing offered: refused, ACKed");
+  b.rig.id2.command(0x68, 0.0f); fly(150);
+  CHECK(dapInUse() == 1, "Information Display 2 cannot send them");
+  dapReset();
+  leaveFlight();
+  Wire1.detach(ADDR_EXPANSION);
+}
+
 void runStage9() {
   Bench b;
   testAbsent(b);
   testLink(b);
   testPanelState(b);
   testVerbs(b);
+  testOptions(b);
 }
 
 #else   // KCM_EXPANSION 0: nothing of the link is built

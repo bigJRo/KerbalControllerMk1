@@ -67,6 +67,11 @@
 #include "ksp_frame.h"
 #include "keys.h"
 #include "sysinfo.h"
+#include "burn_autopilot.h"
+#include "point_autopilot.h"
+#include "hold.h"
+#include "interlocks.h"
+#include "dap.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -80,6 +85,11 @@ static const uint8_t EXT_OP_WARP_TO   = 0x63;     // the expansion's verbs (0.19
 static const uint8_t EXT_OP_CAMERA    = 0x64;
 static const uint8_t EXT_OP_ACTION_GROUP = 0x65;
 static const uint8_t EXT_OP_KEY       = 0x66;
+static const uint8_t EXT_OP_FINISH    = 0x67;     // the master options (0.20.0; Expansion_Master_Options_Design.md §5.4)
+static const uint8_t EXT_OP_DAP_SELECT = 0x68;
+static const uint8_t EXT_OP_POINT     = 0x6A;
+static const uint8_t EXT_OP_POINT_PITCH = 0x6B, EXT_OP_POINT_HDG = 0x6C, EXT_OP_POINT_ROLL = 0x6D, EXT_OP_POINT_NOW = 0x6E;
+static const uint8_t EXT_OP_DAP_FIRST = 0x70, EXT_OP_DAP_LAST = 0x77;   // A AUTH, RATE, MAXG, BANK, then B
 static const uint8_t EXT_VERSIONS_EVERY = 20;     // cycles between versions frames (2 s)
 static const uint32_t EXT_KEY_HOLD_MS = 1000;     // V27's held keys (LOAD)
 static const uint8_t EXT_CTRL_GROUP_MAX = 40;     // V38's slots in a control group
@@ -210,8 +220,37 @@ static void pushVersions() {
   extBusWrite(ADDR_EXPANSION, f, extBuildVersions(f));
 }
 
+// The engage rules of the consoles (infodisp_link.cpp idlAllowed) for the options that fly.
+static bool optionAllowed(uint8_t op, bool throttle) {
+  if (!g_panel.apArm) { dbg(DBG_AP, "expansion: op %02X refused: A/P INHIB", op); kspPrint("A/P INHIB: autopilot not engaged"); return false; }
+  if (throttle && !interlockThrottleLive()) { dbg(DBG_AP, "expansion: op %02X refused: ENGINE SAFE", op); kspPrint("ENGINE SAFE: autopilot not engaged"); return false; }
+  holdRelease("an expansion autopilot engaged");
+  return true;
+}
+
+// The master options (0.20.0). True when op is one of them.
+static bool applyOption(uint8_t op, float v) {
+  bool ok = true;
+  if (op >= EXT_OP_DAP_FIRST && op <= EXT_OP_DAP_LAST) {
+    uint8_t k = op - EXT_OP_DAP_FIRST;
+    ok = dapSet(k / DAP_FIELDS, k % DAP_FIELDS, v);
+  } else switch (op) {
+    case EXT_OP_FINISH:      if (optionAllowed(op, true)) ok = bpFinish(); else ok = false; break;
+    case EXT_OP_DAP_SELECT:  ok = dapSelect(v != 0.0f ? 1 : 0); break;
+    case EXT_OP_POINT:       ok = (v == 0.0f) ? ptEngage(false) : (optionAllowed(op, false) && ptEngage(true)); break;
+    case EXT_OP_POINT_PITCH: ok = ptSetPitch(v); break;
+    case EXT_OP_POINT_HDG:   ok = ptSetHeading(v); break;
+    case EXT_OP_POINT_ROLL:  ok = ptSetRoll(v); break;
+    case EXT_OP_POINT_NOW:   ptNow(); break;
+    default: return false;
+  }
+  dbg(DBG_AP, "expansion: option %02X %s%s", op, fstr(v, 2), ok ? "" : " refused");
+  return true;
+}
+
 static void applyCommand(uint8_t op, float v) {
   g_ext.commands++;
+  if (applyOption(op, v)) return;
   switch (op) {
     case EXT_OP_WARP_TO: case EXT_OP_CAMERA: case EXT_OP_ACTION_GROUP: case EXT_OP_KEY:
       if (applyVerb(op, v)) dbg(DBG_AP, "expansion: op %02X %ld sent to KSP", op, lrintf(v));
@@ -314,6 +353,27 @@ uint8_t extBuildPanelState(uint8_t *f) {
   return PANEL_STATE_LEN;
 }
 
+// The options frame (I2C spec §15.5, 0.20.0): DAP sets, POINTING, FINISH.
+uint8_t extBuildOptions(uint8_t *f) {
+  memset(f, 0, OPTIONS_LEN);
+  PointStatus p = ptGetStatus();
+  BurnStatus b = bpGetStatus();
+  f[0] = SYNC_OPTIONS;
+  f[1] = (uint8_t)((dapInUse() ? 0x01 : 0) | (p.engaged ? 0x02 : 0) | (p.rollFree ? 0x04 : 0) |
+                   (b.finishOffered ? 0x08 : 0) | (b.finishArmed ? 0x10 : 0));
+  f[2] = p.reason; f[3] = p.reasonAge;
+  float v[3 + 1 + 2 * DAP_FIELDS] = { p.pitch, p.heading, p.roll, p.error };
+  for (uint8_t k = 0; k < 2; k++)
+    for (uint8_t i = 0; i < DAP_FIELDS; i++) v[4 + k * DAP_FIELDS + i] = dapGet(k, i);
+  memcpy(f + 4, v, sizeof v);                      // little-endian floats, bytes 4–51
+  return OPTIONS_LEN;
+}
+
+static void pushOptions() {
+  uint8_t f[OPTIONS_LEN];
+  extBusWrite(ADDR_EXPANSION, f, extBuildOptions(f));
+}
+
 static void pushPanelState() {
   uint8_t f[PANEL_STATE_LEN];
   extBusWrite(ADDR_EXPANSION, f, extBuildPanelState(f));
@@ -351,6 +411,7 @@ void extService() {
     if (!poll()) return;
     sendControl(0);
     pushPanelState();
+    pushOptions();
     pushFrames();
     if (g_cycle % EXT_VERSIONS_EVERY == EXT_VERSIONS_EVERY - 1) pushVersions();
     g_cycle++;
