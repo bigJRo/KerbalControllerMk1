@@ -12,6 +12,7 @@
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
 #include "point_autopilot.h"
+#include "landing_options.h"
 
 static uint8_t arb_att = AP_OWNER_NONE;
 static uint8_t arb_thr = AP_OWNER_NONE;
@@ -68,5 +69,6 @@ void arbAllOffReason(uint8_t reason) {
   bpAbort(reason);
   lpDisconnectAll(reason);
   ptDisconnect(reason);
+  loDisarmAll();                                   // AUTO CHUTE / GEAR (E-39): HOLD_AP_OFF, A/P DISC, MSTR RESET
   arb_att = arb_thr = AP_OWNER_NONE;
 }

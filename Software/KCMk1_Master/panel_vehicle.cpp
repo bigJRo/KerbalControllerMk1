@@ -60,6 +60,16 @@ static void smReset(const StateMachine &m) {
   dbg(DBG_STATE, "%s reset (2 s hold)", m.name);
 }
 
+uint8_t vehicleChuteState(uint8_t which) { return (uint8_t)smState(kSm[which == CHUTE_DROGUE ? 2 : 1]); }
+
+bool vehicleChuteDeploy(uint8_t which) {
+  const StateMachine &m = kSm[which == CHUTE_DROGUE ? 2 : 1];
+  if (!panelLive() || !smUsable(m) || smState(m) != SM_READY) return false;
+  kspCag(CAG_ACTIVATE, cagNumber(m.deploy));
+  dbg(DBG_STATE, "%s deploy (AUTO CHUTE)", m.name);
+  return true;
+}
+
 void vehicleBrakeHold(uint8_t source, bool held) {
   uint8_t was = g_brakeSrc;
   if (held) g_brakeSrc |= source; else g_brakeSrc &= (uint8_t)~source;

@@ -8,6 +8,7 @@
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
 #include "point_autopilot.h"
+#include "landing_options.h"
 #include "dap.h"
 #include "ext_link.h"
 #include "infodisp_link.h"
@@ -40,6 +41,7 @@ static void dropThrottleModes() {
 static void onDrop(DropReason why) {
   switch (why) {
     case DROP_AP_INHIB:
+      loDisarmAll();                               // AUTO CHUTE / GEAR (E-39), whatever flies
       if (holdUsesHoldAutopilot()) return;         // HOLD's own hold modes are not the consoles'
       if (autopilotsEngaged()) arbAllOffReason(HP_REASON_AP_INHIB);
       break;
@@ -72,13 +74,14 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       bpIngestHasTarget(g_hasTarget);
       hpIngestFlightStatus(m.vesselType, m.vesselSituation, m.hasTarget());
       lpIngestFlightStatus(m.vesselType, m.vesselSituation);
+      loIngestFlightStatus(m.vesselSituation);
       break;
     }
     case SCENE_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); }   // leaving flight
+      if (size >= 1 && msg[0] != 0) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); }   // leaving flight
       break;
     case VESSEL_CHANGE_MESSAGE:
-      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); }   // switched vessel
+      if (size >= 1 && msg[0] == 1) { apVesselChanged(); hpVesselChanged(); bpVesselChanged(); lpVesselChanged(); ptVesselChanged(); loVesselChanged(); }   // switched vessel
       break;
     case THROTTLE_CMD_MESSAGE: {
       throttleMessage m;
@@ -93,6 +96,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       apIngestAltitude(m.sealevel, m.surface);
       hpIngestAltitude(m.sealevel);
       lpIngestAltitude(m.sealevel, m.surface);
+      loIngestAltitude(m.surface);
       break;
     }
     case VELOCITY_MESSAGE: {
@@ -101,6 +105,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       apIngestVelocity(m.orbital, m.surface, m.vertical);
       hpIngestVelocity(m.surface, m.vertical);
       lpIngestVelocity(m.surface, m.vertical);
+      loIngestVelocity(m.surface, m.vertical);
       bpIngestVelocity(m.orbital);
       break;
     }
@@ -185,6 +190,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       apIngestAtmo(m.airDensity, m.hasAtmosphere(), m.isVesselInAtmosphere());
       hpIngestAtmo(m.hasAtmosphere(), m.isVesselInAtmosphere());
       lpIngestAtmo(m.airDensity, m.isVesselInAtmosphere());
+      loIngestAtmo(m.airDensity, m.isVesselInAtmosphere());
       aeIngestAtmo(m.isVesselInAtmosphere());
       break;
     }
@@ -242,6 +248,7 @@ static void cmdBp(const char *a) { conLine(bpConsoleLine, a, "bp"); }
 static void cmdLp(const char *a) { conLine(lpConsoleLine, a, "lp"); }
 static void cmdPt(const char *a) { conLine(ptConsoleLine, a, "point"); }
 static void cmdDap(const char *a) { conLine(dapConsoleLine, a, "dap"); }
+static void cmdLo(const char *a) { conLine(loConsoleLine, a, "lo"); }
 
 void autopilotsInit() {
   apInit();
@@ -249,6 +256,7 @@ void autopilotsInit() {
   bpInit();
   lpInit();
   ptInit();
+  loInit();
   arbInit();
   dapInit();                                       // after the autopilots: it sets their MAX-G and bank limit
   idlInit();
@@ -260,6 +268,7 @@ void autopilotsInit() {
   consoleRegister("bp", "burn autopilot: bp STATUS | ARM NODE | EXEC | OFF | ...", cmdBp);
   consoleRegister("lp", "landing autopilot: lp STATUS | ENG DESC | OFF | ...", cmdLp);
   consoleRegister("point", "attitude hold: point STATUS | ON | OFF | NOW | PITCH 10 | HDG 90 | ROLL 0|FREE", cmdPt);
+  consoleRegister("lo", "AUTO CHUTE / GEAR: lo STATUS | CHUTE 1|0 | GEAR 1|0 | MAIN 1000 | GEARAT 200", cmdLo);
   consoleRegister("dap", "autopilot limit sets: dap | dap A|B | dap B AUTH 40 (RATE, MAXG, BANK)", cmdDap);
 }
 
@@ -271,8 +280,10 @@ void autopilotsService() {
     bpUpdate();
     lpUpdate();
     ptUpdate();
-  } else if (autopilotsEngaged()) {
-    arbAllOffReason(HP_REASON_PILOT);              // no flight, no autopilot
+    loUpdate();
+  } else {
+    if (autopilotsEngaged()) arbAllOffReason(HP_REASON_PILOT);   // no flight, no autopilot
+    loDisarmAll();
   }
   dapService();
   idlService();

@@ -47,6 +47,7 @@
 #include "hold_autopilot.h"
 #include "burn_autopilot.h"
 #include "landing_autopilot.h"
+#include "landing_options.h"
 #include "point_autopilot.h"
 #include "config.h"
 #include "state.h"
@@ -68,7 +69,8 @@ static const uint8_t IDL_LEN_AIRCRAFT  = 48;   // grew from 44: gs angle (Missio
 static const uint8_t IDL_LEN_ROVER     = 36;   // grew from 28: followRange, stopDist
 static const uint8_t IDL_LEN_ORBITAL   = 60;     // 0.18.0: floats [11] [12], the closest approach; the expansion takes all 60
 static const uint8_t IDL_LEN_ORBITAL_ID = 52;    // the Information Displays take the first 52 (their check is == 52 before 1.30.0)
-static const uint8_t IDL_LEN_LANDING   = 44;
+static const uint8_t IDL_LEN_LANDING   = 52;     // 0.21.0: floats [9] MAIN AT, [10] GEAR AT (E-39); the expansion takes all 52
+static const uint8_t IDL_LEN_LANDING_ID = 44;    // the Information Displays take the first 44 (their check is == 44)
 static const uint8_t IDL_LEN_SUMMARY   = 9;    // the expansion's
 static const uint8_t IDL_LEN_SUMMARY_ID = 10;  // the displays': + the MARK count (0.15.0)
 
@@ -104,7 +106,9 @@ enum {
   IDL_CMD_SET_WARP = 0x4D, IDL_CMD_SET_AUTOSTAGE = 0x4E, IDL_CMD_EXEC = 0x4F,
   IDL_CMD_ENGAGE_DESC = 0x50, IDL_CMD_ENGAGE_HOVR, IDL_CMD_ENGAGE_BRAKE, IDL_CMD_ENGAGE_ENTRY,
   IDL_CMD_SET_DESC_RATE = 0x58, IDL_CMD_SET_HOVR_ALT, IDL_CMD_SET_TWR, IDL_CMD_SET_MARGIN, IDL_CMD_SET_ENTRY_AOA, IDL_CMD_SET_ENTRY_ROLL,
-  IDL_CMD_SET_ATT_REF = 0x5E
+  IDL_CMD_SET_ATT_REF = 0x5E,
+  // Landing options (0.21.0, Expansion_Autopilot_Modes.md §4.7): from the expansion
+  IDL_CMD_ENGAGE_AUTO_CHUTE = 0x54, IDL_CMD_ENGAGE_AUTO_GEAR = 0x55, IDL_CMD_SET_MAIN_AT = 0x56, IDL_CMD_SET_GEAR_AT = 0x57
 };
 
 static uint8_t  g_idlLastSeq    = 0;
@@ -257,6 +261,10 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_SET_ENTRY_AOA:   lpSetEntryAoa(v); break;
     case IDL_CMD_SET_ENTRY_ROLL:  lpSetEntryRoll(v); break;
     case IDL_CMD_SET_ATT_REF:     lpSetAttRef(v != 0.0f); break;
+    case IDL_CMD_ENGAGE_AUTO_CHUTE: loArmChute(v != 0.0f); break;   // A/P INHIB refused there; HOLD is not released: it flies nothing
+    case IDL_CMD_ENGAGE_AUTO_GEAR:  loArmGear(v != 0.0f); break;
+    case IDL_CMD_SET_MAIN_AT:     loSetMainAt(v); break;
+    case IDL_CMD_SET_GEAR_AT:     loSetGearAt(v); break;
     default: break;
   }
 }
@@ -386,7 +394,9 @@ static uint8_t idlBuildLanding(uint8_t *st) {
   st[0] = IDL_SYNC_LANDING;
   st[1] = idlLandingFlags(s);
   st[2] = s.mode; st[3] = s.entry ? 1 : 0; st[4] = s.reason; st[5] = s.reasonAge; st[6] = s.accelSource;
-  float f[9] = { s.descRate, s.hovrAlt, s.twrOverride, s.margin, s.entryAoa, s.entryRoll, s.ignitionAlt, s.accelEst, s.cmdThrottle };
+  st[7] = loFlags();                               // 0.21.0: AUTO CHUTE / AUTO GEAR (E-39)
+  float f[11] = { s.descRate, s.hovrAlt, s.twrOverride, s.margin, s.entryAoa, s.entryRoll, s.ignitionAlt, s.accelEst, s.cmdThrottle,
+                  loMainAt(), loGearAt() };
   memcpy(&st[8], f, sizeof(f));
   return IDL_LEN_LANDING;
 }
@@ -400,7 +410,7 @@ static uint8_t idlBuildLanding(uint8_t *st) {
 // ascent.
 uint8_t idlEngagedSync() {
   if (idlOrbitalFlags(bpGetStatus()) & 0x43)               return IDL_SYNC_ORBITAL;
-  if (idlLandingFlags(lpGetStatus()) & 0x01)               return IDL_SYNC_LANDING;
+  if ((idlLandingFlags(lpGetStatus()) & 0x01) || loAnyArmed()) return IDL_SYNC_LANDING;   // the options too (E-39)
   const HoldStatus h = hpGetStatus();
   if (idlAircraftFlags(h) & 0x01)                          return IDL_SYNC_AIRCRAFT;
   if (idlRoverFlags(h) & 0x47)                             return IDL_SYNC_ROVER;
@@ -427,6 +437,7 @@ static void idlPush(uint8_t sync) {
   uint8_t buf[IDL_FRAME_MAX];
   uint8_t n = idlBuildFrame(sync, buf);
   if (sync == IDL_SYNC_ORBITAL && n > IDL_LEN_ORBITAL_ID) n = IDL_LEN_ORBITAL_ID;   // the display's 52 bytes
+  if (sync == IDL_SYNC_LANDING && n > IDL_LEN_LANDING_ID) n = IDL_LEN_LANDING_ID;   // and 44
   if (n) idlWrite(ADDR_INFODISP_2, buf, n);
 }
 

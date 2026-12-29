@@ -15,7 +15,8 @@
        KSP's reply to a flip. The Sys Info Display names each one (I2C spec §15.4).
      - Exceptions are set by the code that causes them, with switchErrSuppress():
        INVERT held (SAS), an autopilot or HOLD engaged (SAS), the BRAKES button or the
-       RVR stick button held (BRAKE). RCS has no exception.
+       RVR stick button held (BRAKE), the gear lowered by AUTO GEAR (GEAR, until the switch
+       is set DOWN or the gear goes up). RCS has no exception.
      - Mode selector: B12 = SPC, neither = PLN (centre), B13 = RVR. Both on is a switch
        fault: a debug message, and the last good mode is kept.
      - MSTR RESET, DISP CLR and LTG TEST are momentary: MSTR and DISP act on the press
@@ -33,7 +34,8 @@ enum SwitchId : uint8_t {
 };
 
 // Who is asking SWITCH ERR to look away from a switch (several can at once).
-enum : uint8_t { SUPP_INVERT = 0x01, SUPP_AUTOPILOT = 0x02, SUPP_BRAKE_HELD = 0x04, SUPP_CONSOLE_AP = 0x08 };
+enum : uint8_t { SUPP_INVERT = 0x01, SUPP_AUTOPILOT = 0x02, SUPP_BRAKE_HELD = 0x04, SUPP_CONSOLE_AP = 0x08,
+                 SUPP_AUTO_GEAR = 0x10 };   // GEAR lowered by AUTO GEAR (E-39) until the switch says DOWN
 
 static const uint32_t SWITCH_ERR_SETTLE_MS = 1000;
 

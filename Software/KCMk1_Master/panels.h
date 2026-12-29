@@ -63,3 +63,9 @@ uint16_t timePreWarpMinutes();                           // the Pre-Warp lead
 // unless BRAKE is on LOCK (Inventory §8.4).
 enum : uint8_t { BRAKE_SRC_BUTTON = 0x01, BRAKE_SRC_STICK = 0x02 };
 void vehicleBrakeHold(uint8_t source, bool held);
+// The chute buttons' state machines (E-39 AUTO CHUTE): 0 READY, 1 DEPLOYED, 2 CUT, as KSP
+// reports the groups. Deploy activates the deploy group as a press would, only from READY
+// and with CHUTE at ARM; it returns whether it sent anything.
+enum : uint8_t { CHUTE_MAIN = 0, CHUTE_DROGUE = 1 };
+uint8_t vehicleChuteState(uint8_t which);
+bool    vehicleChuteDeploy(uint8_t which);
