@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.4 (for the owner's review)  
+**Version:** 0.5 (questions answered)  
 **Date:** 2026-12-29  
 **Status:** Design only. Nothing is built. The keyboard, the main board and the keycaps are not ordered, so the hardware changes here can still be made.
 
@@ -104,7 +104,7 @@ Measured with the model turned square to the 15° front panel.
 | Keycaps | 32, 17.45 × 16.45 mm, about 0.5 mm clear of each hole | |
 | Keycap height | Cap tops **2.48 mm in front of** the panel face | Was 0.48 mm in front (first export) and 2.3 mm behind (2026-12-24 model). A Choc V1 actuates at 1.5 mm and bottoms at 3 mm, so a key actuates 1 mm in front of the face and bottoms 0.5 mm behind it |
 | Encoder | Ø7.5 mm hole on the RESUME column, 114.75 mm up; the body on the keyboard board; the 15.8 mm knob 6.3 mm off the face | 4.6 mm from the RESUME hole, 4.4 mm from the screen's frame. The body sits in a pocket in the back of the plate, 16 × 16 mm, 1.5 mm deep with R0.5 corners, centred on the hole: 1.5 mm of plate is left in front, 0.17 mm clear of the body's face and about 1.3 mm round it. The pocket leaves a 4.5 mm web to the RESUME key hole |
-| Switches and lights | 32 Choc V1 switches, 32 hot-swap sockets, 32 reverse-mount LEDs | The current keyboard BOM has the switches soldered directly (spec §7.4) |
+| Switches and lights | 32 Choc V1 switches, 32 hot-swap sockets, 32 reverse-mount LEDs | The switches are soldered directly, as the current keyboard BOM (owner, 2026-12-29), so the sockets come out of the model. They sit on the back of the board, so the switch and keycap heights do not change |
 | Keyboard board | 180 × 112 × 1.6 mm (was 147 × 100) | |
 | Screen | The opening through the plate is **158.3 × 90 mm**, 2 mm round the active area (was 154.3 × 86, the active area itself); a 4 mm step at the face, then a raised frame 2 mm high, 166.3 × 98 inside and 174.3 × 102 outside | The glass sits 3.2 mm below the face, so the 2 mm border keeps the whole picture in view up to about 32° off the panel's axis. The raised frame is 4 mm wide at the sides and 2 mm at the top and bottom |
 | Other front openings | None | No edge keys, no switch |
@@ -338,7 +338,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Board or part | Change |
 |---|---|
-| **Keyboard PCB (KC-01-2711 / 2712)** | 32 switches and diodes in a 4 × 8 matrix on the 21 mm grid; 32 SK6812MINI-EA LEDs chained from LED_0 at A, left to right and top to bottom; 32 decoupling capacitors (C2–C33); the encoder SW26 above column 8 at the model's position; the board 180 × 112 mm with the model's mounting holes; hot-swap sockets if the model's are kept (question 7). Not ordered yet |
+| **Keyboard PCB (KC-01-2711 / 2712)** | 32 switches and diodes in a 4 × 8 matrix on the 21 mm grid; 32 SK6812MINI-EA LEDs chained from LED_0 at A, left to right and top to bottom; 32 decoupling capacitors (C2–C33); the encoder SW26 above column 8 at the model's position; the board 180 × 112 mm with the model's mounting holes; the switches soldered directly, no hot-swap sockets (question 7). Not ordered yet |
 | **Keyboard connector CN1 / CN2** | One more column, **COLUMN_7**. Proposed on **pin 34**, today a GND (eleven other GND pins remain), on both boards |
 | **Expansion Main Board (KC-01-2701 / 2702)** | Route the TCA8418's **COL7** to CN2 pin 34 and remove its 10 kΩ pull-up (spec §7.2). Nothing else: the TCA8418 handles up to 8 × 10 |
 | **Keycaps (E-17)** | 32 MBK caps, single legends (§2.1), was 25 |
@@ -365,7 +365,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 ## 8. Questions for the Owner
 
-**The owner's answers (2026-12-29):** questions 1 to 6 accepted as recommended. Question 7: the keycaps are raised and the screen opening widened in the revised model (§2.4); the encoder pocket is added (22:27 PST revision); the switch mounting is open.
+**The owner's answers (2026-12-29):** questions 1 to 6 accepted as recommended. Question 7: the keycaps are raised and the screen opening widened in the revised model (§2.4); the encoder pocket is added (22:27 PST revision); the switches are soldered, not hot-swap. All seven questions are answered.
 
 1. **What is OPS and what is SPEC?** Recommended: **OPS** for what you fly or work through, which replaces the page: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 3 SEQUENCER (planned), 11, 30, 35, 63, 81, 91. **SPEC** for what you look at or use in passing over any page, with RESUME back: the data programs (20–24, 40–42) and the pages of §3.3. Alternative: keep every program an OPS, as today, and use SPEC only for the new pages and the verbs' replacements.
 2. **Item chaining** (`ITEM 2 +120000 +80000 EXEC` sets rows 2 and 3)? Recommended: yes. It is the Shuttle's way, and costs little.
@@ -373,7 +373,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 4. **The checklist request.** RESUME dismisses it for the flight phase; today's V32 "ask again in 5 minutes" is dropped. Recommended: yes.
 5. **FAULT SUMM:** 15 messages, kept for the session in RAM. Recommended: yes. Alternative: kept on the microSD card across sessions, as the recorder's events are.
 6. **Keycap colours.** The model's keys are evenly spaced, so colour can mark the blocks. Recommended: dark grey for columns 1–3, light grey for the entry block and column 8, and PRO and EXEC in a third colour.
-7. **The model** (§2.4): ~~raise the keycaps to 2–3 mm in front of the panel~~ (done, 2.48 mm); ~~give the screen opening a 1–2 mm border~~ (done, 2 mm); ~~add the encoder pocket in the back of the plate~~ (done, 16 × 16 × 1.5 mm); and choose hot-swap sockets (the model) or soldered switches (the current BOM).
+7. **The model** (§2.4): ~~raise the keycaps to 2–3 mm in front of the panel~~ (done, 2.48 mm); ~~give the screen opening a 1–2 mm border~~ (done, 2 mm); ~~add the encoder pocket in the back of the plate~~ (done, 16 × 16 × 1.5 mm); ~~choose hot-swap sockets (the model) or soldered switches (the current BOM)~~ (soldered).
 
 ---
 
@@ -381,6 +381,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.5 | 2026-12-29 | Question 7 closed: the switches are soldered. Every question answered |
 | 0.4 | 2026-12-29 | §2.4 against the 22:27 revision: the encoder pocket, no clashes left. Question 7 has only the switch mounting open |
 | 0.3 | 2026-12-29 | §2.4 against the revised model: keycaps 2.48 mm proud, screen opening 158.3 × 90, and the encoder's body now 1.33 mm into the plate |
 | 0.2 | 2026-12-29 | The owner accepted the recommendations of questions 1 to 6; question 7 open |
