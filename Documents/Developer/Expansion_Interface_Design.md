@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.7 (boards released)  
+**Version:** 0.8 (boards released)  
 **Date:** 2026-12-29  
 **Status:** The firmware is not built. The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
@@ -109,6 +109,7 @@ Measured with the model turned square to the 15° front panel.
 | Screen | The opening through the plate is **158.3 × 90 mm**, 2 mm round the active area (was 154.3 × 86, the active area itself); a 4 mm step at the face, then a raised frame 2 mm high, 166.3 × 98 inside and 174.3 × 102 outside | The glass sits 3.2 mm below the face, so the 2 mm border keeps the whole picture in view up to about 32° off the panel's axis. The raised frame is 4 mm wide at the sides and 2 mm at the top and bottom |
 | Other front openings | None | No edge keys, no switch |
 | Rear connectors | Not checked here | |
+| Main board (model of 2026-12-29 08:39 PST) | Re-exported with KC-01-2702 Rev D: CN2 now at board x 53.0 and U4 at 60.3, as the Rev D placement file; the old 5-pin encoder header is gone. Everything else, the keyboard included, is unchanged | No interferences. CN2 now lies within 3.4 mm of the keyboard's CN1 along the panel (was 14.6), so the ribbon runs nearly straight |
 
 ---
 
@@ -381,6 +382,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.8 | 2026-12-29 | §2.4: the model of 2026-12-29 08:39 with the Rev D main board, no interferences |
 | 0.7 | 2026-12-29 | §7.1: the boards re-issued from the re-exports of 2026-12-29 (keyboard on 2 layers, LED_DOUT on pin 5) |
 | 0.6 | 2026-12-29 | §7.1: the boards are released, the keyboard as Rev C and the main board as Rev D; the connector re-pinned (COLUMN_7 on pin 8) in place of the pin-34 proposal |
 | 0.5 | 2026-12-29 | Question 7 closed: the switches are soldered. Every question answered |

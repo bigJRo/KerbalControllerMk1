@@ -280,7 +280,7 @@ The key LEDs have their own MPM3610, so their peak does not share a converter wi
 
 ### 5.3 Enclosure
 
-As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; checked for interference, `Preorder_Review.md` 16.3). The front panel and keyboard rows are from the revised model `KerbSKY Complete.step` (2026-12-28 22:27 PST; `Expansion_Interface_Design.md` §2.4, no interferences):
+As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; checked for interference, `Preorder_Review.md` 16.3). The front panel and keyboard rows are from the revised model `KerbSKY Complete.step` (2026-12-28 22:27 PST, and 2026-12-29 08:39 PST with main board Rev D; `Expansion_Interface_Design.md` §2.4, no interferences):
 
 | Item | Value |
 |------|-------|
