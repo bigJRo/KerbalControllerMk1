@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.32  
+**Version:** 2.33  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -760,7 +760,7 @@ The master reads 14 bytes. Bytes 4–10 are the console command frame exactly as
 |---|---|---|
 | CONTROL `[controlByte, ackSeq]` | 2 | Every 100 ms, and at once to acknowledge a command. The control byte of §15.3, `requestType = PROCEED` on every write (bit 2 reserved, 0). `ackSeq` as for Information Display 2 (`Ascent_Autopilot_Interface.md` §3) |
 | Summary **0xAA** | 9 | Every 100 ms. The Information Displays' 10th byte (MARK count) is not sent to the expansion. Byte 4 bit 7 (unused in the orbital flags) is set while POINTING holds (master 0.20.0), on the Information Displays' summary too |
-| Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 60, 44 (orbital 60 from master 0.18.0: the closest approach in two more floats; the expansion still reads the 52-byte frame) | Every 100 ms, the one for the program on screen (below) |
+| Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 60, 52 (orbital 60 from master 0.18.0: the closest approach in two more floats; the expansion still reads the 52-byte frame. Landing 52 from master 0.21.0: byte 7 the landing options and floats [9] MAIN AT, [10] GEAR AT; the Information Displays still get its first 44, and the expansion 0.14.0 still reads 44) | Every 100 ms, the one for the program on screen (below) |
 | Panel state **0xA3** | 21 | Every 100 ms, demo included (below) |
 | Versions **0xB5** | 19 | When the expansion is found, then every 2 s (below; master 0.19.0) |
 | Options **0xB6** | 52 | Every 100 ms, after the panel state (below; master 0.20.0) |
@@ -843,6 +843,8 @@ Every console opcode of Information Display 2 is accepted from the expansion and
 | **0x64** | **CAMERA** | New (V28, V29). Payload 0: the next camera mode (`CAMERA_NEXT_MODE`); 2–6: that flight camera mode (AUTO, FREE, ORBITAL, CHASE, LOCKED), Simpit's `CAMERA_CONTROL_MODE`. Any other value is not sent |
 | **0x65** | **ACTION_GROUP** | New (V26, V38). Payload 1–255: toggle that custom action group, KSP's number. −1 to −40: toggle that group within the control group now set on the panel, base + (control group − 1) × 40, so the master's own control group decides it |
 | **0x66** | **KEY** | New (V27). Payload = virtual key code (bits 0–7) + modifier × 256 (bits 8–10: 1 Shift, 2 Ctrl, 4 Alt) + 2048 for a 1 s hold (key down, then key up 1 s later). X and Z alone (throttle cut, full throttle) are refused while an autopilot holds the throttle |
+| **0x54**, **0x55** | **ENGAGE_AUTO_CHUTE**, **ENGAGE_AUTO_GEAR** | New (master 0.21.0, E-39). Payload 1 arm, 0 disarm. Arming is refused under A/P INHIB; neither flies the vessel, so arming does not release HOLD |
+| **0x56**, **0x57** | **SET_MAIN_AT**, **SET_GEAR_AT** | New. The radar height for the main chute (100–5,000 m) and the gear (20–2,000 m); out of range is refused |
 | **0x67** | **FINISH** | New (master 0.20.0). While FINISH is offered (0xB6 bit 3): stage, then re-plan and restart the stopped burn; the payload is 0. Refused under A/P INHIB or with the throttle not live |
 | **0x68** | **DAP_SELECT** | New. Payload 0 set A, 1 set B; saved in the master's EEPROM |
 | **0x6A** | **POINT** | New. Payload 1 engage POINTING on the present targets, 0 disengage. Refused under A/P INHIB |
@@ -902,6 +904,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.30 | 2026-12-28 | §15.5: the orbital frame 0xA8 to the expansion grows 52 → 60 bytes (the closest approach) and is sent on P35 as on P30; Information Display 2 still gets 52 and reads either. Opcodes `0x45`–`0x47` and `0x62` (CIRC, MATCH, KILL, TRANSFER) in the console command frame. Layouts in `Mission_Autopilot.md` §8 (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0) |
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
 | 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
+| 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |

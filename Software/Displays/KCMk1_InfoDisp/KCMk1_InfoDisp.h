@@ -213,7 +213,7 @@ void switchToScreen(ScreenType s);
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 30;  // 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 31;  // 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -452,6 +452,8 @@ struct AppState {
   uint8_t   ldReason       = 0;
   uint8_t   ldReasonAge    = 255;
   uint8_t   ldAccelSource  = 0;       // 0 EST, 1 MEAS, 2 TWR
+  uint8_t   ldOpts         = 0;       // byte 7 (master 0.21.0, E-39): bit0 AUTO CHUTE armed, bit3 AUTO GEAR armed (the rest: fired, CHUTE SAFE)
+  uint32_t  ldOptsMs       = 0;       // millis() of the landing frame that brought it
   float     ldDescRate     = -3.0f;
   float     ldHovrAlt      = 50.0f;
   float     ldTwr          = 0.0f;    // 0 = measured / estimated

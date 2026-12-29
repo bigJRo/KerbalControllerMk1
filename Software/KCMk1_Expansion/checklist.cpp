@@ -19,12 +19,14 @@
                or without the panel frame.
 ****************************************************************************************/
 #include "checklist.h"
+#include "ap_frames.h"
 #include "checklists_data.h"
 #include "cl_store.h"
 #include "config.h"
 #include "ext_target.h"
 #include "programs.h"
 #include "simpit_link.h"
+#include <KerbalSimpit.h>          // GEAR_ACTION
 #include <KerbalDisplayCommon.h>   // kdcChuteEnvelope: the shared chute rule
 #include <stdio.h>
 #include <string.h>
@@ -294,8 +296,13 @@ uint8_t clCautions() {
       k.altitude < atmo && k.altitude < CHUTE_BELOW_M && k.verticalVel < 0 && k.periapsis < atmo && !grounded &&
       !naOnSwitch(SW_CHUTE))
     c |= CAU_CHUTE;
-  if (k.altValid && k.velValid && !swOn(SW_GEAR) && k.radarAlt < GEAR_BELOW_M && k.verticalVel < -1.0f && !grounded &&
-      !naOnSwitch(SW_GEAR))
+  // 0.14.0 (E-39): the gear down in KSP satisfies it as well as the switch (ACTIONSTATUS, the panel frame's byte 16), and
+  // with AUTO GEAR armed it does not show: the gear is in hand.
+  const LandingFrame &lf = apFrames().landing;
+  bool gearDown = g_pf.actions & GEAR_ACTION;
+  bool autoGear = lf.valid && millis() - apFrames().lastMs[SYNC_LANDING - SYNC_ASCENT] < 3000 && (lf.opts & LO_GEAR_ARMED);
+  if (k.altValid && k.velValid && !swOn(SW_GEAR) && !gearDown && !autoGear && k.radarAlt < GEAR_BELOW_M && k.verticalVel < -1.0f &&
+      !grounded && !naOnSwitch(SW_GEAR))
     c |= CAU_GEAR;
   // CHUTE FAST (0.9.0, Expansion_Page_Graphics.md §6.2): CHUTE at ARM, descending in the
   // air, the dynamic pressure past the main chute's limit. The rule is the Annunciator's

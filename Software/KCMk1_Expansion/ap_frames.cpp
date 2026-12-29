@@ -73,10 +73,12 @@ bool apfIngest(const uint8_t *b, uint8_t n) {
       break;
     }
     case SYNC_LANDING: {
-      if (n != LEN_LANDING) return false;
+      if (n != LEN_LANDING && n != LEN_LANDING_OLD) return false;
       LandingFrame &l = g_f.landing;
       l.flags = b[1]; l.mode = b[2]; l.entry = b[3]; l.reason = b[4]; l.reasonAge = b[5]; l.accelSource = b[6];
-      floats(f, b + 8, 9);
+      floats(f, b + 8, n == LEN_LANDING ? 11 : 9);
+      if (n != LEN_LANDING) { f[9] = f[10] = 0; }
+      l.opts = n == LEN_LANDING ? b[7] : 0; l.mainAt = f[9]; l.gearAt = f[10];
       l.descRate = f[0]; l.hovrAlt = f[1]; l.twr = f[2]; l.margin = f[3]; l.entryAoa = f[4];
       l.entryRoll = f[5]; l.ignitionAlt = f[6]; l.accelEst = f[7]; l.cmdThrottle = f[8];
       l.valid = true;

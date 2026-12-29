@@ -1225,6 +1225,15 @@ static void testChecklists() {
   CHECK(clCautions() == 0, "GEAR DOWN: cleared");
   setSw(f, 10, false); sendPanel(f); tick(300);
   CHECK(clCautionLit(), "raised again: lit again");
+  f.actions = GEAR_ACTION; sendPanel(f); tick(300);
+  CHECK(clCautions() == 0, "the gear down in KSP with the switch UP: satisfied (0.14.0, E-39)");
+  f.actions = 0; sendPanel(f); tick(300);
+  { std::vector<uint8_t> b(LEN_LANDING, 0); b[0] = SYNC_LANDING; b[7] = LO_GEAR_ARMED; b[5] = 0xFF; mwrite(b); }
+  tick(300);
+  CHECK(clCautions() == 0, "AUTO GEAR armed: not shown");
+  { std::vector<uint8_t> b(LEN_LANDING, 0); b[0] = SYNC_LANDING; b[5] = 0xFF; mwrite(b); }
+  tick(300);
+  CHECK(clCautions() == CAU_GEAR, "disarmed: shown again");
   setSw(f, 10, true); sendPanel(f);
   stubSimpitDeliver(ALTITUDE_MESSAGE, altitudeMessage{ 15000, 14000 });
   stubSimpitDeliver(VELOCITY_MESSAGE, velocityMessage{ 400, 380, -60 });
@@ -1967,6 +1976,7 @@ static void testOptions() {
   bool chained = cmdIs(status(), 0x71, 2.5f); ackHead();
   CHECK(chained && cmdIs(status(), 0x72, 1.5f), "ITEM 3 +2.5 +1.5 EXEC: RATE A 2.5, MAX-G A 1.5");
   ackAll();
+  opts(OPT_ROLL_FREE, 0, 0, 0, 0, 0, 255, { 100, 2.5f, 1.5f, 30 }, { 60, 2, 3, 15 }); tick(100);
   CHECK(!strcmp(dskySoftLabel(2), "A <> B"), "softkey C: A <> B");
   press(K_C);
   CHECK(cmdIs(status(), 0x68, 1.0f), "C: 0x68 1, B");
@@ -2039,6 +2049,61 @@ static void testOptions() {
   press(K_MSGRST); orb60(0, 0, 0); ops(0); tick(100);
 }
 
+// AUTO CHUTE and AUTO GEAR on OPS 63 (0.14.0, E-39; master 0.21.0)
+static void landing52(uint8_t flags, uint8_t opts, float mainAt, float gearAt, int len = LEN_LANDING) {
+  std::vector<uint8_t> b(len, 0); b[0] = SYNC_LANDING; b[1] = flags; b[2] = flags ? LP_MODE_DESC : 0; b[5] = 0xFF; b[7] = (uint8_t)opts;
+  float v[] = { -3.5f, 50, 0, 100, 10, 0, 0, 0, 0, mainAt, gearAt };
+  for (int i = 0; i < (len == LEN_LANDING ? 11 : 9); i++) put(b, 8 + 4 * i, v[i]);
+  mwrite(b);
+}
+static void testLandingOptions() {
+  printf("landing options: OPS 63 AUTO CHUTE and AUTO GEAR (0.14.0)\n");
+  spCancel(0); orb60(0, 0, 0); summary(0, 0, 0, 0, 0); press(K_MSGRST);
+  ops(63); tick(100);
+  CHECK(dskyView().rowCount == 10 && !strcmp(dskyRow(63, 8)->name, "AUTO CHUTE") && !strcmp(dskyRow(63, 9)->name, "AUTO GEAR"),
+        "OPS 63: ten rows, AUTO CHUTE and AUTO GEAR last");
+  landing52(0, 0, 1000, 200); tick(100);
+  CHECK(rs(63, 8).text && !strcmp(rs(63, 8).text, "OFF") && rs(63, 8).value == 1000 && rs(63, 9).value == 200, "OFF, MAIN AT 1000, GEAR AT 200");
+  ackAll();
+  act(9);
+  CHECK(cmdIs(status(), 0x54, 1.0f), "ITEM 9 EXEC: 0x54 1 (arm)");
+  ackAll(); landing52(0, LO_CHUTE_ARMED | LO_CHUTE_SAFE, 1000, 200); tick(100);
+  type("ITEM 9 +800 EXEC");
+  CHECK(cmdIs(status(), 0x56, 800.0f), "ITEM 9 +800 EXEC: 0x56 800 (MAIN AT)");
+  ackAll(); landing52(0, LO_CHUTE_ARMED | LO_CHUTE_SAFE, 800, 200); tick(100);
+  type("ITEM 10 +5 EXEC");
+  CHECK(dskyView().err && extQueued() == 0, "GEAR AT 5 m: out of range, ERR");
+  press(K_RESUME);
+  type("ITEM 10 +150 EXEC");
+  CHECK(cmdIs(status(), 0x57, 150.0f), "ITEM 10 +150 EXEC: 0x57 150");
+  ackAll(); landing52(0, LO_CHUTE_ARMED | LO_CHUTE_SAFE, 800, 150); tick(100);
+  act(10);
+  CHECK(cmdIs(status(), 0x55, 1.0f), "ITEM 10 EXEC: 0x55 1");
+  ackAll();
+  landing52(0, LO_CHUTE_ARMED | LO_CHUTE_SAFE | LO_GEAR_ARMED, 800, 150); tick(100);
+  CHECK(rs(63, 8).engaged == 1 && !strcmp(rs(63, 8).text, "CHUTE SAFE") && rs(63, 8).warn && !strcmp(rs(63, 9).text, "ARMED"),
+        "the echo: CHUTE SAFE (amber), GEAR ARMED");
+  CHECK(!dskyView().refused && dskyView().pendingRow < 0, "echoed: nothing pending, no REFUSED");
+  newFlight("Capsule", 0x10); F.alt = 1000; F.radar = 920; F.vv = -60; F.vsrf = 60; F.rho = 1.0f; step();
+  landing52(0, LO_CHUTE_ARMED | LO_DROGUE_FIRED | LO_GEAR_ARMED, 800, 150); tick(200);
+  CHECK(!strcmp(rs(63, 8).text, "DROGUE OUT"), "DROGUE OUT");
+  shot("P63_AutoChute");
+  act(9);
+  CHECK(cmdIs(status(), 0x54, 0.0f), "ITEM 9 EXEC while armed: 0x54 0 (disarm)");
+  ackAll();
+  landing52(0, LO_DROGUE_FIRED | LO_MAIN_FIRED | LO_GEAR_FIRED, 800, 150); tick(200);
+  CHECK(!strcmp(rs(63, 8).text, "DONE") && !strcmp(rs(63, 9).text, "DONE") && rs(63, 8).engaged == 0, "both fired: DONE");
+  landing52(0, LO_CHUTE_ARMED | LO_GEAR_ARMED, 800, 150); tick(200);
+  ops(30); tick(200);
+  { char st[160]; screenStripText(st, sizeof st);
+    CHECK(strstr(st, "LDG CHUTE  GEAR") != nullptr, "the status strip, with no landing mode engaged: LDG CHUTE  GEAR (%s)", st); }
+  landing52(0, 0, 0, 0, LEN_LANDING_OLD); tick(200);
+  CHECK(apFrames().landing.valid && apFrames().landing.opts == 0 && apFrames().landing.mainAt == 0, "a 44-byte frame (master 0.20.0): read, no options");
+  ops(63); tick(100);
+  CHECK(!rs(63, 8).hasValue && !strcmp(rs(63, 8).text, "OFF"), "then no MAIN AT shown");
+  ops(0); tick(100);
+}
+
 int main() {
   setvbuf(stdout, nullptr, _IONBF, 0);
   spHostPrompts(false);                          // the checklist request is tested in testSpecs
@@ -2058,6 +2123,7 @@ int main() {
   testRendezvous();
   testSpecs();
   testOptions();
+  testLandingOptions();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

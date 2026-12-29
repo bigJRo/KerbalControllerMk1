@@ -30,7 +30,8 @@ struct OrbitalFrame  { bool valid; uint8_t flags, mode, phase, reason, reasonAge
                        float targetAp, targetPe, targetInc, apprRate, apprDist, dvTotal, dvRemaining,
                              tIgnition, burnDuration, accelEst, cmdThrottle, caDist, caTime; };
 struct LandingFrame  { bool valid; uint8_t flags, mode, entry, reason, reasonAge, accelSource;
-                       float descRate, hovrAlt, twr, margin, entryAoa, entryRoll, ignitionAlt, accelEst, cmdThrottle; };
+                       float descRate, hovrAlt, twr, margin, entryAoa, entryRoll, ignitionAlt, accelEst, cmdThrottle;
+                       uint8_t opts; float mainAt, gearAt; };   // 0.14.0 (E-39): byte 7, floats 9 and 10; 0 from a 44-byte frame
 struct SummaryFrame  { bool valid; uint8_t ascent, aircraft, rover, orbital, landing, landingMode, landingEntry, ctrlGroup; };
 
 // The options frame 0xB6 (0.13.0, master 0.20.0; Expansion_Master_Options_Design.md §5.3)
@@ -57,6 +58,9 @@ static const uint8_t ORB_KILL_FAR = 0x02, ORB_KILL_NOW = 0x04, ORB_KILL_RCS = 0x
 static const uint8_t ORB_XFER_LOWER = 0x01, ORB_XFER_MATCH_FIRST = 0x02;               // sub, TRANSFER
 static const uint8_t ORB2_KILL_BY_XFER = 0x01;                                        // flags2
 static const uint8_t LND_ENGAGED = 0x01, LND_BRAKE_ARMED = 0x02, LND_ATT_VERT = 0x08;
+// Landing frame byte 7: AUTO CHUTE and AUTO GEAR (0.14.0, E-39; master 0.21.0)
+static const uint8_t LO_CHUTE_ARMED = 0x01, LO_DROGUE_FIRED = 0x02, LO_MAIN_FIRED = 0x04, LO_GEAR_ARMED = 0x08,
+                     LO_GEAR_FIRED = 0x10, LO_CHUTE_SAFE = 0x20;
 
 bool apfIngest(const uint8_t *b, uint8_t n);     // one frame from the master; false = wrong length or sync
 bool apfIngestOptions(const uint8_t *b, uint8_t n);   // the 0xB6 frame (0.13.0)

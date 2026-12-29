@@ -703,9 +703,13 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
   return true;
 #else
   const ScreenType c = apConsoleEngaged();
-  if (c == screen_COUNT) return false;
+  // AUTO CHUTE and AUTO GEAR (1.31.0, E-39): armed in a landing frame of the last 1.5 s (the master sends it while they are)
+  const uint8_t lo = (millis() - state.ldOptsMs < 1500) ? (uint8_t)(state.ldOpts & 0x09) : 0;
+  if (c == screen_COUNT && !lo) return false;
   String t = "A/P";
   auto add = [&](const char *m) { if (m && *m) { t += "  "; t += m; } };
+  auto addLo = [&]() { if (lo & 0x01) add("CHUTE"); if (lo & 0x08) add("GEAR"); };
+  if (c == screen_COUNT) { addLo(); strlcpy(buf, t.c_str(), n); return true; }
   switch (c) {
     case screen_ORBTAP: {
       if (state.obFlags & 0x40) { add("APPR"); break; }
@@ -719,6 +723,7 @@ bool apAnnunciation(char *buf, size_t n, bool &abort) {
       add(state.ldMode >= 1 && state.ldMode <= 3 ? M[state.ldMode - 1] : "");
       if (state.ldEntry) add("ENTRY");
       if (state.ldFlags & 0x04) add("FIRING");
+      addLo();
     } break;
     case screen_ACFTAP: _apAircraftModes(t); break;
     case screen_ROVRAP: {

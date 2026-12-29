@@ -424,6 +424,7 @@ static void processObStatus(const uint8_t *buf) {
 static void processLdStatus(const uint8_t *buf) {
   state.ldFlags = buf[1]; state.ldMode = buf[2]; state.ldEntry = buf[3];
   state.ldReason = buf[4]; state.ldReasonAge = buf[5]; state.ldAccelSource = buf[6];
+  state.ldOpts = buf[7]; state.ldOptsMs = millis();   // AUTO CHUTE / GEAR (master 0.21.0; 0 from older masters)
   float f[9];
   memcpy(f, &buf[8], sizeof(f));   // 9 floats, bytes 8..43
   state.ldDescRate = f[0]; state.ldHovrAlt = f[1]; state.ldTwr = f[2]; state.ldMargin = f[3];

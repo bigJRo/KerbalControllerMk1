@@ -458,8 +458,36 @@ static void pageLanding() {
   float h = L && k.altValid ? k.radarAlt : NAN, vv = L && k.velValid ? k.verticalVel : NAN;
   bool eng = fr && (l.flags & LND_ENGAGED);
   float hb = eng && l.mode == LP_MODE_HOVR ? l.hovrAlt : NAN, vb = eng && l.mode == LP_MODE_DESC ? -fabsf(l.descRate) : NAN;
-  snprintf(s, sizeof s, "h|%.0f|%.0f", (double)h, (double)hb);
-  if (part(1, s)) tape(658, 232, 68, 282, "RADAR m", !isnan(h), h, { 400, 25, 4, 1, 0 }, hb, TFT_CYAN, NAN, 0, TFT_GREEN);
+  // 0.14.0 (E-39): MAIN AT and GEAR AT as bugs on the left of the radar tape, cyan while armed, grey when not
+  uint8_t lo = fr ? l.opts : 0;
+  float mainAt = fr && l.mainAt > 0 ? l.mainAt : NAN, gearAt = fr && l.gearAt > 0 ? l.gearAt : NAN;
+  snprintf(s, sizeof s, "h|%.0f|%.0f|%u|%.0f|%.0f", (double)h, (double)hb, lo, (double)mainAt, (double)gearAt);
+  if (part(1, s)) {
+    tape(658, 232, 68, 282, "RADAR m", !isnan(h), h, { 400, 25, 4, 1, 0 }, hb, TFT_CYAN, NAN, 0, TFT_GREEN);
+    auto bugL = [&](float at, bool armed, const char *t) {
+      if (isnan(at) || isnan(h) || fabsf(at - h) > 200) return;          // the tape shows 400 m
+      int16_t by = (int16_t)(232 + 141 - (at - h) / 400.0f * 282);
+      if (by < 238 || by > 508 || fabsf(by - (232 + 141)) < 18) return;   // not under the pointer window
+      uint16_t c = armed ? TFT_CYAN : C_DIM_GREY();
+      tri(660, by - 7, 660, by + 7, 671, by, c);       // inside the tape's left edge, clear of its scale
+      T(F12(), 674, by - 6, t, c, C_TAPE);
+    };
+    bugL(mainAt, lo & LO_CHUTE_ARMED, "M");
+    bugL(gearAt, lo & LO_GEAR_ARMED, "G");
+  }
+  // the chute: the envelope's colour, and what AUTO CHUTE / GEAR are doing
+  uint8_t env = L ? panelChuteState() : (uint8_t)KDC_CHUTE_OFF;
+  snprintf(s, sizeof s, "c|%u|%u", env, lo);
+  if (part(4, s)) {
+    clr(640, 518, 836, 544);
+    const char *et = env == KDC_CHUTE_GREEN ? "CHUTE OK" : env == KDC_CHUTE_YELLOW ? "DROGUE ONLY" : env == KDC_CHUTE_RED ? "CHUTE FAST" : "NO AIR";
+    uint16_t ec = env == KDC_CHUTE_GREEN ? TFT_GREEN : env == KDC_CHUTE_YELLOW ? TFT_ORANGE : env == KDC_CHUTE_RED ? TFT_RED : C_LBL;
+    T(F12(), 656, 524, et, ec);
+    char a[32] = "";
+    if (lo & LO_CHUTE_ARMED) strcat(a, (lo & LO_CHUTE_SAFE) ? "CHUTE SAFE " : (lo & LO_DROGUE_FIRED) ? "DROGUE OUT " : "A-CHUTE ");
+    if (lo & LO_GEAR_ARMED) strcat(a, "A-GEAR");
+    if (a[0]) T(F12(), 748, 524, a, (lo & LO_CHUTE_SAFE) ? TFT_ORANGE : TFT_CYAN);
+  }
   float g = progSurfaceGravity(k.soi);
   float lim = (!isnan(h) && g > 0) ? -sqrtf(2 * g * fmaxf(h, 0)) : NAN;   // the 1 g stop: faster than this is red
   snprintf(s, sizeof s, "vv|%.1f|%.1f|%.0f", (double)vv, (double)vb, (double)lim);

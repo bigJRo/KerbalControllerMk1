@@ -162,6 +162,8 @@ static const RowDef P63[] = {
   { "TWR",     RK_SETTING, 0, 20,    2, false, 0.05f, 0,   0x5A, "",    false },
   { "MARGIN",  RK_SETTING, 0, 5000,  0, false, 10,   0,    0x5B, "m",   false },
   { "ROLL",    RK_SETTING, -180, 180, 0, true, 5,    0,    0x5D, "deg", false },
+  { "AUTO CHUTE", RK_MODE, 100, 5000, 0, false, 50, 0x54, 0x56, "m",   false },   // 0.14.0 (E-39): MAIN AT
+  { "AUTO GEAR",  RK_MODE, 20, 2000,  0, false, 10, 0x55, 0x57, "m",   false },   // GEAR AT
 };
 static const RowDef P81[] = {
   { "ATT",  RK_MODE,   -45, 45,    1, true,  0.5f, 0x20, 0x28, "deg", false },
@@ -204,7 +206,7 @@ static const Page PAGES[] = {
   { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 7 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
-  { 63, "LANDING",  P63, 8 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
+  { 63, "LANDING",  P63, 10 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
 };
@@ -552,6 +554,18 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
         case 5: return st(-1, l.valid, l.twr);
         case 6: return st(-1, l.valid, l.margin);
         case 7: return st(-1, l.valid, l.entryRoll);
+        case 8: {                                   // AUTO CHUTE (0.14.0, E-39)
+          bool armed = l.opts & LO_CHUTE_ARMED;
+          const char *t = armed ? ((l.opts & LO_CHUTE_SAFE) ? "CHUTE SAFE" : (l.opts & LO_DROGUE_FIRED) ? "DROGUE OUT" : "ARMED")
+                                : (l.opts & LO_MAIN_FIRED) ? "DONE" : "OFF";
+          RowState s = st(armed ? 1 : 0, l.valid && l.mainAt > 0, l.mainAt, t);
+          s.warn = armed && (l.opts & LO_CHUTE_SAFE);
+          return s;
+        }
+        case 9: {                                   // AUTO GEAR
+          bool armed = l.opts & LO_GEAR_ARMED;
+          return st(armed ? 1 : 0, l.valid && l.gearAt > 0, l.gearAt, armed ? "ARMED" : (l.opts & LO_GEAR_FIRED) ? "DONE" : "OFF");
+        }
       }
       break;
     }

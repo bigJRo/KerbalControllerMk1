@@ -256,13 +256,17 @@ static uint8_t stripItems(StripItem *it) {
     if (s.orbital & ORB_APPR) strncat(it[n].modes, it[n].modes[0] ? "  APPR" : "APPR", 39 - strlen(it[n].modes));
     n++;
   }
-  if ((s.landing & (LND_ENGAGED | LND_BRAKE_ARMED)) || s.landingEntry) {
+  // 0.14.0 (E-39): AUTO CHUTE and AUTO GEAR while armed, from a fresh landing frame (the master sends it while they are)
+  uint8_t lo = (f.landing.valid && now - f.lastMs[SYNC_LANDING - SYNC_ASCENT] < 3000) ? (uint8_t)(f.landing.opts & (LO_CHUTE_ARMED | LO_GEAR_ARMED)) : 0;
+  if ((s.landing & (LND_ENGAGED | LND_BRAKE_ARMED)) || s.landingEntry || lo) {
     static const char *const lm[] = { "", "DESC", "HOVR", "BRAKE" };
     it[n].tag = "LDG"; it[n].modes[0] = 0;
     if (s.landing & LND_ENGAGED) strncat(it[n].modes, s.landingMode < 4 ? lm[s.landingMode] : "ON", 39);
     if ((s.landing & LND_BRAKE_ARMED) && !((s.landing & LND_ENGAGED) && s.landingMode == LP_MODE_BRAKE))
       strncat(it[n].modes, it[n].modes[0] ? "  BRAKE ARMED" : "BRAKE ARMED", 39 - strlen(it[n].modes));
     if (s.landingEntry) strncat(it[n].modes, it[n].modes[0] ? "  ENTRY" : "ENTRY", 39 - strlen(it[n].modes));
+    if (lo & LO_CHUTE_ARMED) strncat(it[n].modes, it[n].modes[0] ? "  CHUTE" : "CHUTE", 39 - strlen(it[n].modes));
+    if (lo & LO_GEAR_ARMED) strncat(it[n].modes, it[n].modes[0] ? "  GEAR" : "GEAR", 39 - strlen(it[n].modes));
     n++;
   }
   if (s.aircraft & ACF_ANY) {
@@ -290,6 +294,16 @@ static uint8_t stripItems(StripItem *it) {
   }
   if (apfOptionsFresh() && (op.flags & OPT_DAP_B)) { it[n].tag = "DAP"; snprintf(it[n].modes, 40, "B"); n++; }
   return n;
+}
+
+// The strip as text, "TAG modes | TAG modes" (for the selftest)
+void screenStripText(char *buf, size_t n) {
+  StripItem it[7]; uint8_t k = stripItems(it);
+  buf[0] = 0;
+  for (uint8_t i = 0; i < k; i++) {
+    size_t l = strlen(buf);
+    snprintf(buf + l, n - l, "%s%s %s", i ? " | " : "", it[i].tag, it[i].modes);
+  }
 }
 
 static void drawStrip(const DskyView &v) {
@@ -553,6 +567,12 @@ static void drawRow(const DskyView &v, uint8_t slot) {
       }
       /* fall through */
     case RK_MODE:
+      if (s.text && v.program != 0) {                  // 0.14.0: a mode with words of its own (AUTO CHUTE, AUTO GEAR)
+        snprintf(chip, sizeof chip, "%s", s.text);
+        if (s.engaged == 1) { chipFg = s.warn ? TFT_ORANGE : TFT_BLACK; chipBg = s.warn ? TFT_BLACK : TFT_DARK_GREEN; chipLine = s.warn ? TFT_ORANGE : TFT_DARK_GREEN; }
+        else { chipFg = TFT_WHITE; chipLine = TFT_GREY; }
+        break;
+      }
       if (s.engaged == 1) { snprintf(chip, sizeof chip, v.program == 0 && P00_PROG(r) == 11 ? "ARMED" : "ON"); chipFg = TFT_BLACK; chipBg = TFT_DARK_GREEN; chipLine = TFT_DARK_GREEN; }
       else snprintf(chip, sizeof chip, "OFF");
       break;

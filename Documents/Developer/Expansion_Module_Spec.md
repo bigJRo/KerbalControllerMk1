@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.54 (Draft)  
+**Version:** 0.55 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -581,6 +581,8 @@ OPS 30 and 35 drive the one burn executor: arming on one clears the other's, WAR
 | 6 | TWR | Setting | 0 – 20 (0 = measured) | — | 2 | — | 0.05 | — / 0x5A |
 | 7 | MARGIN | Setting | 0 – 5 000 | m | 0 | — | 10 | — / 0x5B |
 | 8 | ROLL | Setting | −180 – 180 (ENTRY roll) | ° | 0 | yes | 5 | — / 0x5D |
+| 9 | AUTO CHUTE | Mode (E-39) | 100 – 5 000 (MAIN AT, radar); reads ARMED, CHUTE SAFE, DROGUE OUT, DONE or OFF | m | 0 | — | 50 | 0x54 / 0x56 |
+| 10 | AUTO GEAR | Mode (E-39) | 20 – 2 000 (GEAR AT, radar); reads ARMED, DONE or OFF | m | 0 | — | 10 | 0x55 / 0x57 |
 
 **OPS 81 AIRCRAFT**
 
@@ -811,7 +813,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-36 | Landing TGT on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §10, answers taken (owner, 2026-12-28): DESC or HOVR keeps the vertical, a three-loop lateral law tilts the vertical hold toward the aim (approach speed, a stopping profile, TILT); ON or BESIDE (25 m short of a vessel); the descent held under 50 m until within 10 m; upright in the last 10 m; P63 N11, landing frame 64 bytes, opcodes 0x5F and 0x61 | Design done |
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11 | Design done |
 | E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Built: master 0.18.0, expansion 0.10.0 (§13 of the design) |
-| E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes | Design done |
+| E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes. Built in master 0.21.0, expansion 0.14.0 and InfoDisp 1.31.0 (design §4.10) | Built |
 | E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12, answers taken (owner, 2026-12-28): one list per craft, ten rules, armed only on PRO; P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design done |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
@@ -892,3 +894,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.52 | 2026-12-29 | **E-17:** the keycap legend art, in `Documents/Labels/Expansion/Keyboard_0x15`, centred on each key's north-facing LED for the most shine-through |
 | 0.53 | 2026-12-29 | E-48 opened: the design of the engine-fail restart, the DAP sets and attitude hold |
 | 0.54 | 2026-12-29 | **E-48 built** (master 0.20.0, expansion 0.13.0). **§2.1:** D13 lists OPS 31. **§9:** the 0xB6 frame and opcodes 0x67–0x77. **§7.6.1:** OPS 31 POINTING and SPEC 25 DAP; the index at 25 rows. **§7.6.4:** their rows, and the ENG FAIL request |
+| 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |

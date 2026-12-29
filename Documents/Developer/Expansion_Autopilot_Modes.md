@@ -1,15 +1,15 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.1 (every mode designed; the rendezvous group built, §13)  
+**Version:** 1.2 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10)  
 **Date:** 2026-12-27  
-**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
+**Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
 | Order | Item | Mode | Page | Section |
 |:-:|---|---|:-:|---|
 | 1 | E-33 | CIRC | P30 | §2, answers taken |
 | 2 | E-31 | MATCH PLANE | P35 | §3, answers taken |
-| 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken |
+| 3 | E-39 | Auto-chute, auto-gear | P63 | §4, answers taken; built (§4.10) |
 | 4 | E-32 | KILL REL | P35 | §5, answers taken |
 | 5 | E-35 | TOGA / TAKEOFF | P82 | §6, answers taken |
 | 6 | E-34 | LAND (aircraft) | P82 | §8, answers taken |
@@ -267,6 +267,26 @@ Master selftest: the drogue at the drogue limit and not before, the main only wh
 1. **The main's height:** when safe **and** below MAIN AT (§4.2).
 2. **The GEAR switch:** the SWITCH ERR exception until the crew sets the switch DOWN (§4.3).
 3. **AUTO CHUTE at SAFE:** accepted when armed, the row reading `CHUTE SAFE` until the switch goes to ARM (§4.2).
+
+### 4.10 As built (2026-12-29)
+
+Built in master 0.21.0 (`landing_options.*`, selftest stage 12), expansion 0.14.0 and Information Display 1.31.0, as designed except for these points:
+
+| Where | As designed | As built | Why |
+|---|---|---|---|
+| Rows | N09, N10 | ITEM 9 and ITEM 10 (E-47's keying): EXEC arms or disarms, `ITEM 9 +800 EXEC` sets MAIN AT | The keying changed after this design |
+| The chute rule | `flight_rules.h` included by KCMk1_SystemConfig and KerbalDisplayCommon | `Software/Common/flight_rules.h` for the master (a sketch copy, as `body_params.h`); the displays keep their own two `#define`s and functions, and the master's host build checks that the limits agree | The display libraries include Common headers by an absolute path; a second such include was not worth the risk for two numbers |
+| CHECK GEAR's gear state | one more Simpit channel on the expansion (ACTIONSTATUS) | the master's panel-state frame `0xA3` byte 16, which already carries ACTIONSTATUS | No new channel needed |
+| Landing frame to the displays | 52 bytes, the displays ignoring the new floats | 52 to the expansion, the first 44 to the Information Displays (as the orbital frame's 60 / 52) | Information Display 1.30.0 and earlier check the length at 44 exactly |
+| The frame while only an option is armed | not set out | the master sends the landing frame whenever an option is armed, so the banners and the strip can show it | With no landing mode engaged nothing else would send it |
+| Arming on the ground | not set out | accepted; disarmed on the next touchdown (the change into LANDED, SPLASHED or PRELAUNCH), not by being on the ground | A hop from the pad, armed before launch |
+| A chute already out | left alone | left alone and counted as fired, so AUTO CHUTE still reaches DONE | |
+| AUTO CHUTE's end | when both have fired, or the main on a vessel without a drogue | when the main has fired (the drogue's condition is met first, so it has gone or been tried) | The master cannot tell whether a drogue group is set up |
+| The SWITCH ERR exception | until the switch says DOWN, or the gear is raised another way | the same, the second only once KSP has reported the gear down | Otherwise it ended before KSP's reply arrived |
+| Information Display banner | `CHUTE` / `GEAR` | after the landing modes, or alone as `A/P  CHUTE  GEAR`; lapses 1.5 s after the last landing frame | The frame stops when nothing is armed |
+| Panel | bugs on the radar tape, a chute window | `M` and `G` marks inside the tape's left edge (cyan armed, grey not; hidden under the pointer), and a line under the tapes: the envelope (CHUTE OK, DROGUE ONLY, CHUTE FAST, NO AIR) and the options' state | Room on the panel |
+
+Bench checks: master README item 29, expansion README item 16.
 
 ---
 
