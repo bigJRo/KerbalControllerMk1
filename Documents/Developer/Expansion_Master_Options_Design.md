@@ -2,10 +2,11 @@
 
 # KCMk1 Expansion Module: Engine-Fail Restart, DAP Sets and Attitude Hold
 
-**Version:** 0.1 (for the owner's review)  
+**Version:** 0.2 (built)  
 **Date:** 2026-12-29  
 **Open item:** expansion spec E-48 (task #28)  
-**Replaces:** the verbs V97, V46 / V48 and V49 of `Expansion_Verbs.md` §4.2, never built
+**Replaces:** the verbs V97, V46 / V48 and V49 of `Expansion_Verbs.md` §4.2, never built  
+**Status:** The owner accepted the six recommendations of §6 (2026-12-29). Built in master 0.20.0 and expansion 0.13.0; §7 lists where the build differs from the text.
 
 ---
 
@@ -98,7 +99,7 @@ Each limit is two rows, one per set (the ITEM number beside each value), so `ITE
 
 The body draws them as the sketch: a column per set, the set in use in green. The status strip shows `DAP B` while B is in use (nothing while A is: the default needs no note). A change takes effect at once, in flight too, and is saved to EEPROM 2 s after the last one.
 
-**Softkey C on SPEC 25** reads `A ⇄ B`, so the set can be changed without the ITEM.
+**Softkey C on SPEC 25** reads `A <> B` (as built: the screen's font has no ⇄), so the set can be changed without the ITEM.
 
 ---
 
@@ -121,7 +122,7 @@ It takes the attitude like any autopilot: engaging it disconnects the one that h
 | 5 | NOW | Action | — | — | — | — | — | 0x6E: PITCH, HDG and ROLL take the present attitude |
 | 6 | DAP | Toggle | A / B | — | — | — | — | 0x68, as SPEC 25 ITEM 1 |
 
-`ITEM 2 +10 +90 +0 EXEC` keys a whole attitude in one entry (chaining, §3.4 of the interface design). Changing a setting while HOLD is on moves the target at once; the vessel turns at the DAP's RATE. HDG wraps on the encoder. ROLL steps through FREE below −180.
+`ITEM 2 +10 +90 +0 EXEC` keys a whole attitude in one entry (chaining, §3.4 of the interface design). Changing a setting while HOLD is on moves the target at once; the vessel turns at the DAP's RATE. HDG wraps on the encoder. ROLL steps through FREE below −180 (as built: EXEC on ROLL frees it, and again holds 0; §7).
 
 **Softkeys:** A NOW (the live attitude beside each target), B PANEL (the instrument panel), C `SPEC 25` (the DAP). The right side draws a small navball sketch: the target marker and the vessel's nose, as the KILL REL graphic of OPS 35.
 
@@ -186,10 +187,25 @@ Information Display 2 does not send them; the master accepts them only from the 
 5. **Set B's defaults** (40 %, 2 °/s, 3 g, 15°).
 6. **POINTING's frame.** The navball's surface frame only, so a held attitude turns with the horizon in orbit (§4.1). An inertial hold would need the master to integrate the orbit's rotation; not recommended now.
 
+**Answers (owner, 2026-12-29):** all six as recommended.
+
+## 7. As Built
+
+Master 0.20.0 and expansion 0.13.0 follow this design but for these points:
+
+1. **After FINISH stages, no separate 5 s wait for thrust** (§2.2 step 2). The restarted burn runs under the ENG check of §2.3 like any other, so a stage with no thrust aborts it again with ENG 2 s into the burn; FINISH is not offered a second time.
+2. **The ENG check needs fresh felt acceleration**: a `G_FORCE` reading within the last second. Without one (an older Simpit, or none yet), the check does nothing and only FUEL applies. It is off in the atmosphere, below half throttle, and for the first 2 s.
+3. **A restart that is due at once stays due.** When the re-plan puts ignition at or before now, the master keeps the burn due through ALIGN (a latch), so the restart does not cross the apsis and roll to the next orbit as a REPLAN. When ignition is later than the alignment lead, the burn is armed and the expansion shows `FINISH ARMED`.
+4. **ROLL FREE** is EXEC on OPS 31's ROLL row (FREE, then 0 again), not a step of the encoder past −180; the row shows `FREE`.
+5. **SPEC 25's softkey C** reads `A <> B`.
+6. **Either answer to ENG FAIL holds until the offer goes**: PRO or RESUME, the request is not raised again for the same offer.
+7. **POINTING** reports its error as the larger of the nose's and the roll's; the 0xB6 reason age is in seconds.
+
 ---
 
 ## Revision History
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.2 | 2026-12-29 | The owner accepted §6's recommendations; built in master 0.20.0 and expansion 0.13.0; §7 As Built |
 | 0.1 | 2026-12-29 | First draft for the owner's review: V97 as the ENG FAIL request and FINISH (0x67), with the new reason ENG; V46 / V48 as SPEC 25 DAP with two sets of AUTH, RATE, MAX-G and BANK; V49 as OPS 31 POINTING; the 0xB6 frame and opcodes 0x67–0x6E, 0x70–0x77 |

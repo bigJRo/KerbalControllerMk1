@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.31  
+**Version:** 2.32  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -759,10 +759,11 @@ The master reads 14 bytes. Bytes 4–10 are the console command frame exactly as
 | Frame | Bytes | When |
 |---|---|---|
 | CONTROL `[controlByte, ackSeq]` | 2 | Every 100 ms, and at once to acknowledge a command. The control byte of §15.3, `requestType = PROCEED` on every write (bit 2 reserved, 0). `ackSeq` as for Information Display 2 (`Ascent_Autopilot_Interface.md` §3) |
-| Summary **0xAA** | 9 | Every 100 ms. The Information Displays' 10th byte (MARK count) is not sent to the expansion |
+| Summary **0xAA** | 9 | Every 100 ms. The Information Displays' 10th byte (MARK count) is not sent to the expansion. Byte 4 bit 7 (unused in the orbital flags) is set while POINTING holds (master 0.20.0), on the Information Displays' summary too |
 | Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 60, 44 (orbital 60 from master 0.18.0: the closest approach in two more floats; the expansion still reads the 52-byte frame) | Every 100 ms, the one for the program on screen (below) |
 | Panel state **0xA3** | 21 | Every 100 ms, demo included (below) |
 | Versions **0xB5** | 19 | When the expansion is found, then every 2 s (below; master 0.19.0) |
+| Options **0xB6** | 52 | Every 100 ms, after the panel state (below; master 0.20.0) |
 | BACKLIGHT **0xB8** | 4 | With the 7" carriers: every 2 s and at once on a change. The expansion sets its panel from it and scales the key lights by the same level, under their own cap (expansion spec E-02) |
 
 The status frames are the ones the master sends Information Display 2, packed by the same code. Which full frame goes out each 100 ms is chosen by the program byte:
@@ -813,6 +814,23 @@ When the master finds the expansion, and every 20th EXT cycle (2 s) after, it wr
 | 13–15 | The Resource Display (0xFF) |
 | 16–18 | The System Info Display |
 
+**Options 0xB6** (master 0.20.0, expansion 0.13.0)
+
+Every EXT cycle the master writes the state of the options that only the expansion sets: the DAP sets, POINTING and the burn's FINISH (expansion spec E-48, `Expansion_Master_Options_Design.md`). Floats are float32 little-endian. The expansion keeps the latest and counts one older than 3 s as stale.
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xB6** |
+| 1 | Flags: bit 0 DAP B in use, bit 1 POINTING engaged, bit 2 roll free, bit 3 FINISH offered, bit 4 FINISH armed (the re-plan left the burn armed for later) |
+| 2 | POINTING's last reason (as the hold reasons; 22 A/P INHIB …); 0 none |
+| 3 | Its age, s (255 with no reason) |
+| 4–7 | Target pitch, ° |
+| 8–11 | Target heading, ° |
+| 12–15 | Target roll, ° (0 while roll is free) |
+| 16–19 | Error, °: the larger of the nose's and the roll's |
+| 20–35 | Set A: AUTH (%), RATE (°/s), MAX-G (g, 0 off), BANK (°) |
+| 36–51 | Set B, the same |
+
 **Commands**
 
 Every console opcode of Information Display 2 is accepted from the expansion and goes through the same handler (`infodisp_link.cpp` `idlApply`): the engage rules (nothing engages under A/P INHIB; nothing that uses the throttle unless the ENGINE is ARMED; a console autopilot engaging releases HOLD), refusals printed on the KSP screen, nothing echoed for a refused command. The opcodes are in `Ascent_Autopilot_Interface.md` §4, `Hold_Mode_Autopilot.md` §8.1 and `Mission_Autopilot.md` §8; the rows that send each one are in expansion spec §7.6.4. Two differ, and four are the expansion's own:
@@ -825,8 +843,14 @@ Every console opcode of Information Display 2 is accepted from the expansion and
 | **0x64** | **CAMERA** | New (V28, V29). Payload 0: the next camera mode (`CAMERA_NEXT_MODE`); 2–6: that flight camera mode (AUTO, FREE, ORBITAL, CHASE, LOCKED), Simpit's `CAMERA_CONTROL_MODE`. Any other value is not sent |
 | **0x65** | **ACTION_GROUP** | New (V26, V38). Payload 1–255: toggle that custom action group, KSP's number. −1 to −40: toggle that group within the control group now set on the panel, base + (control group − 1) × 40, so the master's own control group decides it |
 | **0x66** | **KEY** | New (V27). Payload = virtual key code (bits 0–7) + modifier × 256 (bits 8–10: 1 Shift, 2 Ctrl, 4 Alt) + 2048 for a 1 s hold (key down, then key up 1 s later). X and Z alone (throttle cut, full throttle) are refused while an autopilot holds the throttle |
+| **0x67** | **FINISH** | New (master 0.20.0). While FINISH is offered (0xB6 bit 3): stage, then re-plan and restart the stopped burn; the payload is 0. Refused under A/P INHIB or with the throttle not live |
+| **0x68** | **DAP_SELECT** | New. Payload 0 set A, 1 set B; saved in the master's EEPROM |
+| **0x6A** | **POINT** | New. Payload 1 engage POINTING on the present targets, 0 disengage. Refused under A/P INHIB |
+| **0x6B**, **0x6C**, **0x6D** | **POINT_PITCH**, **_HDG**, **_ROLL** | New. The target pitch (−90–90°), heading (0–360°) and roll (−180–180°); a roll of 1e9 frees roll |
+| **0x6E** | **POINT_NOW** | New. The targets take the present attitude |
+| **0x70**–**0x77** | **DAP limits** | New. (op − 0x70) / 4 is the set (A, B), (op − 0x70) % 4 the limit: AUTH 10–100 %, RATE 0.5–20 °/s, MAX-G 0–20 g, BANK 5–60°. Out of range is refused |
 
-The four new opcodes reach KSP only while it is in flight with the Simpit link up, never in demo. A command that is not sent is still acknowledged, as a refused command is; the expansion shows nothing back from KSP for them except the action groups' state (Simpit's CAGSTATUS, which it reads itself).
+Opcodes 0x67–0x77 are accepted from the expansion only (Information Display 2 has none of these pages); a burn's new disconnect reason **33 ENG** (a flameout: felt thrust under a fifth of what the plan expected for 2 s) is in the orbital frame's reason byte. The four opcodes 0x63–0x66 reach KSP only while it is in flight with the Simpit link up, never in demo. A command that is not sent is still acknowledged, as a refused command is; the expansion shows nothing back from KSP for them except the action groups' state (Simpit's CAGSTATUS, which it reads itself).
 
 The master keeps a last-executed sequence number for each source, so the two consoles never acknowledge each other's commands. While both exist (expansion spec §4.4) the master takes commands from either, and the last one applied wins.
 
@@ -877,6 +901,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.29 | 2026-12-27 | §15.2: a Resource Display built with `RESOURCE_DISP_EXPANSION` 0 sends the 4-byte status (ResourceDisp 3.19.0). §15.5: the master's `KCM_EXPANSION` build switch (master 0.17.0) |
 | 2.30 | 2026-12-28 | §15.5: the orbital frame 0xA8 to the expansion grows 52 → 60 bytes (the closest approach) and is sent on P35 as on P30; Information Display 2 still gets 52 and reads either. Opcodes `0x45`–`0x47` and `0x62` (CIRC, MATCH, KILL, TRANSFER) in the console command frame. Layouts in `Mission_Autopilot.md` §8 (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0) |
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
+| 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |

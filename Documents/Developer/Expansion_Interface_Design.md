@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.10 (built; documents updated)  
+**Version:** 0.11 (built; documents updated)  
 **Date:** 2026-12-29  
 **Status:** Built in expansion firmware 0.12.0 (2026-12-29; the master needs no change). The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
@@ -308,7 +308,7 @@ The expansion's own health (links, keypad, touch, card, key light draw, LAMP TES
 | V26, V38 | Action groups | SPEC 26 |
 | V27 | Keys | SPEC 27 |
 | V28, V29 | Camera | SPEC 28 |
-| V46, V48, V49, V97 | Master options not yet built (open item #28) | Designed in `Expansion_Master_Options_Design.md` (E-48): V97 the ENG FAIL request, V46 / V48 SPEC 25 DAP, V49 OPS 31 POINTING |
+| V46, V48, V49, V97 | Master options (open item #28) | Built (E-48, master 0.20.0, expansion 0.13.0; `Expansion_Master_Options_Design.md`): V97 the ENG FAIL request, V46 / V48 SPEC 25 DAP, V49 OPS 31 POINTING |
 
 ---
 
@@ -382,6 +382,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.11 | 2026-12-29 | §5: V46, V48, V49 and V97 built (E-48, master 0.20.0, expansion 0.13.0) |
 | 0.10 | 2026-12-29 | §7.3: the expansion spec (0.51) and the keypad figure are updated for this design |
 | 0.9 | 2026-12-29 | §2.4: the screen's raised frame is 174.3 × 106 outside, 4 mm wide all round. The enclosure drawings are redrawn from the 08:39 model (Cover B, Base B, Back D, assembly C) |
 | 0.8 | 2026-12-29 | §2.4: the model of 2026-12-29 08:39 with the Rev D main board, no interferences |

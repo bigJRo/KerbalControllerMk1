@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.53 (Draft)  
+**Version:** 0.54 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -51,7 +51,7 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 | D10 | **One microcontroller and one main board.** The Expansion Main Board (KC-01-2701 / 2702) carries the Teensy 4.1, the display circuit, a TCA8418 keypad scanner, the encoder and LED connections, the RJ45 link with its signal protection, and the power supplies. The keyboard PCB has only switches, diodes and LEDs | An expansion Teensy on a carrier board (EX23), a separate display driver, a routing board (EX10) and a USB hub (v0.5) |
 | D11 | **Keys work a page by OPS, SPEC and ITEM** (E-47; owner, 2026-12-29). `OPS nn PRO` opens a program; `SPEC nn PRO` opens a page over it, and RESUME goes back; `ITEM n +value EXEC` sets row n, and `ITEM n EXEC` (or EXEC alone on the highlighted row) engages, arms, flips or acts. PRO answers requests and has no meaning on a row (§7.6) | Highlight and PRO: the encoder or NOUN picked a row, digits and ENTR set it, PRO acted (2026-12-23, expansion 0.1.0–0.11.0); before that, Apollo verb / noun codes |
 | D12 | **The encoder stays** (E-20), above RESUME: turn moves the highlight or steps an open entry; push opens an entry holding the row's value, or sends it, as EXEC | A 26th key in its place; push as ENTR (to 0.11.0) |
-| D13 | **Program numbers as before** (E-19), now OPS numbers: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 11 ASCENT, 30 ORBITAL, 35 RENDEZVOUS, 63 LANDING, 81 AIRCRAFT, 91 ROVER. The data programs (20–24, 40–42) and the pages that replaced the verbs are SPECs (§7.6.1) | P00–P91 chosen with PROG; before that, a plain sequence P01–P05 |
+| D13 | **Program numbers as before** (E-19), now OPS numbers: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 11 ASCENT, 30 ORBITAL, 31 POINTING (E-48), 35 RENDEZVOUS, 63 LANDING, 81 AIRCRAFT, 91 ROVER. The data programs (20–24, 40–42) and the pages that replaced the verbs are SPECs (§7.6.1) | P00–P91 chosen with PROG; before that, a plain sequence P01–P05 |
 | D14 | **A decimal key.** Values are typed as written, with the point where it falls; a row has a most number of decimals (§7.6.3) | Fixed decimals per row, digits filling from the right (2026-12-23, to 0.11.0) |
 | D15 | **Faults on a message line** (E-47): every disconnect or refusal reason, REFUSED, a link lost or back, a checklist caution or a card error is a message, kept 15 deep on FAULT SUMM (SPEC 99), acknowledged with ACK and cleared with MSG RESET | The banner's last reason, RSET, and `V05 N09` (0.11.0) |
 | D16 | **One interface** (owner, 2026-12-29): the Shuttle-inspired one, with no Apollo alternative, no dual legends and no interface switch | — |
@@ -456,11 +456,12 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 
 | OPS | Page | Status frame | Notes |
 |:-:|---|:-:|---|
-| **0** | Index: every OPS program and SPEC (23 rows); EXEC opens the highlighted one | 0xAA | Shown at power-up |
+| **0** | Index: every OPS program and SPEC (25 rows); EXEC opens the highlighted one | 0xAA | Shown at power-up |
 | **1** | CHECKLIST (§4.7, E-42) | — | |
 | **2** | RECORDER (§4.7, E-43) | — | |
 | **11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
 | **30** | ORBITAL (NODE, Ap, Pe, INC, CIRC burns) | 0xA8 | Apollo P30: external ΔV |
+| **31** | POINTING (E-48): the master's attitude hold | 0xB6 | No Apollo use; the Shuttle's universal pointing |
 | **35** | RENDEZVOUS (MATCH, TRANSFER, KILL REL; APPR, HOLD AT) | 0xA8 | Apollo P35: transfer phase midcourse |
 | **63** | LANDING (DESC, HOVR, BRAKE, ENTRY) | 0xA9 | Apollo P63: braking phase |
 | **81** | AIRCRAFT | 0xA6 | No Apollo use |
@@ -471,6 +472,7 @@ OPS 3 (the sequencer, E-40), 12 (spaceplane ascent, E-45) and 82 (takeoff and la
 | SPEC | Page | Notes |
 |:-:|---|---|
 | **20–24** | ORBIT DATA, MANEUVER, ENTRY, SURFACE, DELTA-V | The expansion programs of §4.5 |
+| **25** | DAP | The master's two sets of autopilot limits, A and B, and the set in use (E-48, master 0.20.0; 0x68, 0x70–0x77, frame 0xB6) |
 | **26** | ACTION GROUPS | A group by KSP's number, or 1–40 within the master's control group, ON or OFF from Simpit's `CAGSTATUS`; EXEC toggles it (opcode 0x65) |
 | **27** | KEYS | Nine named KSP keys, or a key code and modifier (0x66). THR CUT and THR FULL are refused while an autopilot holds the throttle; the loads ask first |
 | **28** | CAMERA | A camera mode, or the next one (0x64) |
@@ -611,6 +613,34 @@ HDG wraps on the encoder (359 → 0). Modes in a group stay exclusive on the mas
 | 7 | ROLL | Setting | 5 – 60 | ° | 0 | — | 1 | — / 0x37 |
 | 8 | STOP | Setting | 2 – 200 | m | 0 | — | 1 | — / 0x3A |
 
+**OPS 31 POINTING** (E-48; master 0.20.0; `Expansion_Master_Options_Design.md` §4)
+
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| 1 | HOLD | Mode | — (shows the error from the target, the larger of the nose's and the roll's) | ° | 1 | — | — | 0x6A / — |
+| 2 | PITCH | Setting | −90 – 90 | ° | 1 | yes | 1 | — / 0x6B |
+| 3 | HDG | Setting | 0 – 359 (wraps) | ° | 0 | — | 1 | — / 0x6C |
+| 4 | ROLL | Setting | −180 – 180, or FREE | ° | 0 | yes | 5 | EXEC frees roll, or holds 0 again (0x6D 1e9 / 0) / 0x6D |
+| 5 | NOW | Action | — (the targets take the present attitude) | — | — | — | — | 0x6E / — |
+| 6 | DAP | Toggle | A / B | — | — | — | — | 0x68 / — |
+
+Softkeys: A NOW, B PANEL, C DAP (SPEC 25). The panel draws the sky from above, the zenith at the centre and the nadir at the rim, north up: the nose and the target by heading and pitch, the error, the roll target and the roll, and the DAP's RATE.
+
+**SPEC 25 DAP** (E-48; master 0.20.0; `Expansion_Master_Options_Design.md` §3)
+
+| ITEM | Name | Kind | Range | Units | Dec. | Step | EXEC / SET |
+|:-:|---|---|---|---|:-:|---|---|
+| 1 | IN USE | Toggle | A / B (also softkey C, A <> B) | — | — | — | 0x68 (0 A, 1 B) / — |
+| 2 | AUTH A | Setting | 10 – 100 | % | 0 | 5 | — / 0x70 |
+| 3 | RATE A | Setting | 0.5 – 20 | °/s | 1 | 0.5 | — / 0x71 |
+| 4 | MAX-G A | Setting | 0 – 20 (0 off) | g | 1 | 0.1 | — / 0x72 |
+| 5 | BANK A | Setting | 5 – 60 | ° | 0 | 1 | — / 0x73 |
+| 6–9 | AUTH, RATE, MAX-G, BANK B | Setting | as 2–5 | | | | — / 0x74–0x77 |
+
+The set in use shows in green; the title reads IN USE A or B, and the status strip `DAP B` while B is in use. OPS 11's MAX-G is the set in use's.
+
+**ENG FAIL** (E-48): while the master offers FINISH (a burn stopped on FUEL or ENG, 0xB6 byte 1 bit 3), the request `ENG FAIL  PRO stage + finish` stands on the message line on any page. PRO sends 0x67 FINISH; RESUME declines; either answer holds until the offer goes. `FINISH ARMED` is a message when the master's re-plan left the burn armed for later (bit 4).
+
 #### 7.6.5 Key lights
 
 The per-key RGB (§7.3) shows which keys do something now, within the brightness cap (E-02), which covers all 32 LEDs (`Expansion_Interface_Design.md` §6).
@@ -734,8 +764,9 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 | Master → expansion | Panel state 0xA3 (the checklists, master 0.16.0) | Every 100 ms, demo included |
 | Master → expansion | Versions 0xB5: the firmware versions the master knows, for SPEC 91 (master 0.19.0) | On finding it, then every 2 s |
+| Master → expansion | Options 0xB6, 52 bytes: DAP B in use, POINT engaged, ROLL FREE, FINISH offered and armed; POINT's reason, targets and error; sets A and B (master 0.20.0, E-48) | Every 100 ms |
 
-- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from OPS 91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22). **0x63 WARP_TO, 0x64 CAMERA, 0x65 ACTION_GROUP, 0x66 KEY** are the commands to KSP of SPEC 55, 28, 26 and 27 (the verbs V55, V28 / V29, V26 / V38 and V27 until 0.11.0), sent only in flight (master 0.19.0, E-46).
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from OPS 91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22). **0x63 WARP_TO, 0x64 CAMERA, 0x65 ACTION_GROUP, 0x66 KEY** are the commands to KSP of SPEC 55, 28, 26 and 27 (the verbs V55, V28 / V29, V26 / V38 and V27 until 0.11.0), sent only in flight (master 0.19.0, E-46). **0x67 FINISH, 0x68 DAP_SELECT, 0x6A–0x6E POINT, POINT_PITCH, _HDG, _ROLL, _NOW, 0x70–0x77 the DAP sets' limits** are the master options of OPS 31, SPEC 25 and the ENG FAIL request; the master takes them from the expansion only (master 0.20.0, E-48).
 - **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
 - **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
 - **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
@@ -789,7 +820,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
 | E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` (0.9): questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). **Built** in expansion firmware 0.12.0 (2026-12-29; the master unchanged): D11–D16, §7.1, §7.6 and §8.2–8.3 describe it (spec 0.51). Still to do: the keycap legend art (E-17) and bench check 14 in the expansion README | Built |
-| E-48 | The verbs' master options, never built (task #28): V97 engine-fail restart, V46 / V48 two DAP sets, V49 attitude hold. Design `Expansion_Master_Options_Design.md` 0.1 (2026-12-29, for the owner's review): the ENG FAIL request and FINISH (0x67), SPEC 25 DAP, OPS 31 POINTING, the 0xB6 frame | Design |
+| E-48 | Closed (built): the verbs' master options, V97 engine-fail restart, V46 / V48 two DAP sets, V49 attitude hold. Design `Expansion_Master_Options_Design.md` (accepted 2026-12-29); built in master 0.20.0 and expansion 0.13.0: the ENG FAIL request and FINISH (0x67), the ENG flameout reason, SPEC 25 DAP, OPS 31 POINTING, the 0xB6 frame (§7.6.1, §7.6.4) | — |
 
 ---
 
@@ -860,3 +891,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.51 | 2026-12-29 | **E-47 built** (expansion 0.12.0). **§2.1:** D11 OPS, SPEC and ITEM keying; D12 the encoder's push as EXEC; D13 OPS numbers and SPEC pages; D14 a decimal key; D15 the fault message line; D16 one interface. **§4.5–4.6:** the expansion programs are SPEC pages; the planned modes by OPS program. **§7.1:** the key functions of the 4 × 8 keyboard; Figure 7-2, the keyboard layout redrawn for 4 × 8. **§7.6** rewritten for the keying: programs and SPECs, rows, keying, rows of each page (OPS 30 brought up to date with CIRC and CIRC AT, and OPS 35 added), key lights. **§8.2–8.3:** the header, lamps, banner, softkeys and the menu. **§9:** the page byte and SPEC numbers. E-47 closed; E-17 32 keycaps |
 | 0.52 | 2026-12-29 | **E-17:** the keycap legend art, in `Documents/Labels/Expansion/Keyboard_0x15`, centred on each key's north-facing LED for the most shine-through |
 | 0.53 | 2026-12-29 | E-48 opened: the design of the engine-fail restart, the DAP sets and attitude hold |
+| 0.54 | 2026-12-29 | **E-48 built** (master 0.20.0, expansion 0.13.0). **§2.1:** D13 lists OPS 31. **§9:** the 0xB6 frame and opcodes 0x67–0x77. **§7.6.1:** OPS 31 POINTING and SPEC 25 DAP; the index at 25 rows. **§7.6.4:** their rows, and the ENG FAIL request |
