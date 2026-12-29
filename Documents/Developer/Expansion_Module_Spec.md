@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.46 (Draft)  
-**Date:** 2026-12-28  
+**Version:** 0.47 (Draft)  
+**Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
 ---
@@ -724,6 +724,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
+| E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` 0.1, for review. When accepted it replaces D11, D14 and the keying of §7 and §8; the master is unchanged | Design |
 
 ---
 
@@ -787,3 +788,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.44 | 2026-12-28 | E-31, E-32, E-33, E-38 built (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0); P35 RENDEZVOUS in the program table; the build's departures from the design in `Expansion_Autopilot_Modes.md` 1.1 §13 |
 | 0.45 | 2026-12-28 | E-46, the VERB key: design for review (`Expansion_Verbs.md` 0.1) |
 | 0.46 | 2026-12-28 | **E-46 built** (expansion 0.11.0, master 0.19.0; `Expansion_Verbs.md` 0.6). **§7.6:** VERB no longer reserved; the lamps are six. **§9.2:** the versions frame 0xB5 and opcodes 0x63–0x66 (I2C spec 2.31) |
+| 0.47 | 2026-12-29 | E-47, the Shuttle-inspired interface: design for review (`Expansion_Interface_Design.md` 0.1), checked against the owner's `KerbSKY Complete.step` (2026-12-28) |
