@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.50 (Draft)  
+**Version:** 0.51 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -10,13 +10,15 @@
 
 ## 1. Purpose and Scope
 
-This document specifies the KCMk1 Expansion Module: a separate enclosure with a DSKY-style keypad and one 7" touch display in landscape. It becomes the controller's autopilot interface and also runs programs of its own. It connects to the main controller through the RJ45 link (shielded Cat6) and the USB-C panel mount that are already fitted, but reserved, on the main enclosure (Hardware Reference §10).
+This document specifies the KCMk1 Expansion Module: a separate enclosure with a 32-key keyboard and one 7" touch display in landscape. It becomes the controller's autopilot interface and also runs programs of its own. It connects to the main controller through the RJ45 link (shielded Cat6) and the USB-C panel mount that are already fitted, but reserved, on the main enclosure (Hardware Reference §10).
 
 Version 0.4 brings the May 2026 draft in line with the controller as built. The master firmware (`Software/KCMk1_Master`) now runs every autopilot, and the 7" display driver (KC-01-1911) is a proven board. §2.1 lists the decisions this revision rests on.
 
 Version 0.5 records the concept chosen from the mockup review. The expansion has a single landscape screen over the keypad, and the flight graphics for the autopilots go on the Information Displays instead of a second expansion screen (§8.4), so no view is drawn twice.
 
 Version 0.6 puts the whole expansion on one microcontroller. A purpose-built Expansion Main Board carries one Teensy 4.1 that draws the display, reads the keypad through a keypad scanner chip, runs the programs and answers the master on the EXT bus. The separate expansion Teensy, its carrier board, the routing board and the USB hub are gone.
+
+Version 0.51 describes the Shuttle-inspired interface (E-47) as built in expansion firmware 0.12.0: the 4 × 8 keyboard and its OPS, SPEC and ITEM keying replace the Apollo DSKY keypad of PROG, VERB and NOUN (§2.1 D11–D14, §7.1, §7.6, §8.2). The design and its reasons are in `Expansion_Interface_Design.md`.
 
 Signal protection on the external interface is defined in Hardware Reference §8.4 and §10, and is unchanged.
 
@@ -26,12 +28,12 @@ Signal protection on the external interface is defined in Hardware Reference §8
 
 The expansion module provides:
 
-- **A DSKY-style keypad**: 25 keys (Kailh Choc V1, SK6812MINI-EA per-key RGB backlight) and one rotary encoder (§7).
+- **A keyboard**: 32 keys in 4 rows of 8 (Kailh Choc V1, SK6812MINI-EA per-key RGB backlight) and one rotary encoder above the top-right key, keyed in the Shuttle's way: OPS, SPEC and ITEM, finished with PRO or EXEC (§7).
 - **One 7" 1024×600 capacitive touch display, in landscape**: the same panel as the main controller's four displays, driven from the Expansion Main Board (§8).
 - **The autopilot interface.** The keypad and the display operate the master's autopilots: ascent, aircraft and rover hold, orbital (burn) and landing (§4.3). Once the expansion passes its bench checks, the autopilot consoles move off Information Display 2 (§4.4).
 - **Its own programs**: planning, calculators and data pages that do not fly the vessel (§4.5).
 
-Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draws the display, reads the keypad through a TCA8418 keypad scanner and the encoder directly, drives the key backlights, runs the DSKY interface and the programs, and is a target on the master's EXT bus. It has one Kerbal Simpit link for everything the pages and programs show.
+Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draws the display, reads the keyboard through a TCA8418 keypad scanner and the encoder directly, drives the key backlights, runs the keying and the pages, and is a target on the master's EXT bus. It has one Kerbal Simpit link for everything the pages and programs show.
 
 ### 2.1 Decisions in this revision
 
@@ -47,10 +49,12 @@ Everything runs on **one Teensy 4.1** on the Expansion Main Board (D10). It draw
 | D8 | **No A/P OFF on the expansion.** Autopilots are switched off from the main controller: the A/P switch, or the RHC stick button. The expansion engages, sets and disengages individual modes only | The consoles' A/P OFF button |
 | D9 | **Autopilot flight graphics go on the Information Displays.** The expansion screen shows the page you work with: the program, its modes, setpoints and registers. What the autopilot is doing to the flight (targets, predicted paths, bugs) is drawn on the existing Information Display screens (§8.4) | A graphical left display on the expansion (v0.4 draft) |
 | D10 | **One microcontroller and one main board.** The Expansion Main Board (KC-01-2701 / 2702) carries the Teensy 4.1, the display circuit, a TCA8418 keypad scanner, the encoder and LED connections, the RJ45 link with its signal protection, and the power supplies. The keyboard PCB has only switches, diodes and LEDs | An expansion Teensy on a carrier board (EX23), a separate display driver, a routing board (EX10) and a USB hub (v0.5) |
-| D11 | **Keys work an autopilot page by highlight and PRO.** Each page is a numbered list of rows; the encoder or NOUN picks a row, digits and ENTR set its value, PRO engages, arms, flips or acts (§7.6) | Apollo verb / noun codes |
-| D12 | **The encoder stays** (E-20): turn moves the highlight or steps an open entry; push is ENTR | A 26th key in its place |
-| D13 | **Apollo-flavoured program numbers** (E-19): P00 index, P11 ASCENT, P30 ORBITAL, P63 LANDING, P81 AIRCRAFT, P91 ROVER | A plain sequence P01–P05 |
-| D14 | **Fixed decimals per row.** The keypad has no decimal point; digits fill from the right with the row's decimals | Whole units by key, fractions by encoder |
+| D11 | **Keys work a page by OPS, SPEC and ITEM** (E-47; owner, 2026-12-29). `OPS nn PRO` opens a program; `SPEC nn PRO` opens a page over it, and RESUME goes back; `ITEM n +value EXEC` sets row n, and `ITEM n EXEC` (or EXEC alone on the highlighted row) engages, arms, flips or acts. PRO answers requests and has no meaning on a row (§7.6) | Highlight and PRO: the encoder or NOUN picked a row, digits and ENTR set it, PRO acted (2026-12-23, expansion 0.1.0–0.11.0); before that, Apollo verb / noun codes |
+| D12 | **The encoder stays** (E-20), above RESUME: turn moves the highlight or steps an open entry; push opens an entry holding the row's value, or sends it, as EXEC | A 26th key in its place; push as ENTR (to 0.11.0) |
+| D13 | **Program numbers as before** (E-19), now OPS numbers: OPS 0 index, 1 CHECKLIST, 2 RECORDER, 11 ASCENT, 30 ORBITAL, 35 RENDEZVOUS, 63 LANDING, 81 AIRCRAFT, 91 ROVER. The data programs (20–24, 40–42) and the pages that replaced the verbs are SPECs (§7.6.1) | P00–P91 chosen with PROG; before that, a plain sequence P01–P05 |
+| D14 | **A decimal key.** Values are typed as written, with the point where it falls; a row has a most number of decimals (§7.6.3) | Fixed decimals per row, digits filling from the right (2026-12-23, to 0.11.0) |
+| D15 | **Faults on a message line** (E-47): every disconnect or refusal reason, REFUSED, a link lost or back, a checklist caution or a card error is a message, kept 15 deep on FAULT SUMM (SPEC 99), acknowledged with ACK and cleared with MSG RESET | The banner's last reason, RSET, and `V05 N09` (0.11.0) |
+| D16 | **One interface** (owner, 2026-12-29): the Shuttle-inspired one, with no Apollo alternative, no dual legends and no interface switch | — |
 
 ---
 
@@ -156,58 +160,58 @@ The defaults build a controller that works with or without the expansion; Inform
 
 ### 4.5 Expansion Programs
 
-Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
+Programs that compute or display but do not fly the vessel run on the expansion Teensy, from its own Simpit data. From expansion 0.12.0 they are **SPEC pages** with the numbers they had as programs (SPEC 20 is the former P20, and so on): they open over whatever OPS page is up, and RESUME returns to it (§7.6.1). Any future program that needs to fly the vessel is added to the master as an autopilot, and the expansion gets a console page for it.
 
-**The first set (owner, 2026-12-24; E-15).** They work as the autopilot pages (§7.6): numbered rows, digits and ENTR to set an input, PRO to flip a toggle. VERB stays reserved. Inputs are kept on the expansion and never sent. HOLD freezes a program's values until HOLD again.
+**The first set (owner, 2026-12-24; E-15).** They work as the autopilot pages (§7.6): numbered rows, `ITEM n +value EXEC` to set an input, `ITEM n EXEC` to flip a toggle. Inputs are kept on the expansion and never sent. HOLD freezes a program's values until HOLD again.
 
-| Program | Shows |
+| Page | Shows |
 |---|---|
-| P20 ORBIT DATA | Ap, Pe, the time to each, period, inclination, eccentricity, SMA, speed, the Δv to circularise at Ap and at Pe. MARK keeps a snapshot, shown beside the live values with the change |
-| P21 MANEUVER | The node's time, Δv and burn time, when to start the burn, the stage's and vessel's Δv against it, the node's heading and pitch |
-| P40 TRANSFER | A Hohmann transfer from the current orbit to an altitude (both burns and the time), or to a moon of the current body or another planet (the first burn or the ejection, the time, and the ideal phase angle). Orbits are taken as circular and coplanar; there is no live phase angle, as Simpit gives no body positions |
-| P41 TARGET | Distance, closure rate, relative speed, bearing, elevation, the time to arrive at the current closure, the Δv to stop |
+| SPEC 20 ORBIT DATA | Ap, Pe, the time to each, period, inclination, eccentricity, SMA, speed, the Δv to circularise at Ap and at Pe. MARK keeps a snapshot, shown beside the live values with the change |
+| SPEC 21 MANEUVER | The node's time, Δv and burn time, when to start the burn, the stage's and vessel's Δv against it, the node's heading and pitch |
+| SPEC 40 TRANSFER | A Hohmann transfer from the current orbit to an altitude (both burns and the time), or to a moon of the current body or another planet (the first burn or the ejection, the time, and the ideal phase angle). Orbits are taken as circular and coplanar; there is no live phase angle, as Simpit gives no body positions |
+| SPEC 41 TARGET | Distance, closure rate, relative speed, bearing, elevation, the time to arrive at the current closure, the Δv to stop |
 
 Built in expansion firmware 0.5.0 (`programs.cpp`).
 
-**The second set (owner, 2026-12-26; E-15).** The same key model. P00 lists thirteen programs and scrolls to keep the highlighted row on its eleven-row page.
+**The second set (owner, 2026-12-26; E-15).** The same key model. The index (OPS 0) lists every OPS program and SPEC, 23 rows, and scrolls to keep the highlighted row on its eleven-row page.
 
-| Program | Shows |
+| Page | Shows |
 |---|---|
-| P22 ENTRY | TGT Pe (an input), Pe, the atmosphere's top, ENTRY / NO ENTRY / IN ATMOSPHERE, the time to the atmosphere, the speed and flight path angle there, and the Δv at Ap that puts Pe at TGT Pe |
-| P23 SURFACE | Radar and sea-level altitude, vertical, ground and surface speed, the time to impact at the present descent rate, the time and speed of a free fall with no thrust or drag, surface gravity, the ground track |
-| P24 DELTA-V | The stage's and vessel's Δv and burn times, against circularising at Ap, the node, and escape from here; what is left after each (negative is a shortfall) |
-| P42 PLANE CHANGE | REF, flipped with PRO: EQUATOR (to TGT INC, an input) or TARGET (into the target's plane). The change, the next node (equatorial, or relative to the target), the time to it, the speed there, the Δv and the burn direction (NORMAL or ANTI-NORMAL), and the Δv at the other node. Elliptic orbits. Simpit sends no target orbit, so the target's plane is derived from its direction, distance and relative velocity with the vessel's own orbital velocity, which holds while both orbit the same body |
+| SPEC 22 ENTRY | TGT Pe (an input), Pe, the atmosphere's top, ENTRY / NO ENTRY / IN ATMOSPHERE, the time to the atmosphere, the speed and flight path angle there, and the Δv at Ap that puts Pe at TGT Pe |
+| SPEC 23 SURFACE | Radar and sea-level altitude, vertical, ground and surface speed, the time to impact at the present descent rate, the time and speed of a free fall with no thrust or drag, surface gravity, the ground track |
+| SPEC 24 DELTA-V | The stage's and vessel's Δv and burn times, against circularising at Ap, the node, and escape from here; what is left after each (negative is a shortfall) |
+| SPEC 42 PLANE CHANGE | REF, flipped with EXEC: EQUATOR (to TGT INC, an input) or TARGET (into the target's plane). The change, the next node (equatorial, or relative to the target), the time to it, the speed there, the Δv and the burn direction (NORMAL or ANTI-NORMAL), and the Δv at the other node. Elliptic orbits. Simpit sends no target orbit, so the target's plane is derived from its direction, distance and relative velocity with the vessel's own orbital velocity, which holds while both orbit the same body |
 
 Built in expansion firmware 0.6.0. The data adds Simpit's burn time channel and the orbit's LAN, argument of periapsis and anomalies; the body table adds each atmosphere's top.
 
 ### 4.6 Planned Autopilot Modes and the Event Sequencer
 
-Chosen by the owner on 2026-12-26 (E-31 to E-40), with E-45 added on 2026-12-27; designed one at a time, smallest first, in `Expansion_Autopilot_Modes.md` (owner, 2026-12-27). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page; the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
+Chosen by the owner on 2026-12-26 (E-31 to E-40), with E-45 added on 2026-12-27; designed one at a time, smallest first, in `Expansion_Autopilot_Modes.md` (owner, 2026-12-27). Each flies the vessel, so each is built on the master as an autopilot mode (§4.5) and gets rows on its expansion page (the Page column gives its OPS program); the Information Display 2 consoles do not gain them. Outline designs only: the control laws, frames and rows are written when each is designed. Where a mode extends a console the existing exclusivity holds (one attitude owner and one throttle owner, Mission_Autopilot.md §7.6).
 
 | # | Mode | Page | Does | Data and controls | Notes |
 |---|---|:-:|---|---|---|
-| E-31 | **MATCH PLANE** | P35 | An INC burn into the target's plane, at the nearer relative node | The target's plane from its direction, distance and relative velocity with the vessel's orbital velocity, as P42 REF TARGET (§4.5); SAS normal / anti-normal, throttle, warp-to | The burn executor's INC path with a different input. Both craft about the same body |
-| E-32 | **KILL REL** | P35 | Point anti-target and burn until the relative speed is under a threshold, then hand to APPR if armed | Target speed and direction (Simpit target); SAS anti-target, throttle | Fires at closest approach when armed ahead: the time to it from the relative position and velocity, taken as straight-line |
-| E-33 | **CIRC** | P30 | Circularise at the next apsis | Ap, Pe, their times; as the Ap and Pe burns | One PRO, in place of setting Ap or Pe to the other apsis |
-| E-34 | **LAND** (aircraft) | P82 | After NAV and GS: flare at a radar height to a sink rate, throttle to idle at touchdown, wheel brakes and wings level to a stop | Radar altitude, V/S, IAS, situation; pitch, roll, throttle, brakes | Settings: flare height, touchdown sink rate. Disconnects to the pilot on a go-around (throttle forward) |
-| E-35 | **TOGA / TAKEOFF** (aircraft) | P82 | Full throttle, wings level on the runway heading, rotate at Vr to a pitch, climb at a V/S; gear up above a radar height | IAS, radar altitude, heading; pitch, roll, throttle, gear | Settings: Vr, rotate pitch, climb V/S, gear-up height. Hands over to ALT / HDG / IAS once the climb is set |
-| E-36 | **TGT** (landing) | P63 | DESC / HOVR with a lateral loop: tilts to translate toward the target flag or vessel and settle over it | Target distance and bearing; attitude loop, throttle | The only way to say where to land without coordinates. Tilt limit and approach speed as settings |
-| E-37 | **Launch window** (ascent) | P11 | Holds on the pad until the target's plane passes overhead, then launches with the azimuth that matches it | The target's plane as E-31, from the pad; the ascent autopilot | Shows the time to the window; ARM waits for it |
-| E-38 | **Rendezvous TRANSFER** | P35 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
-| E-39 | **Auto-chute, auto-gear** (landing options) | P63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
-| E-45 | **SPACEPLANE ASCENT** (owner, 2026-12-27) | P12 | From the runway to orbit: TOGA's takeoff, a climb, a speed run on the jets, the engine change, a zoom climb on rockets, then the ascent autopilot's coast and circularization | Pitch, heading, throttle, gear; custom action groups for the engine change and the intakes; acceleration, q, heating | A profile of the ascent autopilot built from TOGA (E-35). Outline in `Expansion_Autopilot_Modes.md` §7 |
-| E-40 | **Event sequencer** | P03 | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
+| E-31 | **MATCH PLANE** | OPS 35 | An INC burn into the target's plane, at the nearer relative node | The target's plane from its direction, distance and relative velocity with the vessel's orbital velocity, as SPEC 42 REF TARGET (§4.5); SAS normal / anti-normal, throttle, warp-to | The burn executor's INC path with a different input. Both craft about the same body |
+| E-32 | **KILL REL** | OPS 35 | Point anti-target and burn until the relative speed is under a threshold, then hand to APPR if armed | Target speed and direction (Simpit target); SAS anti-target, throttle | Fires at closest approach when armed ahead: the time to it from the relative position and velocity, taken as straight-line |
+| E-33 | **CIRC** | OPS 30 | Circularise at the next apsis | Ap, Pe, their times; as the Ap and Pe burns | One PRO, in place of setting Ap or Pe to the other apsis |
+| E-34 | **LAND** (aircraft) | OPS 82 | After NAV and GS: flare at a radar height to a sink rate, throttle to idle at touchdown, wheel brakes and wings level to a stop | Radar altitude, V/S, IAS, situation; pitch, roll, throttle, brakes | Settings: flare height, touchdown sink rate. Disconnects to the pilot on a go-around (throttle forward) |
+| E-35 | **TOGA / TAKEOFF** (aircraft) | OPS 82 | Full throttle, wings level on the runway heading, rotate at Vr to a pitch, climb at a V/S; gear up above a radar height | IAS, radar altitude, heading; pitch, roll, throttle, gear | Settings: Vr, rotate pitch, climb V/S, gear-up height. Hands over to ALT / HDG / IAS once the climb is set |
+| E-36 | **TGT** (landing) | OPS 63 | DESC / HOVR with a lateral loop: tilts to translate toward the target flag or vessel and settle over it | Target distance and bearing; attitude loop, throttle | The only way to say where to land without coordinates. Tilt limit and approach speed as settings |
+| E-37 | **Launch window** (ascent) | OPS 11 | Holds on the pad until the target's plane passes overhead, then launches with the azimuth that matches it | The target's plane as E-31, from the pad; the ascent autopilot | Shows the time to the window; ARM waits for it |
+| E-38 | **Rendezvous TRANSFER** | OPS 35 | Works out the target's orbit, waits for the phase angle and runs a Hohmann transfer to intercept; then E-32 and APPR | The target's orbit from its state vector (as E-31); the burn executor | The largest. Assumes near-circular, near-coplanar orbits (MATCH PLANE first) |
+| E-39 | **Auto-chute, auto-gear** (landing options) | OPS 63 | Deploy chutes once below their safe speed (or at a radar height); lower the gear at a radar height | Airspeed, radar altitude, the atmosphere; chute and gear actions | Options beside WARP and STAGE; each armed on its own |
+| E-45 | **SPACEPLANE ASCENT** (owner, 2026-12-27) | OPS 12 | From the runway to orbit: TOGA's takeoff, a climb, a speed run on the jets, the engine change, a zoom climb on rockets, then the ascent autopilot's coast and circularization | Pitch, heading, throttle, gear; custom action groups for the engine change and the intakes; acceleration, q, heating | A profile of the ascent autopilot built from TOGA (E-35). Outline in `Expansion_Autopilot_Modes.md` §7 |
+| E-40 | **Event sequencer** | OPS 3 | Trigger → action rules, below | Simpit telemetry; actions the master already performs | Runs on the master, so it works whatever page is up |
 
 **The event sequencer (E-40).** A list of rules, each *when* a condition *then* an action, fired once when the condition first holds while the rule is armed. It replaces a set of small special modes: drop the fairings at 55 km, deploy antennas once in orbit, arm chutes on entry, stage a drop tank at 5 %.
 
 - **Triggers:** altitude, radar altitude, surface or orbital speed, vertical speed, Ap, Pe, the time to Ap, Pe or the node, a resource's level (stage or total), the situation changing (landed, splashed, flying, sub-orbital, orbiting, escaping), entering or leaving the atmosphere, an SOI change, the mission clock. Each a comparison (above, below, crosses) with a value.
 - **Actions:** a custom action group (1–10), stage, a standard action group (gear, lights, brakes, RCS, SAS, abort excepted), a SAS mode, throttle to a value, stop warp, arm or engage an autopilot mode.
 - **Safety:** ABORT is never a sequencer action. A rule fires once and disarms; the list is disarmed on a vessel change; A/P INHIB disarms it. Staging and throttle actions obey ENGINE SAFE.
-- **Editing:** on the expansion page as rows, each rule's trigger, comparison, value and action set with the keys; kept in the expansion's EEPROM as named lists (per craft, chosen by the vessel name) and sent to the master when armed. The frame and the storage are part of the design.
+- **Editing:** on the expansion page (OPS 3) as rows, each rule's trigger, comparison, value and action set with the keys; kept in the expansion's EEPROM as named lists (per craft, chosen by the vessel name) and sent to the master when armed. The frame and the storage are part of the design.
 
 ### 4.7 Under Study
 
-Explored at the owner's request (2026-12-26): E-42 checklists and E-43 the flight recorder, both now designed, and the checklists built (P01 CHECKLIST, expansion 0.7.0). VTOL (E-41) was dropped the same day.
+Explored at the owner's request (2026-12-26): E-42 checklists and E-43 the flight recorder, both now designed, and the checklists built (P01 CHECKLIST, expansion 0.7.0; OPS 1 from 0.12.0, and the recorder OPS 2). VTOL (E-41) was dropped the same day.
 
 **Checklists (E-42), study notes.** A checklist page on the expansion (proposed P01 CHECKLIST) steps through a list for a phase of flight. Each item is one of:
 
@@ -342,26 +346,33 @@ The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It 
 
 **Key count:** 32 switches (SW1–SW32, SWn at row (n − 1) div 8, column (n − 1) mod 8) and 1 rotary encoder (SW33), which is outside the matrix.
 
-**Until E-47 is built** the firmware (expansion 0.11.0) still has the 25-key DSKY layout and the functions below: the Rev A / B keyboard of 2026-12-24 had PROG, VERB, NOUN and the digits in the Apollo DSKY arrangement, with a function row on top, in a 4 × 7 matrix. The key functions of the new keyboard are in `Expansion_Interface_Design.md` §2.2 and §3.
+![Figure 7-2: Keyboard layout. The 32 keys with their matrix row and column, switch and LED numbers, the keycap colours and the encoder SW33](assets/Expansion_Keypad_Layout.png)
 
-**Key functions.** The functions below follow D6. The detailed mapping for the autopilot pages, with the rows of each page, is §7.6.
+*Figure 7-2: The keyboard to scale on the 21 mm grid, with each key's matrix position, switch (SWn) and LED (LEDn), and the keycap colours (`Expansion_Interface_Design.md` §8, question 6). Drawn by `assets/gen_expansion_diagrams.py`.*
+
+**Key functions** (expansion firmware 0.12.0; `Expansion_Interface_Design.md` §2.2). How they combine is §7.6. They replace the Rev A / B keyboard of 2026-12-24 (25 keys: PROG, VERB, NOUN and the digits in the Apollo DSKY arrangement under a function row, a 4 × 7 matrix) and its keying (expansion 0.1.0 to 0.11.0).
 
 | Key | Function |
 |-----|----------|
-| PROG | Select a program: an autopilot (ascent, aircraft, rover, orbital, landing) or an expansion program |
-| VERB / NOUN | VERB: `VERB nn [NOUN nn] ENTR`, a verb on any page (`Expansion_Verbs.md`; expansion 0.11.0). NOUN: NOUN and two digits highlight that row of the page; after VERB, they name a data noun |
-| 0–9, +, − | Numeric and sign entry |
-| CLR | Clear the current entry |
-| ENTR | Enter: confirm a value |
-| PRO | Proceed: engage or disengage the highlighted mode, arm or disarm a burn, flip a toggle, EXEC a planned burn, or execute the current verb (§7.6.2) |
-| KEY REL | Key release: dismiss the current prompt |
-| RSET | Reset: clear a fault or alarm shown on the expansion |
-| HOLD | Pause an expansion program and keep its state. Not the panel HOLD button |
-| MENU | Open the touch menu: brightness, layout, settings |
-| INFO | Show the extended parameters behind the current page |
-| MARK | Capture the current state: an orbit snapshot, a reference for a maneuver, or a rover waypoint. A rover mark goes to the master as command 0x60 (I2C spec §15.5) and on to Information Display 2's ROVER MAP (E-22) |
-| PAGE | Cycle the views the current program offers, for example a split page's graphic. Autopilot pages have one view |
-| ENC | Turn: move the highlight, or step the value of an open entry. Push: as ENTR; on a value row with no entry open, opens one holding the current value (D12, §7.6.3) |
+| A, B, C | The touch softkey above each on the banner: a view of the current page, or a shortcut (§8.2). Never a command to the vessel |
+| FAULT SUMM | Open SPEC 99, the fault summary |
+| SYS SUMM | Open SPEC 98, the systems summary |
+| ACK | Acknowledge the fault message: its flashing stops; a second ACK shows the next unacknowledged one |
+| MSG RESET | Clear the fault message line, the FAULT lamp and REFUSED. The message stays on FAULT SUMM |
+| INFO | The highlighted row's range, step, units and command, and the full text of the newest message |
+| PAGE | Cycle the page's views (the same views as A, B and C, in order) |
+| MENU | The touch menu (§8.3) |
+| MARK | Capture the current state: an orbit snapshot on SPEC 20, or a rover waypoint on OPS 91, which goes to the master as command 0x60 (I2C spec §15.5) and on to Information Display 2's ROVER MAP (E-22) |
+| HOLD | Freeze an expansion page's values. Not the panel HOLD button |
+| ITEM | Start a row entry: `ITEM n …` (§7.6.3) |
+| EXEC | Finish an ITEM entry. Alone, do the highlighted row's action; on OPS 30 and 35 with the EXEC row highlighted, commit the armed burn |
+| OPS | Start a change of program: `OPS nn PRO` |
+| SPEC | Start a special page: `SPEC nn PRO` |
+| 0–9, ., +, − | Digits, the decimal point and the signs. + and − also end an ITEM number and start its value |
+| RESUME | Go back: abandon the keying in progress; or answer no to a request; or close a SPEC and return to the OPS page |
+| CLEAR | Delete the last keystroke on the scratch pad; on an empty scratch pad, clear ERR |
+| PRO | Finish `OPS nn` or `SPEC nn`; answer yes to a request |
+| ENC | Turn: move the highlight, or step the value of an open entry. Push: open `ITEM n +value` holding the highlighted row's value, or send the open entry, as EXEC (D12) |
 
 ### 7.2 Matrix Wiring
 
@@ -435,156 +446,194 @@ The encoder is soldered to the keyboard PCB (SW33, above the RESUME key, outside
 | Panel | 3 mm cover; a 16 × 16 × 1.5 mm pocket in its back takes the encoder body (§5.3) |
 | Mounting | On the keyboard PCB; the bushing passes through the panel. No nut: the keyboard PCB's standoffs locate the encoder (owner, 2026-12-24; E-30). The nut was not rechecked with the pocket (1.5 mm of plate in front of the body) |
 
-### 7.6 Key Mapping (E-11)
+### 7.6 Keying and Pages (E-11, E-47)
 
-**This is the mapping of expansion 0.11.0 on the 25-key keyboard. E-47 replaces it when it is built (`Expansion_Interface_Design.md` §3).**
+The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in expansion firmware 0.12.0; the design and its reasons are `Expansion_Interface_Design.md` §3–§6. It replaces the highlight-and-PRO mapping of 2026-12-23 (E-11, expansion 0.1.0 to 0.11.0). The pages, their rows and every command are unchanged from it: the commands are those the Information Display 2 consoles send (§4.3), so the master needed no change for E-47. Earlier sections, the open items and the revision history keep the old names: P30 there is OPS 30 here, N09 is ITEM 9.
 
-Decided by the owner on 2026-12-23: the keys work an autopilot page by **highlight and PRO** (D11), the encoder stays (D12, E-20), the programs take **Apollo-flavoured numbers** (D13, E-19), and decimal values are typed with **fixed decimals** (D14). The owner also confirmed the detailed rules below (same day): an out-of-range entry is refused rather than clamped, PRO is refused while an entry is open, arming a P30 burn moves the highlight to EXEC, the encoder steps of §7.6.4, and the key lights of §7.6.5. The commands are those the Information Display 2 consoles send today (§4.3), so the master needs no new autopilot command; only the transport changes (E-10).
+#### 7.6.1 Programs and SPEC pages
 
-#### 7.6.1 Programs
+**OPS** opens a program, which replaces the page: `OPS nn PRO`, and `OPS PRO` for the index. **SPEC** opens a page over the current OPS page: `SPEC nn PRO`; RESUME closes it and returns to the OPS page with its highlight as it was, and a second `SPEC mm PRO` replaces the first. A SPEC takes the page body; the header, the status strip and the banner stay. An unknown number is ERR and nothing changes. The OPS and SPEC boxes in the header show what is up.
 
-| Program | Page | Status frame | Notes |
+| OPS | Page | Status frame | Notes |
 |:-:|---|:-:|---|
-| **P00** | Index: the program list, and every engaged autopilot mode | 0xAA | Shown at power-up |
-| **P11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
-| **P30** | ORBITAL (NODE, Ap, Pe, INC, CIRC burns) | 0xA8 | Apollo P30: external ΔV |
-| **P35** | RENDEZVOUS (MATCH PLANE, TRANSFER, KILL REL; APPR, HOLD AT), expansion 0.10.0 | 0xA8 | Apollo P35: transfer phase midcourse |
-| **P63** | LANDING (DESC, HOVR, BRAKE, ENTRY) | 0xA9 | Apollo P63: braking phase |
-| **P81** | AIRCRAFT | 0xA6 | No Apollo use |
-| **P91** | ROVER | 0xA7 | No Apollo use |
+| **0** | Index: every OPS program and SPEC (23 rows); EXEC opens the highlighted one | 0xAA | Shown at power-up |
+| **1** | CHECKLIST (§4.7, E-42) | — | |
+| **2** | RECORDER (§4.7, E-43) | — | |
+| **11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
+| **30** | ORBITAL (NODE, Ap, Pe, INC, CIRC burns) | 0xA8 | Apollo P30: external ΔV |
+| **35** | RENDEZVOUS (MATCH, TRANSFER, KILL REL; APPR, HOLD AT) | 0xA8 | Apollo P35: transfer phase midcourse |
+| **63** | LANDING (DESC, HOVR, BRAKE, ENTRY) | 0xA9 | Apollo P63: braking phase |
+| **81** | AIRCRAFT | 0xA6 | No Apollo use |
+| **91** | ROVER | 0xA7 | No Apollo use |
 
-The free decades take the expansion's own programs: P20, P21, P40 and P41 so far (§4.5); P5x and P7x stay free.
+OPS 3 (the sequencer, E-40), 12 (spaceplane ascent, E-45) and 82 (takeoff and landing, E-34, E-35) are planned (§4.6).
 
-- **To change program:** PROG, two digits, ENTR. While the digits are being typed the PROG box shows them flashing; KEY REL abandons the change. PROG then ENTR with no digits goes to P00. An unknown number lights OPR ERR and the program does not change.
-- **On P00:** the encoder or NOUN picks a program row, and PRO or ENTR opens it.
-- **The expansion never changes program by itself.** Engaged modes of other programs stay visible in the status strip across the top of every page (from the summary frame 0xAA and the flying autopilot's frame, I2C spec §15.5), so leaving P81 does not hide an engaged ALT.
+| SPEC | Page | Notes |
+|:-:|---|---|
+| **20–24** | ORBIT DATA, MANEUVER, ENTRY, SURFACE, DELTA-V | The expansion programs of §4.5 |
+| **26** | ACTION GROUPS | A group by KSP's number, or 1–40 within the master's control group, ON or OFF from Simpit's `CAGSTATUS`; EXEC toggles it (opcode 0x65) |
+| **27** | KEYS | Nine named KSP keys, or a key code and modifier (0x66). THR CUT and THR FULL are refused while an autopilot holds the throttle; the loads ask first |
+| **28** | CAMERA | A camera mode, or the next one (0x64) |
+| **40–42** | TRANSFER, TARGET, PLANE CHANGE | The expansion programs of §4.5 |
+| **55** | WARP | To the next Ap, Pe, node, SOI change or morning, or a time typed in minutes (0x63) |
+| **91** | VERSIONS | Every unit's firmware, from the master's versions frame 0xB5; RESTART the expansion (asks first) |
+| **98** | SYS SUMM | Resources, heat, CommNet, control, crew, stage and Δv, with LOW, HOT, WEAK and NO CONTROL (`Expansion_Interface_Design.md` §4.5) |
+| **99** | FAULT SUMM | The last 15 fault messages, newest first, with source and mission time, NEW or ACK (D15) |
+
+The commands on SPEC 26, 27, 28 and 55 reach KSP through the master (0.19.0 or later) only in flight with the KSP link up; EXEC sends, and again to repeat. Nothing on a SPEC flies the vessel. **The expansion never changes program by itself,** except by the menu's AUTO PROG setting (off by default): OPS 11 to OPS 30 when the ascent ends with an orbital burn armed, OPS 63 to SPEC 23 on touchdown. Engaged modes of other programs stay visible in the status strip across the top of every page (from the summary frame 0xAA and the flying autopilot's frame, I2C spec §15.5), so leaving OPS 81 does not hide an engaged ALT.
 
 #### 7.6.2 Rows
 
-Every autopilot page is a numbered list of rows, N01 upwards; the NOUN box always shows the highlighted row. A row is one of four kinds:
+Every page is a numbered list of rows, 1 upwards; the ITEM box shows the highlighted row. A row is one of four kinds, and its action is what `ITEM n EXEC`, or EXEC alone on the highlighted row, does:
 
-| Kind | Example | PRO | A value |
+| Kind | Example | Action (EXEC) | A value |
 |---|---|---|---|
-| **Mode** | P81 ALT | Engages the mode, capturing the current value, or disengages it | Optional: the setpoint |
-| **Setting** | P91 SLOPE | Nothing (OPR ERR) | Yes |
-| **Toggle** | P30 WARP | Flips it (AUTO / OFF, N / S, RETR / VERT) | No |
-| **Action** | P81 LVL | Does it | No |
+| **Mode** | OPS 81 ALT | Engages the mode, capturing the current value, or disengages it | Optional: the setpoint |
+| **Setting** | OPS 91 SLOPE | Nothing (ERR); EXEC is lit only where it acts | Yes |
+| **Toggle** | OPS 30 WARP | Flips it (AUTO / OFF, N / S, RETR / VERT) | No |
+| **Action** | OPS 81 LVL | Does it | No |
 
 Setting a value never engages a mode, and a value may be set whether or not its mode is engaged: an engaged mode retargets, an off mode keeps the value for later. This is the consoles' rule (Hold-Mode Autopilot §4.3).
 
-#### 7.6.3 Keys on an autopilot page
+#### 7.6.3 Keying
 
-| Key | Action |
+Everything typed shows on the **scratch pad**, the bottom line of the banner, as on the Shuttle: `OPS 30 PRO`, `ITEM 2 +120000 EXEC`. It is white while keyed and grey once sent, until the next keystroke; the key that started it (OPS, SPEC or ITEM) flashes until it is finished or abandoned.
+
+| Keys | Does |
 |---|---|
-| **ENC turn** | Moves the highlight up or down a row (it stops at the ends). While an entry is open, steps the value by the row's step instead |
-| **ENC push** | As ENTR. On a value row with no entry open, opens an entry holding the current value, so a value can be changed by push, turn, push without typing |
-| **NOUN** | NOUN and two digits highlight that row (the NOUN box flashes until the second digit). KEY REL abandons it |
-| **0–9** | Open an entry on the highlighted row, or add a digit to it. Digits fill from the right with the row's fixed decimals: on MACH (2 decimals) 5 shows 0.05, and a second 5 makes it 0.55. Digits beyond the row's length are refused (OPR ERR) |
-| **+ / −** | Set the sign of the entry, before or during the digits. Refused on unsigned rows |
-| **CLR** | Clears the entry's digits; the entry stays open |
-| **ENTR** | Sends the entry as the row's SET command. A value outside the row's range is not sent: it flashes and OPR ERR lights until CLR or KEY REL. The box shows the sent value in sky blue until the master echoes it, as on the consoles |
-| **PRO** | The row's PRO action (§7.6.2). Refused (OPR ERR) while an entry is open: ENTR first. A mode engage shows pending (cyan outline) until echoed; no echo within 3 s reverts it and the banner reads REFUSED, as on the consoles |
-| **KEY REL** | Abandons the open entry (the box returns to the echoed value), or an unfinished PROG or NOUN |
-| **RSET** | Clears OPR ERR, and the banner's disconnect reason or REFUSED |
-| **VERB** | Starts a verb on any page (`Expansion_Verbs.md`; expansion 0.11.0); OPR ERR while an entry, PROG or NOUN is being keyed |
-| **PAGE** | Cycles the page's views. Autopilot pages have one view; PAGE does nothing there |
-| **INFO** | Shows the highlighted row's range, step, units and command, and the full text of the last refusal or disconnect |
-| **MARK** | P91: marks a rover waypoint for the ROVER MAP (E-22). Other autopilot pages: nothing |
-| **HOLD** | Expansion programs only. It never acts on the panel HOLD or on an autopilot |
-| **MENU** | The touch menu (§8.3) |
+| `ITEM n +value EXEC` | Sets row n (its SET command). `−` in place of `+` for a negative value on a signed row: the sign is what ends the row number, so an unsigned value is typed with + |
+| `ITEM n EXEC` | Row n's action (§7.6.2) |
+| `ITEM n +v1 +v2 … EXEC` | Sets row n to v1, row n + 1 to v2, and so on (the Shuttle's item chaining); `++` skips a row. Every value is checked before any is sent |
+| `ITEM n` then a turn | Moves the highlight to row n |
+| `EXEC` alone | The highlighted row's action |
+| ENC turn | Moves the highlight a row (it stops at the ends); while an entry is open, steps the value by the row's step |
+| ENC push | Opens `ITEM n +current value` on the highlighted row; with an entry open, sends it, as EXEC. So a value is changed by push, turn, push without typing |
+| `CLEAR` | Deletes the last keystroke; on an empty scratch pad, clears ERR |
+| `RESUME` | Abandons the entry; with none, answers no to a request; with none, closes the SPEC. It never disarms or disconnects anything |
 
-There is still no A/P OFF on the expansion (D8). A mode is switched off with PRO on its row; P30's armed burn is aborted with PRO on its row (disarm), which is what the console's A/P OFF does on that page.
+**Values** are typed as written, with the point where it falls: `ITEM 10 +1.25 EXEC` sets OPS 81 MACH to 1.25; a whole number needs no point (D14). More decimals than the row's Dec., more digits than the row takes, a point on a whole-number row, or − on an unsigned row is **ERR** at the keystroke: ERR flashes on the scratch pad and the ERR lamp lights, and nothing is sent. A value outside the row's range is ERR when EXEC is pressed, and is not clamped.
+
+**Sent.** A value shows in sky blue until the master echoes it, as on the consoles. A mode engage shows pending (cyan outline) until echoed; no echo within 3 s reverts it, and REFUSED lights and goes on the message line. Values cannot be changed during BURNING (ERR).
+
+**PRO** finishes OPS and SPEC entries and answers **yes** to a request; it has no meaning on a row, so a hand reaching for PRO to finish a page change cannot arm a burn. **Requests** are questions on the fault message line, flashing amber with PRO flashing: `KILL REL FAR?` (OPS 35, opcode 0x47 payload 2), `MATCH FIRST?` (OPS 35, 0x62 payload 2), `CHECKLIST x.y OPEN` (on reaching orbit, a target within 2.3 km, entering the atmosphere from orbit and touchdown, while the phase's list has open items; PRO opens OPS 1 on it, RESUME dismisses it until the phase comes again), `LOAD?` (SPEC 27) and `RESTART?` (SPEC 91). While one waits PRO answers it whatever row is highlighted.
+
+**Other keys** on a page: INFO, PAGE, A, B and C change what is shown; MARK acts on OPS 91 and SPEC 20 only; HOLD only on the expansion's own pages, never on the panel HOLD or an autopilot; MENU opens the touch menu (§8.3).
+
+There is still no A/P OFF on the expansion (D8). A mode is switched off with EXEC on its row; an armed burn is disarmed with EXEC on its row.
 
 #### 7.6.4 Rows of each page
 
-Ranges, signs and decimals are the consoles' (InfoDisp `Screen_*_AP.ino`); the step is the encoder's per detent while an entry is open. Command codes are the consoles' opcodes (Hold-Mode Autopilot §8.1, Mission Autopilot §8, Ascent Autopilot Interface §4).
+Ranges, signs and decimals are the consoles' (InfoDisp `Screen_*_AP.ino`); Dec. is the most decimals a value may have; the step is the encoder's per detent while an entry is open. EXEC / SET gives the command a row's action sends and the command its value sends. Command codes are the consoles' opcodes (Hold-Mode Autopilot §8.1, Mission Autopilot §8, Ascent Autopilot Interface §4).
 
-**P11 ASCENT**
+**OPS 11 ASCENT**
 
-| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
 |:-:|---|---|---|---|:-:|:-:|---|---|
-| N01 | TGT Ap | Setting | 0 – 2 000 000 000 | m | 0 | — | 1 000 | — / 0x01 |
-| N02 | INC | Setting | 0 – 180 | ° | 1 | — | 0.5 | — / 0x02 |
-| N03 | LAUNCH | Toggle | N / S | — | — | — | — | 0x03 / — |
-| N04 | LOFT | Setting | 0.50 – 2.00 | — | 2 | — | 0.05 | — / 0x04 |
-| N05 | ROLL | Mode | −180 – 180 | ° | 0 | yes | 5 | 0x05 on at the set angle / off (1e9); ENTR sets the angle and turns roll hold on, as the console |
-| N06 | MAX-G | Setting | 0 – 20 (0 = off) | g | 1 | — | 0.1 | — / 0x06 |
-| N07 | ARM | Action | — | — | — | — | — | 0x10 arm / 0x11 disarm |
+| 1 | TGT Ap | Setting | 0 – 2 000 000 000 | m | 0 | — | 1 000 | — / 0x01 |
+| 2 | INC | Setting | 0 – 180 | ° | 1 | — | 0.5 | — / 0x02 |
+| 3 | LAUNCH | Toggle | N / S | — | — | — | — | 0x03 / — |
+| 4 | LOFT | Setting | 0.50 – 2.00 | — | 2 | — | 0.05 | — / 0x04 |
+| 5 | ROLL | Mode | −180 – 180 | ° | 0 | yes | 5 | 0x05 on at the set angle / off (1e9); a value sets the angle and turns roll hold on, as the console |
+| 6 | MAX-G | Setting | 0 – 20 (0 = off) | g | 1 | — | 0.1 | — / 0x06 |
+| 7 | ARM | Action | — | — | — | — | — | 0x10 arm / 0x11 disarm |
 
-**P30 ORBITAL**
+**OPS 30 ORBITAL**
 
-| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
 |:-:|---|---|---|---|:-:|:-:|---|---|
-| N01 | NODE | Mode (arm) | — (shows the node ΔV) | — | — | — | — | 0x40 / — |
-| N02 | Ap | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x41 / 0x48 |
-| N03 | Pe | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x42 / 0x49 |
-| N04 | INC | Mode (arm) | 0 – 180 | ° | 1 | — | 0.1 | 0x43 / 0x4A |
-| N05 | APPR | Mode | −20 – 5 (negative closes) | m/s | 1 | yes | 0.1 | 0x44 / 0x4B |
-| N06 | HOLD AT | Setting | 5 – 5 000 | m | 0 | — | 5 | — / 0x4C |
-| N07 | WARP | Toggle | AUTO / OFF | — | — | — | — | 0x4D / — |
-| N08 | STAGE | Toggle | AUTO / OFF | — | — | — | — | 0x4E / — |
-| N09 | EXEC | Action | — | — | — | — | — | 0x4F; reads WARP when a warp is ready, and a second PRO warps |
+| 1 | NODE | Mode (arm) | — (shows the node ΔV) | — | — | — | — | 0x40 / — |
+| 2 | Ap | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x41 / 0x48 |
+| 3 | Pe | Mode (arm) | 0 – 2 000 000 000 | m | 0 | — | 1 000 | 0x42 / 0x49 |
+| 4 | INC | Mode (arm) | 0 – 180 | ° | 1 | — | 0.1 | 0x43 / 0x4A |
+| 5 | CIRC | Mode (arm) | — (shows the apsis height) | — | — | — | — | 0x45 / — (E-33) |
+| 6 | CIRC AT | Toggle | Ap / Pe; starts at the next apsis (Ap when sub-orbital, Pe when hyperbolic) | — | — | — | — | Kept on the expansion, sent with CIRC |
+| 7 | WARP | Toggle | AUTO / OFF | — | — | — | — | 0x4D / — |
+| 8 | STAGE | Toggle | AUTO / OFF | — | — | — | — | 0x4E / — |
+| 9 | EXEC | Action | — | — | — | — | — | 0x4F; reads WARP when a warp is ready, and EXEC again warps |
 
-Arming is the first step and EXEC the second, as on the console (Mission Autopilot §4.2): PRO on NODE, Ap, Pe or INC arms that burn and fills the plan, and the highlight then moves to N09 EXEC, so the second PRO is on the row that commits. PRO on an armed burn row disarms it. Values cannot be changed during BURNING (OPR ERR).
+**OPS 35 RENDEZVOUS** (E-31, E-32, E-38; master 0.18.0)
 
-**P63 LANDING**
-
-| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
 |:-:|---|---|---|---|:-:|:-:|---|---|
-| N01 | DESC | Mode | −50 – 20 | m/s | 1 | yes | 0.5 | 0x50 / 0x58 |
-| N02 | HOVR | Mode | 2 – 5 000 (radar) | m | 0 | — | 5 | 0x51 / 0x59 |
-| N03 | BRAKE | Mode (arm) | — (shows the ignition altitude) | — | — | — | — | 0x52 / — |
-| N04 | ENTRY | Mode | −30 – 40 (angle of attack) | ° | 0 | yes | 1 | 0x53 / 0x5C |
-| N05 | ATT REF | Toggle | RETR / VERT | — | — | — | — | 0x5E / — |
-| N06 | TWR | Setting | 0 – 20 (0 = measured) | — | 2 | — | 0.05 | — / 0x5A |
-| N07 | MARGIN | Setting | 0 – 5 000 | m | 0 | — | 10 | — / 0x5B |
-| N08 | ROLL | Setting | −180 – 180 (ENTRY roll) | ° | 0 | yes | 5 | — / 0x5D |
+| 1 | MATCH | Mode (arm) | — (shows the relative inclination) | — | — | — | — | 0x46 / — |
+| 2 | MATCH AT | Toggle | AN / DN; starts at the sooner node | — | — | — | — | Kept on the expansion, sent with MATCH |
+| 3 | TRANSFER | Mode (arm) | — (armed: the time to the burn and the planned closest approach) | — | — | — | — | 0x62 / — |
+| 4 | KILL REL | Mode (arm) | — (the straight-line closest approach and its time) | — | — | — | — | 0x47 / — |
+| 5 | APPR | Mode | −20 – 5 (negative closes) | m/s | 1 | yes | 0.1 | 0x44 / 0x4B |
+| 6 | HOLD AT | Setting | 5 – 5 000 | m | 0 | — | 5 | — / 0x4C |
+| 7 | WARP | Toggle | AUTO / OFF | — | — | — | — | 0x4D / — |
+| 8 | STAGE | Toggle | AUTO / OFF | — | — | — | — | 0x4E / — |
+| 9 | EXEC | Action | — | — | — | — | — | 0x4F, as OPS 30 |
 
-**P81 AIRCRAFT**
+OPS 30 and 35 drive the one burn executor: arming on one clears the other's, WARP and STAGE are one setting on both, and each page's title says when a burn is armed on the other. Arming is the first step and EXEC the second, as on the console (Mission Autopilot §4.2): `ITEM 2 EXEC` (or EXEC on a burn row) arms that burn and fills the plan, and the highlight moves to row 9, EXEC. The **EXEC key flashes** while the armed burn waits for its commit and the hint reads `EXEC: enable the burn`; EXEC then commits it. EXEC on an armed burn row disarms it. TRANSFER's DONE arms KILL REL on the master, and the highlight goes to EXEC.
 
-| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+**OPS 63 LANDING**
+
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
 |:-:|---|---|---|---|:-:|:-:|---|---|
-| N01 | ATT | Mode | −45 – 45 | ° | 1 | yes | 0.5 | 0x20 / 0x28 |
-| N02 | AOA | Mode | −10 – 25 | ° | 1 | yes | 0.5 | 0x21 / 0x29 |
-| N03 | V/S | Mode | −100 – 100 | m/s | 0 | yes | 1 | 0x22 / 0x2A |
-| N04 | ALT | Mode | 0 – 70 000 | m | 0 | — | 100 | 0x23 / 0x2B |
-| N05 | GS | Mode | 1 – 10 | ° | 1 | — | 0.1 | 0x15 / 0x16 |
-| N06 | ROLL | Mode | −60 – 60 | ° | 1 | yes | 1 | 0x24 / 0x2C |
-| N07 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x25 / 0x2D |
-| N08 | NAV | Mode | — (shows the target bearing) | — | — | — | — | 0x14 / — |
-| N09 | IAS | Mode | 20 – 1 500 | m/s | 0 | — | 5 | 0x26 / 0x2E |
-| N10 | MACH | Mode | 0.10 – 6.00 | — | 2 | — | 0.01 | 0x27 / 0x2F |
-| N11 | LVL | Action | — | — | — | — | — | 0x13 |
+| 1 | DESC | Mode | −50 – 20 | m/s | 1 | yes | 0.5 | 0x50 / 0x58 |
+| 2 | HOVR | Mode | 2 – 5 000 (radar) | m | 0 | — | 5 | 0x51 / 0x59 |
+| 3 | BRAKE | Mode (arm) | — (shows the ignition altitude) | — | — | — | — | 0x52 / — |
+| 4 | ENTRY | Mode | −30 – 40 (angle of attack) | ° | 0 | yes | 1 | 0x53 / 0x5C |
+| 5 | ATT REF | Toggle | RETR / VERT | — | — | — | — | 0x5E / — |
+| 6 | TWR | Setting | 0 – 20 (0 = measured) | — | 2 | — | 0.05 | — / 0x5A |
+| 7 | MARGIN | Setting | 0 – 5 000 | m | 0 | — | 10 | — / 0x5B |
+| 8 | ROLL | Setting | −180 – 180 (ENTRY roll) | ° | 0 | yes | 5 | — / 0x5D |
+
+**OPS 81 AIRCRAFT**
+
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| 1 | ATT | Mode | −45 – 45 | ° | 1 | yes | 0.5 | 0x20 / 0x28 |
+| 2 | AOA | Mode | −10 – 25 | ° | 1 | yes | 0.5 | 0x21 / 0x29 |
+| 3 | V/S | Mode | −100 – 100 | m/s | 0 | yes | 1 | 0x22 / 0x2A |
+| 4 | ALT | Mode | 0 – 70 000 | m | 0 | — | 100 | 0x23 / 0x2B |
+| 5 | GS | Mode | 1 – 10 | ° | 1 | — | 0.1 | 0x15 / 0x16 |
+| 6 | ROLL | Mode | −60 – 60 | ° | 1 | yes | 1 | 0x24 / 0x2C |
+| 7 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x25 / 0x2D |
+| 8 | NAV | Mode | — (shows the target bearing) | — | — | — | — | 0x14 / — |
+| 9 | IAS | Mode | 20 – 1 500 | m/s | 0 | — | 5 | 0x26 / 0x2E |
+| 10 | MACH | Mode | 0.10 – 6.00 | — | 2 | — | 0.01 | 0x27 / 0x2F |
+| 11 | LVL | Action | — | — | — | — | — | 0x13 |
 
 HDG wraps on the encoder (359 → 0). Modes in a group stay exclusive on the master (ATT, AOA, V/S, ALT, GS; ROLL, HDG, NAV; IAS, MACH).
 
-**P91 ROVER**
+**OPS 91 ROVER**
 
-| Row | Name | Kind | Range | Units | Dec. | Signed | Step | PRO / SET |
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
 |:-:|---|---|---|---|:-:|:-:|---|---|
-| N01 | CRUISE | Mode | −10 – 60 | m/s | 1 | yes | 0.5 | 0x30 / 0x33 |
-| N02 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x31 / 0x34 |
-| N03 | TGT | Mode | — (shows the target bearing) | — | — | — | — | 0x32 / — |
-| N04 | FOLLOW | Mode | 5 – 500 (range) | m | 0 | — | 5 | 0x38 / 0x39 |
-| N05 | SPEED | Setting | 1 – 60 (cruise cap) | m/s | 1 | — | 0.5 | — / 0x35 |
-| N06 | SLOPE | Setting | 5 – 45 | ° | 0 | — | 1 | — / 0x36 |
-| N07 | ROLL | Setting | 5 – 60 | ° | 0 | — | 1 | — / 0x37 |
-| N08 | STOP | Setting | 2 – 200 | m | 0 | — | 1 | — / 0x3A |
+| 1 | CRUISE | Mode | −10 – 60 | m/s | 1 | yes | 0.5 | 0x30 / 0x33 |
+| 2 | HDG | Mode | 0 – 359 | ° | 0 | — | 1 | 0x31 / 0x34 |
+| 3 | TGT | Mode | — (shows the target bearing) | — | — | — | — | 0x32 / — |
+| 4 | FOLLOW | Mode | 5 – 500 (range) | m | 0 | — | 5 | 0x38 / 0x39 |
+| 5 | SPEED | Setting | 1 – 60 (cruise cap) | m/s | 1 | — | 0.5 | — / 0x35 |
+| 6 | SLOPE | Setting | 5 – 45 | ° | 0 | — | 1 | — / 0x36 |
+| 7 | ROLL | Setting | 5 – 60 | ° | 0 | — | 1 | — / 0x37 |
+| 8 | STOP | Setting | 2 – 200 | m | 0 | — | 1 | — / 0x3A |
 
 #### 7.6.5 Key lights
 
-The per-key RGB (§7.3) shows which keys do something now, within the brightness cap (E-02).
+The per-key RGB (§7.3) shows which keys do something now, within the brightness cap (E-02), which covers all 32 LEDs (`Expansion_Interface_Design.md` §6).
 
 | Key | Lit |
 |---|---|
-| PRO | Green: the highlighted row's mode is engaged (PRO disengages). White: PRO would engage, arm, flip or act. Cyan: a PRO is awaiting its echo. Off: no PRO action on this row |
-| ENTR | Amber while an entry is open |
-| 0–9, +, − | White while the highlighted row takes a value; the sign keys only on signed rows |
-| CLR, KEY REL | White while an entry, PROG or NOUN is open |
-| RSET | Amber, flashing, while OPR ERR, REFUSED or a disconnect reason stands |
-| PROG, NOUN | Flashing while their digits are being typed |
-| VERB, HOLD, PAGE, MARK | Off on the autopilot pages, except MARK on P91 |
-| MENU, INFO | Dim white |
+| EXEC | White when it would act on the highlighted row; flashing white while an armed burn waits for its commit; amber while an ITEM entry is open; green while the row's mode is engaged |
+| PRO | Flashing amber while a request waits; flashing white while an OPS or SPEC entry is open; otherwise off |
+| ITEM, OPS, SPEC | Flashing while their entry is being keyed; dim otherwise |
+| 0–9, ., +, − | White while the highlighted row takes a value, or while anything is being keyed; . only on rows with decimals; − only on signed rows (and after an ITEM number, to start a value) |
+| CLEAR | White while anything is being keyed or ERR stands |
+| RESUME | White while anything is being keyed, a SPEC is up or a request waits |
+| FAULT SUMM | Amber, flashing, while the message line holds a NEW message; steady amber while it holds an acknowledged one; dim otherwise |
+| ACK | Amber while a message is NEW; dim otherwise |
+| MSG RESET | Amber while the message line holds a message, REFUSED stands or a checklist caution is lit; dim otherwise |
+| A, B, C | White when their softkey is labelled; off when blank |
+| SYS SUMM | Dim; amber while a SYS SUMM row is LOW, WEAK or HOT |
+| MARK | White on OPS 91 and SPEC 20 only |
+| HOLD | Green while an expansion page is held; dim on the pages it acts on |
+| PAGE | Dim on OPS 2, and on OPS 1 with a list open |
+| INFO, MENU | White while open; dim otherwise |
+
+The touch menu's LAMP TEST lights every key white for 3 s, then each in turn, in the LED chain's order.
 
 ---
 
@@ -598,31 +647,34 @@ The display runs in landscape (D7), the panel's native orientation, as on the ma
 
 ### 8.2 Pages
 
-The one screen shows the page you work with. Every page has the same frame: the PROG / VERB / NOUN indicators, the status lamps (OPR ERR among them, §7.6.3) and the status strip of every engaged autopilot mode across the top, and the page body below.
+The one screen shows the page you work with. Every page has the same frame (`Expansion_Interface_Design.md` §4): the status strip of every engaged autopilot mode across the top; a header with six lamps on the left (UPLINK ACTY, COMP ACTY, RESUME, FAULT, ERR, REFUSED), the title, and the OPS, SPEC and ITEM boxes on the right (lit green when they hold a value, flashing while keyed); the page body; and the banner at the bottom, with the three softkeys over keys A, B and C on the left and, on the right, the fault message line above the scratch pad (§7.6.3).
 
 | Page | Body |
 |------|------|
-| **P00 index** | The program list: the autopilots and the expansion programs |
-| **Autopilot pages** | The selected autopilot's modes, setpoints and status, and the disconnect reason, like today's consoles. Every mode and setpoint is numbered (N01, N02, …) so that NOUN plus two digits jumps to it |
-| **Expansion program pages** | The program's data registers. A program with a graphic of its own (a transfer planner, for example) splits the page: registers on the left, graphic on the right. PAGE cycles its views |
+| **OPS 0, the index** | Every OPS program and SPEC |
+| **Autopilot pages** | The selected autopilot's modes, setpoints and status, like today's consoles, numbered in an ITEM column (1, 2, …) so that `ITEM n` reaches each, with the instrument panel on the right (E-44). A disconnect reason is a fault message (D15) |
+| **SPEC pages** | Over the OPS page: the expansion programs' data rows (a split page where a program has a graphic of its own), the pages that send KSP commands, VERSIONS, SYS SUMM and FAULT SUMM (§7.6.1) |
+| **OPS 1, OPS 2** | The checklists and the flight recorder (§4.7) |
 
-A DSKY-style layout (PROG, VERB and NOUN boxes, registers R1–R3, status lamps) is available to the expansion programs that ask for it. Program numbers: §7.6.1.
+**Lamps.** UPLINK ACTY: a command queued for the master or awaiting its echo; COMP ACTY: the master sent KSP a command in the last 200 ms; RESUME: a SPEC is up; FAULT: a message not cleared with MSG RESET, flashing until ACK; ERR: a bad entry; REFUSED: the master did not echo a command.
 
-**Status (2026-12-24).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED; six from 0.11.0, with COMP ACTY and PROG), PROG / VERB / NOUN boxes, the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET. 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
+**Softkeys.** Labelled for the page; a key or a tap does the same, and they only change what is shown: NOW and PANEL on the autopilot pages, and C a SPEC shortcut (OPS 11 → SPEC 24, 30 → 20, 35 → 41, 63 → 23); OPS and SPEC on the index; INDEX and LIST on OPS 1; SUMMARY, EVENTS and GRAPHS on OPS 2; NEWEST on SPEC 99. A blank softkey does nothing.
+
+**Status (2026-12-24, with 0.12.0's changes).** Drawn by `Software/KCMk1_Expansion` 0.2.0 (`screen.cpp`): the status strip, lamps (UPLINK ACTY, KEY REL, OPR ERR, REFUSED; six from 0.11.0, with COMP ACTY and PROG; from 0.12.0 the six above), the boxes (PROG / VERB / NOUN until 0.11.0; OPS / SPEC / ITEM from 0.12.0), the numbered rows with state, value and range, INFO, and the banner, which holds a disconnect reason until RSET (from 0.12.0 the fault message line, cleared by MSG RESET). 0.3.0 adds the NOW column (each row's live value from the expansion's Simpit link, beside its target) and the vessel on the status strip (§6). Host renders: `tools/host_build.py --test --shots <folder>`.
 
 ### 8.3 Touch
 
-Touch is secondary: settings (brightness, layout), the MENU key's menus, and soft buttons for functions that do not warrant a hard key. Flight-critical actions always have a key.
+Touch is secondary: settings (brightness, layout), the MENU key's menus, and the softkeys over keys A, B and C. Flight-critical actions always have a key.
 
 **Built (expansion firmware 0.4.0, 2026-12-24).** Nothing on the touch screen flies the vessel or sends a command to the master.
 
 | | |
 |---|---|
 | MENU | Opens and closes the menu, which covers the page body. Any other key closes it and then does its own work, so a key never goes unseen behind it |
-| Programs | Six buttons, P00 to P91: open that page, as PROG nn ENTR |
+| Programs | Seven buttons, OPS 0, 11, 30, 35, 63, 81 and 91: open that program, as `OPS nn PRO` |
 | Settings | Key lights and panel brightness, as a percentage of the master's levels (the key lights stay under the 0.9 A cap of §5.2); the encoder's direction; the right side: instruments, the NOW column, or the range only (the "layout" setting; instruments from 0.9.0); tap on rows on or off; DEFAULTS. Kept in the Teensy's EEPROM |
 | Status | Firmware, the master and KSP links, keypad and touch present, the key light draw; LAMP TEST (every key white for 3 s); CLOSE |
-| On a page | A tap on a row moves the highlight there, as NOUN nn, never while PROG, NOUN or an entry is open |
+| On a page | A tap on a row moves the highlight there, as `ITEM n` and a turn, never while anything is being keyed. A tap on a softkey does what its key A, B or C does (0.12.0) |
 
 The FT5316 is read through the expansion's own local-bus driver, which also serves the TCA8418, so one driver owns pins 4 and 5; both run on the main thread and never overlap.
 
@@ -664,7 +716,7 @@ Every graphic of §8.4 is now built. The Technical Information Manual's chapter 
 
 | Address | Device | Bus | Notes |
 |---------|--------|-----|-------|
-| 0x15 | Expansion Teensy 4.1 | EXT | Proposed. It follows the display carriers (0x10–0x14) so that logs and tools never show two devices at one address |
+| 0x15 | Expansion Teensy 4.1 | EXT | Defined in I2C spec §15.5. It follows the display carriers (0x10–0x14) so that logs and tools never show two devices at one address |
 | 0x34 | TCA8418 keypad scanner | Local | Fixed by the part |
 | 0x38 | FT5316 touch controller | Local | Fixed by the part, as on the 7" displays |
 
@@ -676,14 +728,14 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 
 | Direction | Frame | When |
 |---|---|---|
-| Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the program on screen, commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
+| Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the page on screen (the OPS program, the data SPECs 20–24 and 40–42 by their number, other SPECs as 100 + their number), commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
 | Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
-| Master → expansion | Summary 0xAA and the full status frame for the program on screen (P11 0xA5, P30 0xA8, P63 0xA9, P81 0xA6, P91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
+| Master → expansion | Summary 0xAA and the full status frame for the program on screen (OPS 11 0xA5, OPS 30 and 35 0xA8, OPS 63 0xA9, OPS 81 0xA6, OPS 91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 | Master → expansion | Panel state 0xA3 (the checklists, master 0.16.0) | Every 100 ms, demo included |
-| Master → expansion | Versions 0xB5: the firmware versions the master knows, for V91 (master 0.19.0) | On finding it, then every 2 s |
+| Master → expansion | Versions 0xB5: the firmware versions the master knows, for SPEC 91 (master 0.19.0) | On finding it, then every 2 s |
 
-- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from P91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22). **0x63 WARP_TO, 0x64 CAMERA, 0x65 ACTION_GROUP, 0x66 KEY** are the verbs' commands to KSP (V55, V28 / V29, V26 / V38, V27), sent only in flight (master 0.19.0, E-46).
+- **Commands** are the consoles' opcodes, through the master's same handler and rules. 0x12 (A/P OFF) is ignored from the expansion (D8). **0x60 MARK** is new: a rover waypoint from OPS 91, which the master acknowledges and counts for Information Display 2's ROVER MAP (master 0.15.0, E-22). **0x63 WARP_TO, 0x64 CAMERA, 0x65 ACTION_GROUP, 0x66 KEY** are the commands to KSP of SPEC 55, 28, 26 and 27 (the verbs V55, V28 / V29, V26 / V38 and V27 until 0.11.0), sent only in flight (master 0.19.0, E-46).
 - **EXT_INT_1** (expansion → master) is low while a command is queued. **EXT_INT_2** stays spare.
 - **Bus:** 400 kHz, as the main bus, with a build flag for 100 kHz should the bench check fail (E-13).
 - **If the expansion stops answering** (three failed reads), the master treats it as absent, stops writing, and probes every 5 s. Its absence at boot is not an error.
@@ -700,13 +752,13 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
 | E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0, the touch menu of §8.3 in 0.4.0 (2026-12-24). Firmware done for the autopilot console; the expansion programs are E-15 | Firmware |
-| E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14) | — |
+| E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14); the keying replaced by E-47, the pages and rows kept | — |
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable, the main enclosure's patch cord and the 30 cm lead of the expansion's Adafruit 4215): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
 | E-15 | Closed: the program list is built (§4.5). First set (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET. Second set (owner, 2026-12-26; firmware 0.6.0): P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE (to an inclination or into a target's plane). A later program is a new item | — |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds (accepted by the owner, 2026-12-26). Still to do: Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
-| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (25 per keyboard). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
+| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (32 per keyboard from Rev C, single legends; colours per Figure 7-2). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
@@ -736,7 +788,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-44 | Page graphics: Shuttle-style instruments beside the rows of the autopilot pages and the expansion programs (owner, 2026-12-27). Design `Expansion_Page_Graphics.md` 0.5. Built in expansion 0.9.0 (`panels.cpp`): a panel at the right of P11, P20–P24, P30, P40–P42, P63, P81 and P91; RIGHT SIDE setting INSTRUMENTS (default) / NOW COLUMN / RANGE ONLY; P22 plots the flown path against the Information Display's re-entry corridor and, below 1,000 m/s and 25 km, a TERMINAL scale with the chute bands; a `CHUTE FAST` caution, warning only. The corridor and the chute limits are shared with the Information Display and Annunciator (KerbalDisplayCommon 3.14.0) | Built (0.9.0) |
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1 | Design done |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The master options V46, V48, V49 and V97 are still to build | Built; master options to come |
-| E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` 0.5: questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered; to be built. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). When accepted it replaces D11, D14 and the keying of §7 and §8; the master is unchanged | Design |
+| E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` (0.9): questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 17). **Built** in expansion firmware 0.12.0 (2026-12-29; the master unchanged): D11–D16, §7.1, §7.6 and §8.2–8.3 describe it (spec 0.51). Still to do: the keycap legend art (E-17) and bench check 14 in the expansion README | Built |
 
 ---
 
@@ -804,3 +856,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.48 | 2026-12-29 | The boards for E-47 released: keyboard Rev C and main board Rev D (exports of 2026-12-28). **§5.1–5.3:** board revisions, the 32-key LED power (the backlight cap is now required), the panel as revised. **§7.1–7.5:** the 4 × 8 keyboard, matrix, LED chain, the new CN1 pinout, BOM (SW1–SW32, D1–D32, LED1–LED32, C1–C33, SW33, R1–R5, C34, C35) and encoder; §7.6 marked as the 0.11.0 mapping |
 | 0.49 | 2026-12-29 | The owner's re-exports of 2026-12-29, released at the same revisions: the keyboard on 2 layers (§5.1, §7.4); connector pins 5 and 6 swapped at both ends, LED_DOUT now on pin 5 (§7.3, §7.4) |
 | 0.50 | 2026-12-29 | **§5.3:** the shells for the 32-key panel from the owner's `KerbSKY Complete.step` of 2026-12-29: Cover Rev B, Base Rev B, Back Rev D, final assembly Rev C; eight shell screws and inserts (the centre boss is gone); the keyboard's 30 mm standoffs are 94868A181 with M3 × 10 screws; the display frame is 174.3 × 106 outside (was given as 102) |
+| 0.51 | 2026-12-29 | **E-47 built** (expansion 0.12.0). **§2.1:** D11 OPS, SPEC and ITEM keying; D12 the encoder's push as EXEC; D13 OPS numbers and SPEC pages; D14 a decimal key; D15 the fault message line; D16 one interface. **§4.5–4.6:** the expansion programs are SPEC pages; the planned modes by OPS program. **§7.1:** the key functions of the 4 × 8 keyboard; Figure 7-2, the keyboard layout redrawn for 4 × 8. **§7.6** rewritten for the keying: programs and SPECs, rows, keying, rows of each page (OPS 30 brought up to date with CIRC and CIRC AT, and OPS 35 added), key lights. **§8.2–8.3:** the header, lamps, banner, softkeys and the menu. **§9:** the page byte and SPEC numbers. E-47 closed; E-17 32 keycaps |
