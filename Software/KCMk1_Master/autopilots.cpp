@@ -74,6 +74,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       bpIngestHasTarget(g_hasTarget);
       hpIngestFlightStatus(m.vesselType, m.vesselSituation, m.hasTarget());
       lpIngestFlightStatus(m.vesselType, m.vesselSituation);
+      if (!g_hasTarget) lpIngestTarget(false, 0, 0, 0);
       loIngestFlightStatus(m.vesselSituation);
       break;
     }
@@ -148,6 +149,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       hpIngestAttitude(m.heading, m.pitch, m.roll, m.surfaceVelocityHeading, m.surfaceVelocityPitch);
       bpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
       lpIngestAttitude(m.heading, m.pitch, m.roll, m.orbitalVelocityHeading, m.orbitalVelocityPitch);
+      lpIngestSrfVel(m.surfaceVelocityHeading, m.surfaceVelocityPitch);
       ptIngestAttitude(m.heading, m.pitch, m.roll);
       break;
     }
@@ -214,6 +216,7 @@ void autopilotsIngest(byte type, const byte *msg, byte size) {
       float tvHdg = m.velocityHeading + 180.0f; if (tvHdg >= 360.0f) tvHdg -= 360.0f;
       hpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance, opening);
       bpIngestTarget(g_hasTarget, m.distance, m.velocity, m.heading, m.pitch, tvHdg, -m.velocityPitch);
+      lpIngestTarget(g_hasTarget, m.heading, m.pitch, m.distance);
       break;
     }
     case MANEUVER_MESSAGE: {

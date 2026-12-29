@@ -69,7 +69,7 @@ static const uint8_t IDL_LEN_AIRCRAFT  = 48;   // grew from 44: gs angle (Missio
 static const uint8_t IDL_LEN_ROVER     = 36;   // grew from 28: followRange, stopDist
 static const uint8_t IDL_LEN_ORBITAL   = 60;     // 0.18.0: floats [11] [12], the closest approach; the expansion takes all 60
 static const uint8_t IDL_LEN_ORBITAL_ID = 52;    // the Information Displays take the first 52 (their check is == 52 before 1.30.0)
-static const uint8_t IDL_LEN_LANDING   = 52;     // 0.21.0: floats [9] MAIN AT, [10] GEAR AT (E-39); the expansion takes all 52
+static const uint8_t IDL_LEN_LANDING   = 64;     // 0.21.0: floats [9] MAIN AT, [10] GEAR AT (E-39); 0.22.0: [11] APPR SPD, [12] TGT distance, [13] TGT tilt (E-36); the expansion takes all 64
 static const uint8_t IDL_LEN_LANDING_ID = 44;    // the Information Displays take the first 44 (their check is == 44)
 static const uint8_t IDL_LEN_SUMMARY   = 9;    // the expansion's
 static const uint8_t IDL_LEN_SUMMARY_ID = 10;  // the displays': + the MARK count (0.15.0)
@@ -108,7 +108,9 @@ enum {
   IDL_CMD_SET_DESC_RATE = 0x58, IDL_CMD_SET_HOVR_ALT, IDL_CMD_SET_TWR, IDL_CMD_SET_MARGIN, IDL_CMD_SET_ENTRY_AOA, IDL_CMD_SET_ENTRY_ROLL,
   IDL_CMD_SET_ATT_REF = 0x5E,
   // Landing options (0.21.0, Expansion_Autopilot_Modes.md §4.7): from the expansion
-  IDL_CMD_ENGAGE_AUTO_CHUTE = 0x54, IDL_CMD_ENGAGE_AUTO_GEAR = 0x55, IDL_CMD_SET_MAIN_AT = 0x56, IDL_CMD_SET_GEAR_AT = 0x57
+  IDL_CMD_ENGAGE_AUTO_CHUTE = 0x54, IDL_CMD_ENGAGE_AUTO_GEAR = 0x55, IDL_CMD_SET_MAIN_AT = 0x56, IDL_CMD_SET_GEAR_AT = 0x57,
+  // Landing TGT (0.22.0, Expansion_Autopilot_Modes.md §10.6): from the expansion
+  IDL_CMD_ENGAGE_TGT = 0x5F, IDL_CMD_SET_APPR_SPD = 0x61
 };
 
 static uint8_t  g_idlLastSeq    = 0;
@@ -149,6 +151,7 @@ static bool idlEngages(uint8_t op, float v) {
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC: case IDL_CMD_ENGAGE_APPR:
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE: case IDL_CMD_ENGAGE_ENTRY:
+    case IDL_CMD_ENGAGE_TGT:
       return v != 0.0f;
   }
   return false;
@@ -162,6 +165,7 @@ static bool idlUsesThrottle(uint8_t op) {
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC:
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE:
+    case IDL_CMD_ENGAGE_TGT:              // HOVR, when nothing flies the vertical
       return true;
   }
   return false;
@@ -261,6 +265,8 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_SET_ENTRY_AOA:   lpSetEntryAoa(v); break;
     case IDL_CMD_SET_ENTRY_ROLL:  lpSetEntryRoll(v); break;
     case IDL_CMD_SET_ATT_REF:     lpSetAttRef(v != 0.0f); break;
+    case IDL_CMD_ENGAGE_TGT:      lpEngageTgt((uint8_t)(v + 0.5f)); break;   // bits: on, BESIDE, FAR confirmed
+    case IDL_CMD_SET_APPR_SPD:    lpSetApprSpd(v); break;
     case IDL_CMD_ENGAGE_AUTO_CHUTE: loArmChute(v != 0.0f); break;   // A/P INHIB refused there; HOLD is not released: it flies nothing
     case IDL_CMD_ENGAGE_AUTO_GEAR:  loArmGear(v != 0.0f); break;
     case IDL_CMD_SET_MAIN_AT:     loSetMainAt(v); break;
@@ -393,10 +399,10 @@ static uint8_t idlBuildLanding(uint8_t *st) {
   memset(st, 0, IDL_LEN_LANDING);
   st[0] = IDL_SYNC_LANDING;
   st[1] = idlLandingFlags(s);
-  st[2] = s.mode; st[3] = s.entry ? 1 : 0; st[4] = s.reason; st[5] = s.reasonAge; st[6] = s.accelSource;
+  st[2] = s.mode; st[3] = (uint8_t)((s.entry ? 1 : 0) | s.tgt); st[4] = s.reason; st[5] = s.reasonAge; st[6] = s.accelSource;
   st[7] = loFlags();                               // 0.21.0: AUTO CHUTE / AUTO GEAR (E-39)
-  float f[11] = { s.descRate, s.hovrAlt, s.twrOverride, s.margin, s.entryAoa, s.entryRoll, s.ignitionAlt, s.accelEst, s.cmdThrottle,
-                  loMainAt(), loGearAt() };
+  float f[14] = { s.descRate, s.hovrAlt, s.twrOverride, s.margin, s.entryAoa, s.entryRoll, s.ignitionAlt, s.accelEst, s.cmdThrottle,
+                  loMainAt(), loGearAt(), s.apprSpd, s.tgtDist, s.tgtTilt };
   memcpy(&st[8], f, sizeof(f));
   return IDL_LEN_LANDING;
 }

@@ -180,8 +180,8 @@ static void testDisarm(Bench &b) {
   uint8_t f[IDL_FRAME_MAX];
   uint8_t n = idlBuildFrame(0xA9, f);
   float mainAt, gearAt; memcpy(&mainAt, f + 44, 4); memcpy(&gearAt, f + 48, 4);
-  CHECK(n == 52 && f[7] == (LO_CHUTE_ARMED | LO_DROGUE_FIRED | LO_GEAR_ARMED) && mainAt == 1200.0f && gearAt == 200.0f,
-        "landing frame: 52 bytes, byte 7 both armed and the drogue out, MAIN AT and GEAR AT in floats 9 and 10");
+  CHECK(n == 64 && f[7] == (LO_CHUTE_ARMED | LO_DROGUE_FIRED | LO_GEAR_ARMED) && mainAt == 1200.0f && gearAt == 200.0f,
+        "landing frame: 64 bytes (52 in 0.21.0), byte 7 both armed and the drogue out, MAIN AT and GEAR AT in floats 9 and 10");
   b.rig.id2.cmds.clear(); runFor(300);
   const auto *ld = b.rig.id2.lastFrame(0xA9);
   CHECK(ld && ld->size() == 44 && (*ld)[7] == (LO_CHUTE_ARMED | LO_DROGUE_FIRED | LO_GEAR_ARMED), "Information Display 2 gets the first 44, byte 7 included");
