@@ -415,6 +415,75 @@ static void pageAircraft() {
   if (part(6, "key")) { T(F12(), 658, 526, "cyan: target engaged", TFT_CYAN); TR(F12(), 1008, 526, "green: now", TFT_GREEN); }
 }
 
+// P82 TAKEOFF & LANDING (0.17.0, E-35, E-34; Expansion_Autopilot_Modes.md §6.7, §8.8): the runway
+// from above, threshold left, with the vessel on it (along and across, from the 0xA2 frame); the
+// slope from the side with the slope error; TOGA's and LAND's phases; IAS against VR
+static void pageTakeoff() {
+  const KspData &k = ksp(); const TlFrame &t = apFrames().tl;
+  const bool L = live(), fr = apfTlFresh();
+  if (part(0, "frame")) frame("INSTRUMENTS");
+  char s[112], b[24];
+  const bool land = fr && t.land != LD_OFF;
+  snprintf(s, sizeof s, "rwy|%d|%d|%.0f|%.0f|%.0f", fr, land, (double)t.along, (double)t.cross, (double)t.rwy);
+  if (part(1, s)) {
+    clr(652, 176, PANEL_X1 - 1, 330);
+    T(F12(), 660, 180, "RUNWAY", C_LBL);
+    if (fr) { snprintf(b, sizeof b, "RWY %02d", (int)lrintf(t.rwy / 10.0f) % 36); TR(F12(), 1008, 180, b, TFT_CYAN); }
+    const int16_t thx = 800, cy = 258, rw = 196;                 // the threshold, the centreline, the runway's length in px
+    TFT.drawRect(thx, cy - 14, rw, 28, C_FRAME);
+    for (int16_t x = thx + 8; x < thx + rw - 12; x += 24) TFT.drawFastHLine(x, cy, 12, C_DIM_GREY());
+    TFT.drawFastHLine(668, cy, thx - 668, TFT_DARK_GREY);         // the extended centreline
+    T(F12(), thx - 6, cy + 20, "THR", C_DIM_GREY(), C_BG);
+    if (land) {
+      // before the threshold: 0..10 km over 132 px, log-ish (square root); on the runway 2,500 m over its length
+      float a = t.along, x;
+      if (a < 0) x = thx - 132.0f * sqrtf(fminf(-a, 10000.0f) / 10000.0f);
+      else       x = thx + rw * fminf(a, 2500.0f) / 2500.0f;
+      float y = cy + fmaxf(-50.0f, fminf(50.0f, t.cross * 0.5f));  // 2 m a pixel, 100 m at most
+      TFT.fillCircle((int16_t)x, (int16_t)y, 5, fabsf(t.cross) > 20.0f ? TFT_ORANGE : TFT_GREEN);
+      fmtNum(-a, 0, b, sizeof b); char c[40]; snprintf(c, sizeof c, "%s m to go  %+.0f m %s", b, (double)fabsf(t.cross), t.cross >= 0 ? "R" : "L");
+      T(F12(), 660, 304, c, TFT_WHITE);
+    }
+  }
+  snprintf(s, sizeof s, "gs|%d|%d|%.1f", fr, land, (double)t.slopeErr);
+  if (part(2, s)) {
+    clr(652, 334, 820, 470);
+    T(F12(), 660, 338, "SLOPE", C_LBL);
+    const int16_t x0 = 668, y0 = 456, x1 = 812, y1 = 372;           // the slope, threshold bottom right
+    TFT.drawFastHLine(x0, y0, x1 - x0 + 4, C_FRAME);
+    TFT.drawLine(x1, y0, x0, y1 + 20, TFT_DARK_GREY);
+    if (land && t.land == LD_APPROACH) {
+      float e = fmaxf(-2.0f, fminf(2.0f, t.slopeErr));                 // ±2 deg over ±30 px
+      int16_t yy = (int16_t)(y1 + 50 - e * 15.0f);
+      TFT.fillCircle(740, yy, 5, fabsf(t.slopeErr) > 1.0f ? TFT_ORANGE : TFT_GREEN);
+      snprintf(b, sizeof b, "%+.1f\xB0", (double)t.slopeErr);
+      T(F16(), 760, 338, b, fabsf(t.slopeErr) > 1.0f ? TFT_ORANGE : TFT_WHITE);
+    }
+  }
+  snprintf(s, sizeof s, "ph|%d|%u|%u|%d|%u", fr, t.toga, t.land, t.unstable, t.item);
+  if (part(3, s)) {
+    clr(828, 334, PANEL_X1 - 1, 470);
+    static const char *const TG[] = { "OFF", "ROLL", "ROTATE", "CLIMB", "HANDOVER" };
+    static const char *const LD[] = { "OFF", "APPROACH", "FLARE", "ROLLOUT", "DONE" };
+    static const char *const US[] = { "", "CENTRELINE", "SLOPE", "SINK", "SPEED", "GEAR" };
+    T(F12(), 836, 338, "TOGA", C_LBL);
+    T(F16(), 836, 354, fr ? TG[t.toga < 5 ? t.toga : 0] : "---", fr && t.toga ? TFT_GREEN : C_DIM_GREY());
+    T(F12(), 836, 384, "LAND", C_LBL);
+    T(F16(), 836, 400, fr ? LD[t.land < 5 ? t.land : 0] : "---", fr && t.land ? TFT_GREEN : C_DIM_GREY());
+    if (fr && t.unstable) { snprintf(b, sizeof b, "UNSTABLE %s", US[t.item < 6 ? t.item : 0]); T(F12(), 836, 432, b, TFT_ORANGE); }
+  }
+  float ias = L && k.airValid ? k.ias : NAN;
+  snprintf(s, sizeof s, "ias|%.0f|%.0f", (double)ias, (double)t.vr);
+  if (part(4, s)) {
+    clr(652, 476, PANEL_X1 - 1, 520);
+    T(F12(), 660, 482, "IAS / VR", C_LBL);
+    float full = fr && t.vr > 0 ? t.vr * 1.5f : 120.0f;
+    if (isnan(ias)) snprintf(b, sizeof b, "---"); else snprintf(b, sizeof b, "%.0f m/s", (double)ias);
+    bar(740, 480, 266, 18, isnan(ias) ? 0 : ias / full, fr && ias >= t.vr ? TFT_GREEN : TFT_CYAN, b);
+    if (fr) TFT.drawFastVLine(742 + (int16_t)(262 * t.vr / full), 476, 26, TFT_ORANGE);
+  }
+}
+
 // P91 ROVER: the speed tape with CRUISE, the compass with HDG and the target, PITCH and ROLL against the limits
 static void pageRover() {
   const KspData &k = ksp(); const RoverFrame &rv = apFrames().rover;
@@ -1401,7 +1470,7 @@ static void pagePointing() {
   API
 -------------------------------------------------------------------------------------*/
 bool panelHas(uint8_t p) {
-  switch (p) { case 31: case 11: case 30: case 35: case 63: case 81: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
+  switch (p) { case 31: case 11: case 30: case 35: case 63: case 81: case 82: case 91: case 20: case 21: case 22: case 23: case 24: case 40: case 41: case 42: return true; }
   return false;
 }
 bool panelShown(const DskyView &v) { return settings().instruments && !v.menu && !v.info && panelHas(v.program); }
@@ -1416,6 +1485,7 @@ void panelDraw(const DskyView &v, bool full) {
   if (g_force) for (auto &s : g_sig) s[0] = 0;
   switch (v.program) {
     case 81: pageAircraft(); break;
+    case 82: pageTakeoff(); break;
     case 91: pageRover(); break;
     case 63: pageLanding(); break;
     case 11: pageAscent(); break;

@@ -8,8 +8,8 @@
 
 // Master enums the frames carry (hold_autopilot.h, burn_autopilot.h, landing_autopilot.h)
 enum : uint8_t { HP_PITCH_OFF = 0, HP_PITCH_ATT, HP_PITCH_AOA, HP_PITCH_VS, HP_PITCH_ALT, HP_PITCH_GS };
-enum : uint8_t { HP_LAT_OFF = 0, HP_LAT_ROLL, HP_LAT_HDG, HP_LAT_NAV };
-enum : uint8_t { HP_THR_OFF = 0, HP_THR_IAS, HP_THR_MACH };
+enum : uint8_t { HP_LAT_OFF = 0, HP_LAT_ROLL, HP_LAT_HDG, HP_LAT_NAV, HP_LAT_RWY };   // RWY: LAND's centreline (0.17.0)
+enum : uint8_t { HP_THR_OFF = 0, HP_THR_IAS, HP_THR_MACH, HP_THR_TOGA };              // TOGA: TOGA's and LAND's fixed throttle
 enum : uint8_t { BP_MODE_NONE = 0, BP_MODE_NODE, BP_MODE_AP, BP_MODE_PE, BP_MODE_INC,
                  BP_MODE_CIRC, BP_MODE_MATCH, BP_MODE_KILL, BP_MODE_TRANSFER };   // 5–8: 0.10.0 (E-33, E-31, E-32, E-38)
 enum : uint8_t { BP_PHASE_IDLE = 0, BP_PHASE_PLANNED, BP_PHASE_ALIGN, BP_PHASE_WARP_READY,
@@ -18,7 +18,7 @@ enum : uint8_t { LP_MODE_OFF = 0, LP_MODE_DESC, LP_MODE_HOVR, LP_MODE_BRAKE };
 
 struct AscentFrame   { bool valid; uint8_t flags, phase;
                        float targetAp, inc, loft, roll, maxG, cmdPitch, cmdHeading, cmdThrottle, dynPressure; };
-struct AircraftFrame { bool valid; uint8_t flags, pitchMode, latMode, thrMode, reason, reasonAge;
+struct AircraftFrame { bool valid; uint8_t flags, pitchMode, latMode, thrMode, reason, reasonAge, tl;   // tl: byte 7 (0.17.0): TOGA bits 0-2, LAND 4-6, bit 7 UNSTABLE
                        float att, aoa, vs, alt, roll, hdg, ias, mach, gs, cmdThrottle; };
 struct RoverFrame    { bool valid; uint8_t flags, reason, reasonAge;
                        float cruise, hdg, maxSpeed, maxSlope, maxRoll, followRange, stopDist, cmdWheel; };
@@ -55,10 +55,17 @@ static const uint8_t LWF_ON = 0x01, LWF_DN = 0x02, LWF_NOPASS = 0x04, LWF_PHASE 
                      LWF_ANYTIME = 0x20, LWF_LATE = 0x40, LWF_VALID = 0x80;
 static const uint8_t AP_PHASE_WAIT = 12;       // the ascent's phase while waiting for the window
 
+// TOGA and LAND's frame 0xA2 (0.17.0, master 0.24.0; Expansion_Autopilot_Modes.md §6.6, §8.7), sent while OPS 82 is on screen
+struct TlFrame { bool valid; uint8_t toga, land, item; bool unstable;
+                 float vr, rotate, climb, gearUp, flare, sink, rwy, along, cross, slopeErr; uint32_t ms; };
+enum : uint8_t { TG_OFF = 0, TG_ROLL, TG_ROTATE, TG_CLIMB, TG_HANDOVER };
+enum : uint8_t { LD_OFF = 0, LD_APPROACH, LD_FLARE, LD_ROLLOUT, LD_DONE };
+enum : uint8_t { US_NONE = 0, US_CROSS, US_SLOPE, US_SINK, US_SPEED, US_GEAR };
+
 struct ApFrames {
   AscentFrame ascent; AircraftFrame aircraft; RoverFrame rover;
   OrbitalFrame orbital; LandingFrame landing; SummaryFrame summary;
-  OptionsFrame options; WindowFrame window;
+  OptionsFrame options; WindowFrame window; TlFrame tl;
   uint32_t lastMs[6];          // millis() of the last frame of each kind (0xA5 … 0xAA)
 };
 
@@ -81,6 +88,8 @@ bool apfIngest(const uint8_t *b, uint8_t n);     // one frame from the master; f
 bool apfIngestOptions(const uint8_t *b, uint8_t n);   // the 0xB6 frame (0.13.0)
 bool apfOptionsFresh();
 bool apfIngestWindow(const uint8_t *b, uint8_t n);    // the 0xA1 frame (0.16.0)
+bool apfIngestTl(const uint8_t *b, uint8_t n);        // the 0xA2 frame (0.17.0)
+bool apfTlFresh();                                    // one within 3 s
 bool apfWindowFresh();                          // one within 3 s, with WINDOW on in the ascent frame                         // one within 3 s
 const ApFrames &apFrames();
 void apfReset();

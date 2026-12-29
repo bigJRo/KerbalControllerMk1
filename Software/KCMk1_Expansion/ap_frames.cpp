@@ -33,6 +33,17 @@ bool apfIngestWindow(const uint8_t *b, uint8_t n) {
   w.valid = true; w.ms = millis(); if (!w.ms) w.ms = 1;
   return true;
 }
+bool apfIngestTl(const uint8_t *b, uint8_t n) {
+  if (n != LEN_P82 || b[0] != SYNC_P82) return false;
+  TlFrame &t = g_f.tl;
+  t.toga = b[1]; t.land = b[2] & 0x07; t.unstable = (b[2] & 0x80) != 0; t.item = b[3];
+  float f[10]; memcpy(f, b + 4, sizeof f);
+  t.vr = f[0]; t.rotate = f[1]; t.climb = f[2]; t.gearUp = f[3]; t.flare = f[4]; t.sink = f[5]; t.rwy = f[6];
+  t.along = f[7]; t.cross = f[8]; t.slopeErr = f[9];
+  t.valid = true; t.ms = millis(); if (!t.ms) t.ms = 1;
+  return true;
+}
+bool apfTlFresh() { const TlFrame &t = g_f.tl; return t.valid && millis() - t.ms < 3000; }
 bool apfWindowFresh() { const WindowFrame &w = g_f.window; return w.valid && millis() - w.ms < 3000 && (g_f.ascent.flags & ASC_WINDOW); }
 bool apfOptionsFresh() { const OptionsFrame &o = g_f.options; return o.valid && millis() - o.ms < 3000; }
 
@@ -54,7 +65,7 @@ bool apfIngest(const uint8_t *b, uint8_t n) {
     case SYNC_AIRCRAFT: {
       if (n != LEN_AIRCRAFT) return false;
       AircraftFrame &a = g_f.aircraft;
-      a.flags = b[1]; a.pitchMode = b[2]; a.latMode = b[3]; a.thrMode = b[4]; a.reason = b[5]; a.reasonAge = b[6];
+      a.flags = b[1]; a.pitchMode = b[2]; a.latMode = b[3]; a.thrMode = b[4]; a.reason = b[5]; a.reasonAge = b[6]; a.tl = b[7];
       floats(f, b + 8, 10);
       a.att = f[0]; a.aoa = f[1]; a.vs = f[2]; a.alt = f[3]; a.roll = f[4];
       a.hdg = f[5]; a.ias = f[6]; a.mach = f[7]; a.gs = f[8]; a.cmdThrottle = f[9];

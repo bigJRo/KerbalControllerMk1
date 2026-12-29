@@ -65,17 +65,17 @@
 -------------------------------------------------------------------------------------*/
 #define IDX(n) { n, RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false }
 static const RowDef P00[] = {      // 0.12.0: the OPS programs, then the SPECs (design §3.2, §3.3)
-  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("ROVER"), IDX("POINTING"),
+  IDX("ASCENT"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("TAKEOFF & LANDING"), IDX("ROVER"), IDX("POINTING"),
   IDX("CHECKLIST"), IDX("RECORDER"),
   IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("DAP"), IDX("ACTION GROUPS"),
   IDX("KEYS"), IDX("CAMERA"), IDX("TRANSFER"), IDX("TARGET"), IDX("PLANE CHANGE"), IDX("WARP"),
   IDX("VERSIONS"), IDX("SYS SUMM"), IDX("FAULT SUMM"),
 };
 #undef IDX
-static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
+static const uint8_t P00_PROGRAM[] = { 11, 30, 35, 63, 81, 82, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
                                        SPEC_BASE + 28, 40, 41, 42, SPEC_BASE + 55, SPEC_BASE + 91, SPEC_BASE + 98, SPEC_BASE + 99 };
 static const uint8_t P00_COUNT = sizeof P00_PROGRAM;
-static const uint8_t P00_AUTOPILOTS = 7;      // the rows before the expansion's own pages (POINTING, 0.13.0)
+static const uint8_t P00_AUTOPILOTS = 8;      // the rows before the expansion's own pages (POINTING, 0.13.0)
 uint8_t dskyIndexProgram(uint8_t row) { return row < sizeof P00_PROGRAM ? P00_PROGRAM[row] : 0; }
 
 // The expansion programs (programs.h; E-15, owner 2026-12-24): computed rows, and P40's
@@ -185,6 +185,20 @@ static const RowDef P81[] = {
   { "MACH", RK_MODE,   0.1f, 6.0f, 2, false, 0.01f, 0x27, 0x2F, "",   false },
   { "LVL",  RK_ACTION, 0, 0,       0, false, 0,    0x13, 0,    "",    false },
 };
+// OPS 82 TAKEOFF & LANDING (0.17.0, E-35, E-34; Expansion_Autopilot_Modes.md §6, §8): TOGA and LAND
+// on the master's hold autopilot, their settings beside them
+static const RowDef P82[] = {
+  { "TOGA",    RK_MODE,    0, 0,      0, false, 0,    0x17, 0,    "",    false },
+  { "VR",      RK_SETTING, 20, 300,   0, false, 5,    0,    0x18, "m/s", false },
+  { "ROTATE",  RK_SETTING, 3, 25,     0, false, 1,    0,    0x19, "deg", false },
+  { "CLIMB",   RK_SETTING, 2, 60,     0, false, 1,    0,    0x1A, "m/s", false },
+  { "GEAR UP", RK_SETTING, 10, 500,   0, false, 5,    0,    0x1B, "m",   false },
+  { "LAND",    RK_MODE,    0, 0,      0, false, 0,    0x1C, 0,    "",    false },
+  { "FLARE",   RK_SETTING, 5, 50,     0, false, 1,    0,    0x1D, "m",   false },
+  { "SINK",    RK_SETTING, 0.3f, 3.0f, 1, false, 0.1f, 0,   0x1E, "m/s", false },
+  { "RWY HDG", RK_SETTING, 0, 350,    0, false, 10,   0,    0x1F, "deg", true  },
+};
+
 static const RowDef P91[] = {
   { "CRUISE", RK_MODE,    -10, 60, 1, true,  0.5f, 0x30, 0x33, "m/s", false },
   { "HDG",    RK_MODE,    0, 359,  0, false, 1,    0x31, 0x34, "deg", true  },
@@ -213,7 +227,7 @@ static const Page PAGES[] = {
   { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
-  { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 91, "ROVER", P91, 8 },
+  { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 82, "TAKEOFF & LANDING", P82, 9 }, { 91, "ROVER", P91, 8 },
   { 20, "ORBIT DATA", P20, 11 }, { 21, "MANEUVER", P21, 9 }, { 40, "TRANSFER", P40, 9 }, { 41, "TARGET", P41, 7 },
   { 22, "ENTRY", P22, 8 }, { 23, "SURFACE", P23, 10 }, { 24, "DELTA-V", P24, 9 }, { 42, "PLANE CHANGE", P42, 10 },
 };
@@ -281,7 +295,8 @@ const char *dskyReasonLabel(uint8_t r) {
     "TELEMETRY", "ASCENT ARMED", "REFUSED", "", "NO NODE", "NO TARGET", "SOI CHANGE", "FUEL", "LANDED", "OTHER AP",
     "FLARE", "ARRIVED", "ALIGN", "HANDOFF", "REPLANNED", "A/P INHIB", "ENG SAFE", "A/P DISC",
     "TOO CLOSE", "TGT SOI", "ALIGNED", "FAR", "MATCH FIRST", "NO ORBIT", "NO Ap", "Pe IN ATMOSPHERE",   // 25–32: 0.10.0
-    "ENG" };                                                                                      // 33: 0.13.0 (flameout)
+    "ENG",                                                                                        // 33: 0.13.0 (flameout)
+    "RTO", "NOT LINED UP", "UNSTABLE" };                                                          // 34–36: 0.17.0 (TOGA, LAND)
   return r < sizeof L / sizeof L[0] ? L[r] : "";
 }
 
@@ -296,7 +311,8 @@ static void raiseReason(uint8_t reason, uint8_t prog) { spFault(reason, prog, ds
 static void watchReasons(uint32_t now) {
   const ApFrames &f = apFrames();
   const struct { uint8_t prog; bool valid; uint8_t reason, age; } src[5] = {
-    { 81, f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
+    { (uint8_t)(((f.aircraft.reason >= 34 && f.aircraft.reason <= 36) || g_v.ops == 82) ? 82 : 81),   // TOGA and LAND's on OPS 82 (0.17.0)
+            f.aircraft.valid, f.aircraft.reason, f.aircraft.reasonAge },
     { 91, f.rover.valid,    f.rover.reason,    f.rover.reasonAge },
     { (uint8_t)(dskyBurnPage(f.orbital.mode) == 35 || (!f.orbital.mode && g_v.ops == 35) ? 35 : 30),
             f.orbital.valid,  f.orbital.reason,  f.orbital.reasonAge },
@@ -605,6 +621,27 @@ RowState dskyRowState(uint8_t program, uint8_t row) {
         case 8:  return st(a.thrMode == HP_THR_IAS,  a.valid, a.ias);
         case 9:  return st(a.thrMode == HP_THR_MACH, a.valid, a.mach);
         case 10: return st(-1);
+      }
+      break;
+    }
+    case 82: {                         // 0.17.0: TOGA and LAND
+      const TlFrame &t = f.tl; const bool ok = apfTlFresh();
+      const uint8_t tg = ok ? t.toga : (f.aircraft.valid ? (f.aircraft.tl & 0x07) : 0);
+      const uint8_t ld = ok ? t.land : (f.aircraft.valid ? ((f.aircraft.tl >> 4) & 0x07) : 0);
+      switch (row) {
+        case 0: { static const char *const N[] = { "OFF", "ROLL", "ROTATE", "CLIMB", "HANDOVER" };
+                  return st(tg ? 1 : 0, false, 0, N[tg < 5 ? tg : 0]); }
+        case 1: return st(-1, ok, t.vr);
+        case 2: return st(-1, ok, t.rotate);
+        case 3: return st(-1, ok, t.climb);
+        case 4: return st(-1, ok, t.gearUp);
+        case 5: { static const char *const N[] = { "OFF", "APPROACH", "FLARE", "ROLLOUT", "DONE" };
+                  const bool uns = ok ? t.unstable : (f.aircraft.valid && (f.aircraft.tl & 0x80));
+                  RowState s = st((ld && ld != LD_DONE) ? 1 : 0, false, 0, uns ? "UNSTABLE" : N[ld < 5 ? ld : 0]);
+                  s.warn = uns; return s; }
+        case 6: return st(-1, ok, t.flare);
+        case 7: return st(-1, ok, t.sink);
+        case 8: return st(-1, ok, t.rwy);
       }
       break;
     }
@@ -1131,7 +1168,7 @@ static uint8_t specShortcut(uint8_t page) {          // C on an autopilot page: 
   switch (page) { case 11: return 24; case 30: return 20; case 35: return 41; case 63: return 23; case 31: return 25; }
   return 0;
 }
-static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 31 || p == 35 || p == 63 || p == 81 || p == 91 || progIs(p); }
+static bool rowsPage(uint8_t p) { return p == 11 || p == 30 || p == 31 || p == 35 || p == 63 || p == 81 || p == 82 || p == 91 || progIs(p); }
 
 const char *dskySoftLabel(uint8_t i) {
   const uint8_t p = g_v.program;

@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.57 (Draft)  
+**Version:** 0.58 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -465,9 +465,10 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 | **35** | RENDEZVOUS (MATCH, TRANSFER, KILL REL; APPR, HOLD AT) | 0xA8 | Apollo P35: transfer phase midcourse |
 | **63** | LANDING (DESC, HOVR, BRAKE, ENTRY) | 0xA9 | Apollo P63: braking phase |
 | **81** | AIRCRAFT | 0xA6 | No Apollo use |
+| **82** | TAKEOFF & LANDING (TOGA, LAND) | 0xA6, 0xA2 | No Apollo use (0.58) |
 | **91** | ROVER | 0xA7 | No Apollo use |
 
-OPS 3 (the sequencer, E-40), 12 (spaceplane ascent, E-45) and 82 (takeoff and landing, E-34, E-35) are planned (§4.6).
+OPS 3 (the sequencer, E-40) and 12 (spaceplane ascent, E-45) are planned (§4.6).
 
 | SPEC | Page | Notes |
 |:-:|---|---|
@@ -608,6 +609,22 @@ OPS 30 and 35 drive the one burn executor: arming on one clears the other's, WAR
 | 11 | LVL | Action | — | — | — | — | — | 0x13 |
 
 HDG wraps on the encoder (359 → 0). Modes in a group stay exclusive on the master (ATT, AOA, V/S, ALT, GS; ROLL, HDG, NAV; IAS, MACH).
+
+**OPS 82 TAKEOFF & LANDING** (0.58, E-35, E-34; `Expansion_Autopilot_Modes.md` §6, §8)
+
+| ITEM | Name | Kind | Range | Units | Dec. | Signed | Step | EXEC / SET |
+|:-:|---|---|---|---|:-:|:-:|---|---|
+| 1 | TOGA | Mode: the takeoff on the ground, the go-around in the air; reads OFF, ROLL, ROTATE, CLIMB | — | — | — | — | — | 0x17 / — |
+| 2 | VR | Setting | 20 – 300 | m/s | 0 | — | 5 | — / 0x18 |
+| 3 | ROTATE | Setting | 3 – 25 | ° | 0 | — | 1 | — / 0x19 |
+| 4 | CLIMB | Setting | 2 – 60 | m/s | 0 | — | 1 | — / 0x1A |
+| 5 | GEAR UP | Setting | 10 – 500 | m | 0 | — | 5 | — / 0x1B |
+| 6 | LAND | Mode: the approach to a stop on the target's runway; reads OFF, APPROACH, FLARE, ROLLOUT, DONE, or UNSTABLE in amber | — | — | — | — | — | 0x1C / — |
+| 7 | FLARE | Setting | 5 – 50 | m | 0 | — | 1 | — / 0x1D |
+| 8 | SINK | Setting | 0.3 – 3.0 | m/s | 1 | — | 0.1 | — / 0x1E |
+| 9 | RWY HDG | Setting (set at LAND's engage) | 0 – 350 | ° | 0 | — | 10 | — / 0x1F |
+
+RWY HDG wraps on the encoder. TOGA and LAND fly through P81's modes and hand back to them (TOGA to ALT, HDG and IAS at P81's setpoints); engaging a P81 mode ends them. The settings' echo and LAND's runway numbers come on the 0xA2 frame while OPS 82 is shown.
 
 **OPS 91 ROVER**
 
@@ -769,7 +786,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 |---|---|---|
 | Master reads expansion | 14 bytes, sync 0xA4: flags (Simpit link, flight scene, demo, released), the page on screen (the OPS program, the data SPECs 20–24 and 40–42 by their number, other SPECs as 100 + their number), commands queued, the console command frame, firmware version | Every 100 ms, and at once while EXT_INT_1 is low (at most every 10 ms) |
 | Master → expansion | CONTROL `[controlByte, ackSeq]`, as for the carriers; PROCEED releases the boot hold | Every 100 ms, and at once to acknowledge |
-| Master → expansion | Summary 0xAA and the full status frame for the program on screen (OPS 11 0xA5, OPS 30 and 35 0xA8, OPS 63 0xA9, OPS 81 0xA6, OPS 91 0xA7); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
+| Master → expansion | Summary 0xAA and the full status frame for the program on screen (OPS 11 0xA5, OPS 30 and 35 0xA8, OPS 63 0xA9, OPS 81 and 82 0xA6, OPS 91 0xA7; with OPS 82 also 0xA2); on other programs the frame of the autopilot that is flying; on an autopilot page while another autopilot flies, its frame every fifth cycle | Every 100 ms |
 | Master → expansion | BACKLIGHT 0xB8 | With the 7" carriers |
 | Master → expansion | Panel state 0xA3 (the checklists, master 0.16.0) | Every 100 ms, demo included |
 | Master → expansion | Versions 0xB5: the firmware versions the master knows, for SPEC 91 (master 0.19.0) | On finding it, then every 2 s |
@@ -815,8 +832,8 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-31 | MATCH PLANE (§4.6). Design `Expansion_Autopilot_Modes.md` §3, answers taken (owner, 2026-12-27): on a new **P35 RENDEZVOUS** page with KILL REL, TRANSFER, APPR and HOLD AT (P30 keeps its own orbit's burns, EXEC at N09); the node chosen on MATCH AT, starting at the nearer; P42's target-plane math as a master planner beside INC; cut on the live relative inclination; opcode 0x46, orbital frame mode 6 | Built: master 0.18.0, expansion 0.10.0 (`Expansion_Autopilot_Modes.md` §13) |
 | E-32 | KILL REL on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §5, answers taken (owner, 2026-12-27): ends at DONE; the closest approach by straight-line relative motion, the stop point held off at HOLD AT, ignition half the burn before it; the master's own attitude loop against the relative velocity; engine to 1 m/s then RCS to 0.1 m/s; beyond 1/8 of an orbit flagged FAR and armed only on a second PRO; opcode 0x47, orbital frame mode 7 | Built: master 0.18.0, expansion 0.10.0 (§13 of the design) |
 | E-33 | CIRC on P30 (§4.6). Design `Expansion_Autopilot_Modes.md` §2, answers taken (owner, 2026-12-27): the operator chooses the apsis on CIRC AT, which starts at the rule's pick (the next apsis; Ap when sub-orbital, Pe when hyperbolic); no setpoint; cut on the horizontal speed against circular; rows N05 CIRC and N06 CIRC AT (EXEC stays N09, APPR and HOLD AT having moved to P35), opcode 0x45, orbital frame mode 5; Information Display 1.30.0 shows it | Built: master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0 (§13 of the design) |
-| E-34 | Aircraft LAND on P82 (§4.6). Design `Expansion_Autopilot_Modes.md` §8, answers taken (owner, 2026-12-27): an automatic go-around if unstable at 50 m; APPROACH on GS and the runway centreline (the flag as threshold, RWY HDG rounded to 10° at engage), gear at 300 m, FLARE to a set sink, ROLLOUT on the centreline and the brakes to a stop; the stability check at 100 m; opcodes 0x1C–0x1F; P82's echo on a new 0xA2 frame, the aircraft frame staying 48 bytes | Design done |
-| E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame 64 bytes | Design done |
+| E-34 | Aircraft LAND on P82 (§4.6). Design `Expansion_Autopilot_Modes.md` §8, answers taken (owner, 2026-12-27): an automatic go-around if unstable at 50 m; APPROACH on GS and the runway centreline (the flag as threshold, RWY HDG rounded to 10° at engage), gear at 300 m, FLARE to a set sink, ROLLOUT on the centreline and the brakes to a stop; the stability check at 100 m; opcodes 0x1C–0x1F; P82's echo on a new 0xA2 frame, the aircraft frame staying 48 bytes. Built in master 0.24.0, expansion 0.17.0 and InfoDisp 1.34.0 (design §8.9) | Built |
+| E-35 | Aircraft TOGA / TAKEOFF (§4.6). Design `Expansion_Autopilot_Modes.md` §6, answers taken (owner, 2026-12-27): ROLL, ROTATE, CLIMB, gear up, HANDOVER to ALT / HDG / IAS; the go-around in the air; a rejected takeoff idles the throttle; on a new P82 TAKEOFF & LANDING page with LAND; opcodes 0x17–0x1B, aircraft frame byte 7. Built with E-34 (design §8.9) | Built |
 | E-36 | Landing TGT on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §10, answers taken (owner, 2026-12-28): DESC or HOVR keeps the vertical, a three-loop lateral law tilts the vertical hold toward the aim (approach speed, a stopping profile, TILT); ON or BESIDE (25 m short of a vessel); the descent held under 50 m until within 10 m; upright in the last 10 m; P63 N11, landing frame 64 bytes, opcodes 0x5F and 0x61. Built in master 0.22.0, expansion 0.15.0 and InfoDisp 1.32.0 (design §10.9) | Built |
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11. Built in master 0.23.0, expansion 0.16.0 and InfoDisp 1.33.0 (design §9.9) | Built |
 | E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Built: master 0.18.0, expansion 0.10.0 (§13 of the design) |
@@ -904,3 +921,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
 | 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |
+| 0.58 | 2026-12-29 | **E-35 and E-34 built** (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0). **§7.6.4:** OPS 82 TAKEOFF & LANDING, nine rows; the P00 index gains it |

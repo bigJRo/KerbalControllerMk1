@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.4 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9)  
+**Version:** 1.5 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9; TOGA and LAND built, §8.9)  
 **Date:** 2026-12-27  
 **Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The launch window is built: master 0.23.0, expansion 0.16.0, Information Display 1.33.0 (§9.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -411,6 +411,10 @@ Master selftest: the phases in order on a simulated takeoff; VR, ROTATE's 3°/s,
 2. **The rejected takeoff:** the throttle to idle on an abort during ROLL (§6.3).
 3. **HANDOVER's heading:** P81's HDG setpoint (§6.2).
 
+### 6.8 As built
+
+Built with LAND (E-34) in master 0.24.0; see §8.9.
+
 ---
 
 ## 7. E-45 SPACEPLANE ASCENT
@@ -586,6 +590,35 @@ Master selftest: `x` and `a` either side of the threshold; RWY HDG rounded at en
 1. **Unstable at 100 m:** go around automatically (TOGA's go-around) if still unstable at 50 m (§8.4).
 2. **The runway heading:** the bearing to the flag at engage, rounded to 10°, editable on N09 (§8.2).
 3. **The rollout:** brake to a full stop and hold the brakes (§8.3).
+
+### 8.9 As built (2026-12-29)
+
+TOGA and LAND were built together in master 0.24.0 (`hold_autopilot.cpp`, the hold autopilot's own loops; selftest stage 15), expansion 0.17.0 (OPS 82) and Information Display 1.34.0, as designed except for these points:
+
+| Where | As designed | As built | Why |
+|---|---|---|---|
+| The rows | PRO on N01 and N06 | `ITEM 1 EXEC` and `ITEM 6 EXEC` engage, EXEC again disengages; `ITEM 2 +70 EXEC` and the like set the rest | E-47's keying |
+| Where it lives | a new owner beside the hold modes | inside the hold autopilot: TOGA and LAND set its pitch, lateral and throttle modes and step them through the phases. Two modes were added for them: the lateral **RWY** (LAND's centreline) and the throttle **TOGA** (full or idle, not a speed loop). Engaging any hold mode by hand ends TOGA and LAND | The phases are sequences of hold modes; one owner means the arbiter needs nothing new |
+| ROLL | the nose held down, the rover's steering loop | ATT at the pitch at engage, ROLL 0; the wheel steering (the rover's speed-scheduled gain) and the rudder (0.03 of full per degree) on the heading at engage, which becomes RWY HDG | |
+| The brakes in ROLL | the BRAKES button or the BRAKE switch at LOCK | the brakes on in ACTIONSTATUS, which both give, ignored for the first second (KSP shows them off a moment after the release is sent) | KSP's own state covers both |
+| The lever in ROLL | pulled back past 50 % | pulled back past 50 % while touched | The lever is driven to full under TOGA |
+| RTO | the throttle to idle | every end in ROLL (the brakes, the lever, A/P OFF, TOGA off, no IAS gain for 5 s) is reason 34 RTO; the throttle is held at 0 for 1.5 s, then the lever has it | A moment for the crew to pull the lever back |
+| CLIMB to HANDOVER | gear up, then HANDOVER | past GEAR UP and climbing (V/S over 0): the gear raised and, in the same step, ALT, HDG and IAS engaged at P81's setpoints; TOGA ends at once, so phase 4 (HANDOVER) is never sent | Nothing waits in HANDOVER |
+| The gear | AUTO GEAR's SWITCH ERR exception | a source of its own, `SUPP_TL_GEAR`, cleared when the GEAR switch agrees with the gear | AUTO GEAR's is cleared on its own events |
+| NOT LINED UP | engaging refused more than 30° off | engaging sets RWY HDG to the bearing rounded to 10°, so it is lined up by construction; NOT LINED UP (35) refuses a RWY HDG keyed during APPROACH more than 30° from the bearing | |
+| The centreline | NAV's HDG cascade with the cross-track outside | the lateral mode RWY: the track RWY HDG − 0.1° per metre off, 30° at most, against the surface velocity's heading, through the bank loop | |
+| Stability | checked at 100 m, a caution sounds | checked from 100 m down, each cycle while unstable (an approach that recovers clears it); still unstable at 50 m: TOGA's go-around on RWY HDG, reason 36 UNSTABLE. The row reads UNSTABLE in amber, the status line and the strip too; no sound | The expansion has no sound for it |
+| FLARE | wings level, the rudder on the centreline, the crab out in the last 5 m | V/S from the sink at FLARE to SINK in proportion to the radar, ROLL 0, the throttle idle; the rudder on RWY HDG in the last 5 m | |
+| ROLLOUT | the nose at its ground attitude | ATT 0; the wheels on RWY HDG less 0.5° per metre off (10° at most), the rudder on RWY HDG; the brakes after 2 s through `BRAKE_SRC_LAND` | |
+| DONE | the brakes held until LOCK or BRAKES | the same, or LAND off; reason LANDED; every hold mode off | |
+| Lost target | LVL with the heading | V/S 0 and HDG at RWY HDG, IAS kept; NO TARGET | |
+| Telemetry | radar altitude | the master now reads ALTITUDE's surface height and the gear's action state | |
+| 0xA2 byte 3 | reserved | the first failing item of the stability check (1 centreline, 2 slope, 3 sink, 4 speed, 5 gear) | |
+| Panel | the IAS tape with VR, the pitch window, the radar tape; the profile and the plan with the stability items | the runway from above with the vessel on it (the distance to go and off the centreline), the slope from the side with the slope error, TOGA's and LAND's phases, IAS against VR | One panel for both modes |
+| The touch menu | gains P82 | not changed: OPS 82 is on the P00 index and by keying | The menu's program buttons are full |
+| Information Displays | 1.30.0 | 1.34.0: the A/P banner reads `A/P  TOGA ROLL  ATT  ROLL` and the like, UNSTABLE first; the NAV screen's A/P box reads RWY CL and TOGA with the throttle; reasons 33–36 named | |
+
+Bench checks: master README item 32, expansion README item 19.
 
 ---
 

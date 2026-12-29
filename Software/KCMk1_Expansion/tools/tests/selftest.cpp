@@ -403,14 +403,14 @@ static void testOtherPages() {
   CHECK(dskyProgram() == 0, "OPS PRO: the index");
   summary(0, ACF_ANY, 0, 0, 0); tick();
   CHECK(dskyRowState(0, 4).engaged == 1, "the index shows the aircraft autopilot engaged (summary)");
-  act(6);
-  CHECK(dskyProgram() == 91 && dskyView().ops == 91, "the index: ITEM 6 EXEC opens OPS 91");
+  act(7);
+  CHECK(dskyProgram() == 91 && dskyView().ops == 91, "the index: ITEM 7 EXEC opens OPS 91");
   ops(0);
-  CHECK(dskyView().highlight == 5, "the index keeps its highlight (ROVER)");
-  keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_EXEC });
+  CHECK(dskyView().highlight == 6, "the index keeps its highlight (ROVER)");
+  keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_EXEC });
   CHECK(dskyProgram() == 30, "the index: encoder and EXEC open OPS 30");
-  ops(0); act(10);
-  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 10 EXEC opens SPEC 20 over OPS 0");
+  ops(0); act(11);
+  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 11 EXEC opens SPEC 20 over OPS 0");
   ops(81);
   CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
 
@@ -932,7 +932,7 @@ static void testPrograms() {
   ops(0);
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 25, "the index lists 25 pages (7 autopilots, OPS 1 and 2, the SPECs)");
+  CHECK(dskyView().rowCount == 26, "the index lists 26 pages (8 autopilots, OPS 1 and 2, the SPECs)");
   goRow(13);
   CHECK(dskyView().highlight == 13 && dskyView().top == 3, "ITEM 14: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -2165,6 +2165,69 @@ static void testTgt() {
 }
 
 /*------------------------------------------------------------------------------------
+  0.17.0: OPS 82 TAKEOFF & LANDING (E-35, E-34)
+------------------------------------------------------------------------------------*/
+static void tlFrame(uint8_t toga, uint8_t land, float along, float cross, float slope, bool unstable = false, uint8_t item = 0) {
+  std::vector<uint8_t> b(LEN_P82, 0);
+  b[0] = SYNC_P82; b[1] = toga; b[2] = (uint8_t)(land | (unstable ? 0x80 : 0)); b[3] = item;
+  float f[10] = { 60, 10, 15, 30, 15, 1.0f, 90, along, cross, slope };
+  memcpy(&b[4], f, sizeof f); mwrite(b);
+}
+static void acftTl(uint8_t pitch, uint8_t lat, uint8_t thr, uint8_t tl, uint8_t reason = 0) {
+  std::vector<uint8_t> b(LEN_AIRCRAFT, 0);
+  b[0] = SYNC_AIRCRAFT; b[1] = (pitch || lat || thr) ? 1 : 0; b[2] = pitch; b[3] = lat; b[4] = thr; b[5] = reason; b[6] = 0; b[7] = tl;
+  float f[10] = { 10, 3, 15, 2000, 0, 90, 70, 0.2f, 3, 1 };
+  memcpy(&b[8], f, sizeof f); mwrite(b);
+}
+static void testTakeoff() {
+  printf("takeoff and landing: OPS 82 (0.17.0)\n");
+  ops(82); tick(200);
+  CHECK(dskyProgram() == 82 && dskyView().rowCount == 9 && !strcmp(dskyRow(82, 0)->name, "TOGA") && !strcmp(dskyRow(82, 5)->name, "LAND")
+        && !strcmp(dskyRow(82, 8)->name, "RWY HDG"), "OPS 82: 9 rows, TOGA, LAND, RWY HDG");
+  tlFrame(0, 0, 0, 0, 0); acftTl(0, 0, 0, 0); tick(100);
+  CHECK(!strcmp(rs(82, 0).text, "OFF") && rs(82, 1).hasValue && rs(82, 1).value == 60 && rs(82, 7).value == 1.0f, "TOGA OFF; VR 60, SINK 1.0 from 0xA2");
+  ackAll();
+  act(1);
+  CHECK(cmdIs(status(), 0x17, 1.0f), "ITEM 1 EXEC: 0x17 1 (ENGAGE_TOGA)");
+  ackAll();
+  type("ITEM 2 +70 EXEC");
+  CHECK(cmdIs(status(), 0x18, 70.0f), "ITEM 2 +70 EXEC: 0x18 70 (VR)");
+  ackAll();
+  type("ITEM 8 +1.5 EXEC");
+  CHECK(cmdIs(status(), 0x1E, 1.5f), "ITEM 8 +1.5 EXEC: 0x1E 1.5 (SINK)");
+  ackAll();
+  type("ITEM 9 +270 EXEC");
+  CHECK(cmdIs(status(), 0x1F, 270.0f), "ITEM 9 +270 EXEC: 0x1F 270 (RWY HDG)");
+  ackAll();
+  tlFrame(1, 0, 0, 0, 0); acftTl(1, 1, 3, 1); summary(0, ACF_ANY, 0, 0, 0); tick(100);
+  CHECK(rs(82, 0).engaged == 1 && !strcmp(rs(82, 0).text, "ROLL"), "ROLL");
+  { char st[160]; screenStripText(st, sizeof st); CHECK(strstr(st, "TOGA ROLL") != nullptr, "the strip: TOGA ROLL (%s)", st); }
+  tick(1100);
+  shot("P82_Toga");
+  act(1);
+  CHECK(cmdIs(status(), 0x17, 0.0f), "EXEC again: 0x17 0 (a rejected takeoff)");
+  ackAll();
+  tlFrame(0, 0, 0, 0, 0); acftTl(0, 0, 0, 0, 34); summary(0, 0, 0, 0, 0); tick(100);
+  { bool rto = false; for (uint8_t i = 0; i < spFaultCount(); i++) if (!strcmp(spFaultAt(i).text, "RTO") && spFaultAt(i).src == 82) rto = true;
+    CHECK(rto, "reason 34: the RTO fault message, on OPS 82"); }
+  while (spFaultNew()) press(K_ACK);
+  act(6);
+  CHECK(cmdIs(status(), 0x1C, 1.0f), "ITEM 6 EXEC: 0x1C 1 (ENGAGE_LAND)");
+  ackAll();
+  tlFrame(0, 1, -2400, 18, 0.3f, true, 1); acftTl(5, 4, 1, 0x80 | 0x10); summary(0, ACF_ANY, 0, 0, 0); tick(100);
+  RowState l = rs(82, 5);
+  CHECK(l.engaged == 1 && !strcmp(l.text, "UNSTABLE") && l.warn, "LAND APPROACH, unstable: UNSTABLE in amber");
+  tlFrame(0, 1, -2400, 6, 0.3f); acftTl(5, 4, 1, 0x10); tick(1100);
+  CHECK(!strcmp(rs(82, 5).text, "APPROACH"), "stable again: APPROACH");
+  { char st[160]; screenStripText(st, sizeof st); CHECK(strstr(st, "LAND") && strstr(st, "RWY"), "the strip: LAND ... RWY (%s)", st); }
+  shot("P82_Land");
+  tlFrame(0, 4, 900, 0, 0); acftTl(0, 0, 0, 0x40, 15); summary(0, 0, 0, 0, 0); tick(100);
+  CHECK(!strcmp(rs(82, 5).text, "DONE") && rs(82, 5).engaged == 0, "DONE: not engaged");
+  while (spFaultNew()) press(K_ACK);
+  ops(0); tick(100);
+}
+
+/*------------------------------------------------------------------------------------
   The launch window (0.16.0, E-37): P11's rows WINDOW, WIN AT, PHASE, LEAD; the steps,
   the NO PASS request, the 0xA1 frame, the strip and the panel
 ------------------------------------------------------------------------------------*/
@@ -2262,6 +2325,7 @@ int main() {
   testLandingOptions();
   testTgt();
   testWindow();
+  testTakeoff();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

@@ -683,11 +683,18 @@ void invalidateApFma() { _fmaShown[0] = '\x01'; _fmaShown[1] = 0; }
 // The aircraft autopilot's engaged modes, after "A/P".
 static void _apAircraftModes(String &t) {
   static const char *const P[6] = { "", "ATT", "AOA", "V/S", "ALT", "GS" };
-  static const char *const L[4] = { "", "ROLL", "HDG", "NAV" };
-  static const char *const T[3] = { "", "IAS", "MACH" };
+  static const char *const L[5] = { "", "ROLL", "HDG", "NAV", "RWY" };
+  static const char *const T[4] = { "", "IAS", "MACH", "" };     // TOGA's throttle: named by the phase
+  // 1.34.0 (E-35, E-34): TOGA's or LAND's phase first, from the aircraft frame's byte 7
+  static const char *const TG[5] = { "", "TOGA ROLL", "TOGA ROTATE", "TOGA CLIMB", "TOGA" };
+  static const char *const LD[5] = { "", "LAND", "LAND FLARE", "LAND ROLLOUT", "" };
+  const uint8_t tg = state.hpTl & 0x07, ld = (state.hpTl >> 4) & 0x07;
+  if (state.hpTl & 0x80) t += "  UNSTABLE";
+  if (tg && tg < 5) { t += "  "; t += TG[tg]; }
+  else if (ld && ld < 5 && *LD[ld]) { t += "  "; t += LD[ld]; }
   const char *m[3] = { P[state.hpPitchMode < 6 ? state.hpPitchMode : 0],
-                       L[state.hpLatMode < 4 ? state.hpLatMode : 0],
-                       T[state.hpThrMode < 3 ? state.hpThrMode : 0] };
+                       L[state.hpLatMode < 5 ? state.hpLatMode : 0],
+                       T[state.hpThrMode < 4 ? state.hpThrMode : 0] };
   for (uint8_t i = 0; i < 3; i++) if (*m[i]) { t += "  "; t += m[i]; }
 }
 

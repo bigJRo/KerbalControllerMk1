@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.35  
+**Version:** 2.36  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -774,6 +774,7 @@ The status frames are the ones the master sends Information Display 2, packed by
 | P30, P35 | Orbital 0xA8 |
 | P63 | Landing 0xA9 |
 | P81 | Aircraft 0xA6 |
+| P82 | Aircraft 0xA6, then the P82 frame 0xA2 (master 0.24.0) |
 | P91 | Rover 0xA7 |
 | Any other (P00, the expansion's own programs) | The frame of the autopilot that is flying, chosen as for Information Display 2 (orbital, landing, aircraft, rover, ascent); none if nothing is armed or engaged |
 
@@ -828,6 +829,20 @@ While the expansion shows OPS 11 and the launch window is on, the master writes 
 | 5 | Reserved, 0 |
 | 6–45 | float32 ×10: the target's angle ahead at the window (°), PHASE (echo), the phase error (°), the time to the window (s), the launch azimuth (°), the inclination left over (NO PASS, °), LEAD (echo, s), the windows looked at, the target's inclination (°), the target's angle ahead at insertion (°, NaN until a windowed launch reaches COMPLETE) |
 
+**TOGA and LAND 0xA2** (master 0.24.0, expansion 0.17.0)
+
+While the expansion shows OPS 82, the master writes it every EXT cycle after the aircraft frame (expansion spec E-35, E-34, `Expansion_Autopilot_Modes.md` §6, §8). 44 bytes:
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA2** |
+| 1 | TOGA's phase: 0 off, 1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER |
+| 2 | LAND's phase in bits 0–2 (0 off, 1 APPROACH, 2 FLARE, 3 ROLLOUT, 4 DONE); bit 7 UNSTABLE |
+| 3 | The stability check's first failing item: 0 none, 1 the centreline, 2 the slope, 3 the sink, 4 the speed, 5 the gear |
+| 4–43 | float32 ×10: VR (m/s), ROTATE (°), CLIMB (m/s), GEAR UP (m), FLARE (m), SINK (m/s), RWY HDG (°), the distance along the runway (m, negative before the threshold), off the centreline (m, right positive), the slope error (°, above positive); the last three 0 with no target |
+
+The aircraft frame **0xA6**'s byte 7 (0 before master 0.24.0) carries the same phases for every unit that gets it: TOGA's in bits 0–2, LAND's in bits 4–6, bit 7 UNSTABLE. Its lateral mode 4 is RWY (LAND's centreline) and its throttle mode 3 is TOGA (a fixed throttle, full or idle).
+
 **Options 0xB6** (master 0.20.0, expansion 0.13.0)
 
 Every EXT cycle the master writes the state of the options that only the expansion sets: the DAP sets, POINTING and the burn's FINISH (expansion spec E-48, `Expansion_Master_Options_Design.md`). Floats are float32 little-endian. The expansion keeps the latest and counts one older than 3 s as stale.
@@ -861,6 +876,10 @@ Every console opcode of Information Display 2 is accepted from the expansion and
 | **0x56**, **0x57** | **SET_MAIN_AT**, **SET_GEAR_AT** | New. The radar height for the main chute (100–5,000 m) and the gear (20–2,000 m); out of range is refused |
 | **0x5F** | **ENGAGE_TGT** | New (master 0.22.0, E-36). Payload bits: 0 on, 1 BESIDE, 2 FAR confirmed; 0 = off. With nothing flying the vertical it engages HOVR first. Refused under ENTRY, with no target, and beyond 5 km without bit 2 (reason FAR) |
 | **0x61** | **SET_APPR_SPD** | New. TGT's approach speed, 1–50 m/s |
+| **0x17** | **ENGAGE_TOGA** | New (master 0.24.0, E-35). Payload 1 engage (the takeoff on the ground at under 5 m/s, the go-around in the air), 0 off (in ROLL a rejected takeoff, the throttle at idle 1.5 s). Needs an atmosphere; the throttle live |
+| **0x18**–**0x1B** | **SET_VR**, **SET_ROTATE**, **SET_CLIMB_VS**, **SET_GEAR_UP** | New. 20–300 m/s, 3–25°, 2–60 m/s, 10–500 m |
+| **0x1C** | **ENGAGE_LAND** | New (master 0.24.0, E-34). Payload 1 engage, 0 off. Needs a target within 50 km and the vessel in the air; RWY HDG is set to the bearing rounded to 10° |
+| **0x1D**–**0x1F** | **SET_FLARE**, **SET_SINK**, **SET_RWY_HDG** | New. 5–50 m, 0.3–3.0 m/s, 0–350° (rounded to 10°; during APPROACH refused more than 30° from the bearing, reason 35 NOT LINED UP) |
 | **0x3B** | **SET_WINDOW** | New (master 0.23.0, E-37). The launch window: 0 off, 1 the AN window, 2 the DN, 3 the nearer (or the one PHASE finds). Refused in the last 30 s |
 | **0x3C** | **SET_LEAD** | New. The launch's lead on the window, −300–300 s |
 | **0x3D** | **SET_WINDOW_MODE** | New. 0 PLANE, 1 PHASE |
@@ -926,6 +945,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
 | 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
 | 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
+| 2.36 | 2026-12-29 | §15.5: the TOGA and LAND frame **0xA2** (44 bytes, while OPS 82 is shown, after the aircraft frame); the aircraft frame's byte 7 (the phases), lateral mode 4 RWY and throttle mode 3 TOGA; opcodes **0x17**–**0x1F**; reasons 34 RTO, 35 NOT LINED UP, 36 UNSTABLE (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0; expansion spec E-35, E-34) |
 | 2.35 | 2026-12-29 | §15.5: the launch window frame **0xA1** (46 bytes, while OPS 11 is shown with WINDOW on); opcodes **0x3B** SET_WINDOW, **0x3C** SET_LEAD, **0x3D** SET_WINDOW_MODE, **0x3E** SET_PHASE; ARM payload 2; the ascent frame's byte 1 bits 3–7 and phase 12 WAIT (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0; expansion spec E-37) |
 | 2.34 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 64 bytes for the expansion (byte 3 bits 1–5 TGT ON, BESIDE, WAIT, OVER, FAR above ENTRY's bit 0; floats [11]–[13]); `IDL_FRAME_MAX` 64; opcodes **0x5F** ENGAGE_TGT and **0x61** SET_APPR_SPD (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0; expansion spec E-36) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |

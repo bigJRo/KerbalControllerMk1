@@ -177,9 +177,10 @@ static NowSrc nowSource(uint8_t prog, uint8_t r) {
   static const NowSrc P35[] = { NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_CLOSURE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE };
   static const NowSrc P63[] = { NS_VS, NS_RADAR, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_NONE, NS_ROLL };
   static const NowSrc P81[] = { NS_PITCH, NS_AOA, NS_VS, NS_ALT, NS_NONE, NS_ROLL, NS_HDG, NS_NONE, NS_IAS, NS_MACH, NS_NONE };
+  static const NowSrc P82[] = { NS_NONE, NS_IAS, NS_PITCH, NS_VS, NS_RADAR, NS_NONE, NS_RADAR, NS_VS, NS_HDG };   // 0.17.0
   static const NowSrc P91[] = { NS_GSPD, NS_HDG, NS_NONE, NS_TGT_DIST, NS_NONE, NS_NONE, NS_NONE, NS_NONE };
   struct { uint8_t p; const NowSrc *t; uint8_t n; } tab[] = {
-    { 11, P11, sizeof P11 }, { 30, P30, sizeof P30 }, { 35, P35, sizeof P35 }, { 63, P63, sizeof P63 }, { 81, P81, sizeof P81 }, { 91, P91, sizeof P91 } };
+    { 11, P11, sizeof P11 }, { 30, P30, sizeof P30 }, { 35, P35, sizeof P35 }, { 63, P63, sizeof P63 }, { 81, P81, sizeof P81 }, { 82, P82, sizeof P82 }, { 91, P91, sizeof P91 } };
   for (auto &e : tab) if (e.p == prog) return r < e.n ? e.t[r] : NS_NONE;
   return NS_NONE;
 }
@@ -235,8 +236,8 @@ static bool nowText(uint8_t prog, uint8_t r, char *buf, size_t n) {
   Status strip: every engaged autopilot mode, on every page (§7.6.1)
 -------------------------------------------------------------------------------------*/
 static const char *pitchName(uint8_t m) { static const char *const n[] = { "", "ATT", "AOA", "V/S", "ALT", "GS" }; return m < 6 ? n[m] : ""; }
-static const char *latName(uint8_t m)   { static const char *const n[] = { "", "ROLL", "HDG", "NAV" }; return m < 4 ? n[m] : ""; }
-static const char *thrName(uint8_t m)   { static const char *const n[] = { "", "IAS", "MACH" }; return m < 3 ? n[m] : ""; }
+static const char *latName(uint8_t m)   { static const char *const n[] = { "", "ROLL", "HDG", "NAV", "RWY" }; return m < 5 ? n[m] : ""; }
+static const char *thrName(uint8_t m)   { static const char *const n[] = { "", "IAS", "MACH", "TOGA" }; return m < 4 ? n[m] : ""; }
 static const char *burnName(uint8_t m, uint8_t sub = 0) { return dskyBurnName(m, sub); }
 
 struct StripItem { const char *tag; char modes[40]; };
@@ -279,7 +280,11 @@ static uint8_t stripItems(StripItem *it) {
     it[n].tag = "ACFT";
     if (a.valid && now - f.lastMs[1] < 3000) {
       it[n].modes[0] = 0;
-      for (const char *m : { pitchName(a.pitchMode), latName(a.latMode), thrName(a.thrMode) })
+      static const char *const TG[] = { "", "TOGA ROLL", "TOGA ROTATE", "TOGA CLIMB", "TOGA" };       // 0.17.0: TOGA and LAND first
+      static const char *const LD[] = { "", "LAND", "LAND FLARE", "LAND ROLLOUT", "" };
+      if ((a.tl & 0x07) && (a.tl & 0x07) < 5) snprintf(it[n].modes, 40, "%s", TG[a.tl & 0x07]);
+      else if (((a.tl >> 4) & 0x07) && ((a.tl >> 4) & 0x07) < 4) snprintf(it[n].modes, 40, "%s", LD[(a.tl >> 4) & 0x07]);
+      for (const char *m : { pitchName(a.pitchMode), latName(a.latMode), (a.tl & 0x77) ? "" : thrName(a.thrMode) })   // TOGA's throttle: named once
         if (*m) { if (it[n].modes[0]) strncat(it[n].modes, "  ", 39 - strlen(it[n].modes)); strncat(it[n].modes, m, 39 - strlen(it[n].modes)); }
     } else snprintf(it[n].modes, 40, "ON");
     n++;
@@ -426,6 +431,16 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
     }
     case 63: if ((f.landing.flags & (LND_ENGAGED | LND_BRAKE_ARMED)) || f.landing.entry) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
     case 81: if (f.summary.aircraft & ACF_ANY) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
+    case 82: {                         // 0.17.0: TOGA's or LAND's phase
+      static const char *const TG[] = { "", "TOGA ROLL", "TOGA ROTATE", "TOGA CLIMB", "TOGA HANDOVER" };
+      static const char *const LD[] = { "", "LAND APPROACH", "LAND FLARE", "LAND ROLLOUT", "LANDED" };
+      const uint8_t tl = f.aircraft.valid ? f.aircraft.tl : 0, tg = tl & 0x07, ld = (tl >> 4) & 0x07;
+      if (tl & 0x80) { snprintf(txt, n, "UNSTABLE"); col = TFT_ORANGE; }
+      else if (tg && tg < 5) { snprintf(txt, n, "%s", TG[tg]); col = TFT_GREEN; }
+      else if (ld && ld < 5) { snprintf(txt, n, "%s", LD[ld]); col = ld == 4 ? TFT_CYAN : TFT_GREEN; }
+      else if (f.summary.aircraft & ACF_ANY) { snprintf(txt, n, "HOLD ENGAGED"); col = TFT_CYAN; }
+      break;
+    }
     case 91: if (f.summary.rover & (ROV_CRUISE | ROV_RHDG | ROV_RTGT | ROV_FOLLOW)) { snprintf(txt, n, "ENGAGED"); col = TFT_GREEN; } break;
     case SPEC_BASE + 99: snprintf(txt, n, "%u MESSAGES%s", spFaultCount(), spFaultNew() ? ", NEW" : ""); col = spFaultNew() ? TFT_ORANGE : TFT_LIGHT_GREY; break;
     case SPEC_BASE + 98: { const KspData &k = ksp(); bool L = k.connected && k.flightScene;

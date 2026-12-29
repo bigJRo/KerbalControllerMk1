@@ -393,6 +393,7 @@ static void processHaStatus(const uint8_t *buf) {
   state.hpThrMode   = buf[4];
   state.hpReason    = buf[5];
   state.hpReasonAge = buf[6];
+  state.hpTl        = buf[7];      // 1.34.0: TOGA and LAND's phases (master 0.24.0)
   float f[10];
   memcpy(f, &buf[8], sizeof(f));   // 10 floats, bytes 8..47
   state.hpAtt = f[0]; state.hpAoa = f[1]; state.hpVs = f[2]; state.hpAlt = f[3];

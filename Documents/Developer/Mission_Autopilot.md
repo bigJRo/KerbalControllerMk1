@@ -476,6 +476,10 @@ The transport is unchanged. New opcodes:
 | `0x14` | `ENGAGE_NAV` | 1/0 | `hpEngage(HP_MODE_NAV, on)` |
 | `0x15` | `ENGAGE_GS` | 1/0 | `hpEngage(HP_MODE_GS, on)` |
 | `0x16` | `SET_GS` | ° | `hpSetGs(v)` |
+| `0x17` | `ENGAGE_TOGA` | 1/0 | `hpEngageToga(on)` (master 0.24.0, E-35) |
+| `0x18`–`0x1B` | `SET_VR`, `SET_ROTATE`, `SET_CLIMB_VS`, `SET_GEAR_UP` | m/s, °, m/s, m | `hpSetVr`, `hpSetRotate`, `hpSetClimb`, `hpSetGearUp` |
+| `0x1C` | `ENGAGE_LAND` | 1/0 | `hpEngageLand(on)` (master 0.24.0, E-34) |
+| `0x1D`–`0x1F` | `SET_FLARE`, `SET_SINK`, `SET_RWY_HDG` | m, m/s, ° | `hpSetFlare`, `hpSetSink`, `hpSetRwyHdg` |
 | `0x38` | `ENGAGE_FOLLOW` | 1/0 | `hpEngage(HP_MODE_FOLLOW, on)` |
 | `0x39` | `SET_FOLLOW_RANGE` | m | `hpSetFollowRange(v)` |
 | `0x3A` | `SET_STOP_DIST` | m | `hpSetStopDist(v)` |
@@ -524,7 +528,8 @@ unchanged.
 |------|---------|--------|--------|
 | `0xA5` | ASCENT | 40 | unchanged, except (master 0.23.0, E-37): byte 1 bits 3–7 the launch window (WINDOW on, the DN window, NO PASS, PHASE, PHASE not met); byte 2 phase 12 WAIT; in WAIT float [6] the launch azimuth and [8] the time to launch, s |
 | `0xA1` | (expansion only) | 46 | the launch window, while OPS 11 is shown with WINDOW on: page, mode, side, flags, then ten floats (I2C spec §15.5) |
-| `0xA6` | AIRCRAFT AP | **48** | as before, `latMode` 3 = NAV, `pitchMode` 5 = GS, float [8] = gs angle, [9] = cmdThrottle |
+| `0xA6` | AIRCRAFT AP | **48** | as before, `latMode` 3 = NAV, `pitchMode` 5 = GS, float [8] = gs angle, [9] = cmdThrottle; master 0.24.0 (E-35, E-34): `latMode` 4 = RWY (LAND's centreline), `thrMode` 3 = TOGA (full or idle), byte 7 TOGA's phase in bits 0–2 (1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER), LAND's in bits 4–6 (1 APPROACH, 2 FLARE, 3 ROLLOUT, 4 DONE), bit 7 UNSTABLE; reasons 34 RTO, 35 NOT LINED UP, 36 UNSTABLE |
+| `0xA2` | (expansion only) | 44 | TOGA and LAND, while OPS 82 is shown: the phases, the failing stability item, then ten floats (I2C spec §15.5) |
 | `0xA7` | ROVER AP | **36** | as before plus flags bit6 follow, floats [5] followRange, [6] stopDist, [7] cmdWheel |
 | `0xA8` | ORBITAL | 60 to the expansion, its first 52 to Information Display 2 (master 0.18.0) | byte 1 flags: bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 targetAvailable, bit5 nodeAvailable, bit6 apprEngaged; byte 2 mode (0 none, 1 NODE, 2 AP, 3 PE, 4 INC, 5 CIRC, 6 MATCH, 7 KILL, 8 TRANSFER); byte 3 phase (0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARPING, 5 BURN, 6 DONE, 7 ABORT; a re-plan returns to 1 PLANNED with reason REPLAN); byte 4 reason (25–32 for the rendezvous modes: TOO CLOSE, TGT SOI, ALIGNED, FAR, MATCH FIRST, NO ORBIT, NO Ap, Pe IN ATMOSPHERE; 33 ENG, a flameout, master 0.20.0); byte 5 reasonAge; byte 6 the mode's choice (CIRC 1 Ap / 2 Pe; MATCH 1 AN / 2 DN; KILL bit1 FAR, bit2 KILL NOW, bit3 on RCS; TRANSFER bit0 lowering, bit1 MATCH FIRST; else 0); byte 7 bit0 KILL armed by TRANSFER; floats [0] targetAp, [1] targetPe, [2] targetInc (MATCH: the relative inclination), [3] apprRate, [4] apprDist, [5] dvTotal, [6] dvRemaining, [7] tIgnition, [8] burnDuration, [9] accelEst, [10] cmdThrottle; expansion only: [11] closest-approach distance (m), [12] time to it (s) |
 | `0xAA` | SUMMARY (every screen) | 9 | byte 1 ascent flags (as `0xA5` byte 1), 2 aircraft flags (as `0xA6` byte 1), 3 rover flags (as `0xA7` byte 1), 4 orbital flags (as `0xA8` byte 1; bit 7 POINTING engaged, master 0.20.0), 5 landing flags (as `0xA9` byte 1), 6 landing mode, 7 entryEngaged, 8 the master's control group 1–6 (for the CAG indicators; added 2026-10-27) |
