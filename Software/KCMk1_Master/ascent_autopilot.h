@@ -32,7 +32,9 @@ enum AscentPhase {
   AP_PHASE_CIRCULARIZE,  // Prograde burn near apoapsis to raise periapsis to target
   AP_PHASE_COMPLETE,     // Target orbit achieved — control handed back to pilot
   AP_PHASE_ABORT,        // Failsafe tripped (e.g. telemetry loss) — throttle cut
-  AP_PHASE_WAIT = 12     // 0.23.0 (E-37): on the pad, waiting for the launch window (7..11 kept for the spaceplane's phases)
+  // 0.25.0 (E-45): the spaceplane profile's own phases
+  AP_PHASE_TAKEOFF = 7, AP_PHASE_CLIMB = 8, AP_PHASE_SPEED_RUN = 9, AP_PHASE_SWITCH = 10, AP_PHASE_ZOOM = 11,
+  AP_PHASE_WAIT = 12     // 0.23.0 (E-37): on the pad, waiting for the launch window
 };
 
 /***************************************************************************************
@@ -101,6 +103,25 @@ struct AscentConfig {
 /***************************************************************************************
    Live status readout — everything a console panel needs to render the autopilot.
 ****************************************************************************************/
+// The spaceplane profile (0.25.0, expansion spec E-45; Expansion_Autopilot_Modes.md §7)
+enum : uint8_t { AP_PROFILE_ROCKET = 0, AP_PROFILE_SPACEPLANE = 1 };
+enum : uint8_t { SP_LOOP_AIR = 0, SP_LOOP_BLEND = 1, SP_LOOP_ROCKET = 2 };
+// The ascent frame's byte 3 and the P12 frame's byte 3: bit 0 the profile, bits 1-2 the loop,
+// bit 3 HEAT (SPEED RUN left early), bit 4 NO THRUST (the last abort), bit 5 AIRBORNE (the last ARM refused),
+// bit 6 RTO (the last takeoff rejected)
+static const uint8_t SPF_SPACEPLANE = 0x01, SPF_HEAT = 0x08, SPF_NO_THRUST = 0x10, SPF_AIRBORNE = 0x20, SPF_RTO = 0x40;
+struct SpConfig {
+  float   climbPitch, runAlt, runQ, fade, swSpeed, zoom;   // deg, m, Pa, m/s2, m/s, deg
+  uint8_t engineAg, intakeAg;                              // 0 OFF, 1..10
+};
+struct SpStatus {
+  uint8_t  flags;              // as the frames' byte 3
+  float    vsCmd;              // m/s SPEED RUN's V/S command
+  float    accel;              // m/s2 along the path, gravity's share removed
+  float    skinFrac;           // 0..1
+  float    q;                  // Pa
+};
+
 struct AscentStatus {
   bool         armed;
   AscentPhase  phase;
@@ -176,5 +197,23 @@ void apIngestGForce(float gForce);               // felt acceleration in g (AIRS
 void apIngestSkinTemp(float skinTempFraction);   // 0..1 (skinTempLimitPercentage / 100)
 void apIngestStageDeltaV(float stageDeltaV);
 void apIngestSOI(const char *bodyName);          // Current sphere-of-influence body name (SOI_MESSAGE)
+
+// The spaceplane profile (0.25.0)
+bool     apArmSpaceplane(bool on);               // ARM_SPACEPLANE: on the ground, the takeoff; 0 disarms
+SpConfig &spGetConfig();
+bool     spSetClimb(float deg);
+bool     spSetRunAlt(float m);
+bool     spSetRunQ(float kPa);
+bool     spSetFade(float mps2);
+bool     spSetSwSpeed(float mps);
+bool     spSetZoom(float deg);
+bool     spSetEngineAg(float g);
+bool     spSetIntakeAg(float g);
+SpStatus spGetStatus();
+uint8_t  apProfile();
+uint8_t  spBuildFrame(uint8_t *buf);             // the 46-byte 0xA1 frame for P12
+void     apIngestAirspeed(float ias);
+void     apIngestSituation(uint8_t situation);
+void     apIngestBrakes(bool on);
 
 #endif  // ASCENT_AUTOPILOT_H

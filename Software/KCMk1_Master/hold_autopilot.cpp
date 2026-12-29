@@ -1038,4 +1038,6 @@ void hpIngestTarget(bool available, float bearingDeg, float elevationDeg, float 
 }
 void hpIngestRadar(float surface)                        { hp_t.radar = surface; }
 void hpIngestGear(bool down)                             { hp_t.gearDown = down; }
+void hpGearByAutopilot(bool down)                        { tlGear(down); }
+bool hpGearDown()                                        { return hp_t.gearDown; }
 void hpIngestThrottle(float t01)                         { hp_t.throttle = attClampf(t01, 0.0f, 1.0f); }

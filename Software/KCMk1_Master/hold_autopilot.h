@@ -223,5 +223,7 @@ TlStatus hpTlStatus();
 uint8_t  hpTlByte();                                // the aircraft frame's byte 7: TOGA bits 0-2, LAND bits 4-6, bit 7 UNSTABLE
 void     hpIngestRadar(float surface);
 void     hpIngestGear(bool down);
+void     hpGearByAutopilot(bool down);               // the GEAR action with SWITCH ERR looking away (TOGA, LAND, the spaceplane)
+bool     hpGearDown();
 
 #endif  // HOLD_AUTOPILOT_H

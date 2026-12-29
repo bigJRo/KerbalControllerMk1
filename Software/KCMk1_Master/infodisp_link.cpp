@@ -89,6 +89,10 @@ static const uint8_t IDL_REQ_PROCEED = 0x2;
 enum {
   IDL_CMD_SET_TARGET_ALT = 0x01, IDL_CMD_SET_INCLINATION = 0x02, IDL_CMD_SET_LAUNCH_DIR = 0x03,
   IDL_CMD_SET_LOFT = 0x04, IDL_CMD_SET_ROLL = 0x05, IDL_CMD_SET_MAXG = 0x06,
+  // The spaceplane profile (0.25.0, Expansion_Autopilot_Modes.md §7.8): from the expansion
+  IDL_CMD_SET_CLIMB_PITCH = 0x07, IDL_CMD_SET_RUN_ALT = 0x08, IDL_CMD_SET_RUN_Q = 0x09, IDL_CMD_SET_FADE = 0x0A,
+  IDL_CMD_SET_SW_SPEED = 0x0B, IDL_CMD_SET_ZOOM = 0x0C, IDL_CMD_SET_ENGINE_AG = 0x0D, IDL_CMD_SET_INTAKE_AG = 0x0E,
+  IDL_CMD_ARM_SPACEPLANE = 0x0F,
   IDL_CMD_ARM = 0x10, IDL_CMD_DISARM = 0x11,
   IDL_CMD_HOLD_AP_OFF = 0x12, IDL_CMD_HOLD_LVL = 0x13,
   IDL_CMD_ENGAGE_ATT = 0x20, IDL_CMD_ENGAGE_AOA, IDL_CMD_ENGAGE_VS, IDL_CMD_ENGAGE_ALT,
@@ -157,7 +161,7 @@ static bool idlEngages(uint8_t op, float v) {
     case IDL_CMD_ARM_NODE: case IDL_CMD_ARM_AP: case IDL_CMD_ARM_PE: case IDL_CMD_ARM_INC: case IDL_CMD_ENGAGE_APPR:
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE: case IDL_CMD_ENGAGE_ENTRY:
-    case IDL_CMD_ENGAGE_TGT: case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND:
+    case IDL_CMD_ENGAGE_TGT: case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND: case IDL_CMD_ARM_SPACEPLANE:
       return v != 0.0f;
   }
   return false;
@@ -172,7 +176,7 @@ static bool idlUsesThrottle(uint8_t op) {
     case IDL_CMD_ARM_CIRC: case IDL_CMD_ARM_MATCH: case IDL_CMD_ARM_KILL: case IDL_CMD_ARM_TRANSFER:
     case IDL_CMD_ENGAGE_DESC: case IDL_CMD_ENGAGE_HOVR: case IDL_CMD_ENGAGE_BRAKE:
     case IDL_CMD_ENGAGE_TGT:              // HOVR, when nothing flies the vertical
-    case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND:
+    case IDL_CMD_ENGAGE_TOGA: case IDL_CMD_ENGAGE_LAND: case IDL_CMD_ARM_SPACEPLANE:
       return true;
   }
   return false;
@@ -250,6 +254,15 @@ void idlApply(uint8_t op, float v) {
     case IDL_CMD_SET_FLARE:       hpSetFlare(v); break;
     case IDL_CMD_SET_SINK:        hpSetSink(v); break;
     case IDL_CMD_SET_RWY_HDG:     hpSetRwyHdg(v); break;
+    case IDL_CMD_SET_CLIMB_PITCH: spSetClimb(v); break;
+    case IDL_CMD_SET_RUN_ALT:     spSetRunAlt(v); break;
+    case IDL_CMD_SET_RUN_Q:       spSetRunQ(v); break;       // kPa
+    case IDL_CMD_SET_FADE:        spSetFade(v); break;
+    case IDL_CMD_SET_SW_SPEED:    spSetSwSpeed(v); break;
+    case IDL_CMD_SET_ZOOM:        spSetZoom(v); break;
+    case IDL_CMD_SET_ENGINE_AG:   spSetEngineAg(v); break;   // 0 OFF
+    case IDL_CMD_SET_INTAKE_AG:   spSetIntakeAg(v); break;
+    case IDL_CMD_ARM_SPACEPLANE:  apArmSpaceplane(v != 0.0f); break;
     case IDL_CMD_ENGAGE_FOLLOW:   hpEngage(HP_MODE_FOLLOW, v != 0.0f); break;
     case IDL_CMD_SET_FOLLOW_RANGE: hpSetFollowRange(v); break;
     case IDL_CMD_SET_STOP_DIST:   hpSetStopDist(v); break;
@@ -376,6 +389,7 @@ static uint8_t idlBuildAscent(uint8_t *st) {
   st[0] = IDL_SYNC_ASCENT;
   st[1] = idlAscentFlags(s, c);
   st[2] = (uint8_t)s.phase;
+  st[3] = spGetStatus().flags;   // 0.25.0: the profile bit 0, the loop bits 1-2
   float f[9] = { c.targetApoapsis, c.targetInclination, c.loft, c.targetRoll, c.maxG,
                  s.cmdPitch, s.cmdHeading, s.cmdThrottle, s.dynPressure };
   memcpy(&st[4], f, sizeof(f));

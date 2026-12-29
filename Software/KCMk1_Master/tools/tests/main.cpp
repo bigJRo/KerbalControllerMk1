@@ -16,6 +16,7 @@ void runStage12();
 void runStage13();
 void runStage14();
 void runStage15();
+void runStage16();
 
 int main() {
   runStage1();
@@ -33,6 +34,7 @@ int main() {
   runStage13();
   runStage14();
   runStage15();
+  runStage16();
   int f = g_failsRef(), c = g_checksRef();
   printf(f ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", f ? f : c, c);
   return f != 0;
