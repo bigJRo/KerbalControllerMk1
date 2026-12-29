@@ -36,6 +36,7 @@ run("seg7.py", "8.8.8.8.", T("GPWS_0x2A", "GPWS_7seg_8888_fit.png"))
 run("seg7.py", "60", T("PreWarp_Time_0x2B", "PreWarp_7seg_60.png"))
 run("vec.py", "sheet", "GPWS_7seg", *sorted(glob.glob(T("GPWS_0x2A", "vector", "GPWS_7seg_*.svg"))))
 run("vec.py", "sheet", "PreWarp_7seg", *sorted(glob.glob(T("PreWarp_Time_0x2B", "vector", "PreWarp_7seg_*.svg"))))
+run("exp_key_labels.py", font, T("Keyboard_0x15"))
 run("b2_labels.py", font, T("b2"))
 run("sas_labels.py", font, T("sas"))
 
@@ -43,6 +44,7 @@ for s in ("Action_Control_0x22", "UI_Control_0x20", "Function_Control_0x21",
           "Translation_Joystick_0x29", "GPWS_0x2A"):
     put(T(s), os.path.join(labels, "A2", s))
 put(T("PreWarp_Time_0x2B"), os.path.join(labels, "B2", "PreWarp_Time_0x2B"))
+put(T("Keyboard_0x15"), os.path.join(labels, "Expansion", "Keyboard_0x15"))
 for s in ("Vehicle_Control_0x24", "Time_Control_0x25", "AUX_CTRL_0x26", "Rotation_Joystick_0x28"):
     put(T("b2", s), os.path.join(labels, "B2", s))
     shutil.copy2(T("b2", s + "_layout.png"), os.path.join(labels, "B2", s, "_layout.png"))

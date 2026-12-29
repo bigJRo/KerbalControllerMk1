@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.51 (Draft)  
+**Version:** 0.52 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -758,7 +758,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
 | E-15 | Closed: the program list is built (§4.5). First set (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET. Second set (owner, 2026-12-26; firmware 0.6.0): P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE (to an inclination or into a target's plane). A later program is a new item | — |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds (accepted by the owner, 2026-12-26). Still to do: Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
-| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (32 per keyboard from Rev C, single legends; colours per Figure 7-2). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). Still to do: the legend art per key | Hardware |
+| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (32 per keyboard from Rev C, single legends; colours per Figure 7-2). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). **The legend art is done** (2026-12-29): `Documents/Labels/Expansion/Keyboard_0x15`, each legend centred on its LED, 3.55 mm below the cap's top edge (Labels README). Still to do: the order | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
@@ -857,3 +857,4 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.49 | 2026-12-29 | The owner's re-exports of 2026-12-29, released at the same revisions: the keyboard on 2 layers (§5.1, §7.4); connector pins 5 and 6 swapped at both ends, LED_DOUT now on pin 5 (§7.3, §7.4) |
 | 0.50 | 2026-12-29 | **§5.3:** the shells for the 32-key panel from the owner's `KerbSKY Complete.step` of 2026-12-29: Cover Rev B, Base Rev B, Back Rev D, final assembly Rev C; eight shell screws and inserts (the centre boss is gone); the keyboard's 30 mm standoffs are 94868A181 with M3 × 10 screws; the display frame is 174.3 × 106 outside (was given as 102) |
 | 0.51 | 2026-12-29 | **E-47 built** (expansion 0.12.0). **§2.1:** D11 OPS, SPEC and ITEM keying; D12 the encoder's push as EXEC; D13 OPS numbers and SPEC pages; D14 a decimal key; D15 the fault message line; D16 one interface. **§4.5–4.6:** the expansion programs are SPEC pages; the planned modes by OPS program. **§7.1:** the key functions of the 4 × 8 keyboard; Figure 7-2, the keyboard layout redrawn for 4 × 8. **§7.6** rewritten for the keying: programs and SPECs, rows, keying, rows of each page (OPS 30 brought up to date with CIRC and CIRC AT, and OPS 35 added), key lights. **§8.2–8.3:** the header, lamps, banner, softkeys and the menu. **§9:** the page byte and SPEC numbers. E-47 closed; E-17 32 keycaps |
+| 0.52 | 2026-12-29 | **E-17:** the keycap legend art, in `Documents/Labels/Expansion/Keyboard_0x15`, centred on each key's north-facing LED for the most shine-through |
