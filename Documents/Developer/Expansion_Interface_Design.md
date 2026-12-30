@@ -1,8 +1,8 @@
 # Kerbal Controller Mk1 — Expansion Module Interface (Design)
 
 **Document:** design for expansion spec item E-47 (the Shuttle-inspired interface)  
-**Version:** 0.11 (built; documents updated)  
-**Date:** 2026-12-29  
+**Version:** 0.12 (built; documents updated)  
+**Date:** 2026-12-30  
 **Status:** Built in expansion firmware 0.12.0 (2026-12-29; the master needs no change). The keyboard (KC-01-2710 to 2714 Rev C) and main board (KC-01-2701 to 2704 Rev D) drawings for it are released (2026-12-29); nothing is ordered.
 
 The expansion was designed around Apollo's DSKY: PROG, VERB and NOUN, and a numbered list of rows worked with highlight and PRO (spec D11). After reviewing the Apollo, Shuttle, Orion and Crew Dragon interfaces, the owner chose **one interface, inspired by the Space Shuttle's keyboard and displays but not copying them** (owner, 2026-12-29):
@@ -100,7 +100,7 @@ Measured with the model turned square to the 15° front panel.
 | Item | Model | Notes |
 |---|---|---|
 | Panel | 244 × 245 mm; 210 mm front plate between 16 mm side rails; 3 mm plate; tilted back 15° | As spec §5.3 |
-| Key holes | 32, 18.5 × 17.5 mm, on a **21 × 21 mm** grid, 4 rows × 8 columns, evenly spaced, centred under the screen | The render's grouping gaps are not in the model. The blocks can be told apart by keycap colour instead (question 6) |
+| Key holes | 32, 18.5 × 17.5 mm, on a **21 × 21 mm** grid, 4 rows × 8 columns, evenly spaced, centred under the screen | The render's grouping gaps are not in the model. **Changed (owner, 2026-12-30; spec E-49):** the keycaps are one colour, so the blocks get 5 mm gaps after columns 3 and 7 instead; the model is to be revised |
 | Keycaps | 32, 17.45 × 16.45 mm, about 0.5 mm clear of each hole | |
 | Keycap height | Cap tops **2.48 mm in front of** the panel face | Was 0.48 mm in front (first export) and 2.3 mm behind (2026-12-24 model). A Choc V1 actuates at 1.5 mm and bottoms at 3 mm, so a key actuates 1 mm in front of the face and bottoms 0.5 mm behind it |
 | Encoder | Ø7.5 mm hole on the RESUME column, 114.75 mm up; the body on the keyboard board; the 15.8 mm knob 6.3 mm off the face | 4.6 mm from the RESUME hole, 4.4 mm from the screen's frame. The body sits in a pocket in the back of the plate, 16 × 16 mm, 1.5 mm deep with R0.5 corners, centred on the hole: 1.5 mm of plate is left in front, 0.17 mm clear of the body's face and about 1.3 mm round it. The pocket leaves a 4.5 mm web to the RESUME key hole |
@@ -360,7 +360,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 | Expansion spec | **Done (spec 0.51, 2026-12-29):** D11–D16, §4.5–4.6, §7.1, §7.6, §8.2–8.3 and §9 rewritten for this design; E-47 closed |
 | `Expansion_Verbs.md` | Superseded by this design; kept as the record of 0.11.0 |
 | Technical Information Manual, chapter 10 | Rewritten for this interface. The uncommitted verbs draft (2026-12-28) is replaced, not committed |
-| `assets/Expansion_Keypad_Layout.svg` | **Done (2026-12-29):** redrawn for 4 × 8 with the keycap colours of question 6; spec Figure 7-2 |
+| `assets/Expansion_Keypad_Layout.svg` | **Done (2026-12-29):** redrawn for 4 × 8 with the keycap colours of question 6; spec Figure 7-2. Redrawn 2026-12-30: one cap colour, 5 mm block gaps (E-49) |
 
 ---
 
@@ -373,7 +373,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 3. **The registers R1–R3 go**, with SPEC pages in their place. A monitor (V16) stays up through page changes today; a SPEC does not. Recommended: drop them. Alternative: keep a three-value band that a SPEC row can pin.
 4. **The checklist request.** RESUME dismisses it for the flight phase; today's V32 "ask again in 5 minutes" is dropped. Recommended: yes.
 5. **FAULT SUMM:** 15 messages, kept for the session in RAM. Recommended: yes. Alternative: kept on the microSD card across sessions, as the recorder's events are.
-6. **Keycap colours.** The model's keys are evenly spaced, so colour can mark the blocks. Recommended: dark grey for columns 1–3, light grey for the entry block and column 8, and PRO and EXEC in a third colour.
+6. **Keycap colours.** *Superseded (owner, 2026-12-30): the caps are one colour and 5 mm gaps mark the blocks (spec E-49).* The model's keys are evenly spaced, so colour can mark the blocks. Recommended: dark grey for columns 1–3, light grey for the entry block and column 8, and PRO and EXEC in a third colour.
 7. **The model** (§2.4): ~~raise the keycaps to 2–3 mm in front of the panel~~ (done, 2.48 mm); ~~give the screen opening a 1–2 mm border~~ (done, 2 mm); ~~add the encoder pocket in the back of the plate~~ (done, 16 × 16 × 1.5 mm); ~~choose hot-swap sockets (the model) or soldered switches (the current BOM)~~ (soldered).
 
 ---
@@ -382,6 +382,7 @@ The brightness cap of E-02 (0.9 A at 5 V) applies to 32 LEDs; the firmware's sca
 
 | Version | Date | Description |
 |---|---|---|
+| 0.12 | 2026-12-30 | §2.4 and question 6: one keycap colour; 5 mm gaps between the blocks instead (spec E-49) |
 | 0.11 | 2026-12-29 | §5: V46, V48, V49 and V97 built (E-48, master 0.20.0, expansion 0.13.0) |
 | 0.10 | 2026-12-29 | §7.3: the expansion spec (0.51) and the keypad figure are updated for this design |
 | 0.9 | 2026-12-29 | §2.4: the screen's raised frame is 174.3 × 106 outside, 4 mm wide all round. The enclosure drawings are redrawn from the 08:39 model (Cover B, Base B, Back D, assembly C) |

@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="790" viewBox="0 0 1400 790" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="30.0" y="30.0" font-size="19" font-weight="bold" text-anchor="start" fill="#212121">KCMk1 Expansion Module: keyboard layout</text>
-<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.51, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 on a 21 mm grid, and the encoder above RESUME (keyboard KC-01-2711 Rev C).</text>
+<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 on a 21 mm grid in three blocks, 5 mm apart, and the encoder above RESUME (keyboard Rev D, to come).</text>
 <rect x="120.3" y="151.0" width="891.4" height="554.7" rx="10" fill="#f5f7f8" stroke="#90a4ae" stroke-width="1.4" stroke-dasharray="8 5"/>
-<text x="202.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 0</text>
-<text x="202.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_0</text>
-<text x="306.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 1</text>
-<text x="306.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_1</text>
-<text x="410.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 2</text>
-<text x="410.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_2</text>
+<text x="177.2" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 0</text>
+<text x="177.2" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_0</text>
+<text x="281.2" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 1</text>
+<text x="281.2" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_1</text>
+<text x="385.2" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 2</text>
+<text x="385.2" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_2</text>
 <text x="514.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 3</text>
 <text x="514.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_3</text>
 <text x="618.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 4</text>
@@ -17,8 +17,8 @@
 <text x="722.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_5</text>
 <text x="826.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 6</text>
 <text x="826.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_6</text>
-<text x="930.0" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 7</text>
-<text x="930.0" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_7</text>
+<text x="954.8" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 7</text>
+<text x="954.8" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_7</text>
 <text x="104.3" y="300.0" font-size="12" font-weight="bold" text-anchor="end" fill="#37474f">Row 0</text>
 <text x="104.3" y="316.0" font-size="11" font-weight="bold" text-anchor="end" fill="#2e7d32">ROW_0</text>
 <text x="104.3" y="404.0" font-size="12" font-weight="bold" text-anchor="end" fill="#37474f">Row 1</text>
@@ -27,153 +27,161 @@
 <text x="104.3" y="524.0" font-size="11" font-weight="bold" text-anchor="end" fill="#2e7d32">ROW_2</text>
 <text x="104.3" y="612.0" font-size="12" font-weight="bold" text-anchor="end" fill="#37474f">Row 3</text>
 <text x="104.3" y="628.0" font-size="11" font-weight="bold" text-anchor="end" fill="#2e7d32">ROW_3</text>
-<rect x="157.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="202.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">A</text>
-<text x="163.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW1</text>
-<text x="241.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED1</text>
-<rect x="261.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="306.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
-<text x="267.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW2</text>
-<text x="345.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED2</text>
-<rect x="365.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="410.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">C</text>
-<text x="371.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW3</text>
-<text x="449.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED3</text>
-<rect x="469.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="514.0" y="304.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#212121">ITEM</text>
-<text x="475.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW4</text>
-<text x="553.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED4</text>
-<rect x="573.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="618.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">1</text>
-<text x="579.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW5</text>
-<text x="657.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED5</text>
-<rect x="677.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="722.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">2</text>
-<text x="683.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW6</text>
-<text x="761.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED6</text>
-<rect x="781.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="826.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">3</text>
-<text x="787.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW7</text>
-<text x="865.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED7</text>
-<rect x="885.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="930.0" y="303.4" font-size="15" font-weight="bold" text-anchor="middle" fill="#212121">RESUME</text>
-<text x="891.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW8</text>
-<text x="969.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED8</text>
-<rect x="157.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="202.0" y="397.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">FAULT</text>
-<text x="202.0" y="416.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SUMM</text>
-<text x="163.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW9</text>
-<text x="241.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED9</text>
-<rect x="261.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="306.0" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">ACK</text>
-<text x="267.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW10</text>
-<text x="345.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED10</text>
-<rect x="365.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="410.0" y="397.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">MSG</text>
-<text x="410.0" y="416.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">RESET</text>
-<text x="371.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW11</text>
-<text x="449.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED11</text>
-<rect x="469.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#ffb74d" stroke="#263238" stroke-width="1.4"/>
-<text x="514.0" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#3e2723">EXEC</text>
-<text x="475.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW12</text>
-<text x="553.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED12</text>
-<rect x="573.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="618.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">4</text>
-<text x="579.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW13</text>
-<text x="657.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED13</text>
-<rect x="677.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="722.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">5</text>
-<text x="683.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW14</text>
-<text x="761.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED14</text>
-<rect x="781.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="826.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">6</text>
-<text x="787.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW15</text>
-<text x="865.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED15</text>
-<rect x="885.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="930.0" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#212121">CLEAR</text>
-<text x="891.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW16</text>
-<text x="969.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED16</text>
-<rect x="157.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="202.0" y="501.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SYS</text>
-<text x="202.0" y="520.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SUMM</text>
-<text x="163.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW17</text>
-<text x="241.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED17</text>
-<rect x="261.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="306.0" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">INFO</text>
-<text x="267.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW18</text>
-<text x="345.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED18</text>
-<rect x="365.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="410.0" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">PAGE</text>
-<text x="371.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW19</text>
-<text x="449.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED19</text>
-<rect x="469.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="514.0" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#212121">OPS</text>
-<text x="475.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW20</text>
-<text x="553.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED20</text>
-<rect x="573.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="618.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">7</text>
-<text x="579.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW21</text>
-<text x="657.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED21</text>
-<rect x="677.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="722.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">8</text>
-<text x="683.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW22</text>
-<text x="761.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED22</text>
-<rect x="781.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="826.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">9</text>
-<text x="787.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW23</text>
-<text x="865.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED23</text>
-<rect x="885.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="930.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">.</text>
-<text x="891.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW24</text>
-<text x="969.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED24</text>
-<rect x="157.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="202.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">MENU</text>
-<text x="163.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW25</text>
-<text x="241.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED25</text>
-<rect x="261.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="306.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">MARK</text>
-<text x="267.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW26</text>
-<text x="345.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED26</text>
-<rect x="365.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
-<text x="410.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">HOLD</text>
-<text x="371.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW27</text>
-<text x="449.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED27</text>
-<rect x="469.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="514.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#212121">SPEC</text>
-<text x="475.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW28</text>
-<text x="553.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED28</text>
-<rect x="573.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="618.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">−</text>
-<text x="579.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW29</text>
-<text x="657.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED29</text>
-<rect x="677.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="722.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">0</text>
-<text x="683.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW30</text>
-<text x="761.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED30</text>
-<rect x="781.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#e0e4e7" stroke="#263238" stroke-width="1.4"/>
-<text x="826.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#212121">+</text>
-<text x="787.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW31</text>
-<text x="865.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED31</text>
-<rect x="885.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#ffb74d" stroke="#263238" stroke-width="1.4"/>
-<text x="930.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#3e2723">PRO</text>
-<text x="891.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#78909c">SW32</text>
-<text x="969.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#78909c">LED32</text>
-<circle cx="930.0" cy="217.3" r="39.1" fill="#cfd8dc" stroke="#263238" stroke-width="1.6"/>
-<circle cx="930.0" cy="217.3" r="24.8" fill="#78909c" stroke="#455a64" stroke-width="1.2"/>
-<text x="930.0" y="222.3" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">SW33</text>
-<text x="887.9" y="221.3" font-size="11" font-weight="normal" text-anchor="end" fill="#455a64">encoder: turn + push</text>
-<line x1="150.0" y1="731.6" x2="254.0" y2="731.6" stroke="#607d8b" stroke-width="1.2"/>
-<line x1="150.0" y1="725.6" x2="150.0" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
-<line x1="254.0" y1="725.6" x2="254.0" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
-<text x="202.0" y="749.6" font-size="11" font-weight="bold" text-anchor="middle" fill="#607d8b">21 mm</text>
-<text x="566.0" y="749.6" font-size="11" font-weight="normal" text-anchor="middle" fill="#607d8b">Keyboard PCB KC-01-2712 Rev C, 180 × 112 mm (dashed; position approximate)</text>
-<text x="1051.7" y="155.0" font-size="14" font-weight="bold" text-anchor="start" fill="#212121">Keycap colours</text>
-<rect x="1051.7" y="175.0" width="24.0" height="24.0" rx="4" fill="#455a64" stroke="#263238" stroke-width="1.2"/>
-<text x="1085.7" y="192.0" font-size="12.5" font-weight="normal" text-anchor="start" fill="#37474f">Columns 1–3: page and message keys</text>
-<rect x="1051.7" y="209.0" width="24.0" height="24.0" rx="4" fill="#e0e4e7" stroke="#263238" stroke-width="1.2"/>
-<text x="1085.7" y="226.0" font-size="12.5" font-weight="normal" text-anchor="start" fill="#37474f">Columns 4–8: entry block and finishing keys</text>
-<rect x="1051.7" y="243.0" width="24.0" height="24.0" rx="4" fill="#ffb74d" stroke="#263238" stroke-width="1.2"/>
-<text x="1085.7" y="260.0" font-size="12.5" font-weight="normal" text-anchor="start" fill="#37474f">EXEC and PRO</text>
+<rect x="132.2" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="177.2" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">A</text>
+<text x="138.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW1</text>
+<text x="216.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED1</text>
+<rect x="236.2" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="281.2" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">B</text>
+<text x="242.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW2</text>
+<text x="320.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED2</text>
+<rect x="340.2" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="385.2" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">C</text>
+<text x="346.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW3</text>
+<text x="424.2" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED3</text>
+<rect x="469.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="514.0" y="304.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">ITEM</text>
+<text x="475.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW4</text>
+<text x="553.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED4</text>
+<rect x="573.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="618.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">1</text>
+<text x="579.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW5</text>
+<text x="657.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED5</text>
+<rect x="677.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="722.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">2</text>
+<text x="683.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW6</text>
+<text x="761.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED6</text>
+<rect x="781.0" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="826.0" y="308.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">3</text>
+<text x="787.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW7</text>
+<text x="865.0" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED7</text>
+<rect x="909.8" y="257.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="954.8" y="303.4" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">RESUME</text>
+<text x="915.8" y="340.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW8</text>
+<text x="993.8" y="340.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED8</text>
+<rect x="132.2" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="177.2" y="397.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">FAULT</text>
+<text x="177.2" y="416.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SUMM</text>
+<text x="138.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW9</text>
+<text x="216.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED9</text>
+<rect x="236.2" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="281.2" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">ACK</text>
+<text x="242.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW10</text>
+<text x="320.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED10</text>
+<rect x="340.2" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="385.2" y="397.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">MSG</text>
+<text x="385.2" y="416.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">RESET</text>
+<text x="346.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW11</text>
+<text x="424.2" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED11</text>
+<rect x="469.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="514.0" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">EXEC</text>
+<text x="475.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW12</text>
+<text x="553.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED12</text>
+<rect x="573.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="618.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">4</text>
+<text x="579.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW13</text>
+<text x="657.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED13</text>
+<rect x="677.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="722.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">5</text>
+<text x="683.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW14</text>
+<text x="761.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED14</text>
+<rect x="781.0" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="826.0" y="412.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">6</text>
+<text x="787.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW15</text>
+<text x="865.0" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED15</text>
+<rect x="909.8" y="361.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="954.8" y="408.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">CLEAR</text>
+<text x="915.8" y="444.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW16</text>
+<text x="993.8" y="444.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED16</text>
+<rect x="132.2" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="177.2" y="501.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SYS</text>
+<text x="177.2" y="520.0" font-size="15" font-weight="bold" text-anchor="middle" fill="#ffffff">SUMM</text>
+<text x="138.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW17</text>
+<text x="216.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED17</text>
+<rect x="236.2" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="281.2" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">INFO</text>
+<text x="242.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW18</text>
+<text x="320.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED18</text>
+<rect x="340.2" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="385.2" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">PAGE</text>
+<text x="346.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW19</text>
+<text x="424.2" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED19</text>
+<rect x="469.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="514.0" y="512.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">OPS</text>
+<text x="475.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW20</text>
+<text x="553.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED20</text>
+<rect x="573.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="618.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">7</text>
+<text x="579.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW21</text>
+<text x="657.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED21</text>
+<rect x="677.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="722.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">8</text>
+<text x="683.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW22</text>
+<text x="761.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED22</text>
+<rect x="781.0" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="826.0" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">9</text>
+<text x="787.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW23</text>
+<text x="865.0" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED23</text>
+<rect x="909.8" y="465.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="954.8" y="516.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">.</text>
+<text x="915.8" y="548.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW24</text>
+<text x="993.8" y="548.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED24</text>
+<rect x="132.2" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="177.2" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">MENU</text>
+<text x="138.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW25</text>
+<text x="216.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED25</text>
+<rect x="236.2" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="281.2" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">MARK</text>
+<text x="242.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW26</text>
+<text x="320.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED26</text>
+<rect x="340.2" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="385.2" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">HOLD</text>
+<text x="346.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW27</text>
+<text x="424.2" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED27</text>
+<rect x="469.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="514.0" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">SPEC</text>
+<text x="475.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW28</text>
+<text x="553.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED28</text>
+<rect x="573.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="618.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">−</text>
+<text x="579.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW29</text>
+<text x="657.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED29</text>
+<rect x="677.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="722.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">0</text>
+<text x="683.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW30</text>
+<text x="761.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED30</text>
+<rect x="781.0" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="826.0" y="620.8" font-size="30" font-weight="bold" text-anchor="middle" fill="#ffffff">+</text>
+<text x="787.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW31</text>
+<text x="865.0" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED31</text>
+<rect x="909.8" y="569.0" width="90.0" height="90.0" rx="9" fill="#455a64" stroke="#263238" stroke-width="1.4"/>
+<text x="954.8" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">PRO</text>
+<text x="915.8" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW32</text>
+<text x="993.8" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED32</text>
+<circle cx="954.8" cy="217.3" r="39.1" fill="#cfd8dc" stroke="#263238" stroke-width="1.6"/>
+<circle cx="954.8" cy="217.3" r="24.8" fill="#78909c" stroke="#455a64" stroke-width="1.2"/>
+<text x="954.8" y="222.3" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">SW33</text>
+<text x="912.7" y="221.3" font-size="11" font-weight="normal" text-anchor="end" fill="#455a64">encoder: turn + push</text>
+<line x1="177.2" y1="731.6" x2="281.2" y2="731.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="177.2" y1="725.6" x2="177.2" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="281.2" y1="725.6" x2="281.2" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<text x="229.2" y="749.6" font-size="11" font-weight="bold" text-anchor="middle" fill="#607d8b">21 mm</text>
+<line x1="385.2" y1="731.6" x2="514.0" y2="731.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="385.2" y1="725.6" x2="385.2" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="514.0" y1="725.6" x2="514.0" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<text x="449.6" y="749.6" font-size="11" font-weight="bold" text-anchor="middle" fill="#607d8b">26 mm</text>
+<line x1="826.0" y1="731.6" x2="954.8" y2="731.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="826.0" y1="725.6" x2="826.0" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<line x1="954.8" y1="725.6" x2="954.8" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
+<text x="890.4" y="749.6" font-size="11" font-weight="bold" text-anchor="middle" fill="#607d8b">26 mm</text>
+<text x="566.0" y="769.6" font-size="11" font-weight="normal" text-anchor="middle" fill="#607d8b">Keyboard PCB 180 × 112 mm (dashed; position approximate). Key centres 11.5 to 168.5 mm across it</text>
+<text x="281.2" y="688.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Page and message keys</text>
+<text x="670.0" y="688.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Entry block</text>
+<text x="954.8" y="688.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Finishing keys</text>
+<text x="1051.7" y="155.0" font-size="14" font-weight="bold" text-anchor="start" fill="#212121">Blocks</text>
+<text x="1051.7" y="179.0" font-size="12" font-weight="normal" text-anchor="start" fill="#455a64">One keycap colour; the three blocks</text>
+<text x="1051.7" y="197.0" font-size="12" font-weight="normal" text-anchor="start" fill="#455a64">are set apart by 5 mm gaps: a 26 mm</text>
+<text x="1051.7" y="215.0" font-size="12" font-weight="normal" text-anchor="start" fill="#455a64">pitch across each gap, 21 mm within.</text>
 <text x="1051.7" y="301.0" font-size="13" font-weight="bold" text-anchor="start" fill="#212121">Keying</text>
 <text x="1051.7" y="319.0" font-size="12" font-weight="normal" text-anchor="start" fill="#455a64">OPS nn PRO: a program. SPEC nn PRO:</text>
 <text x="1051.7" y="337.0" font-size="12" font-weight="normal" text-anchor="start" fill="#455a64">a page over it, RESUME back.</text>

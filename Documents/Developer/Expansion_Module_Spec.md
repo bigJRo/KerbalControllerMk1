@@ -2,8 +2,8 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.61 (Draft)  
-**Date:** 2026-12-29  
+**Version:** 0.62 (Draft)  
+**Date:** 2026-12-30  
 **Document type:** Developer — Hardware Design Specification
 
 ---
@@ -293,7 +293,7 @@ As modelled (owner's Fusion assembly, `Expansion Complete.step`, 2026-12-24; che
 | Height on the stands | 274.3 mm from the desk to the stands' tops; footprint 244.0 wide × 205.7 deep (KC-01-2000, 2026-12-25; was given as about 282 from a loose bounding box) |
 | Shell fixing | Eight screws (McMaster 91772A161) through the front shell into eight heat-set inserts (93365A132) in the back shell, round the edge of a 3 × 3 grid: the centre boss is gone from the 2026-12-29 model (were nine) |
 | Display | Opening through the plate 158.3 × 90 mm, 2 mm round the active area (154.22 × 85.92); a raised frame 2 mm high, 166.3 × 98 inside and 174.3 × 106 outside (4 mm wide all round); the glass 3.2 mm below the face |
-| Keypad | 32 key holes 18.5 × 17.5 mm in 4 rows of 8 on the 21 mm grid (about 0.5 mm round each MBK cap); the cap tops stand 2.48 mm in front of the panel face; 3 mm plate |
+| Keypad | 32 key holes 18.5 × 17.5 mm in 4 rows of 8 on the 21 mm grid in three blocks 5 mm apart (columns 1–3, 4–7 and 8; a 26 mm pitch across each gap) (owner, 2026-12-30; E-49: the cover KC-01-2011 Rev C to come) (about 0.5 mm round each MBK cap); the cap tops stand 2.48 mm in front of the panel face; 3 mm plate |
 | Encoder | Ø7.5 mm hole above RESUME; the body in a 16 × 16 × 1.5 mm pocket in the back of the plate (1.5 mm of plate left); no nut, the keyboard PCB's standoffs locate it (E-30); knob 6.3 mm off the panel face |
 | Keyboard PCB | 180 × 112 mm on six 30 mm standoffs (94868A181; were 28 mm, 94868A745) from the internal frame's centre plate and lower tabs, M3 × 10 screws (92000A120) at both ends (the M3 × 6, 92000A116, are gone) |
 | Expansion Main Board | 180 × 104 mm, behind the display on four 19 mm standoffs (94868A011), screws 92000A127 and 92871A303 |
@@ -348,7 +348,7 @@ The link is built (expansion firmware 0.3.0, `simpit_link.cpp`, 2026-12-24). It 
 
 ![Figure 7-2: Keyboard layout. The 32 keys with their matrix row and column, switch and LED numbers, the keycap colours and the encoder SW33](assets/Expansion_Keypad_Layout.png)
 
-*Figure 7-2: The keyboard to scale on the 21 mm grid, with each key's matrix position, switch (SWn) and LED (LEDn), and the keycap colours (`Expansion_Interface_Design.md` §8, question 6). Drawn by `assets/gen_expansion_diagrams.py`.*
+*Figure 7-2: The keyboard to scale on the 21 mm grid with the 5 mm gaps between its three blocks (E-49), with each key's matrix position, switch (SWn) and LED (LEDn). All 32 keycaps are one colour (owner, 2026-12-30). Drawn by `assets/gen_expansion_diagrams.py`.*
 
 **Key functions** (expansion firmware 0.12.0; `Expansion_Interface_Design.md` §2.2). How they combine is §7.6. They replace the Rev A / B keyboard of 2026-12-24 (25 keys: PROG, VERB, NOUN and the digits in the Apollo DSKY arrangement under a function row, a 4 × 7 matrix) and its keying (expansion 0.1.0 to 0.11.0).
 
@@ -850,7 +850,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-14 | Kerbal Simpit with six ports: KSP-side load, and the `Settings.cfg` layout. The expansion's side is built (0.3.0, §6) | Bench check |
 | E-15 | Closed: the program list is built (§4.5). First set (owner, 2026-12-24; firmware 0.5.0): P20 ORBIT DATA, P21 MANEUVER, P40 TRANSFER, P41 TARGET. Second set (owner, 2026-12-26; firmware 0.6.0): P22 ENTRY, P23 SURFACE, P24 DELTA-V, P42 PLANE CHANGE (to an inclination or into a target's plane). A later program is a new item | — |
 | E-16 | Retire the Information Display 2 consoles after the expansion's bench checks (§4.4). Firmware done as the build switch `INFO_DISP_EXPANSION_CONSOLE` (owner, 2026-12-26; InfoDisp 1.28.0), off by default; TIM chapter 4 describes both builds (accepted by the owner, 2026-12-26). Still to do: Information Display 2 rebuilt with the switch on after E-13, E-14 and E-26 | Docs / bench check |
-| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (32 per keyboard from Rev C, single legends; colours per Figure 7-2). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3). **The legend art is done** (2026-12-29): `Documents/Labels/Expansion/Keyboard_0x15`, each legend centred on its LED, 3.55 mm below the cap's top edge (Labels README). Still to do: the order | Hardware |
+| E-17 | MBK keycaps with custom legends (FKcaps), part number 90000001 (32 per keyboard from Rev C, single legends, all one colour (owner, 2026-12-30: the two- and three-colour scheme of Figure 7-2 rev 0.51 is dropped, as the caps cannot be had in several colours). The legends let the north-facing LEDs shine through (owner, 2026-12-24); the fit on the 21 mm grid is confirmed in the model (§5.3) and holds with the block gaps (E-49). **The legend art is done** (2026-12-29): `Documents/Labels/Expansion/Keyboard_0x15`, each legend centred on its LED, 3.55 mm below the cap's top edge (Labels README). Still to do: the order | Hardware |
 | E-18 | Closed by D7: the display is in landscape, its native orientation (§8.1) | — |
 | E-19 | Closed: the autopilots (D13, §7.6.1) and the first expansion programs, P2x and P4x (§4.5) | — |
 | E-20 | Closed: the encoder stays (D12) | — |
@@ -881,6 +881,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-45 | Spaceplane ascent, runway to orbit (§4.6; owner, 2026-12-27). Design `Expansion_Autopilot_Modes.md` §7, answers taken (owner, 2026-12-27): a second profile of the ascent autopilot; TAKEOFF (TOGA), CLIMB, SPEED RUN on dynamic pressure, SWITCH when the jets fade (ENGINE AG, INTAKE AG), ZOOM, then COAST / CIRC; the aircraft loop handed to the rocket loop between 5 and 2 kPa; P12 with eleven rows; opcodes 0x07–0x0F, ascent frame phases 7–11, a P12 frame 0xA1. Built in master 0.25.0, expansion 0.18.0 and InfoDisp 1.35.0 (design §7.11) | Built |
 | E-46 | The VERB key (owner, 2026-12-28). Design `Expansion_Verbs.md`, answers taken (0.5). **Built** in expansion 0.11.0 and master 0.19.0 (`Expansion_Verbs.md` 0.6 §10): verbs and data nouns keyed on any page, three registers across the top of the right side, the requests (FAR and MATCH FIRST now `V50 N54` and `V50 N90`, the checklist prompt `V50 N25`), six lamps with COMP ACTY and PROG, the AUTO PROG setting, and the KSP commands V26, V38, V27, V28, V29, V55 through the master (opcodes 0x63–0x66, I2C spec 2.31). Bench check 13 (expansion README) to come. The verbs were replaced by E-47's keying (expansion 0.12.0); the master options V46, V48, V49 and V97 are built as E-48 | Built; replaced by E-47 |
 | E-47 | The Shuttle-inspired interface (owner, 2026-12-29): one interface, no Apollo alternative; 32 keys in 4 rows of 8 with the encoder above the top-right key; OPS / SPEC / ITEM keying with EXEC, PRO and RESUME; a fault message line, ACK, MSG RESET, FAULT SUMM and SYS SUMM; touch softkeys over keys A, B and C. Design `Expansion_Interface_Design.md` (0.9): questions 1–6 answered as recommended (owner, 2026-12-29); question 7 (the model): keycaps raised, screen opening widened, encoder pocket added, switches soldered (no hot-swap). All answered. Boards released for it (2026-12-29, re-issued the same day from the owner's re-exports: 2 layers, connector pins 5 and 6 swapped): keyboard KC-01-2710 to 2714 Rev C (32 keys, SW33, 2 layers, 180 × 112) and main board KC-01-2701 to 2704 Rev D (COLUMN_7, CN2 re-pinned; `Preorder_Review.md` 19). **Built** in expansion firmware 0.12.0 (2026-12-29; the master unchanged): D11–D16, §7.1, §7.6 and §8.2–8.3 describe it (spec 0.51). Still to do: the keycap legend art (E-17) and bench check 14 in the expansion README | Built |
+| E-49 | **Block gaps on the keyboard** (owner, 2026-12-30). The keycaps are one colour, so the three blocks are set apart by space instead: 5 mm gaps after column 3 and after column 7 (26 mm pitch across each, 21 mm within). The board stays 180 × 112 mm (the cover is 190 mm inside): the key centres go from 11.5 to 168.5 mm (were 16.5 to 163.5), the entry block stays where it is, and the encoder moves 5 mm right with RESUME. Column 8's diodes (D8, D16, D24, D32, now at 171 mm) move to the left of their switches; the switch housings then sit 4 mm from each edge. **Open:** at 168.5 mm the encoder's body (about 12.5 × 13.4 mm) runs about 1.5 mm into the head of the top-right corner screw (hole at 176, −4 mm); that standoff moves, or the encoder stays at 163.5 mm, 5 mm left of RESUME's centre. To do: keyboard KC-01-2711 / 2712 Rev D (owner's layout), cover KC-01-2011 Rev C (the key holes, encoder hole and pocket; owner's model), then the drawings KC-01-2710, 2011 and 2000. The legend art and the firmware are unchanged | Hardware |
 | E-48 | Closed (built): the verbs' master options, V97 engine-fail restart, V46 / V48 two DAP sets, V49 attitude hold. Design `Expansion_Master_Options_Design.md` (accepted 2026-12-29); built in master 0.20.0 and expansion 0.13.0: the ENG FAIL request and FINISH (0x67), the ENG flameout reason, SPEC 25 DAP, OPS 31 POINTING, the 0xB6 frame (§7.6.1, §7.6.4) | — |
 
 ---
@@ -956,6 +957,7 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
 | 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |
+| 0.62 | 2026-12-30 | **E-49 (new):** 5 mm gaps between the keyboard's three blocks; the keycaps are one colour. §5.3 keypad row, Figure 7-2 redrawn, E-17 |
 | 0.61 | 2026-12-30 | **E-10:** the line brought up to date: the firmware is done and only the bench checks are left. Expansion 0.19.1: the checklists read MSTR RST and DISPL, as the panel engraving (`Preorder_Review.md` 18.2) |
 | 0.60 | 2026-12-30 | **E-40 built** (master 0.26.0, expansion 0.19.0): every planned mode is now built. **§7.6.4:** OPS 3 SEQUENCER, the list and the rule; the P00 index gains it after RECORDER; opcodes 0x78–0x7C and frame 0xA0 (10 bytes) |
 | 0.59 | 2026-12-29 | **E-45 built** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0). **§7.6.4:** OPS 12 SPACEPLANE, eleven rows; the P00 index gains it after ASCENT |

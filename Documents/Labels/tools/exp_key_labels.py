@@ -16,8 +16,8 @@ point, or as near it as the edge margin allows:
 
 Nothing comes nearer an edge than MARGIN. File names are the switch number and legend
 (01_A ... 32_PRO; SWn is key n, LEDn lights it). An SVG and PDF of each legend, and the
-set's sheet, go to OUTDIR/vector (tools/vec.py); _layout.png previews all 32 on caps of
-their colour (expansion spec Figure 7-2), with the LED position marked.
+set's sheet, go to OUTDIR/vector (tools/vec.py); _layout.png previews all 32 on single-colour caps
+in their panel positions with the 5 mm block gaps (expansion spec Figure 7-2), with the LED position marked.
 
 Usage: exp_key_labels.py FONT OUTDIR [--weight 400]"""
 import sys, os
@@ -40,13 +40,12 @@ KEYS = ["A", "B", "C", "ITEM", "1", "2", "3", "RESUME",
         "SYS SUMM", "INFO", "PAGE", "OPS", "7", "8", "9", ".",
         "MENU", "MARK", "HOLD", "SPEC", "\u2212", "0", "+", "PRO"]
 SAFE = {".": "POINT", "\u2212": "MINUS", "+": "PLUS"}
-CAP = {"page": (69, 90, 100), "entry": (224, 228, 231), "go": (255, 183, 77)}   # Figure 7-2
+CAP = (69, 90, 100)                         # one cap colour for all 32 (owner, 2026-12-30): drawn dark grey
+GAP = 5.0                                   # mm: the gaps after column 3 and after column 7 (owner, 2026-12-30)
 
 
 def group(n, leg):
-    if leg in ("EXEC", "PRO"):
-        return "go"
-    return "page" if (n - 1) % 8 < 3 else "entry"
+    return "cap"
 
 
 fonts = {}
@@ -117,24 +116,22 @@ for n, leg in enumerate(KEYS, 1):
           % (name, pt, max(r[1] for r in rep), top, top + block, centre, LED_Y))
 vec.sheet(out)
 
-# _layout.png: the 32 caps in 4 rows of 8 on the 21 mm grid, coloured, the LED marked
+# _layout.png: the 32 caps in 4 rows of 8 on the 21 mm grid with the 5 mm block gaps, the LED marked
 S = 0.25                                    # preview scale against the 600 dpi art
 P = round(21 * PX * S)
 cw, ch = round(W * S), round(H * S)
-lay = Image.new("RGBA", (8 * P + 40, 4 * P + 40), (255, 255, 255, 255))
+G = round(GAP * PX * S)
+lay = Image.new("RGBA", (8 * P + 2 * G + 40, 4 * P + 40), (255, 255, 255, 255))
 dl = ImageDraw.Draw(lay)
 for n, leg, g, im in rows:
     r, c = (n - 1) // 8, (n - 1) % 8
-    x0, y0 = 20 + c * P + (P - cw) // 2, 20 + r * P + (P - ch) // 2
-    dl.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=round(1.5 * PX * S), fill=CAP[g] + (255,),
+    x0, y0 = 20 + c * P + G * ((c >= 3) + (c >= 7)) + (P - cw) // 2, 20 + r * P + (P - ch) // 2
+    dl.rounded_rectangle((x0, y0, x0 + cw, y0 + ch), radius=round(1.5 * PX * S), fill=CAP + (255,),
                          outline=(38, 50, 56, 255), width=2)
     lx, ly = x0 + cw / 2, y0 + LED_Y * PX * S
     rr = 1.4 * PX * S                       # the LED's light, about 2.8 mm across
     dl.ellipse((lx - rr, ly - rr, lx + rr, ly + rr), outline=(255, 64, 129, 255), width=2)
     art = im.resize((cw, ch), Image.LANCZOS)
-    if g != "page":                         # on the light caps, show the legend dark so it reads
-        a = art.split()[3]
-        art = Image.new("RGBA", art.size, (33, 33, 33, 255)); art.putalpha(a)
     lay.alpha_composite(art, (x0, y0))
 lay.save(os.path.join(out, "_layout.png"))
 print("%d x %d px, weight %d; the LED %.2f mm below the top edge" % (W, H, WEIGHT, LED_Y))

@@ -54,7 +54,7 @@ The 32 legends for the Expansion Module keyboard (KC-01-2711 Rev C, Expansion Mo
 | One word: ITEM, EXEC, CLEAR … | 12 pt; RESUME 10.5 pt to keep within 13 mm | Ink centred on the LED |
 | Two words: FAULT SUMM, MSG RESET, SYS SUMM | 10 pt, two lines | Raised until the top line is 1.2 mm from the top edge; the LED lies in the first line, the block's centre 0.6 mm below it |
 
-No ink comes nearer than 1.2 mm to an edge, and no line is wider than 13 mm. The art is the legend's shape, white on transparent; the cap colour (Figure 7-2 of the spec: dark grey for columns 1–3, light grey for the rest, amber for EXEC and PRO) is the cap's own and is chosen when ordering. `_layout.png` previews the 32 on caps of their colours in their panel positions, the legend dark on the light caps so it can be read, with each LED's position as a pink ring about the size of its light.
+No ink comes nearer than 1.2 mm to an edge, and no line is wider than 13 mm. The art is the legend's shape, white on transparent; all 32 caps are one colour (owner, 2026-12-30), chosen when ordering. `_layout.png` previews the 32 on dark grey caps in their panel positions, with the 5 mm gaps between the three blocks (spec E-49), with each LED's position as a pink ring about the size of its light.
 
 **File names** are the switch number and the legend, `01_A` … `32_PRO`: switch SWn is key n and LEDn lights it (n = row × 8 + column + 1). `24_POINT`, `29_MINUS` and `31_PLUS` are the `.`, `−` and `+` keys. `vector/Keyboard_0x15_sheet.pdf` has all 32 with cut outlines.
 

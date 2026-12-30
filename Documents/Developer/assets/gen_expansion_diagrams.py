@@ -195,38 +195,32 @@ KEYS = [  # (row 0..3, col 0..7, legend lines): SWn and LEDn at n = row * 8 + co
     (3, 0, ["MENU"]), (3, 1, ["MARK"]), (3, 2, ["HOLD"]), (3, 3, ["SPEC"]),
     (3, 4, ["−"]), (3, 5, ["0"]), (3, 6, ["+"]), (3, 7, ["PRO"]),
 ]
-GROUP = {   # keycap colours, Expansion_Interface_Design.md §8 question 6
-    "page":  ("#455a64", "#ffffff", "Columns 1–3: page and message keys"),
-    "entry": ("#e0e4e7", "#212121", "Columns 4–8: entry block and finishing keys"),
-    "go":    ("#ffb74d", "#3e2723", "EXEC and PRO"),
-}
-
-
-def key_group(col, leg):
-    if leg[0] in ("EXEC", "PRO"):
-        return "go"
-    return "page" if col < 3 else "entry"
+CAP_BG, CAP_FG = "#455a64", "#ffffff"   # one keycap colour for all 32 (owner, 2026-12-30)
+GAP_MM = 5.0                            # the block gaps after column 3 and column 7 (owner, 2026-12-30)
+BLOCKS = [(0, 2, "Page and message keys"), (3, 6, "Entry block"), (7, 7, "Finishing keys")]
 
 
 def keypad():
     P = 104          # 21 mm grid pitch, ≈ 4.95 px per mm
     MM = P / 21
+    G = GAP_MM * MM
+    colx = lambda c: X0 + c * P + G * ((c >= 3) + (c >= 7)) - G   # left edge of column c's 21 mm cell
     CAP = 90         # keycap face (MBK caps are 17.45 × 16.45 mm; drawn square for clarity)
     X0, Y0 = 150, 250
     s = Svg(1400, 790)
     s.t(30, 30, "KCMk1 Expansion Module: keyboard layout", size=19, weight="bold", anchor="start")
-    s.t(30, 50, "Expansion Module Specification v0.51, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 "
-        "on a 21 mm grid, and the encoder above RESUME (keyboard KC-01-2711 Rev C).",
+    s.t(30, 50, "Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 "
+        "on a 21 mm grid in three blocks, 5 mm apart, and the encoder above RESUME (keyboard Rev D, to come).",
         size=12, anchor="start", fill="#607d8b")
 
-    # Board outline (KC-01-2712 Rev C, 180 × 112 mm), to scale; its position against the keys is approximate
+    # Board outline (180 × 112 mm, as Rev C), to scale; its position against the keys is approximate
     bw, bh = 180 * MM, 112 * MM
     bx0 = X0 + 4 * P - bw / 2
     by0 = Y0 + 4 * P + 8 * MM - bh
     s.rect(bx0, by0, bx0 + bw, by0 + bh, fill="#f5f7f8", stroke="#90a4ae", sw=1.4, r=10, dash="8 5")
 
     for c in range(8):
-        cx = X0 + c * P + P / 2
+        cx = colx(c) + P / 2
         s.t(cx, by0 - 34, "Col %d" % c, size=12, weight="bold", fill="#37474f")
         s.t(cx, by0 - 16, "COLUMN_%d" % c, size=10.5, fill="#2e7d32", weight="bold")
     for r in range(4):
@@ -236,10 +230,9 @@ def keypad():
 
     for row, col, leg in KEYS:
         n = row * 8 + col + 1
-        x = X0 + col * P + (P - CAP) / 2
+        x = colx(col) + (P - CAP) / 2
         y = Y0 + row * P + (P - CAP) / 2
-        g = key_group(col, leg)
-        bg, fg, _ = GROUP[g]
+        bg, fg = CAP_BG, CAP_FG
         s.rect(x, y, x + CAP, y + CAP, fill=bg, stroke="#263238", sw=1.4, r=9)
         size = 30 if len(leg[0]) == 1 else (15 if len(leg[0]) > 5 else 17)
         if len(leg) == 1:
@@ -247,11 +240,11 @@ def keypad():
         else:
             s.t(x + CAP / 2, y + CAP / 2 - 9, leg[0], size=15, weight="bold", fill=fg)
             s.t(x + CAP / 2, y + CAP / 2 + 10, leg[1], size=15, weight="bold", fill=fg)
-        s.t(x + 6, y + CAP - 7, "SW%d" % n, size=9.5, anchor="start", fill="#b0bec5" if g == "page" else "#78909c")
-        s.t(x + CAP - 6, y + CAP - 7, "LED%d" % n, size=9.5, anchor="end", fill="#b0bec5" if g == "page" else "#78909c")
+        s.t(x + 6, y + CAP - 7, "SW%d" % n, size=9.5, anchor="start", fill="#b0bec5")
+        s.t(x + CAP - 6, y + CAP - 7, "LED%d" % n, size=9.5, anchor="end", fill="#b0bec5")
 
     # Encoder SW33 above RESUME: the panel hole 4.6 mm above the RESUME key hole (design §2.4)
-    ex = X0 + 7 * P + P / 2
+    ex = colx(7) + P / 2
     ey = Y0 + P / 2 - (17.5 / 2 + 4.6 + 3.75) * MM
     s.circle(ex, ey, 7.9 * MM, "#cfd8dc", sw=1.6)
     s.circle(ex, ey, 5 * MM, "#78909c", stroke="#455a64", sw=1.2)
@@ -260,21 +253,24 @@ def keypad():
 
     # Dimension: 21 mm pitch
     dy = by0 + bh + 26
-    s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (X0, dy, X0 + P, dy))
-    for xx in (X0, X0 + P):
-        s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xx, dy - 6, xx, dy + 6))
-    s.t(X0 + P / 2, dy + 18, "21 mm", size=11, fill="#607d8b", weight="bold")
-    s.t(bx0 + bw / 2, dy + 18, "Keyboard PCB KC-01-2712 Rev C, 180 × 112 mm (dashed; position approximate)",
+    def dim(xa, xb, text):
+        s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xa, dy, xb, dy))
+        for xx in (xa, xb):
+            s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xx, dy - 6, xx, dy + 6))
+        s.t((xa + xb) / 2, dy + 18, text, size=11, fill="#607d8b", weight="bold")
+    dim(colx(0) + P / 2, colx(1) + P / 2, "21 mm")
+    dim(colx(2) + P / 2, colx(3) + P / 2, "26 mm")
+    dim(colx(6) + P / 2, colx(7) + P / 2, "26 mm")
+    s.t(bx0 + bw / 2, dy + 38, "Keyboard PCB 180 × 112 mm (dashed; position approximate). Key centres 11.5 to 168.5 mm across it",
         size=11, fill="#607d8b")
+    for c0, c1, name in BLOCKS:
+        s.t((colx(c0) + colx(c1) + P) / 2, Y0 + 4 * P + 22, name, size=12, weight="bold", fill="#37474f")
 
     # Legend and notes
     lx = bx0 + bw + 40
-    s.t(lx, by0 + 4, "Keycap colours", size=14, weight="bold", anchor="start")
-    for i, g in enumerate(("page", "entry", "go")):
-        bg, fg, name = GROUP[g]
-        yy = by0 + 24 + i * 34
-        s.rect(lx, yy, lx + 24, yy + 24, fill=bg, stroke="#263238", sw=1.2, r=4)
-        s.t(lx + 34, yy + 17, name, size=12.5, anchor="start", fill="#37474f")
+    s.t(lx, by0 + 4, "Blocks", size=14, weight="bold", anchor="start")
+    for i, line in enumerate(("One keycap colour; the three blocks", "are set apart by 5 mm gaps: a 26 mm", "pitch across each gap, 21 mm within.")):
+        s.t(lx, by0 + 28 + i * 18, line, size=12, anchor="start", fill="#455a64")
     notes = [
         ("Keying", True),
         ("OPS nn PRO: a program. SPEC nn PRO:", False),
