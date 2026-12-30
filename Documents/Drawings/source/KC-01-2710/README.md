@@ -5,25 +5,35 @@
 **Renamed (owner, 2026-12-25):** the keyboard is titled "KerbSKY Keyboard" (KC-01-2710 to 2714 from Rev B). The EasyEDA exports keep the file names and their own "Expansion" text.
 
 Source files for the Expansion Keyboard drawings (assembly KC-01-2710, schematic KC-01-2711 and PCB KC-01-2712,
-now Rev C).
+now Rev D).
 The released PDFs are in `Documents/Drawings`.
 
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-2710.json` | Drawing package config: titles, revisions, release status, notes, schematic block layout and per-sheet scales, layer colours, extra BOM lines | all drawings |
-| `Views_KC-01-2710_KerbSKY_Keyboard_2026-12-28.pdf` | Left, top, front and isometric views of the Rev C card at 1:1, hidden-line projections of the keyboard card in the owner's `KerbSKY Complete.step` (2026-12-28 22:27 PST) by `tools/kc_step_views.py` (polygon algorithm, 0.05 mm). Item 3 (90000001) is the MBK keycap; the model's key top is its own shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
-| `SCH_KC-01-2711_..._2026-12-29.pdf` | EasyEDA Pro schematic export | 2711 SCH |
-| `Gerber_KC-01-2712_..._2026-12-29.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
-| `IPC-D-356A_KC-01-2712_..._2026-12-29.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
-| `BOM_KC-01-2712_..._2026-12-29.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
-| `PickAndPlace_KC-01-2712_..._2026-12-29.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
-| `ProPrj_KC-01-2710_..._2026-12-29.epro2` | EasyEDA Pro project | reference |
+| `Views_KC-01-2710_KerbSKY_Keyboard_2026-12-30.pdf` | Left, top, front and isometric views of the Rev D card at 1:1, hidden-line projections of the keyboard card in the owner's `KerbSKY Complete.step` (2026-12-30 14:27 PST) by `tools/kc_step_views.py` (polygon algorithm, 0.05 mm). Item 3 (90000001) is the MBK keycap; the model's key top is its own shape. Item 4 is the knob (B0DTZ1ZWLK) | 2710 ASSY |
+| `SCH_KC-01-2711_..._2026-12-30.pdf` | EasyEDA Pro schematic export | 2711 SCH |
+| `Gerber_KC-01-2712_..._2026-12-30.zip` | Fabrication zip as sent to JLCPCB: Gerbers, drill files (PTH, NPTH, vias), probe-test data | 2712 PWB, 2714 PLACE |
+| `IPC-D-356A_KC-01-2712_..._2026-12-30.356a` | IPC-D-356A netlist (copper connectivity check, pad and net data) | reference |
+| `BOM_KC-01-2712_..._2026-12-30.csv` | EasyEDA BOM export (UTF-16, tab separated). The key switches are not in it; the config adds them | 2713 BOM, 2714 PLACE |
+| `PickAndPlace_KC-01-2712_..._2026-12-30.csv` | EasyEDA pick-and-place export (UTF-16, tab separated) | 2714 PLACE |
+| `ProPrj_KC-01-2710_..._2026-12-30.epro2` | EasyEDA Pro project | reference |
 
 Part descriptions, packages and JLCPCB part classes for the BOM come from
 `Documents/Drawings/tools/parts.json`, keyed by LCSC number.
 
 ## Export history
 
+- **Rev D, 2026-12-30 export** (spec E-49; `Preorder_Review.md` 19.9): the keys in three blocks with 5 mm gaps, as
+  the keycaps are one colour. Columns 1–3 (SW, D, LED, C of keys 1–3, 9–11, 17–19, 25–27) move 5 mm left and
+  column 8 (keys 8, 16, 24, 32) 5 mm right, so the key centres run 11.5 to 168.5 mm; column 8's diodes stay on the
+  right of their switches, at 176 mm. The encoder SW33 and R1–R5, C34, C35 move 8 mm left, to 155.5 mm, over the gap
+  between key 3 and RESUME. Rerouted to suit. Board, outline (180 × 112 mm), mounting holes and the 32 LED
+  cutouts (now under the moved LEDs) as Rev C. Checks: the netlist is Rev C's pin for pin (377 pins); every net one
+  copper island, no shorts (85 nets); the schematic and BOM are unchanged; the drill tools and hole counts as Rev C.
+  In the owner's model of 2026-12-30 14:27 the card is free of interference with the cover, screws and standoffs.
+  The views are re-projected from that model (the silkscreen left out, as in Rev C); the view crops and balloons of
+  Rev C still fit. DRC: not reported.
 - **Rev C re-issued, 2026-12-29 export** (`Preorder_Review.md` 19.7): rerouted on 2 layers (5V pour on top, GND on
   the bottom; 46 vias); CN1 pins 5 and 6 swapped (LED_OUT on 5, GND on 6), with main board Rev D's matching
   re-export. BOM and placement unchanged. Copper check: every net one island, no shorts. The stackup, layer sheets

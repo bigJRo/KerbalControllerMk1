@@ -43,7 +43,7 @@ outgrow a page it starts another and the PDF gets more pages.
 
 ## Expansion keyboard keycaps
 
-The 32 legends for the Expansion Module keyboard (KC-01-2711 Rev C, Expansion Module spec §7.1 and E-17): MBK 1u caps from FKcaps, part number 90000001, with the legends cut for shine-through. They are not on the Letter page: they are for the keycap order, not for printing.
+The 32 legends for the Expansion Module keyboard (KC-01-2711 Rev C and D, Expansion Module spec §7.1 and E-17): MBK 1u caps from FKcaps, part number 90000001, with the legends cut for shine-through. They are not on the Letter page: they are for the keycap order, not for printing.
 
 **Placed for the most light.** The keyboard's LEDs are north-facing: each SK6812MINI-EA shines up through the Choc V1's LED window **4.7 mm north of the switch centre** (KC-01-2712 pick-and-place: SW2 at 37.5, −18.7 mm and LED2 at 37.5, −14.0 mm). On the 16.5 mm cap that is **3.55 mm below the cap's top edge**, centred across. Every legend is centred on that point, so its brightest part is under the text:
 

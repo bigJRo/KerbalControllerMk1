@@ -1,6 +1,6 @@
 # KCMk1_Expansion
 
-Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 Rev D, keyboard KC-01-2711 Rev C: 32 keys in 4 × 8 and the encoder above RESUME): the controller's autopilot console.
+Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 Rev D, keyboard KC-01-2711 Rev D: 32 keys in 4 × 8 in three blocks and the encoder over the gap left of RESUME): the controller's autopilot console.
 
 | | |
 |---|---|

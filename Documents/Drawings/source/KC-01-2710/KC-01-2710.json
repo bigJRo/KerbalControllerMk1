@@ -3,9 +3,9 @@
   "name": "KerbSKY Keyboard",
   "title": "KerbSKY Keyboard",
   "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-  "rev": "C",
+  "rev": "D",
   "board_version": "V1.0",
-  "date": "2026-12-29",
+  "date": "2026-12-30",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -16,10 +16,10 @@
     "3": "RELEASED",
     "4": "RELEASED"
   },
-  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-29.pdf",
-  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.zip",
-  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-29.csv",
+  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-30.pdf",
+  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.zip",
+  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.csv",
   "sch_sheets": [
     {
       "scale": 0.38,
@@ -267,7 +267,7 @@
     "dx": 14,
     "dy": 14
   },
-  "assy_pdf": "Views_KC-01-2710_KerbSKY_Keyboard_2026-12-28.pdf",
+  "assy_pdf": "Views_KC-01-2710_KerbSKY_Keyboard_2026-12-30.pdf",
   "doc_title": {
     "0": "KerbSKY Keyboard Complete"
   },
@@ -438,13 +438,13 @@
     "3. Fit a keycap (item 3, 90000001) to each switch in its legend position (Expansion Module spec §7). The views show the model's key top.",
     "4. Push the knob (item 4) onto the shaft of SW33.",
     "5. The card is mounted to the enclosure by its six holes; standoffs and screws are on the module's mechanical assembly drawing.",
-    "6. Views from the owner's KerbSKY Complete model (2026-12-28). Orthographic views at 1:1 on A3; isometric views not to scale. Parts list on sheet 2."
+    "6. Views from the owner's KerbSKY Complete model (2026-12-30, 14:27). Orthographic views at 1:1 on A3; isometric views not to scale. Parts list on sheet 2."
   ],
   "doc_rev": {
-    "0": "C"
+    "0": "D"
   },
   "doc_date": {
-    "0": "2026-12-29"
+    "0": "2026-12-30"
   },
   "revisions": [
     [
@@ -469,6 +469,12 @@
       "C",
       "4 × 8 keys (SW1–SW32), 180 × 112; CN1 re-pinned",
       "2026-12-29",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "Keys in three blocks, 5 mm gaps; encoder SW33 over the gap",
+      "2026-12-30",
       "J. Kerman"
     ]
   ],
@@ -496,6 +502,12 @@
         "C",
         "Rev C card: 32 keys, encoder SW33; views from the 2026-12-28 model",
         "2026-12-29",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "Rev D card: block gaps, encoder moved; views from the 2026-12-30 model",
+        "2026-12-30",
         "J. Kerman"
       ]
     ]
