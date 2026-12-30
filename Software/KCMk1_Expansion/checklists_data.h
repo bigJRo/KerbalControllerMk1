@@ -255,7 +255,7 @@ static const ClItem CL_11[] = {
   { "B2 SW", "AUDIO", "MUTE", "MUTE", CT_SWITCH, 16, 0u, CLF_PREV },
   { "B2 AUX", "EVA LIGHTS", "[ON]", "ON", CT_HAND, 0, 0u, CLF_ASREQ },
   { "B2 AUX", "JET PACK", "[ON]", "ON", CT_HAND, 0, 0u, CLF_ASREQ },
-  { "B2 AUX", "HELM", "[ON]", "ON", CT_HAND, 0, 0u, CLF_ASREQ },
+  { "B2 AUX", "HELMET", "[ON]", "ON", CT_HAND, 0, 0u, CLF_ASREQ },
   { "B2 VEH", "SOLAR ARRAY", "ON", "ON", CT_CAG, 15, 1u, CLF_PREV },
   { "B2 VEH", "RADIATOR", "ON", "ON", CT_CAG, 17, 1u, CLF_PREV },
   { "B2 VEH", "ANTENNA", "ON", "ON", CT_CAG, 13, 1u, CLF_PREV },

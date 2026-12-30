@@ -24,11 +24,11 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 
 ## Export history
 
-- **Rev C re-issued, 2026-12-29 export** (`Preorder_Review.md` 17.7): rerouted on 2 layers (5V pour on top, GND on
+- **Rev C re-issued, 2026-12-29 export** (`Preorder_Review.md` 19.7): rerouted on 2 layers (5V pour on top, GND on
   the bottom; 46 vias); CN1 pins 5 and 6 swapped (LED_OUT on 5, GND on 6), with main board Rev D's matching
   re-export. BOM and placement unchanged. Copper check: every net one island, no shorts. The stackup, layer sheets
   and fab notes are back to 2 layers; the schematic crops and the assembly views are unchanged. DRC: not reported.
-- **Rev C, 2026-12-28 export, released 2026-12-29** (board V1.0; `Preorder_Review.md` 17): the 32-key keyboard for
+- **Rev C, 2026-12-28 export, released 2026-12-29** (board V1.0; `Preorder_Review.md` 19): the 32-key keyboard for
   the Shuttle-inspired interface (spec E-47). 4 × 8 matrix, SW1–SW32 row by row with D1–D32 (anode on the row) and
   LED1–LED32 chained left to right, top to bottom, decoupled by C1–C32; C33 the 100 µF; encoder SW33 above the
   top-right key with R1–R5, C34, C35 (the Rev A circuit, renumbered). CN1 re-pinned (COLUMN_7 on pin 8); main board

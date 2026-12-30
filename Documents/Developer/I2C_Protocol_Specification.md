@@ -1,11 +1,11 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.38  
+**Version:** 2.39  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Date:** 2026-12-28
+**Date:** 2026-12-30
 
 ---
 
@@ -75,7 +75,7 @@ RST and `CMD_RESET` are distinct and serve different purposes:
 
 RST is **optional** and module-class-specific:
 
-- **Teensy display carriers (KC-01-1912):** RST is connected, to carrier pin 1, read with `INPUT_PULLUP`. The master drives it open drain: low for 10 ms at its start-up and on MSTR RESET, then released (never driven high), so the carriers' pull-ups hold the line high (master v0.11.0). On a low pulse of 2 ms or more the carrier restarts its I2C target as at power-on and resets its display state as for DISPLAY_RESET (§15.3); it does not reboot, so its Simpit link stays up (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). A full reboot remains `MCU_RESET` (§15.3). Receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) is applied per Hardware Reference §8.4 for carriers fed RST over the external interface.
+- **Teensy display carriers (KC-01-1912):** RST is connected, to carrier pin 1, read with `INPUT_PULLUP`. The master drives it open drain: low for 10 ms at its start-up and on MSTR RST, then released (never driven high), so the carriers' pull-ups hold the line high (master v0.11.0). On a low pulse of 2 ms or more the carrier restarts its I2C target as at power-on and resets its display state as for DISPLAY_RESET (§15.3); it does not reboot, so its Simpit link stays up (Annunciator 3.11.0, Info Display 1.20.0, Resource Display 3.16.0). A full reboot remains `MCU_RESET` (§15.3). Receiving-end protection (10kΩ pull-up + 100Ω series + 100nF to GND) is applied per Hardware Reference §8.4 for carriers fed RST over the external interface.
 - **System Info Display (XIAO RP2350, §15.4):** RST is not used. The master does not reset it; its own watchdog restarts it.
 - **ATtiny816 modules:** RST is no-connect (not used). Reset for these modules is via `CMD_RESET` over I2C only.
 
@@ -984,6 +984,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
 | 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
 | 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
+| 2.39 | 2026-12-30 | §3.1: Switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). Numbered 2.27 on main (2026-12-28), renumbered at the merge because this branch had already used 2.27 (the 10-byte summary). |
 | 2.38 | 2026-12-30 | §15.5: the sequencer frame **0xA0** (10 bytes, while armed, OPS 3 shown, or 2 s after a change); opcodes **0x78**–**0x7C** SEQ_CLEAR, SEQ_RULE_A/B/C, SEQ_ARM, from the expansion only (master 0.26.0, expansion 0.19.0; expansion spec E-40) |
 | 2.37 | 2026-12-29 | §15.5: the spaceplane's **0xA1** page 12 (46 bytes, while OPS 12 is shown, after the ascent frame); the ascent frame's byte 3 (the profile, the loop, HEAT, NO THRUST, AIRBORNE, RTO) and phases 7–11; opcodes **0x07**–**0x0F** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0; expansion spec E-45) |
 | 2.36 | 2026-12-29 | §15.5: the TOGA and LAND frame **0xA2** (44 bytes, while OPS 82 is shown, after the aircraft frame); the aircraft frame's byte 7 (the phases), lateral mode 4 RWY and throttle mode 3 TOGA; opcodes **0x17**–**0x1F**; reasons 34 RTO, 35 NOT LINED UP, 36 UNSTABLE (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0; expansion spec E-35, E-34) |

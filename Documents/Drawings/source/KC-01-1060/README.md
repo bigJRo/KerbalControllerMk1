@@ -10,10 +10,48 @@ history. The released PDFs are in `Documents/Drawings`.
 | File | What it is | Feeds |
 |---|---|---|
 | `KC-01-1060.json` | Package config: document types, titles, revisions, release status, view crops and placement, line weight, parts list and notes | both drawings |
-| `Fusion_KC-01-1060_Top_Panel_Complete_2026-11-25.pdf` | Fusion assembly drawing export (4 sheets): views, balloons and the Fusion parts list | 1060 ASSY |
-| `Fusion_KC-01-1061_Top_Cover_Plate_2026-11-25.pdf` | Fusion plate drawing export (2 sheets): views, overall dimensions, hole locations and hole table | 1061 PART sheet 1 (views) |
-| `Top_Cover_Plate_2026-11-25.step` | The plate model (owner): the plate and the two grilles, each grille a separate body in its opening | the cut file |
-| `Top_Cover_Plate_Cut_2026-11-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer), grille openings as grey reference | 1061 PART sheet 2 (hole locations, hole table, detail A) |
+| `Top_Panel_Complete_2026-12-26.step` | The assembly model (owner, 2026-12-26): plate, 2 speakers, 8 screws and nuts | the assembly views |
+| `KC-01-1060_views.json` | View spec for `tools/kc_step_pages.py` (mesh-based HLR, `poly`): front, side, top, isometric; rear, side, top, rear isometric; all at 1:4, isometrics at 0.235 | the assembly views PDF |
+| `KC-01-1060_Views_2026-12-26.pdf` | The assembly views projected from the STEP (page 1 from the front, page 2 from the rear). Replaces the Fusion assembly export of 2026-11-25, which is in git history | 1060 ASSY sheets 1–3 |
+| `KC-01-1061_views.json` | View spec for `tools/kc_step_pages.py`: front, side and top at 1:3, isometric at 0.26 | the views PDF |
+| `KC-01-1061_Views_2026-12-26.pdf` | The plate's views projected from the STEP by `tools/kc_step_pages.py` (replaces the Fusion plate drawing export of 2026-11-25, which is in git history) | 1061 PART sheet 1 (views) |
+| `Top_Cover_Plate_2026-12-26.step` | The plate model (owner, 2026-12-26): one body, the grilles drilled through the plate (the model of 2026-11-25, with each grille a separate body, is in git history) | the cut file |
+| `Top_Cover_Plate_Cut_2026-12-26.pdf` | The plate's top face flattened to 1:1 by `tools/kc_step2d.py`: outline, cuts in red (like a production file's cut layer); the grille holes are cuts like the rest | 1061 PART sheet 2 (hole locations, hole table, detail A) |
+
+## Review notes (2026-12-26): speaker grilles
+
+- **New grille (owner's model of 2026-12-26):**
+  - Each grille is now 73 round holes, Ø3.175 (1/8") THRU, drilled in the plate. The model has
+    one body; the obround openings and the diamond grille bodies are gone.
+  - The holes are on a staggered grid: columns 3.00 apart, holes 6.00 apart in a column, and
+    alternate columns offset 3.00. That is a square grid at 45° with a 4.24 pitch, leaving webs
+    of about 1.07 between holes.
+  - There are 17 columns of 3-4-5-4-5-…-5-4-3 holes, spanning 48.00 × 24.00 between hole
+    centres.
+  - The grid is centred exactly on the speaker screw patterns: X 349.00 / 513.00, Y 45.13.
+  - The outline, the A holes (Ø3.4 ×8) and the B holes (Ø4.76 ×6) are unchanged; checked
+    against the old model face by face.
+- **KC-01-1061 Rev B, sheet 2 (built from the model):**
+  - Cut file regenerated.
+  - The hole table now has `min_dia` 3.3 (new `kc_holes.py` setting), so the grille holes stay
+    out of it. It is unchanged: A ×8, B ×6.
+  - Detail A redrawn with the new grid.
+  - The GRILLES table and note 3 give 73 × Ø3.175.
+  - The G1 and G2 tags moved below the hole fields.
+- **KC-01-1061 Rev B, sheet 1 (views from the model):**
+  - The front, side, top and isometric views are projected from the STEP by the new
+    `tools/kc_step_pages.py`, with no Fusion export.
+  - The projection uses OpenCascade hidden-line removal and draws visible edges and
+    silhouettes only.
+  - The overall dimensions are re-anchored to the new views.
+- **KC-01-1060 Rev B (views from the owner's assembly STEP of 2026-12-26):**
+  - Sheets 1 and 2 are projected as the Fusion views were: front/rear, side, top and isometric, at 1:4.
+  - Sheet 3 reuses the front and rear views. The generator draws its balloons (items 1–4) in place of
+    Fusion's baked-in ones.
+  - The vendor screw models (threaded) take the exact hidden-line algorithm many minutes, so this
+    package uses the mesh-based one (`"poly": true`, 0.02 mm mesh). All views take about 12 s.
+  - In the front view the speaker shows through the grille holes, as it does in the part.
+- **KC-01-1000 Rev G:** sheets 1, 2 and 14 come from the Fusion re-exports of Pt1 and Pt11 (2026-12-26).
 
 ## Review notes (2026-11-26)
 
@@ -58,9 +96,12 @@ history. The released PDFs are in `Documents/Drawings`.
 ## Regenerating the drawings
 
 ```
-python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-11-25.step \
-    Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-11-26.pdf
-python Documents/Drawings/tools/kc_strays.py Documents/Drawings/source/KC-01-1060/KC-01-1060.json --write
+python Documents/Drawings/tools/kc_step2d.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
+    Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_Cut_2026-12-26.pdf
+python Documents/Drawings/tools/kc_step_pages.py Documents/Drawings/source/KC-01-1060/Top_Cover_Plate_2026-12-26.step \
+    Documents/Drawings/source/KC-01-1060/KC-01-1061_views.json Documents/Drawings/source/KC-01-1060/KC-01-1061_Views_2026-12-26.pdf
+python Documents/Drawings/tools/kc_step_pages.py Documents/Drawings/source/KC-01-1060/Top_Panel_Complete_2026-12-26.step \
+    Documents/Drawings/source/KC-01-1060/KC-01-1060_views.json Documents/Drawings/source/KC-01-1060/KC-01-1060_Views_2026-12-26.pdf
 python Documents/Drawings/tools/kc_holes.py  Documents/Drawings/source/KC-01-1060/KC-01-1060.json --doc 1 --write
 python Documents/Drawings/tools/kc_package.py \
     Documents/Drawings/source/KC-01-1060/KC-01-1060.json --out <output folder>

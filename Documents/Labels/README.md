@@ -145,7 +145,7 @@ For a label printer, cutter or print shop. Every label PNG (not the `_layout` pr
 
 ## Typeface
 
-The panel typeface is **Futura PT**. Futura PT is a commercial font and was not available when this artwork was made. The labels were therefore rendered with **Jost**, an open-source typeface modelled on Futura: Jost Bold for the button labels and Jost Regular for the keycap legends. To produce the artwork in Futura PT, run the scripts below with the Futura PT font file.
+The labels are rendered in **Jost**, an open-source typeface modelled on Futura: Jost Bold for the button labels and Jost Regular for the keycap legends. The panel engraving is in **Futura PT**; Jost is close enough that the labels are adopted as they are (owner, 2026-12-28), and the manual (Table 18-2) specifies Jost for every label. The scripts below would produce the artwork in Futura PT if given that font file.
 
 The Jost file is the variable font `Jost[wght].ttf`, version 3.710, from the Google Fonts repository (`ofl/jost/` in github.com/google/fonts; SHA-256 `6343b70971000b04c5d401c96ae08ce371086135e999d5e1e1413039c0213076`). With it the scripts reproduce the PNGs here byte for byte.
 

@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Checklists (Design)
 
 **Document:** design for expansion spec item E-42  
-**Version:** 0.4  
+**Version:** 0.5  
 **Date:** 2026-12-26  
 **Status:** Built: expansion 0.7.0, master 0.16.0, InfoDisp 1.29.0, ResourceDisp 3.18.0 (owner, 2026-12-26)  
 
@@ -24,6 +24,8 @@ The owner's decisions (2026-12-26, Expansion_Module_Spec.md §4.7):
 A checklist informs; it never blocks or changes a command. It runs on the expansion; the master's part is the panel-state frame (§7).
 
 *Changes in 0.3 (the owner's answers, 2026-12-26):* the Information Displays report whether they are on their automatic choice, and the Resource Display which preset it shows, through the master, so those rows are sensed too (§4, §7a); N/A marks are kept on the microSD card (§5); the cautions stay as designed (§6).
+
+*Changes in 0.5 (2026-12-30):* the panel names as engraved: AUX CTRL B7 is HELMET and Switch Group 1's second switch DISPL (owner, 2026-12-28; `Preorder_Review.md` 18.1, 18.7); expansion 0.19.1 regenerated from the manual.
 
 *Changes in 0.4 (built, 2026-12-26):* the lists are generated from the manual by `KCMk1_Expansion/tools/gen_checklists.py` into `checklists_data.h`, and the build fails when the two differ. The manual's dashes become ASCII for the panel's fonts. 9.10 AIRLESS LAND follows DESCENT BURN and 9.12 EVA follows LANDED, as the manual says (0.3's table showed no previous phase for either). What was built is in the expansion README, Milestone 7.
 
@@ -132,7 +134,7 @@ Every control the manual's lists name, and where the expansion learns its positi
 | B2 VEH | MAIN, DROGUE | READY / DEPLOYED | P: CAG 21 / 23 (deploy) and 22 / 24 (cut) |
 | B2 AUX | Control point | PRI / ALT | P: CAG 35 / 36 |
 | B2 AUX | UN DOCK | Press to undock | H: an action, not a position |
-| B2 AUX | EVA LIGHTS, HELM, JET PACK | ON | H: KSP reports none of them (`panel_aux.cpp`) |
+| B2 AUX | EVA LIGHTS, HELMET, JET PACK | ON | H: KSP reports none of them (`panel_aux.cpp`) |
 | B2 STAB | SAS mode | Stability Assist, Prograde, Retrograde, Target, Maneuver | P: the SAS mode |
 | B2 MODE | Control mode | SPC, PLN, RVR | P: the mode selector |
 | B1 ENC | CTRL GRP | 1 to 6, or alternatives | P: the control group |
@@ -179,7 +181,7 @@ Sent every 100 ms on EXT after CONTROL (I2C spec §15.5), in demo too:
 | Byte | Field |
 |:-:|---|
 | 0 | Sync **0xA3** (unused elsewhere) |
-| 1 | Switches 1–8 (`SwitchId` order: MSTR, DISP, SCE, UPTLM, LTG, AP, ENGINE, THRTL), bit = on |
+| 1 | Switches 1–8 (`SwitchId` order: MSTR, DISPL, SCE, UPTLM, LTG, AP, ENGINE, THRTL), bit = on |
 | 2 | Switches 9–16 (CHUTE, GEAR, BRAKE, EXTLT, SAS, RCS, PREC, AUDIO) |
 | 3 | Known: bit 0 switches read, bit 1 CAGs reported, bit 2 ACTIONSTATUS valid, bit 3 SAS mode valid, bit 4 GPWS read, bit 5 Pre-Warp read; bit 6 SWITCH ERR lit; bit 7 trim set |
 | 4 | Mode selector (`CTRL_MODE_RVR` 0, PLN 1, SPC 2) in bits 0–1; control group 1–6 in bits 4–6 |

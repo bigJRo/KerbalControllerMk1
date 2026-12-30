@@ -25,10 +25,10 @@ Part descriptions, packages and JLCPCB part classes for the BOM come from
 
 ## Export history
 
-- **Rev D re-issued, 2026-12-29 export** (`Preorder_Review.md` 17.7): CN2 pins 5 and 6 swapped (pin 5 open, pin 6
+- **Rev D re-issued, 2026-12-29 export** (`Preorder_Review.md` 19.7): CN2 pins 5 and 6 swapped (pin 5 open, pin 6
   GND) to match the keyboard's re-export; routing touched up (two more vias). BOM and placement unchanged. Copper check
   of all four layers: every net one island, no shorts. DRC: not reported.
-- **Rev D, 2026-12-28 export, released 2026-12-29** (board V2.0; `Preorder_Review.md` 17): for the 32-key keyboard
+- **Rev D, 2026-12-28 export, released 2026-12-29** (board V2.0; `Preorder_Review.md` 19): for the 32-key keyboard
   (spec E-47). CN2 is re-pinned to match the Rev C keyboard's CN1 (COLUMN_7 on pin 8, the column, row, 5V_LED and
   GND pins moved; ENC_A, BTN_EN, 3V3, ENC_B stay on 1–4, LED_DIN on 33); the TCA8418's COL7 (U4 pin 16) goes to
   COLUMN_7 and its pull-up R11 is removed. Checked against the Rev C netlist: no other net changes; outline unchanged.

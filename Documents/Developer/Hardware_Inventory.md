@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Document type** | Developer — working notes |
-| **Version** | 1.1 |
-| **Date** | 2026-11-29 |
+| **Version** | 1.2 |
+| **Date** | 2026-12-28 |
 | **Status** | Panel-by-panel review with the owner finished; the Hardware Reference was rebuilt from it (v2.0). Kept to the released drawings since |
 | **Source** | The schematics, and for designators and values the released netlists and BOMs (`Documents/Drawings/source/`). Where an older document disagrees, it is noted under *Differences*. Where this document disagrees with the released netlists and BOMs, those files are correct |
 
@@ -12,6 +12,7 @@
 |---|---|---|
 | 1.0 | 2026-11-26 | Working notes from the V2.0 schematics, confirmed panel by panel; V2.1 board changes; behaviour decisions and button maps (§8–§11). Unversioned until 1.1 |
 | 1.1 | 2026-11-29 | Brought up to the released drawings after pre-order reviews 1 and 2 (`Preorder_Review.md` 3.2.6, 7.4.3). **§1:** released drawing revisions and the review changes on every board. **§5.1:** INT pin, divider, level-shifter, pull-up, UPDI, D2 and converter designators per ATtiny module. **§5.2:** Button Module CN1 is 1 B14, 2 B15, 3–4 +5 V (was swapped). **§5.4:** Throttle VREF2/EN pull-up R4 with C3 (was R23 / C2); no D2; converters; direction LEDs anti-parallel; SPEED pull-down R22. **§5.5:** Joystick has no D2. **§5.6:** 7-Segment pull-up R3 (was R19); C10 10 µF 0805. **§5.7:** 2" driver converter. **§5.8:** Dual Encoder pull-up R3 with C2 (was R1 / C1); H1 is the UPDI header; the Encoder board is not used in the controller. **§7.1, §7.3:** the Annunciator's and Information Display 2's own slots are not usable (no INT) |
+| 1.2 | 2026-12-28 | Switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). Note 9 keeps the names as recorded then. AUX CTRL B7 is HELMET, written out as on the label and the panel render (owner, 2026-12-28; was HELM). |
 
 ---
 
@@ -260,8 +261,8 @@ V2.1 adds the 200 kΩ PCA9306 VREF2/EN pull-up (R3) with C2 (100 pF) on that nod
 
 | Input | Terminal pin | Switch | Positions (off / on) | Type | Meaning |
 |---|---|---|---|---|---|
-| B16 | U16-6 | MSTR | OPER / RESET | Momentary | Master reset |
-| B17 | U16-5 | DISP | OPER / CLR | Momentary | Display clear |
+| B16 | U16-6 | MSTR | OPER / RST | Momentary | Master reset |
+| B17 | U16-5 | DISPL | OPER / CLR | Momentary | Display clear |
 | B18 | U16-4 | SCE | NORM / AUX | Latching | Demo mode off / on |
 | B19 | U16-3 | UPTLM | INHIB / XMIT | Latching | Debug telemetry |
 | B20 | U17-4 | LTG | NORM / TEST | Momentary | Bulb test |
@@ -598,7 +599,7 @@ Labels: **[GROUP]** is a group label printed on the panel, not on the button; CA
 | B4 | [EVA] JUMP / LET GO | Jump / let go | EVA | Key Space |
 | B5 | [EVA] GRAB | Grab | EVA | Key F |
 | B6 | [EVA] EVA CHUTE | EVA parachute | EVA | Key P |
-| B7 | [EVA] HELM | Helmet toggle | EVA | Key O |
+| B7 | [EVA] HELMET | Helmet toggle | EVA | Key O |
 | B8 | **UN DOCK** (new label) | Undock / decouple docking ports | Always | CAG 37 (the freed docking-port group) |
 | B9 | [EVA] FLAG | Plant flag | EVA | Key G |
 | B10 | [CTRL PT] PRI | Primary control point | Always | CAG 35 |

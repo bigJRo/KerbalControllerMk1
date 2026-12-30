@@ -316,7 +316,7 @@ The pointer fields `soiName`, `dispName`, `image`, and `cond` point into static 
 
 `disconnectUSB()` — shuts down and resets the USB1 controller. Call immediately before `executeReboot()` for a clean USB re-enumeration on the host.
 
-`kdcBoardInputsBegin()` — `INPUT_PULLUP` on RST (pin 1) and AUDIO_BUSY (pin 11), and a CHANGE interrupt on RST. Call from `setup()` before the I2C target starts. The master's RST is open drain: it pulls the line low for 10 ms at its start-up and on MSTR RESET and never drives it high, so the displays' pull-ups are what hold it high.
+`kdcBoardInputsBegin()` — `INPUT_PULLUP` on RST (pin 1) and AUDIO_BUSY (pin 11), and a CHANGE interrupt on RST. Call from `setup()` before the I2C target starts. The master's RST is open drain: it pulls the line low for 10 ms at its start-up and on MSTR RST and never drives it high, so the displays' pull-ups are what hold it high.
 
 `kdcRstPulseTaken()` — true once for each low pulse on RST at least `KDC_RST_MIN_US` (2 ms) long; shorter glitches are ignored. Poll it from `loop()`; the three 7" sketches restart their I2C target and redraw, as for DISPLAY_RESET (no reboot).
 

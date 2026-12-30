@@ -133,7 +133,7 @@ def classify(loc, control, want):
         return ("CT_SM", dep, cut | (st[w] << 8))
     if control == "Control point (PRI / ALT)":
         return ("CT_CAG", {"PRI": 35, "ALT": 36}[w], 1)
-    if control in ("UN DOCK", "EVA LIGHTS", "HELM", "JET PACK", "ABORT arming switch", "STAGE arming switch"):
+    if control in ("UN DOCK", "EVA LIGHTS", "HELMET", "JET PACK", "ABORT arming switch", "STAGE arming switch"):
         return ("CT_HAND", 0, 0)
     if control == "SAS mode":
         if w not in SAS:

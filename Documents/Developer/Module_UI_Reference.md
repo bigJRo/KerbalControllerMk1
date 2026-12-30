@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — Module UI Reference
 
-**Jeb's Controller Works** | v6.9 | 2026-12-05
+**Jeb's Controller Works** | v6.10 | 2026-12-28
 
 | | |
 |---|---|
@@ -383,7 +383,7 @@ These rules apply to both switch groups (Inventory §8.4, design §8.3).
 - **A switch acts only when it is flipped.** It never acts by itself.
 - **Nothing is enforced.** Entering a flight scene, changing vessel or reading a switch for the first time (power-on, a module coming back) sends nothing to KSP. The first read only sets the master's own state, for example demo, ENGINE or the precision flags.
 - **A flip that cannot act** (not in a flight scene, link down, demo) is logged, and nothing is sent.
-- **Momentary switches** (MSTR, DISP, LTG) act on their spring-loaded position. A flick between two reads still counts.
+- **Momentary switches** (MSTR, DISPL, LTG) act on their spring-loaded position. A flick between two reads still counts.
 
 **SWITCH ERR.** Five switches have a vessel state to compare: GEAR, BRAKE, EXT LT, SAS and RCS.
 
@@ -402,8 +402,8 @@ CHUTE, THC/RHC, AUDIO and Switch Group 1 have no vessel state, so they never rai
 
 | Input | Terminal | Switch | Off / on | Type | Does |
 |---|---|---|---|---|---|
-| B16 | U16-6 | MSTR | OPER / RESET | Momentary | **Master reset:** `CMD_RESET` to every module (each is then returned to its wanted lifecycle and LEDs), `DISPLAY_RESET` to the four 7" displays, every autopilot and HOLD off |
-| B17 | U16-5 | DISP | OPER / CLR | Momentary | **Display clear:** GPWS and Pre-Warp values to 0 (`CMD_SET_VALUE` 0); the screens back to their defaults (`DISPLAY_RESET`) |
+| B16 | U16-6 | MSTR | OPER / RST | Momentary | **Master reset:** `CMD_RESET` to every module (each is then returned to its wanted lifecycle and LEDs), `DISPLAY_RESET` to the four 7" displays, every autopilot and HOLD off |
+| B17 | U16-5 | DISPL | OPER / CLR | Momentary | **Display clear:** GPWS and Pre-Warp values to 0 (`CMD_SET_VALUE` 0); the screens back to their defaults (`DISPLAY_RESET`) |
 | B18 | U16-4 | SCE | NORM / AUX | Latching | **Demo mode** off / on (§14) |
 | B19 | U16-3 | UPTLM | INHIB / XMIT | Latching | **Debug** off / on: the master's log on USB serial, and every display's own debug output |
 | B20 | U17-4 | LTG | NORM / TEST | Momentary | **Bulb test** while held (at least 0.5 s, so a flick shows) |
@@ -520,7 +520,7 @@ HOLD (Stability B10) is a temporary hold of the current condition (Inventory §8
   - a console autopilot engaging;
   - the hold autopilot letting go by itself (PLN / RVR);
   - a control-mode change, a vessel change, EVA, leaving the flight or the link dropping;
-  - demo, and MSTR RESET.
+  - demo, and MSTR RST.
 - **Stick input does not release it** (§8.2).
 - **While engaged:** the HOLD LED is ACTIVE, the Annunciator's AUTOPILOT is lit, and SWITCH ERR does not check SAS.
 
@@ -775,7 +775,7 @@ All CAG numbers carry the control-group offset.
 | | C6 | C5 | C4 | C3 | C2 | C1 |
 |---|---|---|---|---|---|---|
 | **R1** | [CTRL PT] PRI | UN DOCK | [EVA] EVA CHUTE | [EVA] JUMP / LET GO | [EVA] BOARD | [EVA] EVA LIGHTS |
-| **R2** | [CTRL PT] ALT | [EVA] FLAG | [EVA] HELM | [EVA] GRAB | [EVA] CONST | [EVA] JET PACK |
+| **R2** | [CTRL PT] ALT | [EVA] FLAG | [EVA] HELMET | [EVA] GRAB | [EVA] CONST | [EVA] JET PACK |
 
 | Input | Label | Function | Active when | Action | LED | Colour today |
 |---|---|---|---|---|---|---|
@@ -786,7 +786,7 @@ All CAG numbers carry the control-group offset.
 | B4 | [EVA] JUMP / LET GO | Jump / let go | EVA | Key Space | As B0 | CHARTREUSE |
 | B5 | [EVA] GRAB | Grab | EVA | Key F | As B0 | SEAFOAM |
 | B6 | [EVA] EVA CHUTE | EVA parachute | EVA | Key P | As B0 | AMBER |
-| B7 | [EVA] HELM | Helmet toggle | EVA | Key O | As B0 | SKY |
+| B7 | [EVA] HELMET | Helmet toggle | EVA | Key O | As B0 | SKY |
 | B8 | UN DOCK (new label; artwork made, to be fitted) | Undock / decouple docking ports | Always | CAG 37 toggle | Lit while the group is active | GOLD |
 | B9 | [EVA] FLAG | Plant flag | EVA | Key G | As B0 | SEAFOAM |
 | B10 | [CTRL PT] PRI | Primary control point | Always | CAG 35 (below) | Lit while active | ROSE |
@@ -891,7 +891,7 @@ Both are the 7-Segment Display Module (1841 / 1842, Kerbal7SegmentCore): a 4-dig
 - **BTN02 and BTN03** are the two amber sub-modes and exclude each other. Pressing either while GPWS is full switches it to amber. Both do nothing while GPWS is OFF.
 - **While GPWS is OFF,** only BTN01 and the encoder button report to the master. Encoder rotation is ignored.
 - **Relay:** the master passes the state byte (bits 1:0 mode, bit 2 proximity alarm, bit 3 rendezvous radar) and the threshold to the Annunciator's GPWS bytes on every change.
-- **DISP CLR** sets the threshold to 0.
+- **DISPL CLR** sets the threshold to 0.
 
 ### 11.2 Pre-Warp Time (0x2B)
 
@@ -907,7 +907,7 @@ Both are the 7-Segment Display Module (1841 / 1842, Kerbal7SegmentCore): a 4-dig
 | BTN03 | Preset 1 Kerbin day: **6 h = 360 min** | GOLD flash, then backlit |
 
 - **Every Time Control WARP TO** button warps to its event less this lead (§9.6).
-- **The value persists** across vessel switches. DISP CLR sets it to 0.
+- **The value persists** across vessel switches. DISPL CLR sets it to 0.
 
 ---
 
@@ -1093,3 +1093,4 @@ Superseded by the confirmed panel review (Inventory §10) and the master design.
 | 6.7 | 2026-11-27 | **§5.5:** the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no change on the modules). |
 | 6.8 | 2026-11-29 | **§5.3, §13: Dual Encoder as built (V2.1, KC-01-1860).** Both encoders are on the module: no Encoder boards (KC-01-1850 / 1851), no 5-pin encoder headers (H1 is the UPDI header) and no safe-switch terminal. The wiring diagram and its print figures (`assets/KCMk1_Wiring_Diagram`, `KCMk1_Wiring_SideB`, `KCMk1_Wiring_Overview`) are redrawn to match (pre-order review 3.2.5, 7.4.13). |
 | **6.9** | **2026-12-05** | **§5.5:** current versions after the pre-order firmware follow-ups (`Preorder_Review.md` 7.3.1, §5): KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0 and Kerbal7SegmentCore 2.2.0 cap every RGB channel at 96 of 255 (KerbalModuleCommon 1.10.0; the bulb test's white too), and the Throttle 2.6.0 stops its motor after 0.5 s against a stall. Master firmware v0.11.0. |
+| 6.10 | 2026-12-28 | **§6.2, §10, §11:** switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). **§9.7:** AUX CTRL B7 is HELMET, written out as on the label and the panel render (owner, 2026-12-28; was HELM). |

@@ -16,7 +16,21 @@ hatched to ISO 128-50), and `kc_package.py` views take `cuts` (cutting-plane lin
 `kc_printed.centre(sheet)` moves a sheet's views (and tables) so their joint extent, dims and
 callouts included, sits centred in the free drawing area.
 
+## STEP assembly views
+
+`kc_step_pages.py MODEL.step SPEC.json OUT.pdf` projects a STEP model (a part or an assembly) into drawing views (OpenCascade
+hidden-line removal: visible edges and silhouettes, optionally smooth and hidden edges). It writes them at
+their drawing scale on PDF pages, and `kc_package.py` crops these like a Fusion export, with
+`line_scale` 1.0. The tool prints each view's `src` box. It needs `cadquery-ocp` 7.9 (the 8.x
+release renamed the static methods these tools call). It is the spec-driven companion of `kc_step_views.py`
+(above), for drawings whose views are laid out like a Fusion export; first used for KC-01-1061 Rev B sheet 1. With
+`"poly": true` in the spec it uses the mesh-based algorithm instead (seconds instead of minutes on
+assemblies with threaded vendor screws; KC-01-1060 Rev B).
+
 ## Re-issues
+
+- **2026-12-26:** `kc_holes.py` takes a `min_dia` in a view's `hole_view`. Round holes smaller than it are
+  left out of the hole table, as for a grille's perforations, which a detail gives instead. Used by KC-01-1061 Rev B (`min_dia` 3.3).
 
 - **2026-12-25:** `kc_package.py` gains the optional view key `cuts` (cutting-plane lines). No
   released drawing uses it; none needs rebuilding.

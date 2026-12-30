@@ -113,5 +113,7 @@
   "C25792": {"desc": "Resistor, 47 kΩ ±1 %, 1/16 W", "pkg": "0402", "class": "Basic"},
   "C25118": {"desc": "Resistor, 47 Ω ±1 %, 1/16 W", "pkg": "0402", "class": "Extended"},
   "C386757": {"desc": "Connector, RJ45 8P8C jack, right angle, shielded, no magnetics", "pkg": "THT", "class": "Extended"},
-  "C138714": {"desc": "ESD protection, 4 channels, 5.5 V working, 0.5 pF", "pkg": "USON-10", "class": "Extended"}
+  "C138714": {"desc": "ESD protection, 4 channels, 5.5 V working, 0.5 pF", "pkg": "USON-10", "class": "Extended"},
+  "C5124634": {"desc": "Socket header, female, 2×20, 2.54 mm pitch, vertical", "pkg": "THT", "mfr": "BOOMELE", "mpn": "2.54-2*20P female", "class": "Extended"},
+  "C139797": {"desc": "Tactile switch, SPST-NO, 4.2 × 3.2 mm, 50 mA 12 V", "pkg": "SMD", "mfr": "ALPS Alpine", "class": "Extended"}
 }

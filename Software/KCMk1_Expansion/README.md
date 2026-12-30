@@ -4,7 +4,7 @@ Firmware for the Expansion Module's Teensy 4.1 (Expansion Main Board KC-01-2702 
 
 | | |
 |---|---|
-| **Version** | 0.19.1 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`). 0.19.1: the checklists' NOW column reads RST for MSTR, and `gen_checklists.py` knows the switch as DISPL (`Preorder_Review.md` 18.2) |
+| **Version** | 0.19.1 (`KCM_EXP_VERSION_MAJOR` / `_MINOR` / `_PATCH`, `config.h`). 0.19.1: the checklists' NOW column reads RST for MSTR, `gen_checklists.py` knows the switch as DISPL, and AUX CTRL B7 is HELMET, regenerated from the manual (`Preorder_Review.md` 18.2, 18.7) |
 | **Spec** | `Documents/Developer/Expansion_Module_Spec.md` 0.51 (the keys §7.1, the keying and pages §7.6, pins §4.1); the design and its reasons in `Documents/Developer/Expansion_Interface_Design.md` 0.10 |
 | **Protocol** | `I2C_Protocol_Specification.md` §15.5: EXT bus, target 0x15 on `Wire2` (pins 24 / 25); the master side is KCMk1_Master 0.15.0 `ext_link.cpp` (0.16.0 for the checklists), built with `KCM_EXPANSION` 1, the default: a master built with 0 never answers, and the expansion stays on WAITING FOR THE MASTER |
 | **Board** | Teensy 4.1, USB Type "Dual Serial" (Serial the console, SerialUSB1 the Simpit link), 600 MHz |
