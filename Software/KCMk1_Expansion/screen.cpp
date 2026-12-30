@@ -39,6 +39,7 @@
 #include "settings.h"
 #include "touch.h"
 #include "panels.h"
+#include "seq_list.h"
 #include "keypad.h"
 #include "key_leds.h"
 #include "specs.h"
@@ -427,6 +428,11 @@ static void titleState(const DskyView &v, char *txt, size_t n, uint16_t &col) {
       } else if (f.summary.ascent & ASC_ARMED) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; }
       else if (f.ascent.valid && (f.ascent.flags & ASC_WINDOW)) { snprintf(txt, n, "WINDOW"); col = TFT_CYAN; }
       break;
+    case 3:                            // 0.19.0: the rule open, or the list's state
+      if (seqEditing()) { snprintf(txt, n, "RULE %d", seqEditIndex() + 1); col = TFT_WHITE; }
+      else if (seqLoading()) { snprintf(txt, n, "LOADING"); col = TFT_CYAN; }
+      else if (seqArmed()) { snprintf(txt, n, "ARMED"); col = TFT_GREEN; }
+      break;
     case 12:                           // 0.18.0: the spaceplane's phase and loop
       if ((f.summary.ascent & ASC_ARMED) && f.ascent.valid && ascSpaceplane(f.ascent.prof)) {
         static const char *const LOOP[] = { "AIR", "BLEND", "ROCKET", "" };
@@ -534,7 +540,7 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "From the runway to o
                                         "Match planes, transfer, kill, approach", "Descent, hover, braking, entry",
                                         "Hold modes", "Cruise, heading, target, follow",
                                         "Hold a pitch, heading and roll",
-                                        "The manual's configuration checklists", "The flight: summary, events, graphs",
+                                        "The manual's configuration checklists", "The flight: summary, events, graphs", "Rules that act on events",
                                         "Apsides, period, circularising", "The node, the burn, the stage's dV",
                                         "The atmosphere: when, how fast, how steep", "Impact time and speed, gravity",
                                         "dV and burn time against the orbit", "Autopilot limits A and B",
@@ -548,13 +554,17 @@ static const char *const P00_TEXT[] = { "Ascent to orbit", "From the runway to o
 
 static void drawColHeader(const DskyView &v) {
   const bool gfx = rightTaken(v);                      // the instruments (0.9.0) take the right side
-  char sig[24]; snprintf(sig, sizeof sig, "%u|%d|%d|%d", v.program, v.info, settings().showNow, gfx);
+  char sig[24]; snprintf(sig, sizeof sig, "%u|%d|%d|%d|%d", v.program, v.info, settings().showNow, gfx, v.program == 3 && seqEditing());
   if (!changed(E_COLHDR, sig)) return;
   box(0, BODY_Y, gfx ? PANEL_X0 - 4 : SW, ROW_Y0 - BODY_Y, TFT_BLACK);
   uint16_t c = TFT_GREY;
   tc(F_SMALL, C_N, BODY_Y, C_N_W, COLHDR_H, "ITEM", c, TFT_BLACK);
-  tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PAGE" : v.program == SPEC_BASE + 99 ? "SOURCE" : "NAME", c, TFT_BLACK);
+  tl(F_SMALL, C_NAME, BODY_Y, C_NAME_W, COLHDR_H, v.program == 0 ? "PAGE" : v.program == SPEC_BASE + 99 ? "SOURCE" : v.program == 3 ? (seqEditing() ? "PART" : "WHEN") : "NAME", c, TFT_BLACK);
   tl(F_SMALL, C_STATE, BODY_Y, C_STATE_W, COLHDR_H, "STATE", c, TFT_BLACK);
+  if (v.program == 3) {                                // OPS 3 (0.19.0)
+    tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, seqEditing() ? "VALUE" : "THEN", c, TFT_BLACK);
+    return;
+  }
   if (spIsPage(v.program)) {                           // specs.cpp's pages (0.12.0)
     tr(F_SMALL, C_VAL, BODY_Y, C_VAL_W, COLHDR_H, v.program == SPEC_BASE + 99 ? "MESSAGE" : "VALUE", c, TFT_BLACK);
     if (!v.info) tl(F_SMALL, C_RANGE, BODY_Y, C_RANGE_W, COLHDR_H, v.program == SPEC_BASE + 99 ? "MET" : "", c, TFT_BLACK);
@@ -600,7 +610,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   if (pending) { snprintf(chip, sizeof chip, "PENDING"); chipFg = C_PENDING; chipLine = C_PENDING; }
   else switch (d->kind) {
     case RK_PROGRAM:
-      if (v.program == 0 && (progIs(P00_PROG(r)) || P00_PROG(r) <= 2)) {   // an expansion program: HELD, else nothing
+      if (v.program == 0 && (progIs(P00_PROG(r)) || P00_PROG(r) <= 3)) {   // an expansion program: HELD, else nothing
         if (s.text) { snprintf(chip, sizeof chip, "%s", s.text); chipFg = TFT_ORANGE; chipLine = TFT_ORANGE; }
         break;
       }
@@ -657,6 +667,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   char range[64] = "";
   if (v.program == 0) snprintf(range, sizeof range, "%s", P00_TEXT[r]);
   else if (v.program == 20) progChangeText(r, range, sizeof range);
+  else if (v.program == 3) seqRangeText(r, range, sizeof range);
   else if (spIsPage(v.program)) spRangeText(v.program, r, range, sizeof range);
   else rangeShort(d, range, sizeof range);
 
@@ -671,7 +682,7 @@ static void drawRow(const DskyView &v, uint8_t slot) {
   char n[8]; snprintf(n, sizeof n, "%u", (unsigned)(r + 1));
   if (hl) { box(C_N, iy, C_N_W, ih, TFT_WHITE); tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_BLACK, TFT_WHITE); }
   else tc(F_ROW, C_N, iy, C_N_W, ih, n, TFT_GREY, TFT_BLACK);
-  tl(getFontStringWidth(F_ROW, d->name) > C_NAME_W - 4 ? F_LAMP : F_ROW, C_NAME, iy, C_NAME_W, ih, d->name, hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
+  tl(getFontStringWidth(F_ROW, d->name) <= C_NAME_W - 12 ? F_ROW : getFontStringWidth(F_LAMP, d->name) <= C_NAME_W - 12 ? F_LAMP : F_SMALL, C_NAME, iy, C_NAME_W, ih, d->name, hl ? TFT_WHITE : TFT_LIGHT_GREY, TFT_BLACK);
   if (chip[0]) {
     if (chipBg != TFT_BLACK) box(C_STATE, iy, C_STATE_W, ih, chipBg);
     tc(getFontStringWidth(F_ROW, chip) > C_STATE_W - 8 ? F_LAMP : F_ROW, C_STATE, iy, C_STATE_W, ih, chip, chipFg, chipBg);
@@ -1162,7 +1173,7 @@ static void drawBody(const DskyView &v) {
     for (uint8_t i = 0; i < MAX_ROWS; i++) {
       const uint8_t r = (uint8_t)(v.top + i);
       if (v.program == 20) progMarkText(r, g_now[i], sizeof g_now[i]);   // P20: the MARK column
-      else if (progIs(v.program) || spIsPage(v.program)) g_now[i][0] = 0;
+      else if (progIs(v.program) || spIsPage(v.program) || v.program == 3) g_now[i][0] = 0;
       else if (settings().showNow) nowText(v.program, r, g_now[i], sizeof g_now[i]);
       else g_now[i][0] = 0;
     }
@@ -1342,6 +1353,11 @@ static void hint(const DskyView &v, char *b, size_t n) {
     snprintf(b, n, "%s", H[recView() < RV_COUNT ? recView() : 0]);
     return;
   }
+  if (v.program == 3) {                                // OPS 3 (0.19.0)
+    if (!seqEditing()) snprintf(b, n, v.highlight == SEQ_ROW_ARM ? "EXEC arms / disarms" : v.highlight < seqCount() ? "EXEC: off / on.  PAGE edits" : "EXEC: a new rule");
+    else snprintf(b, n, "%s.  PAGE: the list", d->setOp ? "ENC push sets" : v.highlight == 7 ? "EXEC deletes" : "EXEC steps");
+    return;
+  }
   if (v.program == 1) {
     int8_t l = clOpenList();
     if (l < 0) { snprintf(b, n, "EXEC opens the list"); return; }
@@ -1389,7 +1405,9 @@ static void drawBanner(const DskyView &v) {
   const SpecView &sp = spView();
   // the message line: a request, else the fault on the line
   char msg[64] = ""; bool flash = false;
+  char seqMsg[32]; bool seqLine = false;
   if (sp.request) { snprintf(msg, sizeof msg, "%s", sp.rqText); flash = true; }
+  else if ((seqLine = seqNotice(seqMsg, sizeof seqMsg))) snprintf(msg, sizeof msg, "%s", seqMsg);   // a firing, 3 s (0.19.0)
   else if (sp.line >= 0) {
     const SpFault &f = spFaultAt((uint8_t)sp.line);
     char src[16], t[20] = ""; spFaultSource(f, src, sizeof src);
@@ -1410,7 +1428,7 @@ static void drawBanner(const DskyView &v) {
   tft.drawFastHLine(0, BAN_Y - 3, SW, TFT_GREY);
   drawSoftkeys(v);
   const int16_t x = SOFT_X0 + 3 * (SOFT_W + SOFT_GAP) + 8, w = SW - 8 - x, lh = BAN_H / 2;
-  if (msg[0] && on) tl(F_LAMP, x, BAN_Y, w, lh, msg, TFT_ORANGE, TFT_BLACK);
+  if (msg[0] && on) tl(F_LAMP, x, BAN_Y, w, lh, msg, seqLine ? TFT_GREEN : TFT_ORANGE, TFT_BLACK);
   int16_t sw = 0;
   if (v.scratch[0]) {
     tl(F_LAMP, x, BAN_Y + lh, w, lh, v.scratch, v.scratchLive ? TFT_WHITE : TFT_GREY, TFT_BLACK);

@@ -23,6 +23,7 @@
 #include <EEPROM.h>
 #include "programs.h"
 #include "panels.h"
+#include "seq_list.h"
 #include "../../../Common/body_params.h"
 #include <KerbalDisplayCommon.h>   // the shared rules (0.9.0)
 #include <KerbalSimpit.h>
@@ -409,8 +410,8 @@ static void testOtherPages() {
   CHECK(dskyView().highlight == 7, "the index keeps its highlight (ROVER)");
   keys({ K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_ENC_CCW, K_EXEC });
   CHECK(dskyProgram() == 30, "the index: encoder and EXEC open OPS 30");
-  ops(0); act(12);
-  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 12 EXEC opens SPEC 20 over OPS 0");
+  ops(0); act(13);
+  CHECK(dskyProgram() == 20 && dskyView().spec == 20 && dskyView().ops == 0, "the index: ITEM 13 EXEC opens SPEC 20 over OPS 0");
   ops(81);
   CHECK(dskyView().highlight == 9 || dskyView().highlight < 11, "P81 keeps its highlight");
 
@@ -485,7 +486,7 @@ static void testScreens() {
   goRow(5);
   tick(200);
   shot("P00");
-  CHECK(screenPixel(20, 180 + 4 * 33 + 16) == C_WHITE, "P00: N06 boxed in white (highlighted)");
+  CHECK(screenPixel(20, 180 + 3 * 33 + 16) == C_WHITE, "P00: N06 boxed in white (highlighted)");
 
   press(K_EXEC);                                       // opens P81
   { std::vector<uint8_t> b(LEN_AIRCRAFT, 0); }
@@ -932,7 +933,7 @@ static void testPrograms() {
   ops(0);
   tick(200);
   shot("P00_Programs");
-  CHECK(dskyView().rowCount == 27, "the index lists 27 pages (9 autopilots, OPS 1 and 2, the SPECs)");
+  CHECK(dskyView().rowCount == 28, "the index lists 28 pages (9 autopilots, OPS 1, 2 and 3, the SPECs)");
   goRow(13);
   CHECK(dskyView().highlight == 13 && dskyView().top == 3, "ITEM 14: the list scrolls (top %u)", dskyView().top);
   shot("P00_Scrolled");
@@ -2239,6 +2240,129 @@ static void spFrame(uint8_t phase, uint8_t prof, uint8_t eng, uint8_t intake, fl
   std::vector<uint8_t> b(LEN_WINDOW, 0); b[0] = SYNC_WINDOW; b[1] = 12; b[2] = phase; b[3] = prof; b[4] = eng; b[5] = intake;
   float v[9] = { 15, 10000, 40, 2.0f, 1500, 25, accel, skin, q }; memcpy(&b[8], v, sizeof v); mwrite(b);
 }
+// OPS 3 SEQUENCER (0.19.0, E-40): the list and the rule, the store, the upload, the frame
+static void seqFrame(uint8_t flags, uint8_t count, uint16_t fired, uint16_t blocked, uint8_t last, uint16_t sum) {
+  mwrite({ SYNC_SEQ, flags, count, (uint8_t)fired, (uint8_t)(fired >> 8), (uint8_t)blocked, (uint8_t)(blocked >> 8), last, (uint8_t)sum, (uint8_t)(sum >> 8) });
+}
+struct Sent2 { uint8_t op; float v; };
+static std::vector<Sent2> drain() {                // every command, acknowledged, the pump refilling
+  std::vector<Sent2> out;
+  for (int i = 0; i < 80; i++) {
+    auto st = status();
+    if (st[4]) { float f; memcpy(&f, &st[6], 4); out.push_back({ st[5], f }); control(st[4]); }
+    runFor(10);
+    if (!extQueued() && i > 3) { runFor(20); if (!extQueued()) break; }
+  }
+  return out;
+}
+static void testSequencer() {
+  printf("sequencer: OPS 3 (0.19.0)\n");
+  ackAll(); press(K_RESUME); press(K_MSGRST);
+  if (dskyView().menu) press(K_MENU);
+  if (dskyView().info) press(K_INFO);
+  seqStoreHostReset(); seqInit();
+  flightStatusMessage fs{}; fs.flightStatusFlags = FLIGHT_IN_FLIGHT; fs.vesselSituation = 0x04; fs.vesselType = 5;
+  stubSimpitDeliver(FLIGHT_STATUS_MESSAGE, fs);
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Seq Test", 8);
+  ops(3); tick(200);
+  CHECK(dskyProgram() == 3 && dskyView().rowCount == 11 && !strcmp(dskyRow(3, 10)->name, "ARM") && !strcmp(rs(3, 10).note, "0 RULES"),
+        "OPS 3: ten rule rows and ARM, no rules");
+  act(11);
+  CHECK(dskyView().err, "ARM with no rules: ERR");
+  press(K_CLEAR);
+  act(1);
+  CHECK(seqEditing() && seqCount() == 1 && dskyView().rowCount == 8 && dskyView().highlight == 0, "EXEC on the first empty row: a new rule, open");
+  CHECK(!strcmp(rs(3, 0).text, "ALT") && !strcmp(rs(3, 1).text, "ABOVE") && !strcmp(rs(3, 3).text, "CAG"), "the new rule: ALT ABOVE, CAG");
+  act(2); act(2);
+  CHECK(!strcmp(rs(3, 1).text, "RISES THRU"), "IS steps: RISES THRU");
+  type("ITEM 3 +55000 EXEC");
+  CHECK(rs(3, 2).hasValue && rs(3, 2).value == 55000, "ITEM 3 +55000 EXEC: VALUE 55,000 m");
+  type("ITEM 5 +3 EXEC");
+  CHECK(rs(3, 4).value == 3, "ITEM 5 +3 EXEC: CAG 3");
+  type("ITEM 5 +11 EXEC");
+  CHECK(dskyView().err, "CAG 11: ERR");
+  press(K_CLEAR); press(K_CLEAR);
+  type("ITEM 6 +2 EXEC");
+  act(7);
+  CHECK(rs(3, 5).value == 2 && dskyView().err, "AFTER 2 s; THEN NEXT on the first rule: ERR");
+  press(K_CLEAR);
+  shot("P03_Rule");
+  press(K_PAGE);
+  CHECK(!seqEditing() && dskyView().highlight == 0 && !strcmp(dskyRow(3, 0)->name, "ALT RISES 55 km") && !strcmp(rs(3, 0).note, "CAG 3"),
+        "PAGE: the list, ALT RISES 55 km, CAG 3 (%s)", dskyRow(3, 0)->name);
+  { char r[48]; seqRangeText(0, r, sizeof r); CHECK(!strcmp(r, "after 2 s"), "its range column: after 2 s"); }
+  act(2);
+  for (int i = 0; i < ST_SITUATION; i++) act(1);
+  CHECK(!strcmp(rs(3, 0).text, "SITUATION") && !strcmp(rs(3, 1).text, "BECOMES") && !strcmp(rs(3, 2).text, "ORBIT"),
+        "WHEN steps to SITUATION: BECOMES ORBIT");
+  act(4); act(4); act(4);
+  act(7);
+  CHECK(!strcmp(rs(3, 3).text, "LIGHTS") && !strcmp(rs(3, 4).text, "ON") && !strcmp(rs(3, 6).text, "YES"), "THEN LIGHTS, WITH ON, THEN NEXT YES");
+  press(K_A);
+  CHECK(!seqEditing() && !strcmp(dskyRow(3, 1)->name, "BECOMES ORBIT") && !strcmp(rs(3, 1).note, "LIGHTS ON"), "softkey A LIST: rule 2 BECOMES ORBIT, LIGHTS ON");
+  act(3); act(8);
+  CHECK(spView().request == RQ_SEQ_DELETE, "DELETE asks");
+  press(K_PRO);
+  CHECK(seqCount() == 2 && !seqEditing(), "PRO: deleted, back to the list");
+  act(2);
+  CHECK(!strcmp(rs(3, 1).text, "OFF"), "EXEC on a rule: OFF");
+  act(2);
+  CHECK(!strcmp(rs(3, 1).text, "READY"), "again: on");
+  tick(2500);
+  CHECK(seqStoreHostFiles() == 1, "the list saved for the vessel");
+  seqInit(); tick(200);
+  CHECK(seqCount() == 2 && seqRule(1).trig == ST_SITUATION, "read back after a restart");
+  shot("P03_List");
+  // ARM: the upload
+  act(11);
+  CHECK(seqLoading() && !strcmp(rs(3, 10).text, "LOADING"), "ARM: LOADING");
+  auto sent = drain();
+  bool order = sent.size() == 8 && sent[0].op == SEQ_OP_CLEAR && sent[1].op == SEQ_OP_RULE_A && sent[2].op == SEQ_OP_RULE_B
+               && sent[3].op == SEQ_OP_RULE_C && sent[7].op == SEQ_OP_ARM;
+  CHECK(order, "CLEAR, A B C twice, ARM (%u commands)", (unsigned)sent.size());
+  uint16_t sum = seqChecksum(&seqRule(0), 2);
+  if (order) {
+    CHECK(lroundf(sent[1].v) == (0 | (ST_ALT << 4) | (SC_RISES << 9) | (SA_CAG << 17)) && sent[2].v == 55000 && lroundf(sent[3].v) == (3 | (2 << 8)),
+          "rule 1: ALT RISES CAG; 55000; CAG 3 after 2 s");
+    CHECK(lroundf(sent[4].v) == (1 | (ST_SITUATION << 4) | ((SC_BECOMES | SC_CHAIN) << 9) | (SA_LIGHTS << 17)), "rule 2: SITUATION BECOMES with NEXT, LIGHTS");
+    CHECK(lroundf(sent[7].v) == (long)(2 | ((uint32_t)sum << 4)), "ARM: 2 rules and the checksum");
+  }
+  act(1);
+  CHECK(dskyView().err, "loading: a rule cannot change (ERR)");
+  press(K_CLEAR);
+  tick(100);
+  seqFrame(SEQF_ARMED, 2, 0, 0, 0xFF, sum); tick(100);
+  CHECK(!seqLoading() && rs(3, 10).engaged == 1 && !strcmp(rs(3, 10).note, "0 / 2"), "the frame: ARMED, 0 / 2");
+  CHECK(!strcmp(rs(3, 0).text, "ARMED") && !strcmp(rs(3, 1).text, "WAIT"), "rule 1 ARMED, rule 2 WAIT for it");
+  CHECK(rs(0, 11).engaged == 1, "the index: SEQUENCER ARMED");
+  ops(11); tick(100);
+  seqFrame(SEQF_ARMED, 2, 0x01, 0, 0, sum); tick(100);
+  { char n[32]; CHECK(seqNotice(n, sizeof n) && !strcmp(n, "SEQ 1: CAG 3"), "a firing on another page: SEQ 1: CAG 3"); }
+  shot("P11_SeqNotice");
+  ops(3); tick(100);
+  seqFrame(SEQF_ARMED, 2, 0x01, 0x02, 0, sum); tick(100);
+  CHECK(!strcmp(rs(3, 0).text, "FIRED") && !strcmp(rs(3, 1).text, "BLOCKED") && rs(3, 1).warn, "FIRED, BLOCKED in amber");
+  tick(3100);
+  { char n[32]; CHECK(!seqNotice(n, sizeof n), "the notice gone after 3 s"); }
+  ackAll();
+  seqFrame(SEQF_ARMED, 2, 0x01, 0x02, 0, sum); tick(100);
+  act(11);
+  CHECK(cmdIs(status(), SEQ_OP_ARM, 0), "EXEC on ARM while armed: SEQ_ARM 0");
+  ackAll();
+  seqFrame(SEQF_DONE, 2, 0x03, 0, 1, sum); tick(100);
+  CHECK(!strcmp(rs(3, 10).text, "DONE") && !strcmp(rs(3, 10).note, "2 / 2"), "DONE, 2 / 2");
+  act(11); drain(); tick(100);
+  seqFrame(SEQF_ERROR, 2, 0, 0, 0xFF, 0); tick(100);
+  { bool e = false; for (uint8_t i = 0; i < spFaultCount(); i++) if (!strcmp(spFaultAt(i).text, "SEQ ERROR") && spFaultAt(i).src == 3) e = true;
+    CHECK(e && !seqLoading() && !strcmp(rs(3, 10).text, "SEQ ERROR"), "SEQ ERROR: the message on OPS 3"); }
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Other", 5); tick(100);
+  CHECK(seqCount() == 0, "another vessel: its own (empty) list");
+  stubSimpitDeliverBytes(VESSEL_NAME_MESSAGE, (const uint8_t *)"Seq Test", 8); tick(100);
+  CHECK(seqCount() == 2, "back: the list again");
+  press(K_MSGRST);
+  ops(0); tick(100);
+}
+
 static void testSpaceplane() {
   printf("spaceplane: OPS 12 (0.18.0)\n");
   ops(12); tick(200);
@@ -2387,6 +2511,7 @@ int main() {
   testWindow();
   testTakeoff();
   testSpaceplane();
+  testSequencer();
   printf(g_fails ? "selftest: %d of %d checks FAILED\n" : "selftest: all %d checks passed\n", g_fails ? g_fails : g_checks, g_checks);
   return g_fails != 0;
 }

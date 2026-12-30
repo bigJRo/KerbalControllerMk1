@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Expansion Autopilot Modes (Design)
 
 **Document:** design for expansion spec items E-31 to E-40 and E-45 (spec §4.6)  
-**Version:** 1.6 (every mode designed; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9; TOGA and LAND built, §8.9; the spaceplane ascent built, §7.11)  
+**Version:** 1.7 (every mode designed and built: the event sequencer built, §12.9; the rendezvous group built, §13; AUTO CHUTE and AUTO GEAR built, §4.10; landing TGT built, §10.9; the launch window built, §9.9; TOGA and LAND built, §8.9; the spaceplane ascent built, §7.11)  
 **Date:** 2026-12-27  
 **Status:** Design. The rendezvous group (CIRC, MATCH PLANE, KILL REL, TRANSFER) is built: master 0.18.0, expansion 0.10.0, Information Display 1.30.0; what the build changed is in §13. AUTO CHUTE and AUTO GEAR are built: master 0.21.0, expansion 0.14.0, Information Display 1.31.0 (§4.10). Landing TGT is built: master 0.22.0, expansion 0.15.0, Information Display 1.32.0 (§10.9). The launch window is built: master 0.23.0, expansion 0.16.0, Information Display 1.33.0 (§9.9). The rest is not built. The modes are designed one at a time, in the order the owner chose (2026-12-27: "work down the list"), smallest first:
 
@@ -963,6 +963,24 @@ Master selftest: every trigger against its telemetry, ABOVE and BELOW firing at 
 1. **Lists per craft:** one list per craft, by the vessel's name (§12.4).
 2. **Rules:** ten a list, one view with ARM (§12.4).
 3. **Arming:** only on PRO; the list never arms itself (§12.3).
+
+### 12.9 As built (master 0.26.0, expansion 0.19.0)
+
+Built as designed, with these differences:
+
+| Design | As built | Why |
+|---|---|---|
+| Opcodes `0x63`–`0x67` | **`0x78` SEQ_CLEAR, `0x79` SEQ_RULE_A, `0x7A` SEQ_RULE_B, `0x7B` SEQ_RULE_C, `0x7C` SEQ_ARM** | 0x63–0x67 were taken by WARP_TO, CAMERA, ACTION_GROUP, KEY and FINISH (E-48) |
+| SEQ_RULE_A's payload | `index \| trigger << 4 \| comparison byte << 9 \| action << 17` (exact in a float); the comparison byte's bits 0–3 the comparison, bit 6 the rule switched OFF, bit 7 THEN NEXT. RULE_B (the value) and RULE_C (`argument \| delay << 8`) go to the rule the last RULE_A named | A float payload holds 24 bits exactly |
+| "A checksum" | Fletcher-16 over the rules as 12-byte records (trigger, comparison byte, action, argument, delay, three zero, the value as a little-endian float); SEQ_ARM's payload `count \| checksum << 4` | One sum both sides compute; an OFF rule is sent (it keeps its place and number) |
+| The frame, 8 bytes | **10 bytes**: the 8 designed, then the checksum the master holds (2 bytes); flags bit 3 **REFUSED** (armed under A/P INHIB). Sent every 100 ms while armed or P03 is shown, and for 2 s after any change | The expansion leaves LOADING only on a frame with its own checksum armed, so a stale frame cannot pass for the new list |
+| PRO arms, PRO on a rule switches it off, ENTR opens a rule, PRO twice deletes | E-47 keying: ITEM 11 EXEC arms or disarms; EXEC on a rule row switches it off and on; PAGE (or softkey A, EDIT and LIST) opens the highlighted rule and returns; EXEC steps a list part; ITEM n +v EXEC sets VALUE, WITH and AFTER; DELETE asks `DELETE RULE n?  PRO`. EXEC on the first empty row makes a new rule (ALT ABOVE 0, CAG 1) and opens it | The keying the expansion took after this design (E-47) |
+| OPR ERR for a part that does not fit | No refusal needed: stepping WHEN keeps IS and VALUE valid for the new source (SITUATION starts at ORBIT); WITH out of range is ERR; THEN NEXT on rule 1 is ERR | The choices are lists, so a bad pair cannot be keyed |
+| `SEQ` files with ten 12-byte rules | `/SEQ/<FNV-1a of the vessel's name>.SEQ`: `KCSQ`, layout 1, the name (32 bytes, to tell a hash collision), the count, the 12-byte records, an XOR; saved 2 s after a change; an empty list deletes the file | The name may hold characters a FAT name cannot |
+| AUTOPILOT: CIRC, AUTO CHUTE, AUTO GEAR, HOVR, DESC | WITH 1 CIRC AP, 2 CIRC PE, 3 AUTO CHUTE, 4 AUTO GEAR, 5 HOVR, 6 DESC: through the verbs' idle-engage path (0x45, 0x54, 0x55, 0x51, 0x50) after A/P ENAB and the throttle checks | The arbiter's own checks hold by construction |
+| SWITCH ERR exceptions for GEAR, BRAKES, LIGHTS | GEAR through the gear autopilot's own path; LIGHTS, BRAKES, RCS, SAS with the master's switch-error suppression (`SUPP_SEQ`) on that switch until it agrees | The crew's switch is left where it was; the light shows the mismatch once they look |
+| Fresh data | Each source's last sample within 3 s (Q from the air density and surface speed, 0.5 ρ v²); a stale source neither fires nor crosses. A BLOCKED rule is retried every second; ABOVE or BELOW no longer holding clears a waiting delay | A gap in the link cannot fire a crossing |
+| The master's log | `SEQ n: action` to KSP's screen (Simpit's print) and the console's `seq` (the list and its state) | |
 
 ---
 

@@ -7,6 +7,7 @@
    EXEC sends. Nothing here flies the vessel except what the verb already did.
 ****************************************************************************************/
 #include "specs.h"
+#include "seq_list.h"
 #include "dsky.h"
 #include "config.h"
 #include "ap_frames.h"
@@ -511,6 +512,7 @@ bool spRequest(uint8_t rq, uint8_t prog, int8_t row) {
     case RQ_RESTART:     snprintf(g_v.rqText, sizeof g_v.rqText, "RESTART?  PRO"); break;
     case RQ_LOAD:        snprintf(g_v.rqText, sizeof g_v.rqText, "%s?  PRO send", KEYS[g_loadPick].name); break;
     case RQ_FINISH:      snprintf(g_v.rqText, sizeof g_v.rqText, "ENG FAIL  PRO stage + finish"); break;
+    case RQ_SEQ_DELETE:  snprintf(g_v.rqText, sizeof g_v.rqText, "DELETE RULE %d?  PRO", row + 1); break;
   }
   return true;
 }
@@ -536,6 +538,7 @@ void spAnswer(bool yes) {
       else g_clDismissed = g_clPhase;         // RESUME: not again in this phase (question 4)
       break;
     case RQ_RESTART: if (yes) restart(); break;
+    case RQ_SEQ_DELETE: seqDeleteAnswer(yes, row); break;
     case RQ_LOAD: if (yes && sendKey(g_loadPick)) g_keySent = (int8_t)g_loadPick; break;
     case RQ_FINISH:                           // answered either way: not asked again while this offer stands
       g_finDeclined = true;

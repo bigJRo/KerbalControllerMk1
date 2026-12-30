@@ -55,6 +55,7 @@
 #include "key_leds.h"
 #include "specs.h"
 #include "settings.h"
+#include "seq_list.h"
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -66,13 +67,13 @@
 #define IDX(n) { n, RK_PROGRAM, 0, 0, 0, false, 0, 0, 0, "", false }
 static const RowDef P00[] = {      // 0.12.0: the OPS programs, then the SPECs (design §3.2, §3.3)
   IDX("ASCENT"), IDX("SPACEPLANE"), IDX("ORBITAL"), IDX("RENDEZVOUS"), IDX("LANDING"), IDX("AIRCRAFT"), IDX("TAKEOFF & LANDING"), IDX("ROVER"), IDX("POINTING"),
-  IDX("CHECKLIST"), IDX("RECORDER"),
+  IDX("CHECKLIST"), IDX("RECORDER"), IDX("SEQUENCER"),
   IDX("ORBIT DATA"), IDX("MANEUVER"), IDX("ENTRY"), IDX("SURFACE"), IDX("DELTA-V"), IDX("DAP"), IDX("ACTION GROUPS"),
   IDX("KEYS"), IDX("CAMERA"), IDX("TRANSFER"), IDX("TARGET"), IDX("PLANE CHANGE"), IDX("WARP"),
   IDX("VERSIONS"), IDX("SYS SUMM"), IDX("FAULT SUMM"),
 };
 #undef IDX
-static const uint8_t P00_PROGRAM[] = { 11, 12, 30, 35, 63, 81, 82, 91, 31, 1, 2, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
+static const uint8_t P00_PROGRAM[] = { 11, 12, 30, 35, 63, 81, 82, 91, 31, 1, 2, 3, 20, 21, 22, 23, 24, SPEC_BASE + 25, SPEC_BASE + 26, SPEC_BASE + 27,
                                        SPEC_BASE + 28, 40, 41, 42, SPEC_BASE + 55, SPEC_BASE + 91, SPEC_BASE + 98, SPEC_BASE + 99 };
 static const uint8_t P00_COUNT = sizeof P00_PROGRAM;
 static const uint8_t P00_AUTOPILOTS = 9;      // the rows before the expansion's own pages (POINTING, 0.13.0)
@@ -241,7 +242,7 @@ static const uint8_t ROW_PT_ROLL = 3;
 
 struct Page { uint8_t id; const char *name; const RowDef *rows; uint8_t count; };
 static const Page PAGES[] = {
-  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 12, "SPACEPLANE", P12, 11 }, { 30, "ORBITAL", P30, 9 },
+  { 0,  "INDEX",    P00, P00_COUNT },  { 1, "CHECKLIST", nullptr, 0 },  { 2, "RECORDER", nullptr, 0 },  { 3, "SEQUENCER", nullptr, 0 },  { 11, "ASCENT",  P11, 11 }, { 12, "SPACEPLANE", P12, 11 }, { 30, "ORBITAL", P30, 9 },
   { 35, "RENDEZVOUS", P35, 9 },
   { 31, "POINTING", P31, 6 },
   { 63, "LANDING",  P63, 11 },  { 81, "AIRCRAFT", P81, 11 }, { 82, "TAKEOFF & LANDING", P82, 9 }, { 91, "ROVER", P91, 8 },
@@ -378,12 +379,14 @@ static void fixTop() {
 static uint8_t rowsOf(uint8_t id) {
   if (id == 1) return clRows();
   if (id == 2) return recRows();
+  if (id == 3) return seqRows();
   if (spIsPage(id)) return spRows(id);
   const Page *p = pageOf(id); return p ? p->count : 0;
 }
 
 static void syncRows() {
   g_v.rowCount = rowsOf(g_v.program);
+  if (g_v.program == 3) { int8_t h = seqTakeHighlight(); if (h >= 0) g_v.highlight = (uint8_t)h; }   // the view changed (0.19.0)
   if (g_v.program == 2 && recView() == RV_EVENTS && g_recFollow) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
   if (g_v.rowCount && g_v.highlight >= g_v.rowCount) g_v.highlight = (uint8_t)(g_v.rowCount - 1);
 }
@@ -399,6 +402,7 @@ uint8_t dskyProgram() { return g_v.program; }
 const RowDef *dskyRow(uint8_t program, uint8_t row) {
   if (program == 1) return row < clRows() ? &CL_ROW : nullptr;
   if (program == 2) return row < recRows() ? &CL_ROW : nullptr;
+  if (program == 3) return seqRow(row);
   if (spIsPage(program)) return spRow(program, row);
   const Page *p = pageOf(program); return (p && row < p->count) ? &p->rows[row] : nullptr;
 }
@@ -541,10 +545,12 @@ static RowState orbitalRow(uint8_t program, uint8_t row) {
 
 RowState dskyRowState(uint8_t program, uint8_t row) {
   const ApFrames &f = apFrames();
+  if (program == 3) return seqRowState(row);           // OPS 3 (0.19.0)
   switch (program) {
     case 0: {
       const SummaryFrame &s = f.summary;
       if (row >= P00_COUNT) return st(-1);
+      if (P00_PROGRAM[row] == 3) return st(seqArmed() ? 1 : -1, false, 0, seqArmed() ? "ARMED" : nullptr);   // 0.19.0
       if (row >= P00_AUTOPILOTS) return st(progHeld(P00_PROGRAM[row]) ? 1 : -1, false, 0, progHeld(P00_PROGRAM[row]) ? "HELD" : nullptr);
       // P30 and P35 share the orbital flags: the burn's page from its mode, APPR on P35
       uint8_t page = dskyBurnPage(f.orbital.mode);
@@ -937,6 +943,7 @@ static void doAction() {
   const RowDef *d = dskyRow(g_v.program, g_v.highlight);
   if (!d) { errOn(); return; }
   if (g_v.program == 1) { clExec(); return; }
+  if (g_v.program == 3) { if (!seqExec(g_v.highlight)) errOn(); return; }   // OPS 3 (0.19.0)
   if (g_v.program == 2) return;                                  // OPS 2: EXEC does nothing (design §2)
   if (d->kind == RK_PROGRAM) {
     uint8_t id = P00_PROGRAM[g_v.highlight];
@@ -990,6 +997,7 @@ static bool rangeOk(const RowDef *d, float v) { float eps = 0.5f / pow10i(d->dec
 static bool setRow(uint8_t row, float v) {
   const RowDef *d = dskyRow(g_v.program, row);
   if (!takesValue(d)) return false;
+  if (g_v.program == 3) return seqSet(row, v);
   if (d->setOp == OP_LOCAL) {
     if (spIsPage(g_v.program)) return spSet(g_v.program, row, v);
     progSet(g_v.program, row, v);
@@ -1233,6 +1241,7 @@ const char *dskySoftLabel(uint8_t i) {
   if (p == 0) { static const char *const L[] = { "OPS", "SPEC", "" }; return L[i]; }
   if (p == 1) { static const char *const L[] = { "INDEX", "LIST", "" }; return L[i]; }
   if (p == 2) { static const char *const L[] = { "SUMMARY", "EVENTS", "GRAPHS" }; return L[i]; }
+  if (p == 3) return i == 0 ? (seqEditing() ? "LIST" : "EDIT") : "";
   if (p == SPEC_BASE + 99) return i == 0 ? "NEWEST" : "";
   if (p == SPEC_BASE + 25) return i == 2 ? "A <> B" : "";       // 0.13.0: the set in use
   if (rowsPage(p)) {
@@ -1257,6 +1266,7 @@ void dskySoftkey(uint8_t i) {
   if (!lbl[0]) return;                                // a blank box does nothing
   const uint8_t p = g_v.program;
   if (p == 0) { g_v.highlight = i == 0 ? 0 : 9; return; }
+  if (p == 3) { if (!seqPage(g_v.highlight)) errOn(); return; }
   if (p == 1) {
     if (i == 0) clBack();
     else if (clOpenList() < 0 && g_clIndexHl < clListCount()) clOpenRow(g_clIndexHl);
@@ -1338,7 +1348,8 @@ void dskyKey(uint8_t k) {
                    break;
     case K_INFO:   g_v.info = !g_v.info; break;
     case K_MENU:   g_v.menu = !g_v.menu; break;
-    case K_PAGE:   if (g_v.program == 1 && clOpenList() >= 0) clBack();   // OPS 1: a list back to the index
+    case K_PAGE:   if (g_v.program == 3) { if (!seqPage(g_v.highlight)) errOn(); }   // OPS 3: a rule, or back to the list
+                   else if (g_v.program == 1 && clOpenList() >= 0) clBack();   // OPS 1: a list back to the index
                    else if (g_v.program == 2) {                          // OPS 2: the next view, PROFILES too
                      g_recHl[recView()] = g_v.highlight;
                      recNextView();
@@ -1403,7 +1414,7 @@ static void lights() {
   // the page keys
   if (g_v.program == 91 || g_v.program == 20) ledsSet(K_MARK, WHITE);
   if (progIs(g_v.program)) ledsSet(K_HOLD, progHeld(g_v.program) ? GREEN : DIM);
-  if (g_v.program == 2 || (g_v.program == 1 && clOpenList() >= 0)) ledsSet(K_PAGE, DIM);
+  if (g_v.program == 2 || g_v.program == 3 || (g_v.program == 1 && clOpenList() >= 0)) ledsSet(K_PAGE, DIM);
   ledsSet(K_MENU, g_v.menu ? WHITE : DIM);
   ledsSet(K_INFO, g_v.info ? WHITE : DIM);
   // the lamp test (the menu's LAMP TEST, design §5: every key, then each in turn)

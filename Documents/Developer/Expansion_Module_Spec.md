@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.59 (Draft)  
+**Version:** 0.60 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -459,6 +459,7 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 | **0** | Index: every OPS program and SPEC (25 rows); EXEC opens the highlighted one | 0xAA | Shown at power-up |
 | **1** | CHECKLIST (§4.7, E-42) | — | |
 | **2** | RECORDER (§4.7, E-43) | — | |
+| **3** | SEQUENCER (§4.6, E-40): rules the master runs | 0xA0 | No Apollo use (0.60) |
 | **11** | ASCENT | 0xA5 | Apollo P11: Earth orbit insertion |
 | **12** | SPACEPLANE (the ascent from the runway) | 0xA5, 0xA1 page 12 | No Apollo use (0.59) |
 | **30** | ORBITAL (NODE, Ap, Pe, INC, CIRC burns) | 0xA8 | Apollo P30: external ΔV |
@@ -468,8 +469,6 @@ The keying of the Shuttle-inspired interface (E-47; owner, 2026-12-29), built in
 | **81** | AIRCRAFT | 0xA6 | No Apollo use |
 | **82** | TAKEOFF & LANDING (TOGA, LAND) | 0xA6, 0xA2 | No Apollo use (0.58) |
 | **91** | ROVER | 0xA7 | No Apollo use |
-
-OPS 3 (the sequencer, E-40) is planned (§4.6).
 
 | SPEC | Page | Notes |
 |:-:|---|---|
@@ -610,6 +609,23 @@ OPS 30 and 35 drive the one burn executor: arming on one clears the other's, WAR
 | 11 | ARM | Mode: arms on the runway, disarms; reads the phase, or ON OPS 11 while the rocket profile flies | — | — | — | — | — | 0x0F / — |
 
 The takeoff uses P82's VR, ROTATE and GEAR UP. P11's ARM reads ON OPS 12 while the spaceplane flies; arming either profile disarms the other on the master. HEAT, NO THRUST, AIRBORNE and RTO (the ascent frame's byte 3) are fault messages on OPS 12.
+
+**OPS 3 SEQUENCER** (0.60, E-40; `Expansion_Autopilot_Modes.md` §12)
+
+Two views. **The list:** ITEM 1–10 the rules (the name column the trigger, `ALT RISES 55 km`; the state READY, OFF, ARMED, WAIT, FIRED, or BLOCKED in amber; the value column the action, `CAG 3`; the range column the delay or `then next`), EXEC switching a rule off and on, or on the first empty row making a new rule; ITEM 11 ARM (EXEC sends the list with 0x78–0x7C and arms it, or disarms; reads LOADING, ARMED, DONE, SEQ ERROR, A/P INHIB or OFF, and `fired / count`). PAGE, or softkey A EDIT, opens the highlighted rule. **The rule** (PAGE or softkey A LIST returns):
+
+| ITEM | Name | Kind | Range | Units | EXEC / SET |
+|:-:|---|---|---|---|---|
+| 1 | WHEN | Choice: the 21 sources | — | — | steps / — |
+| 2 | IS | Choice: those that fit WHEN | — | — | steps / — |
+| 3 | VALUE | Setting, or a choice for SITUATION | the source's | m, m/s, s, %, kPa, — | steps / local |
+| 4 | THEN | Choice: the 11 actions | — | — | steps / — |
+| 5 | WITH | Setting or choice: the action's argument | the action's | — | steps / local |
+| 6 | AFTER | Setting | 0 – 60 | s | — / local |
+| 7 | THEN NEXT | Choice: NO, YES (refused on rule 1) | — | — | steps / — |
+| 8 | DELETE | Request `DELETE RULE n?  PRO` | — | — | request / — |
+
+Nothing changes while the list is armed or loading (ERR). The lists are kept per vessel on the SD card (`/SEQ/`). A firing reads `SEQ n: action` in green on the request line for 3 s on any page.
 
 **OPS 81 AIRCRAFT**
 
@@ -857,7 +873,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-37 | Ascent launch window on P11 (§4.6). Design `Expansion_Autopilot_Modes.md` §9, answers taken (owner, 2026-12-28): the target's plane from the pad (as P42), the site's latitude and spin from the pad's own orbit, the two windows each day in closed form, AN / DN chosen as CIRC AT; a selectable PHASE mode waiting also for the target at a set angle ahead (the first window within 5° over 60); NO PASS and NO PHASE armed on a second PRO; P11 only; opcodes 0x3B–0x3E, ascent frame phase 12, the 0xA1 frame for P11. Built in master 0.23.0, expansion 0.16.0 and InfoDisp 1.33.0 (design §9.9) | Built |
 | E-38 | Rendezvous TRANSFER on P35 (§4.6). Design `Expansion_Autopilot_Modes.md` §11, answers taken (owner, 2026-12-28): KILL REL armed automatically at DONE; no phasing or mid-course burn; the target's orbit from its state vector, a Hohmann half-orbit timed by the phase angle (Kepler iteration for elliptic orbits), the executor's apsis burn and cut, the closest approach predicted and flown; MATCH FIRST over 0.5° on a second PRO, refused over 5°; orbital frame mode 8 and 60 bytes, opcode 0x62 | Built: master 0.18.0, expansion 0.10.0 (§13 of the design) |
 | E-39 | Auto-chute and auto-gear options on P63 (§4.6). Design `Expansion_Autopilot_Modes.md` §4, answers taken (owner, 2026-12-27): AUTO CHUTE deploys the drogue when safe and the main when safe and below MAIN AT, by the shared q rule (moved to `Common/flight_rules.h`), never past CHUTE SAFE, once each; AUTO GEAR lowers the gear below GEAR AT once, with a SWITCH ERR exception; rows N09 and N10, opcodes 0x54–0x57, landing frame 52 bytes. Built in master 0.21.0, expansion 0.14.0 and InfoDisp 1.31.0 (design §4.10) | Built |
-| E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12, answers taken (owner, 2026-12-28): one list per craft, ten rules, armed only on PRO; P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x63–0x67 with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | Design done |
+| E-40 | The event sequencer (§4.6). Design `Expansion_Autopilot_Modes.md` §12, answers taken (owner, 2026-12-28): one list per craft, ten rules, armed only on PRO; P03 SEQUENCER, ten rules a craft (WHEN, IS, VALUE, THEN, WITH, AFTER, THEN NEXT) kept on the SD card by vessel name; uploaded by opcodes 0x78–0x7C (built; 0x63–0x67 were taken) with a checksum and run on the master (`sequencer.cpp`); resource channels registered only while needed; the mission-clock trigger dropped (no Simpit mission time); frame 0xA0 | **Built** (master 0.26.0, expansion 0.19.0; as built §12.9) |
 | E-41 | Closed (owner, 2026-12-26): VTOL dropped, not used often enough | — |
 | E-42 | Checklists: fixed lists, shown when asked, no sequencer link, cautions on the expansion only (owner, 2026-12-26; §4.7). Design `Expansion_Checklists.md` 0.4: the manual's chapter 9 lists, the display rows from the displays' own reports. Built: P01 CHECKLIST in expansion 0.7.0, the 0xA3 panel-state frame in master 0.16.0 (I2C spec 2.28 §15.5), the AUTO bit in InfoDisp 1.29.0 and the preset byte in ResourceDisp 3.18.0 (owner, 2026-12-26: "Build the checklists"). Bench check 9 in the expansion README remains | Built |
 | E-43 | Flight recorder: decisions taken (owner, 2026-12-26; §4.7), design written (`Expansion_Flight_Recorder.md` 0.3: eleven graphs over time and five profiles), built as P02 RECORDER in expansion firmware 0.8.0 (design 0.4); bench check 10 to come | Built |
@@ -940,5 +956,6 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
 | 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |
+| 0.60 | 2026-12-30 | **E-40 built** (master 0.26.0, expansion 0.19.0): every planned mode is now built. **§7.6.4:** OPS 3 SEQUENCER, the list and the rule; the P00 index gains it after RECORDER; opcodes 0x78–0x7C and frame 0xA0 (10 bytes) |
 | 0.59 | 2026-12-29 | **E-45 built** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0). **§7.6.4:** OPS 12 SPACEPLANE, eleven rows; the P00 index gains it after ASCENT |
 | 0.58 | 2026-12-29 | **E-35 and E-34 built** (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0). **§7.6.4:** OPS 82 TAKEOFF & LANDING, nine rows; the P00 index gains it |

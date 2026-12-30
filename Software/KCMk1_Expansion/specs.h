@@ -29,7 +29,7 @@
 #include "dsky.h"
 
 // The requests (§3.6)
-enum : uint8_t { RQ_NONE = 0, RQ_FAR, RQ_MATCH_FIRST, RQ_CHECKLIST, RQ_RESTART, RQ_LOAD, RQ_FINISH, RQ_TGT_FAR, RQ_WINDOW };   // RQ_WINDOW: 0.16.0   // RQ_FINISH: 0.13.0; RQ_TGT_FAR: 0.15.0
+enum : uint8_t { RQ_NONE = 0, RQ_FAR, RQ_MATCH_FIRST, RQ_CHECKLIST, RQ_RESTART, RQ_LOAD, RQ_FINISH, RQ_TGT_FAR, RQ_WINDOW, RQ_SEQ_DELETE };   // RQ_SEQ_DELETE: 0.19.0   // RQ_WINDOW: 0.16.0   // RQ_FINISH: 0.13.0; RQ_TGT_FAR: 0.15.0
 
 // A fault message (§4.4). src: a program number, or one of FS_*
 enum : uint8_t { FS_LINK = 200, FS_KSP, FS_CHECKLIST, FS_CARD };

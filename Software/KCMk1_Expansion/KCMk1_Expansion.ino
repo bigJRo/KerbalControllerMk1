@@ -48,6 +48,7 @@
 #include "menu.h"
 #include "programs.h"
 #include "checklist.h"
+#include "seq_list.h"
 #include "recorder.h"
 #include "panels.h"
 
@@ -71,6 +72,7 @@ void setup() {
   dskyInit();
   spInit();
   clInit();
+  seqInit();
   recInit();
   ledsBegin();
   keypadBegin();
@@ -105,6 +107,7 @@ void loop() {
   simpitService();
   progService();
   clService();
+  seqService();
   recService();
   panelService();
   settingsService();

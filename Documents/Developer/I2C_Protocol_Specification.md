@@ -1,6 +1,6 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.37  
+**Version:** 2.38  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
@@ -847,6 +847,20 @@ While the expansion shows OPS 12, the master writes the launch window's sync wit
 
 The ascent frame **0xA5**'s byte 3 (0 before master 0.25.0): bit 0 the spaceplane profile, bits 1–2 its loop (0 aircraft, 1 blend, 2 rocket), bit 3 HEAT (SPEED RUN left over 90 % skin), bit 4 NO THRUST, bit 5 AIRBORNE (the last ARM_SPACEPLANE refused in the air), bit 6 RTO; bits 3–6 cleared at the next arm. Its byte 2 gains phases 7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH, 11 ZOOM.
 
+**Sequencer 0xA0** (master 0.26.0, expansion 0.19.0)
+
+The master writes it every 100 ms (in the EXT cycle, after the program's frames) while a list is armed, while the expansion shows OPS 3, and for 2 s after any change (expansion spec E-40, `Expansion_Autopilot_Modes.md` §12). 10 bytes:
+
+| Byte | Field |
+|:-:|---|
+| 0 | Sync **0xA0** |
+| 1 | Flags: bit 0 ARMED, bit 1 DONE (every rule fired), bit 2 SEQ ERROR (the checksum did not match, or a rule was invalid), bit 3 REFUSED (armed under A/P INHIB) |
+| 2 | The count of rules held |
+| 3–4 | The fired mask, LE (bit n rule n+1) |
+| 5–6 | The blocked mask, LE |
+| 7 | The rule that fired last (0-based; 0xFF none) |
+| 8–9 | The Fletcher-16 checksum of the list held, LE |
+
 **TOGA and LAND 0xA2** (master 0.24.0, expansion 0.17.0)
 
 While the expansion shows OPS 82, the master writes it every EXT cycle after the aircraft frame (expansion spec E-35, E-34, `Expansion_Autopilot_Modes.md` §6, §8). 44 bytes:
@@ -911,8 +925,13 @@ Every console opcode of Information Display 2 is accepted from the expansion and
 | **0x6B**, **0x6C**, **0x6D** | **POINT_PITCH**, **_HDG**, **_ROLL** | New. The target pitch (−90–90°), heading (0–360°) and roll (−180–180°); a roll of 1e9 frees roll |
 | **0x6E** | **POINT_NOW** | New. The targets take the present attitude |
 | **0x70**–**0x77** | **DAP limits** | New. (op − 0x70) / 4 is the set (A, B), (op − 0x70) % 4 the limit: AUTH 10–100 %, RATE 0.5–20 °/s, MAX-G 0–20 g, BANK 5–60°. Out of range is refused |
+| **0x78** | **SEQ_CLEAR** | New (master 0.26.0). Disarms and empties the sequencer's list; payload 0 |
+| **0x79** | **SEQ_RULE_A** | New. Payload `index \| trigger << 4 \| cmp << 9 \| action << 17`: index 0–9, trigger 0–20, the comparison byte (bits 0–3 ABOVE, BELOW, RISES, FALLS, BECOMES, ENTERS, LEAVES, CHANGES; bit 6 the rule OFF; bit 7 THEN NEXT), action 0–10 |
+| **0x7A** | **SEQ_RULE_B** | New. The value (float) of the rule the last SEQ_RULE_A named |
+| **0x7B** | **SEQ_RULE_C** | New. `argument \| delay << 8` (delay 0–60 s) of that rule |
+| **0x7C** | **SEQ_ARM** | New. `count \| checksum << 4`: arms the list if its count and Fletcher-16 checksum (over 12-byte records: trigger, cmp byte, action, argument, delay, three zero, the value as a LE float) match what was received, else SEQ ERROR; refused under A/P INHIB (REFUSED). Payload 0 disarms |
 
-Opcodes 0x67–0x77 are accepted from the expansion only (Information Display 2 has none of these pages); a burn's new disconnect reason **33 ENG** (a flameout: felt thrust under a fifth of what the plan expected for 2 s) is in the orbital frame's reason byte. The four opcodes 0x63–0x66 reach KSP only while it is in flight with the Simpit link up, never in demo. A command that is not sent is still acknowledged, as a refused command is; the expansion shows nothing back from KSP for them except the action groups' state (Simpit's CAGSTATUS, which it reads itself).
+Opcodes 0x67–0x7C are accepted from the expansion only (Information Display 2 has none of these pages); a burn's new disconnect reason **33 ENG** (a flameout: felt thrust under a fifth of what the plan expected for 2 s) is in the orbital frame's reason byte. The four opcodes 0x63–0x66 reach KSP only while it is in flight with the Simpit link up, never in demo. A command that is not sent is still acknowledged, as a refused command is; the expansion shows nothing back from KSP for them except the action groups' state (Simpit's CAGSTATUS, which it reads itself).
 
 The master keeps a last-executed sequence number for each source, so the two consoles never acknowledge each other's commands. While both exist (expansion spec §4.4) the master takes commands from either, and the last one applied wins.
 
@@ -965,6 +984,7 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
 | 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
 | 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
+| 2.38 | 2026-12-30 | §15.5: the sequencer frame **0xA0** (10 bytes, while armed, OPS 3 shown, or 2 s after a change); opcodes **0x78**–**0x7C** SEQ_CLEAR, SEQ_RULE_A/B/C, SEQ_ARM, from the expansion only (master 0.26.0, expansion 0.19.0; expansion spec E-40) |
 | 2.37 | 2026-12-29 | §15.5: the spaceplane's **0xA1** page 12 (46 bytes, while OPS 12 is shown, after the ascent frame); the ascent frame's byte 3 (the profile, the loop, HEAT, NO THRUST, AIRBORNE, RTO) and phases 7–11; opcodes **0x07**–**0x0F** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0; expansion spec E-45) |
 | 2.36 | 2026-12-29 | §15.5: the TOGA and LAND frame **0xA2** (44 bytes, while OPS 82 is shown, after the aircraft frame); the aircraft frame's byte 7 (the phases), lateral mode 4 RWY and throttle mode 3 TOGA; opcodes **0x17**–**0x1F**; reasons 34 RTO, 35 NOT LINED UP, 36 UNSTABLE (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0; expansion spec E-35, E-34) |
 | 2.35 | 2026-12-29 | §15.5: the launch window frame **0xA1** (46 bytes, while OPS 11 is shown with WINDOW on); opcodes **0x3B** SET_WINDOW, **0x3C** SET_LEAD, **0x3D** SET_WINDOW_MODE, **0x3E** SET_PHASE; ARM payload 2; the ascent frame's byte 1 bits 3–7 and phase 12 WAIT (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0; expansion spec E-37) |

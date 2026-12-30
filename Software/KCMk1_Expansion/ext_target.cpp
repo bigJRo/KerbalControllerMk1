@@ -22,6 +22,7 @@
 #include "ap_frames.h"
 #include "checklist.h"
 #include "specs.h"
+#include "seq_list.h"
 #include <Wire.h>
 #include <string.h>
 
@@ -37,6 +38,7 @@ static volatile bool    g_blReady;
 static Slot             g_frames[6];          // 0xA5 … 0xAA
 static Slot             g_panelSlot;          // 0xA3, the panel-state frame (0.7.0)
 static Slot             g_verSlot;            // 0xB5, the versions (0.11.0, master 0.19.0; V91)
+static Slot             g_seqSlot;            // 0xA0, the sequencer (0.19.0, master 0.26.0)
 static Slot             g_tlSlot;             // 0xA2, TOGA and LAND (0.17.0, master 0.24.0)
 static Slot             g_winSlot;            // 0xA1, the launch window (0.16.0, master 0.23.0)
 static Slot             g_optSlot;            // 0xB6, DAP, POINTING, FINISH (0.13.0, master 0.20.0)
@@ -92,6 +94,9 @@ static void onReceive(int n) {
   } else if (n == LEN_VERSIONS && tmp[0] == SYNC_VERSIONS) {
     for (int i = 0; i < n; i++) g_verSlot.b[i] = tmp[i];
     g_verSlot.n = (uint8_t)n; g_verSlot.ready = true;
+  } else if (n == LEN_SEQ && tmp[0] == SYNC_SEQ) {
+    for (int i = 0; i < n; i++) g_seqSlot.b[i] = tmp[i];
+    g_seqSlot.n = (uint8_t)n; g_seqSlot.ready = true;
   } else if (n == LEN_P82 && tmp[0] == SYNC_P82) {
     for (int i = 0; i < n; i++) g_tlSlot.b[i] = tmp[i];
     g_tlSlot.n = (uint8_t)n; g_tlSlot.ready = true;
@@ -126,6 +131,7 @@ void extTargetBegin() {
   g_optSlot.ready = false;
   g_winSlot.ready = false;
   g_tlSlot.ready = false;
+  g_seqSlot.ready = false;
   interrupts();
   EXT_BUS.begin(ADDR_EXPANSION);
   EXT_BUS.onReceive(onReceive);
@@ -219,6 +225,14 @@ void extTargetService() {
     if (r) { n = g_tlSlot.n; for (int i = 0; i < n; i++) b[i] = g_tlSlot.b[i]; g_tlSlot.ready = false; }
     interrupts();
     if (r && apfIngestTl(b, n)) g_framesRx++;
+  }
+  {
+    uint8_t b[EXT_PUSH_MAX], n = 0; bool r;
+    noInterrupts();
+    r = g_seqSlot.ready;
+    if (r) { n = g_seqSlot.n; for (int i = 0; i < n; i++) b[i] = g_seqSlot.b[i]; g_seqSlot.ready = false; }
+    interrupts();
+    if (r && seqIngestFrame(b, n)) g_framesRx++;
   }
   publish();
 }

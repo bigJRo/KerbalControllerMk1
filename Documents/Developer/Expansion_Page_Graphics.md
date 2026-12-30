@@ -120,6 +120,7 @@ The modes chosen for later (spec §4.6, E-31 to E-40) each draw on the same page
 |---|---|---|
 | E-37 Launch window | P11 | While holding on the pad: a ground track of the target's plane sweeping toward the pad, the launch azimuth on a compass card, and a countdown window |
 | E-45 Spaceplane ascent | P12 (built: expansion 0.18.0) | Altitude against speed with the RUN Q line, RUN ALT, SW SPEED and the track; the phase, loop and q; the acceleration against FADE; the skin temperature against 80 % and 90 % (`Expansion_Autopilot_Modes.md` §7.11) |
+| E-40 Event sequencer | P03 (built: expansion 0.19.0) | No graphic: the list and the rule take the page (`Expansion_Autopilot_Modes.md` §12.9) |
 | E-35 TOGA / TAKEOFF | P82 (built: expansion 0.17.0) | Built as one P82 panel with LAND: TOGA's phase and IAS against a VR mark |
 | E-34 LAND (aircraft) | P82 (built: expansion 0.17.0) | The runway from above with the vessel on it, the slope from the side with the slope error, LAND's phase and the failing stability check (`Expansion_Autopilot_Modes.md` §8.9) |
 | E-36 TGT (landing) | P63 | A top-down plot of the target's offset with the vessel at the centre, range rings and the drift vector |
