@@ -180,7 +180,7 @@ static void testStability(Bench &b) {
   b.m(MOD_TIME).press(TIME_SPC); runFor(20);
   tap(s, 1u << 10);
   b.m(MOD_FUNCTION).press(SG1_MSTR); b.m(MOD_FUNCTION).release(SG1_MSTR); runFor(30);
-  CHECK(!holdEngaged(), "MSTR RESET releases it");
+  CHECK(!holdEngaged(), "MSTR RST releases it");
 }
 
 static void testActionAux(Bench &b) {

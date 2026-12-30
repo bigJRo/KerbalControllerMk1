@@ -75,7 +75,7 @@ All pins are defined in `KCMk1_SystemConfig.h` (hardware rev 2: Teensy 4.1 + LT7
 | 11 | DFPlayer BUSY (net AUDIO_BUSY, LOW = playing); `INPUT_PULLUP` | IN | `KCM_AUDIO_BUSY_PIN` |
 | 24,25 | I2C slave bus to master (Wire2 SCL2/SDA2) | — | `KCM_I2C_BUS` |
 | 0 | I2C INT (active-LOW, output to master) | OUT | `KCM_I2C_INT_PIN` |
-| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and redraws, no reboot (1.20.0) | IN | `KCM_I2C_RST_PIN` |
+| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RST) restarts the I2C target and redraws, no reboot (1.20.0) | IN | `KCM_I2C_RST_PIN` |
 
 **Serial ports:**
 - `Serial` (USB COM port 1) — debug output when `debugMode = true`

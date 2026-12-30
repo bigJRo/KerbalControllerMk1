@@ -16,7 +16,7 @@
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
 #define KCM_MASTER_VERSION_MINOR 26
-#define KCM_MASTER_VERSION_PATCH 0
+#define KCM_MASTER_VERSION_PATCH 1
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
 #define KCM_MASTER_VERSION KCM_VERSION_STR(KCM_MASTER_VERSION_MAJOR) "." \
@@ -142,7 +142,7 @@ static const uint32_t EXT_I2C_CLOCK_HZ = KCM_EXT_100KHZ ? 100000 : 400000;
 // RST (pin 2) to the four 7" displays (and the planned expansion), through R15 (47 ohm).
 // Each display reads it with INPUT_PULLUP, so the line idles high on their pull-ups and
 // the master never drives it high: it pulls it low for RST_PULSE_MS, then releases it by
-// making the pin an input again. Pulsed at start-up (boot step 1) and on MSTR RESET; a
+// making the pin an input again. Pulsed at start-up (boot step 1) and on MSTR RST; a
 // display restarts its I2C target and redraws on the pulse (Preorder_Review 7.3.2).
 static const uint32_t RST_PULSE_MS           = 10;
 static const uint32_t SIMPIT_RETRY_MS        = 2000;   // handshake retry while KSP is down

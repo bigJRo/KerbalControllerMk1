@@ -55,7 +55,7 @@ The display controller is the **LT7683** (the physical part on the BuyDisplay ER
 | 24 | I2C SCL2 (Wire2 — master bus) | — | KCMk1_SystemConfig (`KCM_I2C_BUS`) |
 | 25 | I2C SDA2 (Wire2 — master bus) | — | KCMk1_SystemConfig (`KCM_I2C_BUS`) |
 | 0 | I2C interrupt output to master (active-LOW) | OUT | KCMk1_SystemConfig (`KCM_I2C_INT_PIN`) |
-| 1 | Shared reset line from master; `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and resets the display state, no reboot (3.11.0) | IN | KCMk1_SystemConfig (`KCM_I2C_RST_PIN`) |
+| 1 | Shared reset line from master; `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RST) restarts the I2C target and resets the display state, no reboot (3.11.0) | IN | KCMk1_SystemConfig (`KCM_I2C_RST_PIN`) |
 
 **Serial ports:**
 - `Serial` (USB COM port 4) — debug output only

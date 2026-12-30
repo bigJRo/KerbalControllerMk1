@@ -12,7 +12,7 @@
                   Master reads via KCM_I2C_BUS.requestFrom(I2C_SLAVE_ADDR, I2C_PACKET_SIZE).
                   Pin returns HIGH after the onRequest handler fires.
      RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
-                  A low pulse (10 ms, at the master's start-up and on MSTR RESET)
+                  A low pulse (10 ms, at the master's start-up and on MSTR RST)
                   restarts the I2C target and redraws (onRstPulse); no reboot.
 
    Outbound packet (InfoDisp -> Master), I2C_PACKET_SIZE = 10 bytes:
@@ -508,7 +508,7 @@ void setupI2CSlave() {
 
 /***************************************************************************************
    RST PULSE FROM THE MASTER
-   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RESET
+   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RST
    (Preorder_Review 7.3.2). The I2C target is started again; past the boot hold the
    current screen is redrawn as for DISPLAY_RESET; in the boot hold the packet is
    offered again with INT asserted, as setup() left it. No reboot: the Simpit link, the

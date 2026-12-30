@@ -74,7 +74,7 @@ static bool cagOn(uint8_t n) { return n >= 13 && n <= 39 && ((g_pf.cags >> (n - 
 -------------------------------------------------------------------------------------*/
 static const char *const SW_OFF[17] = { "", "OPER", "OPER", "NORM", "INHIB", "NORM", "INHIB", "SAFE", "STD",
                                         "SAFE", "UP", "REL", "OFF", "OFF", "OFF", "NORM", "MUTE" };
-static const char *const SW_ON[17]  = { "", "RESET", "CLR", "AUX", "XMIT", "TEST", "ENAB", "ARM", "FINE",
+static const char *const SW_ON[17]  = { "", "RST",   "CLR", "AUX", "XMIT", "TEST", "ENAB", "ARM", "FINE",
                                         "ARM", "DOWN", "LOCK", "ILLUM", "ENAB", "ENAB", "PREC", "LIVE" };
 static const char *sasName(uint8_t m) {
   static const char *const n[] = { "STAB ASSIST", "PROGRADE", "RETROGRADE", "NORMAL", "ANTINORMAL",

@@ -93,7 +93,7 @@ static const char* const labels_Function[] = {
     "Flaps", "Airbrake", "Sci Collect", "Eng Alt Mode",
     "Sci Group 1", "Eng Group 1", "Sci Group 2", "Eng Group 2",
     "", "", "", "",
-    "SG1 MSTR", "SG1 DISP", "SG1 SCE", "SG1 UPTLM",
+    "SG1 MSTR", "SG1 DISPL", "SG1 SCE", "SG1 UPTLM",
     "SG1 LTG", "SG1 A/P", "SG1 ENGINE", "SG1 THRTL"
 };
 static const uint16_t colors_Function[] = {

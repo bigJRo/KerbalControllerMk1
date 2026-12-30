@@ -12,7 +12,7 @@
    not on the ground); then HOLD does not engage.
 
    Released by: its button again, the A/P disconnect (rotation stick button, stage 5),
-   a console autopilot engaging (stage 7), demo, MSTR RESET, and anything that ends the
+   a console autopilot engaging (stage 7), demo, MSTR RST, and anything that ends the
    condition it holds: leaving the flight scene, the link going down, a vessel change,
    EVA, a control-mode change, or the hold autopilot letting go by itself.
    While engaged: the LED is ACTIVE, the Annunciator's AUTOPILOT is lit, SWITCH ERR does

@@ -25,8 +25,8 @@ struct SwitchDef {
 // Inventory §7.2 (Switch Group 1) and §7.4 (Switch Group 2), index = SwitchId.
 static const SwitchDef kSw[SW_COUNT] = {
   { "-",       "",      "",      MOD_FUNCTION, 0,  false, 0 },
-  { "MSTR",    "OPER",  "RESET", MOD_FUNCTION, 16, true,  0 },
-  { "DISP",    "OPER",  "CLR",   MOD_FUNCTION, 17, true,  0 },
+  { "MSTR",    "OPER",  "RST",   MOD_FUNCTION, 16, true,  0 },
+  { "DISPL",   "OPER",  "CLR",   MOD_FUNCTION, 17, true,  0 },
   { "SCE",     "NORM",  "AUX",   MOD_FUNCTION, 18, false, 0 },
   { "UPTLM",   "INHIB", "XMIT",  MOD_FUNCTION, 19, false, 0 },
   { "LTG",     "NORM",  "TEST",  MOD_FUNCTION, 20, true,  0 },
@@ -78,7 +78,7 @@ static bool canAct() { return !g_master.demo && g_master.kspConnected && g_vesse
    Actions
 ****************************************************************************************/
 static void masterReset() {
-  dbg(DBG_STATE, "MSTR RESET: modules, displays, autopilots");
+  dbg(DBG_STATE, "MSTR RST: modules, displays, autopilots");
   moduleResetAll();
   boardDisplayReset();                           // RST pulse: the displays restart their I2C targets
   carrierDisplayReset();
@@ -86,7 +86,7 @@ static void masterReset() {
 }
 
 static void displayClear() {
-  dbg(DBG_STATE, "DISP CLR: GPWS and Pre-Warp to 0, screens to default");
+  dbg(DBG_STATE, "DISPL CLR: GPWS and Pre-Warp to 0, screens to default");
   uint8_t zero[2] = { 0, 0 };
   moduleCommand(MOD_GPWS, KMC_CMD_SET_VALUE, zero, 2);
   moduleCommand(MOD_PREWARP, KMC_CMD_SET_VALUE, zero, 2);

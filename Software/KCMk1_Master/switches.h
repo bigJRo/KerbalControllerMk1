@@ -19,7 +19,7 @@
        is set DOWN or the gear goes up). RCS has no exception.
      - Mode selector: B12 = SPC, neither = PLN (centre), B13 = RVR. Both on is a switch
        fault: a debug message, and the last good mode is kept.
-     - MSTR RESET, DISP CLR and LTG TEST are momentary: MSTR and DISP act on the press
+     - MSTR RST, DISPL CLR and LTG TEST are momentary: MSTR and DISPL act on the press
        (a flick between two reads still counts), LTG holds the bulb test while on.
 ****************************************************************************************/
 #pragma once

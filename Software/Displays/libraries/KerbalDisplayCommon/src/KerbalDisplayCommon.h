@@ -1042,7 +1042,7 @@ void disconnectUSB();
 // BOARD INPUTS — RST from the master, AUDIO_BUSY from the DFPlayer (KC-01-1911)
 // =============================================================================
 // RST (KCM_I2C_RST_PIN, pin 1) is the shared reset line from the master. It is open
-// drain: the master pulls it low for 10 ms at its start-up and on MSTR RESET, then
+// drain: the master pulls it low for 10 ms at its start-up and on MSTR RST, then
 // releases it, and the displays' own pull-ups hold it high (the master never drives
 // it high). AUDIO_BUSY (KCM_AUDIO_BUSY_PIN, pin 11) is the DFPlayer's BUSY output,
 // which is high-Z while the DFPlayer boots and on a board without one fitted.

@@ -94,7 +94,7 @@ static void push(bool force) {
   uint8_t ann[ANN_CMD_LEN];
   buildAnnunciator(ann);
   uint8_t ctrl[CAR_COUNT];
-  // DISPLAY_RESET (MSTR RESET, DISP CLR) takes the place of PROCEED for one push: the
+  // DISPLAY_RESET (MSTR RST, DISPL CLR) takes the place of PROCEED for one push: the
   // carriers are past their boot hold by then, and the next push repeats PROCEED.
   uint8_t req = g_resetPending ? REQ_DISPLAY_RESET : REQ_PROCEED;
   if (g_resetPending) { force = true; ann[0] = (uint8_t)((ann[0] & 0x0F) | (req << 4)); }

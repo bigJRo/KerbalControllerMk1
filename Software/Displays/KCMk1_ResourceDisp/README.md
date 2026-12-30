@@ -71,7 +71,7 @@ All display, touch, SD and I2C pins are defined centrally in `KCMk1_SystemConfig
 | 24 | I2C SCL2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 25 | I2C SDA2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 0 | I2C interrupt output to master (active-LOW) | OUT | `KCM_I2C_INT_PIN` |
-| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and redraws, no reboot (3.16.0) | IN | `KCM_I2C_RST_PIN` |
+| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RST) restarts the I2C target and redraws, no reboot (3.16.0) | IN | `KCM_I2C_RST_PIN` |
 | 11 | DFPlayer BUSY (net AUDIO_BUSY; no DFPlayer used on this panel); `INPUT_PULLUP` | IN | `KCM_AUDIO_BUSY_PIN` |
 
 **Serial ports:**

@@ -2,7 +2,7 @@
 
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Version:** 0.60 (Draft)  
+**Version:** 0.61 (Draft)  
 **Date:** 2026-12-29  
 **Document type:** Developer — Hardware Design Specification
 
@@ -843,7 +843,7 @@ Defined in I2C Protocol Specification §15.5 (E-10, owner's choices of 2026-12-2
 | E-06 | Closed by D10: one Teensy draws the screen, so no content frames pass between boards | — |
 | E-07 | Closed: the master is bus master on EXT (D2). The expansion address is proposed as 0x15 (§9.1) | — |
 | E-09 | Closed by D10: one USB device, no hub (§6) | — |
-| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0, the touch menu of §8.3 in 0.4.0 (2026-12-24). Firmware done for the autopilot console; the expansion programs are E-15 | Firmware |
+| E-10 | Frames defined (I2C spec §15.5, 2026-12-23). Master side done in master 0.14.0 (`ext_link.cpp`, selftest stage 9); the expansion's target side, keypad and the §7.6 page logic in `Software/KCMk1_Expansion` 0.1.0, the 7" pages of §8.2 in 0.2.0, the Simpit link of §6 in 0.3.0, the touch menu of §8.3 in 0.4.0 (2026-12-24). Firmware done: the autopilot console, the programs (E-15) and every mode of §4.6 (E-31 to E-45, E-40 last, expansion 0.19.0). Open only for the bench checks E-13, E-14 and E-26 | Firmware |
 | E-11 | Closed: key mapping for the autopilot pages in §7.6 (D11–D14); the keying replaced by E-47, the pages and rows kept | — |
 | E-12 | Closed: the enclosure as modelled on 2026-12-24 (§5.3). KC-01-2710 Rev A drawn from the Fusion export; no KC-01-2700 assembly drawing, the parts list and standoffs go on the module's mechanical and assembly drawings | — |
 | E-13 | EXT bus speed over the Cat6 link (≈ 1 m cable, the main enclosure's patch cord and the 30 cm lead of the expansion's Adafruit 4215): confirm 400 kHz with the LTC4311, or fall back to 100 kHz | Bench check |
@@ -956,6 +956,7 @@ In scope later, when the firmware is designed: the master's EXT service (E-10), 
 | 0.55 | 2026-12-29 | **E-39 built** (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0). **§7.6.4:** OPS 63's rows 9 AUTO CHUTE and 10 AUTO GEAR |
 | 0.56 | 2026-12-29 | **E-36 built** (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0). **§7.6.4:** OPS 63's row 11 TGT |
 | 0.57 | 2026-12-29 | **E-37 built** (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0). **§7.6.4:** OPS 11's rows 4–7 WINDOW, WIN AT, PHASE, LEAD; LOFT to ARM move to 8–11 |
+| 0.61 | 2026-12-30 | **E-10:** the line brought up to date: the firmware is done and only the bench checks are left. Expansion 0.19.1: the checklists read MSTR RST and DISPL, as the panel engraving (`Preorder_Review.md` 18.2) |
 | 0.60 | 2026-12-30 | **E-40 built** (master 0.26.0, expansion 0.19.0): every planned mode is now built. **§7.6.4:** OPS 3 SEQUENCER, the list and the rule; the P00 index gains it after RECORDER; opcodes 0x78–0x7C and frame 0xA0 (10 bytes) |
 | 0.59 | 2026-12-29 | **E-45 built** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0). **§7.6.4:** OPS 12 SPACEPLANE, eleven rows; the P00 index gains it after ASCENT |
 | 0.58 | 2026-12-29 | **E-35 and E-34 built** (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0). **§7.6.4:** OPS 82 TAKEOFF & LANDING, nine rows; the P00 index gains it |

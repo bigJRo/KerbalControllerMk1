@@ -304,8 +304,8 @@ This is new: today's spec covers only the boot screen (§7.4).
 
 | Id | Switch | 0 | 1 | | Id | Switch | 0 | 1 |
 |---|---|---|---|---|---|---|---|---|
-| 1 | MSTR | OPER | RESET | | 9 | CHUTE | SAFE | ARM |
-| 2 | DISP | OPER | CLR | | 10 | GEAR | UP | DOWN |
+| 1 | MSTR | OPER | RST | | 9 | CHUTE | SAFE | ARM |
+| 2 | DISPL | OPER | CLR | | 10 | GEAR | UP | DOWN |
 | 3 | SCE | NORM | AUX | | 11 | BRAKE | REL | LOCK |
 | 4 | UPTLM | INHIB | XMIT | | 12 | EXT LT | OFF | ILLUM |
 | 5 | LTG | NORM | TEST | | 13 | SAS | OFF | ENAB |
@@ -473,3 +473,4 @@ Nothing in the design is still open. The remaining checks are on the bench (§9.
 | 3 (built), rev 1 | 2026-11-26 | Versions three-place on the bus (I2C spec v2.22): STATUS byte 27 carries the master version's patch (28 bytes, master v0.10.5), the status read appends the display's patch (5 bytes, `KCMk1_SysInfo` v1.1.0), and MASTER FW / SYSINFO FW show X.Y.Z. §2.2, §4.3, §7.2 and §7.4 note the change; the Draft 3 mockups are not redrawn |
 | 3 (built), rev 2 | 2026-12-05 | D7 revised (owner, 2026-12-04, `Preorder_Review.md` §5): current caution above 4.5 A and warning above 5 A, at or below the 5 A class of the 5.5 × 2.1 mm barrel input (were 7 A and 8 A); `KCMk1_SysInfo` v1.2.0 (`A_CAUTION_MA` / `A_WARNING_MA`). §4.1, §4.2, §4.3 and Q2 updated; the firmware renders are redrawn (`STATUS_FAULTS` now 5.31 A, red; `STATUS_FAULTS_2` 4.72 A, yellow); the Draft 3 mockups are not redrawn and still show 8.31 A and 7.24 A |
 | 3 (built), rev 3 | 2026-12-05 | §3.4: the splash is the red KASA worm and SYSTEM INFO, from the card (`/KCMK1/SPLASH.BMP`, version drawn below from v1.2.1) or, with no card, from art built into the firmware (`KCMk1_SysInfo` v1.3.0; was the `KCMk1` wordmark) |
+| 3 (built), rev 4 | 2026-12-30 | §5: the switch table reads MSTR OPER / RST and DISPL OPER / CLR, as the panel engraving (owner, 2026-12-28; `Preorder_Review.md` 18.2); `KCMk1_SysInfo` v1.3.1 and master 0.26.1 |

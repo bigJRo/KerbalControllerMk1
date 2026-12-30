@@ -46,7 +46,7 @@ SHORT = {
 }
 
 # The panel's switches, in SwitchId order from 1 (KCMk1_Master switches.h): name, off, on
-SWITCHES = ["MSTR", "DISP", "SCE", "UPTLM", "LTG", "A/P", "ENGINE", "THRTL",
+SWITCHES = ["MSTR", "DISPL", "SCE", "UPTLM", "LTG", "A/P", "ENGINE", "THRTL",
             "CHUTE", "GEAR", "BRAKE", "EXT LT", "SAS", "RCS", "THC/RHC", "AUDIO"]
 SW_WORDS = {"SCE": ("NORM", "AUX"), "UPTLM": ("INHIB", "XMIT"), "A/P": ("INHIB", "ENAB"),
             "ENGINE": ("SAFE", "ARM"), "THRTL": ("STD", "FINE"), "CHUTE": ("SAFE", "ARM"),

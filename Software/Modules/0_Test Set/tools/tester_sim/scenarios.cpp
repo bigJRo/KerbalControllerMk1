@@ -74,7 +74,7 @@ struct KbcScenario : Scenario {
 
     const KbcInput* find(const std::string& label) {
         for (auto& i : in) if (label == i.label) return &i;
-        // switches: "MSTR to RESET" / "MSTR to OPER"
+        // switches: "MSTR to RST" / "MSTR to OPER"
         for (auto& i : in) {
             if (!i.on) continue;
             std::string l = i.label;

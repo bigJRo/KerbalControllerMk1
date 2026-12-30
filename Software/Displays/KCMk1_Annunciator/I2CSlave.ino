@@ -11,7 +11,7 @@
                   Pin returns HIGH after the onRequest handler fires.
      RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
                   Open drain: the master pulls it low for 10 ms at its start-up and on
-                  MSTR RESET. On a pulse (kdcRstPulseTaken(), KerbalDisplayCommon) the I2C
+                  MSTR RST. On a pulse (kdcRstPulseTaken(), KerbalDisplayCommon) the I2C
                   target is started again as setup() starts it, and the display state is
                   reset as for DISPLAY_RESET. No reboot: Simpit and the audio carry on.
 
@@ -367,10 +367,10 @@ void setupI2CSlave() {
 
 /***************************************************************************************
    RST PULSE FROM THE MASTER
-   The master pulses RST at its start-up and on MSTR RESET (Preorder_Review 7.3.2). The
+   The master pulses RST at its start-up and on MSTR RST (Preorder_Review 7.3.2). The
    I2C target is started again; past the boot hold the display state is reset as for
    DISPLAY_RESET; in the boot hold the packet is offered again with INT asserted, as
-   setup() left it. The master's own DISPLAY_RESET command usually follows on MSTR RESET.
+   setup() left it. The master's own DISPLAY_RESET command usually follows on MSTR RST.
 ****************************************************************************************/
 uint16_t i2cRstRestarts = 0;   // RST pulses acted on since power-up (debug output, host test)
 

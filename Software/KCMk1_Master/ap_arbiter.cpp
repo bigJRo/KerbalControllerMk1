@@ -69,6 +69,6 @@ void arbAllOffReason(uint8_t reason) {
   bpAbort(reason);
   lpDisconnectAll(reason);
   ptDisconnect(reason);
-  loDisarmAll();                                   // AUTO CHUTE / GEAR (E-39): HOLD_AP_OFF, A/P DISC, MSTR RESET
+  loDisarmAll();                                   // AUTO CHUTE / GEAR (E-39): HOLD_AP_OFF, A/P DISC, MSTR RST
   arb_att = arb_thr = AP_OWNER_NONE;
 }
