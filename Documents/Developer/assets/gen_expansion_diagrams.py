@@ -210,7 +210,7 @@ def keypad():
     s = Svg(1400, 790)
     s.t(30, 30, "KCMk1 Expansion Module: keyboard layout", size=19, weight="bold", anchor="start")
     s.t(30, 50, "Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 "
-        "on a 21 mm grid in three blocks, 5 mm apart, and the encoder above RESUME (keyboard Rev D, to come).",
+        "on a 21 mm grid in three blocks, 5 mm apart, and the encoder over the gap left of RESUME (owner's model, 2026-12-30; keyboard Rev D to come).",
         size=12, anchor="start", fill="#607d8b")
 
     # Board outline (180 × 112 mm, as Rev C), to scale; its position against the keys is approximate
@@ -243,8 +243,9 @@ def keypad():
         s.t(x + 6, y + CAP - 7, "SW%d" % n, size=9.5, anchor="start", fill="#b0bec5")
         s.t(x + CAP - 6, y + CAP - 7, "LED%d" % n, size=9.5, anchor="end", fill="#b0bec5")
 
-    # Encoder SW33 above RESUME: the panel hole 4.6 mm above the RESUME key hole (design §2.4)
-    ex = colx(7) + P / 2
+    # Encoder SW33 midway over the gap between columns 7 and 8 (board x 155.5 mm, owner's model 2026-12-30),
+    # at the height of the Rev C model (the panel hole 4.6 mm above the row 0 key holes; design §2.4)
+    ex = (colx(6) + colx(7)) / 2 + P / 2
     ey = Y0 + P / 2 - (17.5 / 2 + 4.6 + 3.75) * MM
     s.circle(ex, ey, 7.9 * MM, "#cfd8dc", sw=1.6)
     s.circle(ex, ey, 5 * MM, "#78909c", stroke="#455a64", sw=1.2)

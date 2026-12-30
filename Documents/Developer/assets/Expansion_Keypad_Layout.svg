@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1400" height="790" viewBox="0 0 1400 790" font-family="Liberation Sans, Arial, Helvetica, sans-serif">
 <rect width="100%" height="100%" fill="#ffffff"/>
 <text x="30.0" y="30.0" font-size="19" font-weight="bold" text-anchor="start" fill="#212121">KCMk1 Expansion Module: keyboard layout</text>
-<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 on a 21 mm grid in three blocks, 5 mm apart, and the encoder above RESUME (keyboard Rev D, to come).</text>
+<text x="30.0" y="50.0" font-size="12" font-weight="normal" text-anchor="start" fill="#607d8b">Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 on a 21 mm grid in three blocks, 5 mm apart, and the encoder over the gap left of RESUME (owner's model, 2026-12-30; keyboard Rev D to come).</text>
 <rect x="120.3" y="151.0" width="891.4" height="554.7" rx="10" fill="#f5f7f8" stroke="#90a4ae" stroke-width="1.4" stroke-dasharray="8 5"/>
 <text x="177.2" y="117.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#37474f">Col 0</text>
 <text x="177.2" y="135.0" font-size="10.5" font-weight="bold" text-anchor="middle" fill="#2e7d32">COLUMN_0</text>
@@ -158,10 +158,10 @@
 <text x="954.8" y="616.1" font-size="17" font-weight="bold" text-anchor="middle" fill="#ffffff">PRO</text>
 <text x="915.8" y="652.0" font-size="9.5" font-weight="normal" text-anchor="start" fill="#b0bec5">SW32</text>
 <text x="993.8" y="652.0" font-size="9.5" font-weight="normal" text-anchor="end" fill="#b0bec5">LED32</text>
-<circle cx="954.8" cy="217.3" r="39.1" fill="#cfd8dc" stroke="#263238" stroke-width="1.6"/>
-<circle cx="954.8" cy="217.3" r="24.8" fill="#78909c" stroke="#455a64" stroke-width="1.2"/>
-<text x="954.8" y="222.3" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">SW33</text>
-<text x="912.7" y="221.3" font-size="11" font-weight="normal" text-anchor="end" fill="#455a64">encoder: turn + push</text>
+<circle cx="890.4" cy="217.3" r="39.1" fill="#cfd8dc" stroke="#263238" stroke-width="1.6"/>
+<circle cx="890.4" cy="217.3" r="24.8" fill="#78909c" stroke="#455a64" stroke-width="1.2"/>
+<text x="890.4" y="222.3" font-size="12" font-weight="bold" text-anchor="middle" fill="#ffffff">SW33</text>
+<text x="848.3" y="221.3" font-size="11" font-weight="normal" text-anchor="end" fill="#455a64">encoder: turn + push</text>
 <line x1="177.2" y1="731.6" x2="281.2" y2="731.6" stroke="#607d8b" stroke-width="1.2"/>
 <line x1="177.2" y1="725.6" x2="177.2" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
 <line x1="281.2" y1="725.6" x2="281.2" y2="737.6" stroke="#607d8b" stroke-width="1.2"/>
