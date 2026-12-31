@@ -23,6 +23,17 @@ typedef ILI9341_t3_font_t tFont;
 
 
 /***************************************************************************************
+   EXPANSION  (3.19.0, Expansion_Module_Spec §4.4)
+   1, the default: the status packet carries byte 4, the preset the slot set equals, which
+   the master passes to the Expansion Module's checklists. 0: the 4-byte packet of 3.17.0,
+   for a controller that will never have the expansion. The master takes either length.
+****************************************************************************************/
+#ifndef RESOURCE_DISP_EXPANSION
+#define RESOURCE_DISP_EXPANSION 1
+#endif
+
+
+/***************************************************************************************
    SKETCH VERSION
    Follows semantic versioning: MAJOR.MINOR.PATCH
      MAJOR — incompatible structural changes
@@ -32,7 +43,7 @@ typedef ILI9341_t3_font_t tFont;
    (the backlight levels and BACKLIGHT frame) and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 3;   // rev-2: RA8876/Teensy 4.1, 1024x600 relayout
-static const uint8_t SKETCH_VERSION_MINOR = 17;  // 3.17.0: its own standby screen; 3.16.0: RST restarts the I2C target
+static const uint8_t SKETCH_VERSION_MINOR = 19;  // 3.19.0: the RESOURCE_DISP_EXPANSION switch; 3.18.0: status byte 4, the matching preset; 3.17.0: its own standby screen; 3.16.0: RST restarts the I2C target
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -464,6 +475,8 @@ struct PresetGroup {
 };
 static constexpr uint8_t PRESET_COUNT = 6;
 extern const PresetGroup PRESETS[PRESET_COUNT];
+extern uint8_t lastPresetLoaded;                // 1..PRESET_COUNT of the last preset key, 0 none
+uint8_t presetMatch();                          // the preset the slot set equals, 1..6, 0 none (status byte 4)
 
 // Persistence (Persist.ino): the vessel cache and the TTE toggle live in the Teensy's
 // emulated EEPROM. persistLoad() at boot, persistService() every loop pass (stores a

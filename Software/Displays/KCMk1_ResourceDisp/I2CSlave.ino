@@ -10,10 +10,11 @@
                   Master reads via KCM_I2C_BUS.requestFrom(0x11, I2C_PACKET_SIZE).
                   Pin returns HIGH after the onRequest handler fires.
      RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
-                  A low pulse (10 ms, at the master's start-up and on MSTR RESET)
+                  A low pulse (10 ms, at the master's start-up and on MSTR RST)
                   restarts the I2C target and redraws (onRstPulse); no reboot.
 
-   Outbound packet (ResourceDisp -> Master), I2C_PACKET_SIZE = 4 bytes:
+   Outbound packet (ResourceDisp -> Master), I2C_PACKET_SIZE = 5 bytes (4 before 3.18.0,
+   and 4 when built with RESOURCE_DISP_EXPANSION 0):
      Byte 0  : 0xAD  -- sync/magic byte for framing validation
      Byte 1  : flags
                  bit 0 = simpitConnected
@@ -26,6 +27,9 @@
      Byte 2  : slotCount  -- number of currently active resource slots (0-16)
      Byte 3  : worstResource -- ResourceType of the worst alert (first in alarm, else
                                 first in caution); RES_NONE (0) when all nominal
+     Byte 4  : preset -- the Select preset the slot set equals (presetMatch()): 0 none,
+                         1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV (3.18.0; the master's
+                         checklists tick the manual's Resource Display preset items)
 
    Inbound packet (Master -> ResourceDisp), I2C_CMD_SIZE = 2 bytes:
      Byte 0  : controlByte
@@ -49,7 +53,11 @@
 
 #define I2C_SLAVE_ADDR   KCM_I2C_ADDR_RESDISP       // #3C from SystemConfig
 #define I2C_INT_PIN      KCM_I2C_INT_PIN             // #3C from SystemConfig
-#define I2C_PACKET_SIZE  4      // outbound: ResourceDisp -> Master (panel-specific)
+#if RESOURCE_DISP_EXPANSION
+#define I2C_PACKET_SIZE  5      // outbound: ResourceDisp -> Master (panel-specific)
+#else
+#define I2C_PACKET_SIZE  4      // outbound: without byte 4, the preset (RESOURCE_DISP_EXPANSION 0)
+#endif
 #define I2C_CMD_SIZE     2      // inbound:  Master -> ResourceDisp (panel-specific)
 #define I2C_SYNC_BYTE    KCM_I2C_SYNC_RESDISP       // #3C from SystemConfig
 
@@ -77,7 +85,7 @@ volatile bool i2cProceedReceived = false;
 
 /***************************************************************************************
    PACKET FILL HELPER (#21)
-   Writes current state into any 4-byte buffer. Used by both buildI2CPacket()
+   Writes current state into any I2C_PACKET_SIZE buffer. Used by both buildI2CPacket()
    and the change-detection path in updateI2CState() to avoid duplicated assembly.
 ****************************************************************************************/
 static void fillI2CPacketBuffer(uint8_t *buf) {
@@ -95,6 +103,9 @@ static void fillI2CPacketBuffer(uint8_t *buf) {
   buf[1] = flags;
   buf[2] = slotCount;
   buf[3] = (uint8_t)worst;
+#if RESOURCE_DISP_EXPANSION
+  buf[4] = presetMatch();
+#endif
 }
 
 /***************************************************************************************
@@ -302,7 +313,7 @@ void setupI2CSlave() {
 
 /***************************************************************************************
    RST PULSE FROM THE MASTER
-   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RESET
+   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RST
    (Preorder_Review 7.3.2). The I2C target is started again; past the boot hold the
    current screen is redrawn as for DISPLAY_RESET; in the boot hold the packet is
    offered again with INT asserted, as setup() left it. No reboot: the Simpit link and

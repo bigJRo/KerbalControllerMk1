@@ -73,11 +73,14 @@ static void testConsole(Bench &b) {
   b.rig.id2.screen = 13; b.rig.id2.cmds.clear(); fly(300);       // NAVIGATION, autopilot still flying
   f = b.rig.id2.lastFrame(0xA6);
   CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "on a phase screen, the frame of the autopilot that is flying (0.12.0)");
-  CHECK(!b.rig.id1.lastFrame(0xA6), "full frames still go to Info Display 2 only");
+  f = b.rig.id1.lastFrame(0xA6);
+  CHECK(f && f->size() == 48 && (*f)[2] == HP_PITCH_ALT, "Info Display 1 gets the aircraft frame while an aircraft mode is engaged (E-23)");
+  CHECK(!b.rig.id1.lastFrame(0xA7) && !b.rig.id1.lastFrame(0xA8), "no other full frame goes to Info Display 1");
   b.rig.id2.screen = SCREEN_ACFTAP; fly(150);
   g_panel.ctrlGrp = 3; fly(150);
   f = b.rig.id1.lastFrame(0xAA);
-  CHECK(f && f->size() == 9 && (*f)[8] == 3, "the summary carries the control group (for the CAG indicators)");
+  CHECK(f && f->size() == 10 && (*f)[8] == 3, "the summary carries the control group (for the CAG indicators)");
+  CHECK(f && (*f)[9] == 0, "byte 9: no MARK taken yet (E-22)");
   g_panel.ctrlGrp = 1; fly(150);
   CHECK(g_panel.autopilot, "AUTOPILOT lit");
   console(b, OP_ENG_HDG, 1.0f);

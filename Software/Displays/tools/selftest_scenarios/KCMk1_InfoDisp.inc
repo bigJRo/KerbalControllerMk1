@@ -287,6 +287,74 @@ int main(int, char **) {
     state.obFlags = 0; state.obMode = 0; state.obDvTotal = 0;
   }
 
+  SECTION("orbital modes 5-8 (1.30.0, master 0.18.0)");
+  {
+    // the frame: 52 bytes as the master sends this display, 60 as it sends the expansion
+    bool lensOk = true;
+    for (uint8_t len : { (uint8_t)56, (uint8_t)60, (uint8_t)52 }) {
+      uint8_t b[60] = {}; b[0] = 0xA8; b[1] = 0x01; b[2] = 5; b[3] = 1; b[6] = 2;
+      float dv = 85; memcpy(&b[8 + 5 * 4], &dv, 4);
+      state.obMode = 0; state.obSub = 0;
+      processStatusPush(b, len);
+      if ((len == 56) != (state.obMode == 0)) lensOk = false;
+    }
+    CHECK(lensOk, "0xA8: 52 and 60 bytes read, 56 dropped");
+    CHECK(state.obMode == 5 && state.obSub == 2, "mode 5, byte 6 = 2 (Pe)");
+    struct { uint8_t m, s; const char *n; } names[] = { { 5, 1, "CIRC Ap" }, { 5, 2, "CIRC Pe" }, { 6, 1, "MATCH AN" }, { 6, 2, "MATCH DN" },
+                                                       { 7, 0, "KILL REL" }, { 8, 0, "TRANSFER" }, { 2, 0, "Ap" }, { 9, 0, "BURN" } };
+    bool ok = true;
+    for (auto &n : names) { state.obMode = n.m; state.obSub = n.s; if (strcmp(obModeName(), n.n)) { ok = false; printf("  mode %u: %s\n", n.m, obModeName()); } }
+    CHECK(ok, "the ORBITAL AP banner names modes 5-8, and never reads past its list");
+    state.obMode = 7;
+    CHECK(!obArmedMode(0) && !obArmedMode(1) && !obArmedMode(2) && !obArmedMode(3), "KILL REL armed: none of the four burn buttons lit");
+    CHECK(!strcmp(hpReasonLabel(HP_REASON_TOO_CLOSE), "TOO CLOSE") && HP_REASON_TOO_CLOSE == 25 && HP_REASON_PE_ATMO == 32
+          && !strcmp(hpReasonLabel(HP_REASON_PE_ATMO), "Pe IN ATMOSPHERE") && !strcmp(hpReasonLabel(HP_REASON_MATCH_FIRST), "MATCH FIRST"),
+          "reasons 25-32 have their labels");
+#if INFO_DISP_IS_MISSION_UNIT
+    currentBody = getBodyParams("Kerbin"); state.gameSOI = "Kerbin";
+    state.situation = sit_Orbit; state.apoapsis = 125000; state.periapsis = 85000;
+    state.semiMajorAxis = 705000; state.eccentricity = 0.0284f; state.inclination = 6;
+    state.argOfPe = 118; state.trueAnomaly = 200; state.orbitalPeriod = 1900;
+    state.mnvrDeltaV = 0; state.mnvrTime = 0;
+    state.obFlags = 0x01; state.obMode = 5; state.obSub = 1; state.obDvTotal = 22;
+    OrbScene sc; _orbComputeScene(sc);
+    const float R = 600000.0f;
+    CHECK(sc.hasPlan && sc.planShape && fabsf(sc.burnNu_rad - (float)PI) < 1e-5f && sc.planEcc < 1e-4f
+          && fabsf(sc.planRap_m - R - 125000) < 1, "CIRC Ap: a circle at Ap's radius, burning at Ap");
+    state.obSub = 2; _orbComputeScene(sc);
+    CHECK(sc.planShape && sc.burnNu_rad == 0.0f && fabsf(sc.planRpe_m - R - 85000) < 1 && sc.planEcc < 1e-4f,
+          "CIRC Pe: a circle at Pe's radius, burning at Pe");
+    state.obMode = 6; state.obSub = 1; _orbComputeScene(sc);
+    CHECK(sc.hasPlan && !sc.planShape && !sc.burnValid && !sc.planIncl, "MATCH: the PLAN line, the orbit unchanged");
+    state.obMode = 8; _orbComputeScene(sc);
+    CHECK(!sc.hasPlan, "TRANSFER: no plan drawn here");
+#endif
+    state.obFlags = 0; state.obMode = 0; state.obSub = 0; state.obDvTotal = 0;
+  }
+
+#if INFO_DISP_UNIT == 1
+  SECTION("AIRCRAFT autopilot targets (1.28.0, E-23)");
+  {
+    const bool fs = flightScene; flightScene = true; ctl(ST_PROCEED);
+    uint8_t ac[48] = { 0xA6, 0x01, 4, 2, 1, 0, 255, 0 };
+    float f[10] = { 5.0f, 3.0f, 0.0f, 4500.0f, 0.0f, 280.0f, 190.0f, 0.62f, 3.0f, 0.7f };
+    memcpy(&ac[8], f, sizeof f);
+    processStatusPush(ac, 48);
+    CHECK(state.hpFlags == 0x01 && state.hpPitchMode == 4 && state.hpAlt == 4500.0f && state.hpHdg == 280.0f,
+          "unit 1 takes the aircraft frame the master now sends it");
+    char b[48]; bool ab = false;
+    CHECK(apAnnunciation(b, sizeof b, ab) && strcmp(b, "A/P  ALT  HDG  IAS") == 0 && !ab, "title bar: A/P  ALT  HDG  IAS");
+    switchToScreen(screen_ACFT); setManualScreenLatch(); frames(3);
+    CHECK(_acftTgtShown[0] == "4,500 m" && _acftTgtShown[1] == "190 m/s" && _acftPrevHdgBug == 280.0f,
+          "the ALT and IAS targets under their labels, the HDG bug on the tape");
+    uint8_t sm[10] = { 0xAA, 0, 0, 0, 0, 0, 0, 0, 1, 0 };
+    processSummary(sm, 10); frames(2);
+    CHECK(!apAnnunciation(b, sizeof b, ab) && _acftTgtShown[0] == "" && _acftPrevHdgBug < -9000.0f,
+          "disengaged (the summary's flags): no modes, no targets");
+    flightScene = fs;
+  }
+#endif
+
   SECTION("ROVER MAP (1.27.0)");
   {
     const bool fs = flightScene; flightScene = true;
@@ -326,17 +394,71 @@ int main(int, char **) {
     CHECK(RM_RINGS[_rmRing] == 500.0f, "and 850 m off: rings of 500 m");
     state.tgtDistance = 700.0f; _rmPickRing();
     CHECK(RM_RINGS[_rmRing] == 500.0f, "coming closer, the scale holds until well inside the next one down");
+#if INFO_DISP_IS_MISSION_UNIT
+    {   // E-22: MARKs from the expansion, counted in byte 9 of the master's summary
+      uint8_t sm[10] = { 0xAA, 0, 0, 0, 0, 0, 0, 0, 1, 7 };
+      _rmMarkBaseValid = false;
+      processSummary(sm, 10);
+      CHECK(rovrMapMarkCount() == 0, "MARK: the first summary only sets the base");
+      sm[9] = 8; processSummary(sm, 10);
+      CHECK(rovrMapMarkCount() == 1 && _rmMx[0] == _rmPx && _rmMy[0] == _rmPy && _rmMn[0] == 1,
+            "MARK: one step of the count drops mark 1 at the rover");
+      processSummary(sm, 10);
+      CHECK(rovrMapMarkCount() == 1, "MARK: the same count again (every cycle) adds nothing");
+      sm[9] = 10; processSummary(sm, 10);
+      CHECK(rovrMapMarkCount() == 3 && _rmMn[2] == 3, "MARK: two steps (one summary lost) drop two");
+      sm[9] = 200; processSummary(sm, 10);
+      CHECK(rovrMapMarkCount() == 3, "MARK: a jump (a master restart) only takes a new base");
+      for (int i = 0; i < 20; i++) { sm[9]++; processSummary(sm, 10); }
+      CHECK(rovrMapMarkCount() == RM_MARKS && _rmMn[0] == 23 - RM_MARKS + 1, "MARK: the last 16 are kept");
+      processSummary(sm, 9);
+      CHECK(rovrMapMarkCount() == RM_MARKS, "MARK: a 9-byte summary (older master) changes nothing");
+      sm[9]++; sm[0] = 0xAA; processSummary(sm, 10); frames(1);
+      switchToScreen(screen_MAP); frames(2);
+      CHECK(activeScreen == screen_MAP, "the map draws with its marks");
+    }
+#endif
     { uint8_t vs = 1; feed(VESSEL_CHANGE_MESSAGE, &vs, 1); }
     CHECK(_rmCount == 0 && _rmTrail == 0.0f, "a vessel change clears the trail");
+    CHECK(rovrMapMarkCount() == 0, "and its marks");
     state.vesselType = type_Ship; rovrMapService();
     CHECK(_rmCount == 0, "a ship on the ground starts no trail");
     state.vesselType = type_Rover; state.targetAvailable = false;
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_IS_MISSION_UNIT && !INFO_DISP_MAP_ON_KEY6
     switchToScreen(screen_NAV); setManualScreenLatch(); frames(2);
     tap(SIDEBAR_X + SIDEBAR_W / 2, 3 * (SCREEN_H / SB_BTN_COUNT) + 50);
     CHECK(activeScreen == screen_MAP, "the TGT key's ring: NAV, then the map");
     tap(SIDEBAR_X + SIDEBAR_W / 2, 3 * (SCREEN_H / SB_BTN_COUNT) + 50);
     CHECK(activeScreen == screen_TGT, "and back round to TARGET");
+    switchToScreen(screen_NAV); setManualScreenLatch(); frames(2);
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 5 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_ROVRAP, "key 6 is A/P: a rover on the ground gets its console");
+    CHECK(strcmp(SB_BTN_IDS[5], "A/P") == 0, "key 6 reads A/P");
+#endif
+#if INFO_DISP_MAP_ON_KEY6
+    SECTION("the expansion has the consoles (INFO_DISP_EXPANSION_CONSOLE = 1, E-16)");
+    CHECK(SB_BTN_SCREEN[5] == screen_MAP && strcmp(SB_BTN_IDS[5], "MAP") == 0, "key 6 is MAP");
+    switchToScreen(screen_NAV); setManualScreenLatch(); frames(2);
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 5 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_MAP && screenToButton(screen_MAP) == 5, "key 6: the ROVER MAP, lit on key 6");
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 5 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_MAP, "a repeat press stays on the map (single-mode)");
+    switchToScreen(screen_NAV); setManualScreenLatch(); frames(2);
+    tap(SIDEBAR_X + SIDEBAR_W / 2, 3 * (SCREEN_H / SB_BTN_COUNT) + 50);
+    CHECK(activeScreen == screen_TGT, "the TGT ring is TGT, DOCK, NAV again");
+    state.hpFlags = 0x01; state.hpPitchMode = 4; frames(2);
+    bool anyConsole = false;
+    for (uint8_t b = 0; b < SB_BTN_COUNT; b++) {
+      tap(SIDEBAR_X + SIDEBAR_W / 2, b * (SCREEN_H / SB_BTN_COUNT) + 50);
+      for (int r = 0; r < 4; r++) {
+        if (_isConsoleScreen(activeScreen)) anyConsole = true;
+        tap(SIDEBAR_X + SIDEBAR_W / 2, b * (SCREEN_H / SB_BTN_COUNT) + 50);
+      }
+    }
+    CHECK(!anyConsole, "no key, first press or repeat, reaches an autopilot console");
+    char ab[48]; bool abo = false;
+    CHECK(apAnnunciation(ab, sizeof ab, abo) && strncmp(ab, "A/P  ALT", 8) == 0, "an engaged autopilot is still annunciated");
+    state.hpFlags = 0; state.hpPitchMode = 0;
 #endif
     flightScene = fs;
   }
@@ -383,6 +505,16 @@ int main(int, char **) {
     state.apoapsis = 80000;
     CHECK(_scftStageCue(), "but on CIRCULARIZATION, which has none");
     _missionShadowWant = screen_COUNT; _lastContextWant = screen_COUNT;
+  }
+  printf("Status byte 1 bit 3: AUTO (1.29.0, the checklists)\n");
+  {
+    uint8_t pk[I2C_PACKET_SIZE];
+    clearManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(pk[1] & 0x08, "no screen latched by hand: AUTO set");
+    setManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(!(pk[1] & 0x08), "a screen picked by hand: AUTO clear");
+    clearManualScreenLatch(); fillI2CPacketBuffer(pk);
+    CHECK(pk[1] & 0x08, "the latch released: AUTO again");
   }
   return stDone();
 }

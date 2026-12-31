@@ -1,7 +1,8 @@
 /***************************************************************************************
    keypad.cpp — TCA8418 (SCPS215G) and the PEC11R encoder.
 
-   TCA8418: rows 0–3 and columns 0–6 in keypad mode (KP_GPIO1 = 0x0F, KP_GPIO2 = 0x7F);
+   TCA8418: rows 0–3 and columns 0–7 in keypad mode (KP_GPIO1 = 0x0F, KP_GPIO2 = 0xFF;
+   COL7 from 0.12.0, main board Rev D);
    hardware debounce on; key-event interrupt on. It holds INT (pin 2) low while events
    are queued (up to 10): each event is press (bit 7) and key code row × 10 + column + 1.
    The INT flag is cleared after the FIFO is emptied. It is also polled every 100 ms in
@@ -68,7 +69,7 @@ bool keypadBegin() {
   digitalWrite(PIN_KEY_RST, HIGH); delay(2);
   localBegin();
   g_present = localWriteReg(ADDR_TCA8418, R_KP_GPIO1, 0x0F) &&
-              localWriteReg(ADDR_TCA8418, R_KP_GPIO2, 0x7F) &&
+              localWriteReg(ADDR_TCA8418, R_KP_GPIO2, 0xFF) &&
               localWriteReg(ADDR_TCA8418, R_KP_GPIO3, 0x00) &&
               localWriteReg(ADDR_TCA8418, R_CFG, CFG_KE_IEN | CFG_OVR_FLOW_IEN) &&
               localWriteReg(ADDR_TCA8418, R_INT_STAT, 0x1F);

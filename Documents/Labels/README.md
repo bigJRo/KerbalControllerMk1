@@ -3,7 +3,7 @@
 # KCMk1 Panel Label Artwork
 
 Printed artwork for the button labels, keycap legends and 7-segment window graphics of
-panels A2 and B2. Each file is a 600 dpi PNG on a transparent background (the 7-segment
+panels A2 and B2, and the keycap legends of the Expansion Module keyboard. Each file is a 600 dpi PNG on a transparent background (the 7-segment
 graphics are on black), at the finished size of the label. Each PNG has a vector copy, as
 SVG and PDF, in the `vector/` folder beside it, and each set has a print sheet with cut
 outlines (see [Vector files](#vector-files)).
@@ -22,6 +22,7 @@ outlines (see [Vector files](#vector-files)).
 | AUX CTRL | `B2/AUX_CTRL_0x26` | 14.5 × 14.5 mm | Bold 12 pt, black |
 | Rotation joystick buttons | `B2/Rotation_Joystick_0x28` | 14.5 × 14.5 mm | Bold 12 pt, black |
 | Pre-Warp Time keycaps (MBK 1u) | `B2/PreWarp_Time_0x2B` | 17.5 × 16.5 mm | Regular 12 pt, white, upper legend position |
+| Expansion Module keyboard keycaps (MBK 1u, 32) | `Expansion/Keyboard_0x15` | 17.5 × 16.5 mm | Regular, white; each legend centred on the north-facing LED. See [Expansion keyboard keycaps](#expansion-keyboard-keycaps) |
 | Pre-Warp Time 7-segment window | `B2/PreWarp_Time_0x2B` | 40.4 × 16 mm | LED green on black |
 | Rear panel: nameplate and port labels | `Rear` | 98 × 34 mm nameplate; 30 × 9 mm port labels | Jost, outlined; `colour` (white on #1A1A1A) and `black` (black on clear), the meatball on the nameplate in both. See [Rear panel](#rear-panel) |
 | Internal identification labels: every board as fitted, every completed panel | `Internal` | Boards 50 × 16 mm (large boards) or 40 × 13 mm (2in driver and modules), Encoder 18 × 6 mm; panels 98 × 34 mm | As the rear labels, the meatball on every one. See [Internal labels](#internal-labels) |
@@ -39,6 +40,23 @@ stock (or white ink).
 
 Made by `tools/letter_sheet.py` from the label SVGs (`make_all.py` runs it last); if the labels
 outgrow a page it starts another and the PDF gets more pages.
+
+## Expansion keyboard keycaps
+
+The 32 legends for the Expansion Module keyboard (KC-01-2711 Rev C and D, Expansion Module spec §7.1 and E-17): MBK 1u caps from FKcaps, part number 90000001, with the legends cut for shine-through. They are not on the Letter page: they are for the keycap order, not for printing.
+
+**Placed for the most light.** The keyboard's LEDs are north-facing: each SK6812MINI-EA shines up through the Choc V1's LED window **4.7 mm north of the switch centre** (KC-01-2712 pick-and-place: SW2 at 37.5, −18.7 mm and LED2 at 37.5, −14.0 mm). On the 16.5 mm cap that is **3.55 mm below the cap's top edge**, centred across. Every legend is centred on that point, so its brightest part is under the text:
+
+| Legend | Size | Placement |
+|---|---|---|
+| One character: A B C, 0–9, −, + | 16 pt | Ink centred on the LED |
+| The decimal point | 24 pt (a 0.9 mm dot) | Centred on the LED |
+| One word: ITEM, EXEC, CLEAR … | 12 pt; RESUME 10.5 pt to keep within 13 mm | Ink centred on the LED |
+| Two words: FAULT SUMM, MSG RESET, SYS SUMM | 10 pt, two lines | Raised until the top line is 1.2 mm from the top edge; the LED lies in the first line, the block's centre 0.6 mm below it |
+
+No ink comes nearer than 1.2 mm to an edge, and no line is wider than 13 mm. The art is the legend's shape, white on transparent; all 32 caps are one colour (owner, 2026-12-30), chosen when ordering. `_layout.png` previews the 32 on dark grey caps in their panel positions, with the 5 mm gaps between the three blocks (spec E-49), with each LED's position as a pink ring about the size of its light.
+
+**File names** are the switch number and the legend, `01_A` … `32_PRO`: switch SWn is key n and LEDn lights it (n = row × 8 + column + 1). `24_POINT`, `29_MINUS` and `31_PLUS` are the `.`, `−` and `+` keys. `vector/Keyboard_0x15_sheet.pdf` has all 32 with cut outlines.
 
 ## Rear and internal labels on Letter pages
 
@@ -101,6 +119,7 @@ Re-run `Documents/Graphics/tools/build_new_art.py` after a change to the device 
 ## File names
 
 - **B2 sets:** named by the module's button input, `B00`–`B11` (Hardware Inventory §10), or `BTN01` / `BTN02` on the joystick. `_layout.png` in each folder is a preview of the labels in their panel positions.
+- **Expansion keyboard:** by switch number and legend (see [Expansion keyboard keycaps](#expansion-keyboard-keycaps)).
 - **A2 sets:** numbered in panel order, row by row, left to right as seen from the front (for example `01_ENA` … `06_SCREEN_SHOT` on the top row of UI Control).
 - **7-segment graphics:** `GPWS_7seg_200.png` shows the GPWS default (200 m). `PreWarp_7seg_60.png` shows 60 (the 1 hour preset); the Pre-Warp default is 0. `GPWS_7seg_8888_fit.png` shows `8.8.8.8.` to check that every digit and decimal point fits the window; it serves both modules.
 
@@ -150,6 +169,7 @@ It runs the scripts below into a scratch folder and copies each set into its fol
 | `wide_labels.py` | Function Control | `wide_labels.py FONT OUTDIR` |
 | `mbk_labels.py` | GPWS keycaps | `mbk_labels.py FONT OUTDIR [--weight 400]` |
 | `mbk_warp_labels.py` | Pre-Warp Time keycaps | `mbk_warp_labels.py FONT OUTDIR [--weight 400]` |
+| `exp_key_labels.py` | Expansion keyboard keycaps, with the layout preview | `exp_key_labels.py FONT OUTDIR [--weight 400]` |
 | `b2_labels.py` | Vehicle, Time, AUX CTRL and Rotation joystick, with layout previews | `b2_labels.py FONT OUTDIR` |
 | `sas_labels.py` | Stability Control, both sets, with layout previews | `sas_labels.py FONT OUTDIR` |
 | `seg7.py` | 7-segment window graphic | `seg7.py VALUE OUT.png` |

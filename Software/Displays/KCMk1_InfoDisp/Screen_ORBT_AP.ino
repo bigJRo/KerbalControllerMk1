@@ -57,6 +57,16 @@ static uint8_t  obExecPendPhase = 0;   static uint32_t obExecPendMs = 0;   // ph
 static bool     obScreenRefresh = false;
 
 static bool obArmedMode(uint8_t i)  { return state.obMode == (uint8_t)(i + 1) && (state.obFlags & 0x01); }
+// The banner's mode (1.30.0): modes 5-8 are armed from the expansion; no button here shows them
+static const char *obModeName() {
+  switch (state.obMode) {
+    case 5: return state.obSub == 2 ? "CIRC Pe" : "CIRC Ap";
+    case 6: return state.obSub == 2 ? "MATCH DN" : "MATCH AN";
+    case 7: return "KILL REL";
+    case 8: return "TRANSFER";
+    default: return state.obMode >= 1 && state.obMode <= OB_BURNS ? OB_BURN_LBL[state.obMode - 1] : "BURN";
+  }
+}
 static bool obApprEngaged()         { return (state.obFlags & 0x40) != 0; }
 static bool obWarpAuto()            { return (state.obFlags & 0x04) != 0; }
 static bool obStageAuto()           { return (state.obFlags & 0x08) != 0; }
@@ -143,7 +153,7 @@ void drawScreen_ORBTAP(KCM_TFT &tft) {
 
   // Banner
   {
-    const char *modeName = armed ? OB_BURN_LBL[state.obMode ? state.obMode - 1 : 0] : (obApprEngaged() ? "APPR" : "A/P OFF");
+    const char *modeName = armed ? obModeName() : (obApprEngaged() ? "APPR" : "A/P OFF");
     bool engaged = armed || obApprEngaged();
     bool showReason = (state.obReason != HP_REASON_NONE && state.obReasonAge <= 5);
     const char *note = showReason ? hpReasonLabel(state.obReason) : obPhaseName(state.obPhase);

@@ -69,7 +69,7 @@ static const uint8_t MOD_NAMED = sizeof MOD_NAME / sizeof MOD_NAME[0];
 struct SwitchName { const char *name, *pos0, *pos1; };
 static const SwitchName SW_NAME[] = {
   { "-", "", "" },
-  { "MSTR", "OPER", "RESET" },  { "DISP", "OPER", "CLR" },    { "SCE", "NORM", "AUX" },
+  { "MSTR", "OPER", "RST" },    { "DISPL", "OPER", "CLR" },   { "SCE", "NORM", "AUX" },
   { "UPTLM", "INHIB", "XMIT" }, { "LTG", "NORM", "TEST" },    { "A/P", "INHIB", "ENAB" },
   { "ENGINE", "SAFE", "ARM" },  { "THRTL", "STD", "FINE" },   { "CHUTE", "SAFE", "ARM" },
   { "GEAR", "UP", "DOWN" },     { "BRAKE", "REL", "LOCK" },   { "EXT LT", "OFF", "ILLUM" },

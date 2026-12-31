@@ -3,9 +3,9 @@
   "name": "7in TFT KerbSKY Unit",
   "title": "7\" TFT KerbSKY Unit",
   "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-  "rev": "C",
+  "rev": "D",
   "board_version": "V2.0",
-  "date": "2026-12-25",
+  "date": "2026-12-29",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -28,11 +28,17 @@
       "Renamed 7\" TFT KerbSKY Unit (was Expansion Unit); no design change",
       "2026-12-25",
       "J. Kerman"
+    ],
+    [
+      "D",
+      "32-key keyboard: CN2 re-pinned, COLUMN_7 added; R11 removed",
+      "2026-12-29",
+      "J. Kerman"
     ]
   ],
-  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-24.pdf",
-  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.csv",
+  "sch_pdf": "SCH_KC-01-2701_7in_TFT_Expansion_Unit_2026-12-29.pdf",
+  "bom_csv": "BOM_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.csv",
   "sch_sheets": [
     {
       "rows": [
@@ -354,5 +360,5 @@
   "place_polarised": [
     "D1"
   ],
-  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-24.zip"
+  "gerber_zip": "Gerber_KC-01-2702_7in_TFT_Expansion_Unit_PCB_2026-12-29.zip"
 }

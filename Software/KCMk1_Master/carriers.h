@@ -16,6 +16,7 @@
 
    Every CARRIER_STATUS_MS each display's status packet is read (sync byte checked); bit
    0 of its flags byte is that display's own Simpit link, shown on the Sys Info Display.
+   The Resource Display's is 5 bytes from 3.18.0 (byte 4 the preset its set equals), 4 before.
 ****************************************************************************************/
 #pragma once
 #include <Arduino.h>
@@ -44,3 +45,11 @@ const uint8_t *carrierLastStatus(CarrierId c);   // its last good status packet 
 uint8_t  carrierBacklightStandby();
 uint8_t  carrierInfoDispControl(uint8_t requestType);   // an Info Display's control byte (consoles' ACK)
 const char *carrierName(CarrierId c);
+// For the expansion's panel-state frame (ext_link.cpp, I2C spec §15.5, expansion checklists):
+bool     carrierGpwsKnown();                // the GPWS panel has reported its mode and threshold
+uint8_t  carrierGpwsCfg();                  // its mode byte (bits 0–1 mode, 2 prox, 3 radar)
+int16_t  carrierGpwsThreshold();            // metres
+uint8_t  carrierInfoDispScreen(CarrierId c);   // that Info Display's status byte 2 (0xFF unknown)
+bool     carrierInfoDispAuto(CarrierId c);  // status byte 1 bit 3: on its automatic choice (InfoDisp 1.29.0)
+static const uint8_t RES_PRESET_MAX = 6;    // 0 none, 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV
+uint8_t  carrierResPreset();                // the Resource Display's status byte 4 (3.18.0); 0xFF unknown

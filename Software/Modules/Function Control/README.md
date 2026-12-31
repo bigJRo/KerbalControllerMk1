@@ -76,8 +76,8 @@ Reported in the button-event payload (inputs 16–23). Switch semantics and cont
 
 | KBC Index | Switch | OFF / ON |
 |---|---|---|
-| B16 | MSTR | OPER / RESET |
-| B17 | DISP | OPER / CLR |
+| B16 | MSTR | OPER / RST |
+| B17 | DISPL | OPER / CLR |
 | B18 | SCE | NORM / AUX |
 | B19 | UPTLM | INHIB / XMIT |
 | B20 | LTG | NORM / TEST |
@@ -126,7 +126,7 @@ Button inputs are connected to the three-register 74HC165 shift chain (U18 neare
 | SW11 | BUTTON10 | 10 | Science Group 2 |
 | SW12 | BUTTON11 | 11 | Engine Group 2 |
 | — | — | 12–15 | Not connected (U19 inputs E–H grounded) |
-| U16 (terminal) | BUTTON16–19 | 16–19 | Switch Group 1: MSTR, DISP, SCE, UPTLM |
+| U16 (terminal) | BUTTON16–19 | 16–19 | Switch Group 1: MSTR, DISPL, SCE, UPTLM |
 | U17 (terminal) | BUTTON20–23 | 20–23 | Switch Group 1: LTG, A/P, ENGINE, THRTL |
 
 ---

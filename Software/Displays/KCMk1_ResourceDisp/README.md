@@ -2,7 +2,7 @@
 
 # KCMk1_ResourceDisp
 
-**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.17.0
+**Kerbal Controller Mk1 — Resource Display Panel Sketch** · v3.19.0
 Teensy 4.1 firmware for the KSP resource monitoring display module.
 Part of the KCMk1 controller system. Operates as an I2C slave under a Teensy 4.1 master.
 
@@ -71,7 +71,7 @@ All display, touch, SD and I2C pins are defined centrally in `KCMk1_SystemConfig
 | 24 | I2C SCL2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 25 | I2C SDA2 (Wire2 — master bus) | — | `KCM_I2C_BUS` |
 | 0 | I2C interrupt output to master (active-LOW) | OUT | `KCM_I2C_INT_PIN` |
-| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RESET) restarts the I2C target and redraws, no reboot (3.16.0) | IN | `KCM_I2C_RST_PIN` |
+| 1 | I2C RST (shared reset line from master); `INPUT_PULLUP`. A low pulse (10 ms, master start-up and MSTR RST) restarts the I2C target and redraws, no reboot (3.16.0) | IN | `KCM_I2C_RST_PIN` |
 | 11 | DFPlayer BUSY (net AUDIO_BUSY; no DFPlayer used on this panel); `INPUT_PULLUP` | IN | `KCM_AUDIO_BUSY_PIN` |
 
 **Serial ports:**
@@ -146,6 +146,7 @@ Operating-mode tunables are in `AAA_Config.ino`; the slot/cache sizing constants
 
 | Constant | Location | Default | Description |
 |----------|----------|---------|-------------|
+| `RESOURCE_DISP_EXPANSION` | `KCMk1_ResourceDisp.h` | `1` | `1`: the status packet carries byte 4, the matching preset, for the Expansion Module's checklists. `0`: the 4-byte packet of 3.17.0, for a controller that will never have the expansion. The master takes either (3.19.0; `Expansion_Module_Spec.md` §4.4). |
 | `debugMode` | `AAA_Config.ino` | `false` | Enables Serial debug output (touch coordinates, screen transitions, Simpit messages). |
 | `demoMode` | `AAA_Config.ino` | `false` | `true` = sine-wave demo values, no KSP connection. Can also be toggled at runtime by the I2C master, and only by it: see **Demo Mode**. |
 | `DEMO_EVA` | `AAA_Config.ino` | `false` | With `demoMode`, start the demo on EVA: the fixed EVA slot set and the ring-gauge layout. Bench switch for the EVA screen; no effect in live mode. |
@@ -184,7 +185,7 @@ The Resource Display operates as an I2C slave at address **0x11** (`KCM_I2C_ADDR
 
 ### Outbound Packet — ResourceDisp → Master
 
-Size: **4 bytes**. Sent in response to `KCM_I2C_BUS.requestFrom(0x11, 4)` (Wire2) after INT asserts.
+Size: **5 bytes** (4 before 3.18.0, and 4 when built with `RESOURCE_DISP_EXPANSION` 0). Sent in response to `KCM_I2C_BUS.requestFrom(0x11, 5)` (Wire2) after INT asserts.
 
 | Byte | Field | Description |
 |------|-------|-------------|
@@ -192,6 +193,7 @@ Size: **4 bytes**. Sent in response to `KCM_I2C_BUS.requestFrom(0x11, 4)` (Wire2
 | 1 | Flags | Bit 0: `simpitConnected`  Bit 1: `flightScene`  Bit 2: `demoMode`  Bit 3: `cautionActive` (a selected resource in caution or across its bug)  Bit 4: `alarmActive`  Bit 5: `timeTierActive` (one of those is a time-remaining tier, not a level)  Bits 6–7: reserved (0) |
 | 2 | `slotCount` | Number of currently active resource slots (0–16) |
 | 3 | `worstResource` | `ResourceType` of the worst alert: the first slot in alarm, else the first in caution; `0` (`RES_NONE`) when all nominal. The summary is evaluated from the slots and the rate sampling directly, so it is the same whatever screen is up, and a change in it raises a packet like any other. |
+| 4 | `preset` | The Select preset the slot set equals (`presetMatch()`, 3.18.0): `0` none, `1` SPC, `2` XPD, `3` SRF, `4` ACFT, `5` LSP, `6` ADV. Equal: every slot is in the preset and every resource of it that is not a slot is known absent (loading a preset skips those); order and reserve bugs do not count. When two presets reduce to the same set, the one last loaded wins while it matches. `0` on EVA. The master forwards it to the expansion's checklists, which tick the manual's Resource Display preset items |
 
 ### Inbound Packet — Master → ResourceDisp
 
@@ -347,7 +349,7 @@ The ResourceDisp follows the same deterministic startup handshake as the other K
 2. Boot screen renders (Jurassic Park-themed terminal sequence; header shows live version string)
 3. Simpit connects (or demo mode initialises)
 4. ResourceDisp builds a status packet and **asserts the INT pin LOW** (`KCM_I2C_INT_PIN`, pin 0)
-5. Master reads the 4-byte status packet
+5. Master reads the 5-byte status packet
 6. Master sends a 2-byte command packet with `requestType = 0x2` (PROCEED) — configuration flags can be included in the same packet
 7. ResourceDisp receives PROCEED, transitions to Standby screen, enters `loop()`
 
@@ -359,6 +361,8 @@ The ResourceDisp follows the same deterministic startup handshake as the other K
 
 | Version | Notes |
 |---------|-------|
+| **3.19.0** | **The `RESOURCE_DISP_EXPANSION` switch** (`KCMk1_ResourceDisp.h`, default 1; expansion spec §4.4). Built with 0, status byte 4 is left out and the packet is the 4 bytes of 3.17.0, for a controller without the Expansion Module. `behaviour_selftest.py` checks both builds (`-D RESOURCE_DISP_EXPANSION=0`). |
+| **3.18.0** | **Status byte 4, the matching preset** (expansion spec E-42, the checklists; I2C spec v2.28). The status packet grows to 5 bytes; byte 4 names the preset the slot set equals (`presetMatch()` in `Resources.ino`, `lastPresetLoaded` set by the preset keys), so the master can tell the expansion's checklists which preset is up: the Technical Information Manual's lists want `Resource Display preset – SPC` and the like. The master accepts the 4-byte packet of older firmware. Checked by `tools/behaviour_selftest.py`. |
 | **3.17.0** | **Own standby screen** (owner, 2026-12-05). The standby screen is `/Standby_ResourceDisp_1024x600.bmp`, with the shared `/StandbySplash_1024x600.bmp` as the fallback (`drawStandbySplash(tft, path)`, KerbalDisplayCommon 3.13.0). Requires KerbalDisplayCommon >= 3.13.0 |
 | **3.16.0** | **RST from the master** (`Preorder_Review.md` 7.3.2, §5). The shared RST line (pin 1, `KCM_I2C_RST_PIN`) and AUDIO_BUSY (pin 11) are `INPUT_PULLUP` (`kdcBoardInputsBegin()`, KerbalDisplayCommon 3.12.0). The master (v0.11.0) pulls RST low for 10 ms at its start-up and on MSTR RESET and never drives it high; on a pulse of 2 ms or more the panel starts its I2C target again as `setup()` does and redraws the current screen as for DISPLAY_RESET (`onRstPulse()`, `I2CSlave.ino`); in the boot hold it offers its packet again with INT asserted. No reboot: the Simpit link and the bar layout carry on. Requires KerbalDisplayCommon ≥ 3.12.0. |
 | **3.15.0** | **Demo follows the master's flag only, and keeps the vessel's layout; backlight dimming.** *Demo* (Hardware Inventory §8.8, §11 #11): Simpit is serviced in demo too (`simpit.update()` whenever `simpitConnected`) and `demoLifecycle()` takes only the scene from it, so the link stays up and the scene is known when demo ends. *Layout bug fixed:* demo's default bars used to be saved over the vessel's remembered layout. Entering demo (`enterDemoMode()`) now saves the vessel's layout while persistence is live, and leaving it (`leaveDemoMode()`) forgets the vessel name, so the next `VESSEL_NAME` recalls the vessel's own layout; then the flight scene is entered again or Standby is shown. *Backlight* (GitHub #47): the 4-byte BACKLIGHT frame from the master; the standby level on the Standby screen, the flight level otherwise, clamped to 5 % and ramped over 300 ms (KCM_Display 1.1.0, KCMk1_SystemConfig 1.3.0). Checked on the host by `tools/behaviour_selftest.py`. |

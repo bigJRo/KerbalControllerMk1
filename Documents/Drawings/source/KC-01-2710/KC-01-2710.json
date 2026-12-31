@@ -3,9 +3,9 @@
   "name": "KerbSKY Keyboard",
   "title": "KerbSKY Keyboard",
   "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-  "rev": "B",
+  "rev": "D",
   "board_version": "V1.0",
-  "date": "2026-12-25",
+  "date": "2026-12-30",
   "status": "DRAFT",
   "created_by": "J. Rostoker",
   "approved_by": "J. Kerman",
@@ -16,57 +16,77 @@
     "3": "RELEASED",
     "4": "RELEASED"
   },
-  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-24.pdf",
-  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.zip",
-  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.csv",
-  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-24.csv",
+  "sch_pdf": "SCH_KC-01-2711_Expansion_Keyboard_2026-12-30.pdf",
+  "gerber_zip": "Gerber_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.zip",
+  "bom_csv": "BOM_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.csv",
+  "pnp_csv": "PickAndPlace_KC-01-2712_Expansion_Keyboard_PCB_2026-12-30.csv",
   "sch_sheets": [
     {
-      "scale": 0.42,
+      "scale": 0.38,
       "rows": [
         [
           [
             {
               "page": 1,
               "crop": [
-                104,
-                22,
-                300,
-                155
+                655,
+                900,
+                862,
+                1042
               ],
               "label": "Keyboard connector (CN1)"
             },
             {
               "page": 1,
               "crop": [
-                325,
-                28,
-                362,
-                90
+                875,
+                908,
+                928,
+                975
               ],
-              "label": "5 V bulk capacitor (C1)"
+              "label": "5 V bulk capacitor (C33)"
             },
             {
               "page": 1,
               "crop": [
-                100,
-                186,
-                405,
-                380
+                905,
+                918,
+                1202,
+                1114
               ],
-              "label": "Encoder (SW26) with pull-ups to 3V3 and RC filters"
+              "label": "Encoder (SW33) with pull-ups to 3V3 and RC filters",
+              "masks": [
+                [
+                  905,
+                  918,
+                  935,
+                  950
+                ],
+                [
+                  1160,
+                  1046,
+                  1202,
+                  1114
+                ],
+                [
+                  1100,
+                  1100,
+                  1202,
+                  1114
+                ]
+              ]
             }
           ],
           [
             {
               "page": 1,
               "crop": [
-                470,
-                14,
-                1072,
-                378
+                495,
+                15,
+                1170,
+                375
               ],
-              "label": "Key matrix (SW1–SW25, D1–D25)"
+              "label": "Key matrix (SW1–SW32, D1–D32), 4 rows × 8 columns"
             }
           ]
         ]
@@ -80,12 +100,12 @@
             {
               "page": 1,
               "crop": [
-                70,
-                377,
-                1110,
-                707
+                365,
+                430,
+                1325,
+                875
               ],
-              "label": "Key LEDs (LED1–LED25) and their decoupling (C2–C26)"
+              "label": "Key LEDs (LED1–LED32) and their decoupling (C1–C32)"
             }
           ]
         ]
@@ -125,7 +145,7 @@
       "copper": "1 oz",
       "color": "#c0392b",
       "notes": [
-        "The key switches solder to this side; the 5V pour fills the open area."
+        "The key switches solder to this side; the 5V pour fills the open area and feeds the key LEDs and C33."
       ]
     },
     {
@@ -136,7 +156,7 @@
       "copper": "1 oz",
       "color": "#2e5fa8",
       "notes": [
-        "Component side: all SMT parts and the reverse-mounted LEDs over their cutouts."
+        "Component side: all SMT parts and the reverse-mounted LEDs over their cutouts; the GND pour fills the open area."
       ]
     }
   ],
@@ -155,12 +175,12 @@
   "pwb_callouts": [
     {
       "at": [
-        73.5,
-        -78.6
+        121.5,
+        -77.0
       ],
-      "dx": 12,
-      "dy": 40,
-      "text": "25× LED cutout 3.60 × 3.20, R0.40 corners, routed",
+      "dx": 18,
+      "dy": 36,
+      "text": "32× LED cutout 3.60 × 3.20, R0.40 corners, routed",
       "sub": "LED pads 0.10 from the cutout edge by design (note 8)"
     }
   ],
@@ -172,21 +192,21 @@
     "5. Dimensions in mm. Tolerances unless noted: outline ±0.2, finished holes ±0.08.",
     "6. Fabricate from the Gerber and drill files of the same revision as this drawing.",
     "7. Minimum trace width 0.20 mm. Smallest hole Ø0.30 (vias) on Ø0.61 pads: 0.15 mm annular ring.",
-    "8. 25 routed LED cutouts, 3.60 × 3.20 mm. The LED pads sit 0.10 mm from the cutout edge by design (SK6812MINI-EA reverse mount); keep the pads full size.",
+    "8. 32 routed LED cutouts, 3.60 × 3.20 mm. The LED pads sit 0.10 mm from the cutout edge by design (SK6812MINI-EA reverse mount); keep the pads full size.",
     "9. The 6 plated mounting holes (M1–M6) are not connected to any net; keep them isolated on both layers.",
     "10. No controlled impedance, slots (other than the LED cutouts), castellations, edge plating or gold fingers."
   ],
   "bom_notes": [
     "1. INSTALLED BY: JLCPCB = fitted by the JLCPCB assemblers (SMT and through-hole) before delivery; After delivery = fitted by the builder.",
     "2. PROCESS gives the assembly process and the side the part is on.",
-    "3. The key switches (SW1–SW25) are self-sourced and soldered after delivery; they are not in the EasyEDA BOM.",
+    "3. The key switches (SW1–SW32) are self-sourced and soldered after delivery; they are not in the EasyEDA BOM.",
     "4. The keycaps (90000001) are fitted at module level, see KC-01-2710.",
     "5. Substitutes need the approval of the design authority."
   ],
   "bom_extra": [
     {
-      "designators": "SW1–SW25",
-      "qty": 25,
+      "designators": "SW1–SW32",
+      "qty": 32,
       "value": "-",
       "pkg": "THT",
       "desc": "Key switch, Kailh Choc V1 White, clicky, low profile",
@@ -201,7 +221,7 @@
   "assembler": "JLCPCB",
   "after_delivery": [],
   "place_polarised": [
-    "C1",
+    "C33",
     "D1",
     "D2",
     "D3",
@@ -226,12 +246,19 @@
     "D22",
     "D23",
     "D24",
-    "D25"
+    "D25",
+    "D26",
+    "D27",
+    "D28",
+    "D29",
+    "D30",
+    "D31",
+    "D32"
   ],
   "place_notes": [
-    "1. All SMT parts and CN1 are on the bottom side. The key switches SW1–SW25 and the encoder SW26 are the only top-side parts.",
+    "1. All SMT parts and CN1 are on the bottom side. The key switches SW1–SW32 and the encoder SW33 are the only top-side parts.",
     "2. The bottom view is drawn as seen holding the board bottom side up (flipped left to right), so the datum is at the top right.",
-    "3. Red dot = pin 1: every LED and CN1, the cathode of each diode D1–D25, and the + terminal of C1. These match the silkscreen marks.",
+    "3. Red dot = pin 1: every LED and CN1, the cathode of each diode D1–D32, and the + terminal of C33. These match the silkscreen marks.",
     "4. The LEDs mount reverse, body through the cutout, so they light the switch from below.",
     "5. Part centres, rotations and part numbers are in the placement table (last sheet), measured from the datum (top view)."
   ],
@@ -240,7 +267,7 @@
     "dx": 14,
     "dy": 14
   },
-  "assy_pdf": "Fusion_KC-01-2710_Expansion_Keyboard_2026-12-24.pdf",
+  "assy_pdf": "Views_KC-01-2710_KerbSKY_Keyboard_2026-12-30.pdf",
   "doc_title": {
     "0": "KerbSKY Keyboard Complete"
   },
@@ -249,93 +276,66 @@
   },
   "assy_sheets": [
     {
-      "scale": 1.25,
+      "scale": 1.0,
       "notes": true,
       "views": [
         {
           "page": 1,
           "src": [
-            100.8,
-            36.4,
-            143.2,
-            138.3
+            9,
+            9,
+            51.33,
+            123
           ],
           "at": [
-            18.0,
-            38.6
+            22.0,
+            46.0
           ],
           "label": "LEFT VIEW"
         },
         {
           "page": 1,
           "src": [
-            213.1,
-            36.4,
-            362.2,
-            138.3
+            74.33,
+            9,
+            256.3,
+            123
           ],
           "at": [
-            74.0,
-            38.6
+            80.0,
+            46.0
           ],
           "label": "TOP VIEW"
         },
         {
           "page": 1,
           "src": [
-            213.1,
-            177.1,
-            362.2,
-            219.4
+            279.3,
+            9,
+            461.28,
+            51.33
           ],
           "at": [
-            74.0,
-            172.0
+            80.0,
+            170.0
           ],
-          "label": "FRONT VIEW",
-          "label_y": 200.5
+          "label": "FRONT VIEW"
         },
         {
           "page": 1,
           "src": [
-            27.0,
-            137.0,
-            141.0,
-            279.0
+            484.28,
+            9,
+            690.24,
+            130.08
           ],
           "at": [
-            266.0,
-            46.0
+            272.0,
+            52.0
           ],
-          "k": 1.2,
+          "k": 0.62,
           "label": "ISOMETRIC VIEW",
-          "sublabel": "Not to scale",
-          "clip": [
-            [
-              27,
-              137
-            ],
-            [
-              124,
-              137
-            ],
-            [
-              124,
-              138.6
-            ],
-            [
-              141,
-              138.6
-            ],
-            [
-              141,
-              279
-            ],
-            [
-              27,
-              279
-            ]
-          ]
+          "sublabel": "Not to scale"
         }
       ]
     },
@@ -344,18 +344,64 @@
       "parts_list": true,
       "views": [
         {
-          "page": 2,
+          "page": 1,
           "src": [
-            77.0,
-            96.0,
-            321.0,
-            229.0
+            484.28,
+            9,
+            690.24,
+            130.08
           ],
           "at": [
-            88.0,
-            92.0
+            110.0,
+            100.0
           ],
-          "k": 1.0
+          "k": 1.0,
+          "balloons": [
+            {
+              "at": [
+                526.46,
+                80.16
+              ],
+              "c": [
+                506,
+                100
+              ],
+              "text": "1"
+            },
+            {
+              "at": [
+                503.48,
+                54.89
+              ],
+              "c": [
+                486,
+                68
+              ],
+              "text": "2"
+            },
+            {
+              "at": [
+                553.33,
+                19.58
+              ],
+              "c": [
+                531.33,
+                5.579999999999998
+              ],
+              "text": "3"
+            },
+            {
+              "at": [
+                666.68,
+                55.06
+              ],
+              "c": [
+                683,
+                40
+              ],
+              "text": "4"
+            }
+          ]
         }
       ]
     }
@@ -368,37 +414,37 @@
       "desc": "Custom PWB; Mfr: JLCPCB"
     },
     {
-      "qty": 25,
+      "qty": 32,
       "pn": "CPG135001D03",
       "name": "PG1350 Choc V1",
       "desc": "Kailh Choc V1 Low Profile Switches, White - Clicky - Operation force 50±10gf, tactile force 60±10gf - nylon bottom/PC top, POM stem"
     },
     {
-      "qty": 25,
+      "qty": 32,
       "pn": "90000001",
       "name": "Keycap - MBK, custom legend",
-      "desc": "MBK low-profile keycap for Kailh Choc V1 with a custom legend for its key position (FKcaps); legends per Expansion Module spec §7 and E-17"
+      "desc": "MBK low-profile keycap for Kailh Choc V1 with a custom legend for its key position (FKcaps); legends per Expansion Module spec §7 and E-47"
     },
     {
       "qty": 1,
       "pn": "B0DTZ1ZWLK",
       "name": "Knob - Rotary Encoder",
-      "desc": "Knob for the encoder SW26, 15 mm diameter × 15 mm high, 6 mm shaft (Amazon ASIN)"
+      "desc": "Knob for the encoder SW33, 15 mm diameter × 15 mm high, 6 mm shaft (Amazon ASIN)"
     }
   ],
   "assy_notes": [
-    "1. Item 1 is the KC-01-2712 card as assembled by JLCPCB to KC-01-2711 to KC-01-2714, encoder SW26 included.",
-    "2. Solder the key switches (item 2) into SW1–SW25 on the top of the card after delivery; the LEDs light them through the cutouts.",
-    "3. Fit a keycap (item 3, 90000001) to each switch in its legend position. The views show a placeholder key top.",
-    "4. Push the knob (item 4) onto the shaft of SW26.",
+    "1. Item 1 is the KC-01-2712 card as assembled by JLCPCB to KC-01-2711 to KC-01-2714, encoder SW33 included.",
+    "2. Solder the key switches (item 2) into SW1–SW32 on the top of the card after delivery; the LEDs light them through the cutouts.",
+    "3. Fit a keycap (item 3, 90000001) to each switch in its legend position (Expansion Module spec §7). The views show the model's key top.",
+    "4. Push the knob (item 4) onto the shaft of SW33.",
     "5. The card is mounted to the enclosure by its six holes; standoffs and screws are on the module's mechanical assembly drawing.",
-    "6. Orthographic views at 5:4 on A3; isometric views not to scale. Parts list on sheet 2."
+    "6. Views from the owner's KerbSKY Complete model (2026-12-30, 14:27). Orthographic views at 1:1 on A3; isometric views not to scale. Parts list on sheet 2."
   ],
   "doc_rev": {
-    "0": "B"
+    "0": "D"
   },
   "doc_date": {
-    "0": "2026-12-25"
+    "0": "2026-12-30"
   },
   "revisions": [
     [
@@ -417,6 +463,18 @@
       "B",
       "Renamed KerbSKY Keyboard (was Expansion Keyboard); no design change",
       "2026-12-25",
+      "J. Kerman"
+    ],
+    [
+      "C",
+      "4 × 8 keys (SW1–SW32), 180 × 112; CN1 re-pinned",
+      "2026-12-29",
+      "J. Kerman"
+    ],
+    [
+      "D",
+      "Keys in three blocks, 5 mm gaps; encoder SW33 over the gap",
+      "2026-12-30",
       "J. Kerman"
     ]
   ],
@@ -439,7 +497,22 @@
         "Renamed KerbSKY Keyboard Complete; item 1 renamed",
         "2026-12-25",
         "J. Kerman"
+      ],
+      [
+        "C",
+        "Rev C card: 32 keys, encoder SW33; views from the 2026-12-28 model",
+        "2026-12-29",
+        "J. Kerman"
+      ],
+      [
+        "D",
+        "Rev D card: block gaps, encoder moved; views from the 2026-12-30 model",
+        "2026-12-30",
+        "J. Kerman"
       ]
     ]
-  }
+  },
+  "pwb_scale": 1.25,
+  "layer_scale": 1.5,
+  "place_scale": 1.5
 }

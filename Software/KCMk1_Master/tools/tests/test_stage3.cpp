@@ -1,6 +1,6 @@
 // Stage 3 selftest: switches and interlocks — Switch Groups 1 and 2 (first read, flips,
 // what reaches KSP), SWITCH ERR and its exceptions, demo and debug, the mode selector,
-// ENGINE SAFE / ARM with the lever, A/P INHIB, ABORT and STAGE, MSTR RESET, DISP CLR,
+// ENGINE SAFE / ARM with the lever, A/P INHIB, ABORT and STAGE, MSTR RST, DISPL CLR,
 // LTG TEST, a watchdog restart in flight, the console.
 #include "harness.h"
 #include "switches.h"
@@ -274,7 +274,7 @@ static int carrierResets(const CarrierSim &c) {
 }
 
 static void testMomentary(Bench &b) {
-  printf("switches: MSTR RESET, DISP CLR, LTG TEST\n");
+  printf("switches: MSTR RST, DISPL CLR, LTG TEST\n");
   boot3(b, 0, 0);
   interlockOnDrop(recordDrop); g_drops.clear();
   ModuleSim &f = b.m(MOD_FUNCTION);
@@ -284,10 +284,10 @@ static void testMomentary(Bench &b) {
   f.press(SG1_MSTR); f.release(SG1_MSTR); runFor(30);   // a flick between two reads
   { int lows = 0, highs = 0;
     for (auto &w : stubPins().writes) if (w.first == PIN_RST) { if (w.second == LOW) lows++; else highs++; }
-    CHECK(lows == 1 && highs == 0 && stubPins().mode[PIN_RST] == INPUT, "MSTR RESET: one RST pulse, then released"); }
+    CHECK(lows == 1 && highs == 0 && stubPins().mode[PIN_RST] == INPUT, "MSTR RST: one RST pulse, then released"); }
   bool all = true, active = true;
   for (auto &m : b.mods) { if (m.countCmd(KMC_CMD_RESET) != 1) all = false; if (m.life != KMC_STATUS_ACTIVE) active = false; }
-  CHECK(all && active, "MSTR RESET: CMD_RESET to every module, which stay ACTIVE in flight");
+  CHECK(all && active, "MSTR RST: CMD_RESET to every module, which stay ACTIVE in flight");
   CHECK(carrierResets(b.rig.ann) == 1 && carrierResets(b.rig.id1) == 1 && carrierResets(b.rig.id2) == 1 &&
         carrierResets(b.rig.res) == 1, "DISPLAY_RESET to the four displays, once");
   CHECK(drops(DROP_MSTR_RESET) == 1, "autopilots and HOLD off");
@@ -301,9 +301,9 @@ static void testMomentary(Bench &b) {
   stubPins().writes.clear();
   f.press(SG1_DISP); runFor(150); f.release(SG1_DISP); runFor(150);
   { bool rst = false; for (auto &w : stubPins().writes) if (w.first == PIN_RST) rst = true;
-    CHECK(!rst, "DISP CLR: no RST pulse (the I2C DISPLAY_RESET only)"); }
-  CHECK(b.m(MOD_GPWS).value == 0 && b.m(MOD_PREWARP).value == 0, "DISP CLR: GPWS and Pre-Warp to 0");
-  CHECK(carrierResets(b.rig.ann) == 3 && carrierResets(b.rig.res) == 3, "DISP CLR: displays reset (third reset)");
+    CHECK(!rst, "DISPL CLR: no RST pulse (the I2C DISPLAY_RESET only)"); }
+  CHECK(b.m(MOD_GPWS).value == 0 && b.m(MOD_PREWARP).value == 0, "DISPL CLR: GPWS and Pre-Warp to 0");
+  CHECK(carrierResets(b.rig.ann) == 3 && carrierResets(b.rig.res) == 3, "DISPL CLR: displays reset (third reset)");
   for (auto &m : b.mods) m.cmds.clear();
   f.press(SG1_LTG); runFor(150);
   all = true; for (auto &m : b.mods) if (m.countCmd(KMC_CMD_BULB_TEST) != 1 || m.cmds[0][1] != 1) all = false;

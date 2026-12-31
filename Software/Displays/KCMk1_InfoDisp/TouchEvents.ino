@@ -219,7 +219,7 @@ void processTouchEvents() {
         case SB_LNDG_BTN:
           target = screen_LNDG;           // primary = powered descent (DESC)
           break;
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_HAS_AP_CONSOLES
         case SB_AP_BTN:
           // The console of the autopilot that is flying, if one is (1.24.0: the ladder
           // no longer goes there itself); otherwise the console for the situation.
@@ -278,8 +278,8 @@ void processTouchEvents() {
           // the expansion frees key 6 for it.
           target = (activeScreen == screen_TGT)  ? screen_DOCK
                  : (activeScreen == screen_DOCK) ? screen_NAV
-#if INFO_DISP_IS_MISSION_UNIT
-                 : (activeScreen == screen_NAV)  ? screen_MAP
+#if INFO_DISP_IS_MISSION_UNIT && !INFO_DISP_MAP_ON_KEY6
+                 : (activeScreen == screen_NAV)  ? screen_MAP   // on key 6 with the expansion (E-16)
 #endif
                  : screen_TGT;
           doSwitch = true;
@@ -288,7 +288,7 @@ void processTouchEvents() {
           target = (activeScreen == screen_LNDGRE) ? screen_LNDG : screen_LNDGRE;
           doSwitch = true;
           break;
-#if INFO_DISP_IS_MISSION_UNIT
+#if INFO_DISP_HAS_AP_CONSOLES
         case SB_AP_BTN:
           // The autopilot consoles, filtered by vessel type (apConsoleNext).
           target   = apConsoleNext(activeScreen);

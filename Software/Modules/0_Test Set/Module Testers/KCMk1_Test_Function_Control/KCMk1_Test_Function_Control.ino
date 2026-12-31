@@ -47,8 +47,8 @@ static const KtcWalk WALK = { 12, BUTTONS, ktcDecodeKbc24, 0xFFFFFF, 50, 3, ktcD
 
 // Switch Group: one bit per switch, 1 = the ON position.
 static const KtcWalkItem SWITCHES[] = {
-    { "MSTR", 16, nullptr, false, "Release MSTR to OPER", "Hold MSTR at RESET" },   // momentary
-    { "DISP", 17, nullptr, false, "Release DISP to OPER", "Hold DISP at CLR" },   // momentary
+    { "MSTR", 16, nullptr, false, "Release MSTR to OPER", "Hold MSTR at RST" },   // momentary
+    { "DISPL", 17, nullptr, false, "Release DISPL to OPER", "Hold DISPL at CLR" },   // momentary
     { "SCE", 18, nullptr, false, "Return SCE to NORM", "Set SCE to AUX" },
     { "UPTLM", 19, nullptr, false, "Return UPTLM to INHIB", "Set UPTLM to XMIT" },
     { "LTG", 20, nullptr, false, "Release LTG to NORM", "Hold LTG at TEST" },   // momentary

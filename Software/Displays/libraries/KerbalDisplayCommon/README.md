@@ -2,7 +2,7 @@
 
 # KerbalDisplayCommon
 
-**Kerbal Controller Mk1 — Shared Display Library** · v3.13.0
+**Kerbal Controller Mk1 — Shared Display Library** · v3.14.0
 UI toolkit for LT7683 (RA8876-compatible) touchscreen display panels used in KSP controller builds.
 Part of the KCMk1 controller system.
 
@@ -231,6 +231,18 @@ void thresholdColor(float value,
 
 `drawVerticalText(tft, x0, y0, w, h, font, text, color, backColor)` — draws a string one character per line within a rectangle, creating a vertical label strip. Characters are centred horizontally within `w` and the full strip is centred vertically within `h`. The strip is filled with `backColor` before drawing. Used where text rotation is needed since the display controller has no native rotation support.
 
+### Shared Flight Rules (3.14.0)
+
+Header-only (`static inline`), so a display and the expansion compute them the same way:
+
+| Function | What |
+|---|---|
+| `kdcReCorridor(body, surfaceVel)` | The re-entry corridor at a speed: `dangerLine` and `safeTop` (m), from the body's `flyHigh` and `reentryAlt` scaled by the speed against orbital (×1 to ×1.7), `safeTop` capped at 0.92 of low space. The Information Display's LNDG re-entry screen and the expansion's P22 |
+| `kdcRePeRegime(corridor, pe)` | 0 DANGER, 1 SAFE, 2 AEROBRAKE, 3 NO RE-ENTRY for a periapsis |
+| `kdcDynPressure(rho, v)` | ½ ρ v², Pa |
+| `kdcChuteSafeSpeed(maxQ, rho)` | √(2 maxQ / ρ): the speed at which q reaches a chute's limit (1e6 in near vacuum) |
+| `kdcChuteEnvelope(inAtmo, rho, v)` | `KDC_CHUTE_OFF`, `_RED` (no chute), `_YELLOW` (drogue only), `_GREEN` (mains safe) against `KCM_CHUTE_MAIN_MAX_Q` and `KCM_CHUTE_DROGUE_MAX_Q` (`KCMk1_SystemConfig.h`). The Annunciator's CHUTE ENV, the expansion's P22 TERMINAL bands and its CHUTE FAST caution |
+
 ### Navball Markers
 
 KSP-style attitude-reticle markers used by the InfoDisp EADI and the MNVR / DOCK / TGT reticle screens. Each takes `(tft, cx, cy, r, color)` — `cx,cy` is the marker centre, `r` the ring radius; all sub-elements (stroke width, dot, spokes) scale from `r` so the marker stays proportional at any size. Colour is the caller's choice (green for velocity/prograde, blue for maneuver, etc.).
@@ -304,7 +316,7 @@ The pointer fields `soiName`, `dispName`, `image`, and `cond` point into static 
 
 `disconnectUSB()` — shuts down and resets the USB1 controller. Call immediately before `executeReboot()` for a clean USB re-enumeration on the host.
 
-`kdcBoardInputsBegin()` — `INPUT_PULLUP` on RST (pin 1) and AUDIO_BUSY (pin 11), and a CHANGE interrupt on RST. Call from `setup()` before the I2C target starts. The master's RST is open drain: it pulls the line low for 10 ms at its start-up and on MSTR RESET and never drives it high, so the displays' pull-ups are what hold it high.
+`kdcBoardInputsBegin()` — `INPUT_PULLUP` on RST (pin 1) and AUDIO_BUSY (pin 11), and a CHANGE interrupt on RST. Call from `setup()` before the I2C target starts. The master's RST is open drain: it pulls the line low for 10 ms at its start-up and on MSTR RST and never drives it high, so the displays' pull-ups are what hold it high.
 
 `kdcRstPulseTaken()` — true once for each low pulse on RST at least `KDC_RST_MIN_US` (2 ms) long; shorter glitches are ignored. Poll it from `loop()`; the three 7" sketches restart their I2C target and redraw, as for DISPLAY_RESET (no reboot).
 
@@ -375,6 +387,7 @@ All colours are RGB565 format with `TFT_` prefix, defined in `KerbalDisplayCommo
 
 | Version | Notes |
 |---------|-------|
+| **3.14.0** | **Shared flight rules.** The re-entry corridor (`kdcReCorridor`, `kdcRePeRegime`, and `struct ReCorridor`, moved from the Information Display) and the chute envelope (`kdcDynPressure`, `kdcChuteSafeSpeed`, `kdcChuteEnvelope`, moved from the Annunciator), so the expansion's page graphics (0.9.0) use the same math (owner, 2026-12-27). Used by Annunciator 3.12.1, Information Display 1.29.1 and expansion 0.9.0 |
 | **3.13.0** | **Per-display standby screens.** `drawStandbySplash(tft, path)` draws the display's own standby BMP and falls back to the shared `/StandbySplash_1024x600.bmp` (owner, 2026-12-05). Used by Annunciator 3.12.0, Information Display 1.21.0 and Resource Display 3.17.0 |
 | **3.12.0** | **Board inputs: RST and AUDIO_BUSY** (`Preorder_Review.md` 7.3.2, §5). `kdcBoardInputsBegin()` gives the 7" driver's RST input from the master (pin 1) and the DFPlayer's AUDIO_BUSY (pin 11) `INPUT_PULLUP`, and watches RST with an interrupt; `kdcRstPulseTaken()` reports each low pulse of at least `KDC_RST_MIN_US` (2 ms) once, for the sketch's loop to act on. The master drives RST open drain from master v0.11.0 (low 10 ms, then released). |
 | **3.11.1** | **U+00B2 SUPERSCRIPT TWO in all ten Roboto Black sizes** (issue #57). `0xB2` was a zero-size entry inside index2, so the units of the Info Display's Orbital Autopilot ACCEL readout and the Annunciator's SURF. GRAVITY row rendered as `m/s`. `fonts_ili/add_superscript2.py` builds it from each size's own `2` (see the font notes above); all 151 other glyphs per font verified unchanged. `KerbalDisplayCommon.h` now carries the version `library.properties` does: it still said 3.10.0 after 3.11.0 shipped (issue #64). |

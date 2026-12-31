@@ -91,7 +91,7 @@ void     moduleSetLed(ModId id, uint8_t button, uint8_t state);   // KMC_LED_*
 uint8_t  moduleLed(ModId id, uint8_t button);
 void     moduleSetAllLeds(ModId id, uint8_t state);
 void     moduleBulbTest(bool on);
-void     moduleResetAll();                      // CMD_RESET to every module (MSTR RESET)
+void     moduleResetAll();                      // CMD_RESET to every module (MSTR RST)
 void     moduleRequestRead(ModId id);           // read it on the next pass
 
 // Inputs, whatever the lifecycle (see above). moduleInputs() is false while the levels

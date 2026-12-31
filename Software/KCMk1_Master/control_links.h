@@ -37,7 +37,7 @@ static const uint8_t KSP_TYPE_PLANE   = 8;
    OTHER AP. Rover steering / wheels are a separate channel and are not arbitrated.
    Only the burn executor may warp, and never while another owner holds either resource.
 ****************************************************************************************/
-enum ApOwner : uint8_t { AP_OWNER_NONE = 0, AP_OWNER_ASCENT, AP_OWNER_HOLD, AP_OWNER_BURN, AP_OWNER_LANDING };
+enum ApOwner : uint8_t { AP_OWNER_NONE = 0, AP_OWNER_ASCENT, AP_OWNER_HOLD, AP_OWNER_BURN, AP_OWNER_LANDING, AP_OWNER_POINT };
 void    arbInit();
 void    arbTakeAttitude(uint8_t owner);
 void    arbTakeThrottle(uint8_t owner);
@@ -66,5 +66,8 @@ float   aeAccel();                                  // m/s² (0 if unknown)
 uint8_t aeSource();
 float   aeBurnDuration(float dv);                   // s (0 if unknown)
 float   aeStageDv();
+float   aeFeltAccel();                              // m/s², felt g × 9.81 (the flameout check, 0.20.0)
+bool    aeInAtmo();
+bool    aeFeltFresh();                  // a g-force reading within 1 s (0.20.0)
 
 #endif  // CONTROL_LINKS_H

@@ -24,6 +24,8 @@ import kc_printed as kp                                            # noqa: E402
 
 K1, K2 = 0.5, 0.6          # sheet 1 (all views) and sheet 2 (holes) scales
 DATE = "2026-12-25"
+NEW = "2026-12-29"     # Cover B, Base B, Back D: the 32-key panel (owner's model of 2026-12-29)
+COVER_C = "2026-12-30"  # Cover C: key blocks with 5 mm gaps, encoder moved (owner's model of 2026-12-30 14:27; E-49)
 
 COMMON_NOTE = ("The model {step} is the master for all geometry; dimensions here are for inspection. "
                "General tolerance: the print service's standard for MJF (about ±0.3 mm).")
@@ -103,13 +105,13 @@ def sheet2(d, P, shape, m, hpdf):
     if d == "1":                                        # Cover
         screws = kp.pick(hs, 3.8, depth=37.0)
         flange = kp.pick(hs, 3.8, depth=5.0)
-        enc = kp.pick(hs, 7.6)
-        assert (len(screws), len(flange), len(enc)) == (9, 8, 1)
+        enc = kp.pick(hs, 7.5)
+        assert (len(screws), len(flange), len(enc)) == (8, 8, 1)
         groups = [
             ("A", [ends(h, 37.0) for h in screws],
-             lambda p: "Ø3.80 THRU, CBORE Ø9.0 × 3.0" if abs(p[0]) + abs(p[1]) < 1 else "Ø3.80 THRU, CBORE Ø10.0 × 3.0", 1.9),
+             lambda p: "Ø3.80 THRU, CBORE Ø10.0 × 3.0", 1.9),
             ("B", [ends(h, 5.0) for h in flange], lambda p: "Ø3.80 THRU, CBORE Ø10.0 × 3.0", 1.9),
-            ("C", [ends(h, 40.0) for h in enc], lambda p: "Ø7.60 THRU (ENCODER)", 3.8),
+            ("C", [ends(h, 40.0) for h in enc], lambda p: "Ø7.50 THRU (ENCODER)", 3.75),
         ]
         keys = KEY_CENTRES
         ktags = [{"at": list(pg(p)), "r": 0.0, "text": f"K{i}", "size": 1.7}
@@ -118,30 +120,31 @@ def sheet2(d, P, shape, m, hpdf):
                  for i, p in enumerate(reading(pg, [(x, y, 40.0) for x, y in keys]), 1)]
         kcols = [["TAG", 10, "middle"], ["X", 16, "end"], ["Y", 16, "end"]]
         extra_tables += kp.split_table(krows, (276, 48), kcols, 13, gap=4,
-                                       title="KEY HOLES K1–K25: 18.50 × 17.50, R1.50 CORNERS, THRU")
+                                       title="KEY HOLES K1–K32: 18.50 × 17.50, R1.50 CORNERS, THRU")
         extra_tables.append({"at": [276, 122], "title": "DISPLAY WINDOW (CENTRE X 0.00, Y 55.50)",
                              "cols": [["FEATURE", 42, "start"], ["SIZE", 28, "middle"], ["DEPTH", 18, "middle"]],
-                             "rows": [["Bezel, raised from the face", "168.30 × 100.00", "2.0 high"],
-                                      ["Recess in the bezel", "160.30 × 92.00", "2.0 deep"],
-                                      ["Opening through the plate", "154.30 × 86.00", "THRU"]],
+                             "rows": [["Bezel, raised from the face", "174.30 × 106.00", "2.0 high"],
+                                      ["Recess in the bezel", "166.30 × 98.00", "2.0 deep"],
+                                      ["Opening through the plate", "158.30 × 90.00", "THRU"]],
                              "size": 2.3})
         extra_tables.append({"at": [276, 150], "title": "PANEL",
                              "cols": [["FEATURE", 42, "start"], ["SIZE", 46, "start"]],
                              "rows": [["Face plate", "3.0 thick (Z 37 to 40)"],
+                                      ["Encoder pocket (back)", "16.00 × 16.00 × 1.5, R0.50, at C1"],
                                       ["Side flanges", "8.0 thick, X ±100.00 to ±122.00"]],
                              "size": 2.3})
         extra = {"tags": ktags}
     elif d == "2":                                      # Base
         a = kp.pick(hs, 3.8, depth=20.0)
         bb = kp.pick(hs, 3.6, depth=6.0)
-        assert (len(a), len(bb)) == (17, 10)
+        assert (len(a), len(bb)) == (16, 10)
         groups = [("A", [ends(h, 0.0) for h in a], lambda p: "Ø3.80 THRU", 1.9),
                   ("B", [ends(h, 0.0) for h in bb], lambda p: "Ø3.60 THRU", 1.8)]
         extra = {}
     else:                                               # Back
         a = kp.pick(hs, 4.7, depth=10.0)
         bb = kp.pick(hs, 3.8, depth=8.0)
-        assert (len(a), len(bb)) == (9, 8)
+        assert (len(a), len(bb)) == (8, 8)
         groups = [("A", [ends(h, 0.0) for h in a], lambda p: "Ø4.70 × 10.0, INSERT", 2.35),
                   ("B", [ends(h, 0.0) for h in bb], lambda p: "Ø3.80 THRU", 1.9),
                   ("C", [(-75.0, -46.5, 22.0)], lambda p: "Ø25.0, FLATS 24.0, THRU", 12.5),
@@ -173,40 +176,43 @@ K3 = 1.0                   # sheet 3 (sections) scale
 # direction it is viewed in on the sheet 2 front view, and its sizes and callouts (model points).
 SECTIONS = {
     "1": [
-        {"key": "A", "cut": (1, 0.0, 1), "view": "front", "line": ((-122.0, 0.0, 40.0), (122.0, 0.0, 40.0)), "look": [0, -1],
-         "dims": [("h", (-105, 0, 40), (-95, 0, 40), -6, "10.0"), ("h", (-122, 0, 0), (-105, 0, 0), 6, "17.0"),
-                  ("v", (-122, 0, 0), (-122, 0, 8), -6, "8.0"), ("v", (122, 0, 0), (122, 0, 40), 8, "40.0"),
-                  ("v", (122, 0, 0), (122, 0, 42), 18, "42.0"), ("v", (-50, 0, 0), (-50, 0, 37), 0, "37.0")],
-         "callouts": [((-70, 0, 38.5), [8, -10], "FACE PLATE 3.0"),
-                      ((4.5, 0, 18), [14, -6], ["CENTRE BOSS Ø9.0, Z 0 TO 35.0,", "R2.0 FILLET TO THE PLATE"])]},
+        {"key": "A", "cut": (1, -7.75, 1), "view": "front", "line": ((-122.0, -7.75, 40.0), (122.0, -7.75, 40.0)), "look": [0, -1],
+         "dims": [("h", (-105, -7.75, 40), (-95, -7.75, 40), -6, "10.0"), ("h", (-122, -7.75, 0), (-105, -7.75, 0), 6, "17.0"),
+                  ("v", (-122, -7.75, 0), (-122, -7.75, 8), -6, "8.0"), ("v", (122, -7.75, 0), (122, -7.75, 40), 8, "40.0"),
+                  ("v", (122, -7.75, 0), (122, -7.75, 42), 18, "42.0"), ("v", (-50, -7.75, 0), (-50, -7.75, 37), 0, "37.0"),
+                  ("h", (57.5, -7.75, 37), (73.5, -7.75, 37), 10, "16.0")],
+         "callouts": [((-70, -7.75, 38.5), [8, -10], "FACE PLATE 3.0"),
+                      ((65.5, -7.75, 39.2), [24, -22], ["ENCODER HOLE C1 Ø7.5 THROUGH 1.5 OF PLATE;",
+                                                          "POCKET 16.0 × 16.0 × 1.5 DEEP BEHIND, R0.5 CORNERS"])]},
         {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 40.0), (0.0, -122.5, 40.0)), "look": [1, 0],
          "dims": [("h", (0, 122.5, 40), (0, 112.5, 40), -6, "10.0"), ("v", (0, -122.5, 0), (0, -122.5, 40), 8, "40.0"),
                   ("h", (0, -112.5, 0), (0, -122.5, 0), 6, "10.0")],
-         "callouts": [((0, 104.5, 41), [6, -14], "BEZEL 2.0 HIGH, 4.0 WIDE"),
-                      ((0, 98.5, 40), [40, -10], ["RECESS 2.0 DEEP,", "LIP 3.0 ROUND THE OPENING"]),
+         "callouts": [((0, 106.5, 41), [6, -14], "BEZEL 2.0 HIGH, 4.0 WIDE"),
+                      ((0, 102.5, 40), [40, -10], ["RECESS 2.0 DEEP,", "LIP 4.0 ROUND THE OPENING"]),
                       ((0, -45, 38.5), [8, -10], "KEY PLATE 3.0")]},
     ],
     "2": [
-        {"key": "A", "cut": (1, -101.5, 1), "view": "front", "line": ((-122.0, -101.5, 0.0), (122.0, -101.5, 0.0)), "look": [0, -1],
-         "dims": [("h", (-122, -101.5, 0), (-95, -101.5, 0), -6, "27.0"), ("v", (122, -101.5, -20), (122, -101.5, 0), 8, "20.0")],
-         "callouts": [((70, -101.5, -3), [10, 10], "TAB 6.0 THICK")]},
+        {"key": "A", "cut": (1, -106.5, 1), "view": "front", "line": ((-122.0, -106.5, 0.0), (122.0, -106.5, 0.0)), "look": [0, -1],
+         "dims": [("h", (-122, -106.5, 0), (-95, -106.5, 0), -6, "27.0"), ("v", (122, -106.5, -20), (122, -106.5, 0), 8, "20.0"),
+                  ("h", (-7.5, -106.5, 0), (7.5, -106.5, 0), -6, "15.0"), ("h", (78.5, -106.5, 0), (95, -106.5, 0), -6, "16.5")],
+         "callouts": [((81, -106.5, -3), [-8, 10], "TAB 6.0 THICK")]},
         {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 0.0), (0.0, -122.5, 0.0)), "look": [1, 0],
-         "dims": [("h", (0, 122.5, 0), (0, 112.5, 0), -6, "10.0"), ("h", (0, 5, 0), (0, -5, 0), -6, "10.0"),
-                  ("h", (0, -5, -6), (0, -17, -6), 6, "12.0"), ("h", (0, -94, -6), (0, -112.5, -6), 6, "18.5")],
-         "callouts": [((0, -11, -3), [14, -12], "TAB 6.0 THICK")]},
+         "dims": [("h", (0, 122.5, 0), (0, 112.5, 0), -6, "10.0"), ("h", (0, -7, 0), (0, -22, 0), -6, "15.0"),
+                  ("h", (0, -99, -6), (0, -112.5, -6), 6, "13.5")],
+         "callouts": [((0, -9, -3), [14, -12], "CENTRE PLATE 6.0 THICK"), ((0, -105, -3), [10, -12], "TAB 6.0 THICK")]},
         {"key": "C", "cut": (0, -88.6, 1), "view": "v:-1,0,0:0,-1,0", "line": ((-88.6, 122.5, 0.0), (-88.6, -122.5, 0.0)), "look": [1, 0],
-         "dims": [("h", (-88.6, 112.5, -6), (-88.6, 99.31, -6), 6, "13.19"), ("h", (-88.6, 16.31, -6), (-88.6, 5, -6), 6, "11.31"),
+         "dims": [("h", (-88.6, 112.5, -6), (-88.6, 99.31, -6), 6, "13.19"), ("h", (-88.6, 16.31, -6), (-88.6, -22, -6), 6, "38.31"),
                   ("h", (-88.6, 106.81, 0), (-88.6, 0, 0), -12, "106.81"), ("h", (-88.6, 8.81, 0), (-88.6, 0, 0), -6, "8.81"),
                   ("v", (-88.6, -122.5, -20), (-88.6, -122.5, 0), 8, "20.0")],
          "callouts": [((-88.6, 102, -3), [10, -27], "UPPER TAB 6.0 THICK, HOLE B1"),
-                      ((-88.6, 12.5, -3), [24, -27], "UPPER TAB 6.0 THICK, HOLE B3")]},
+                      ((-88.6, 13.5, -3), [24, -27], "CENTRE PLATE WING, HOLE B3")]},
     ],
     "3": [
         {"key": "A", "cut": (1, 0.0, 1), "view": "v:0,-1,0:-1,0,0", "line": ((122.0, 0.0, 0.0), (-122.0, 0.0, 0.0)), "look": [0, -1],
          "dims": [("h", (105, 0, 48), (95, 0, 48), 6, "10.0"), ("v", (-122, 0, 0), (-122, 0, 8), 6, "8.0"),
                   ("v", (-105, 0, 0), (-105, 0, 48), 14, "48.0"), ("h", (122, 0, 0), (105, 0, 0), -6, "17.0")],
          "callouts": [((-50, 0, 45), [8, 10], "BACK WALL 6.0"),
-                      ((-10, 0, 15), [128, -14], ["CENTRE BOSS Ø20.0, Z 0 TO 37.0,", "R5.0 FILLET TO THE BACK WALL, INSERT A5"])]},
+                      ((100, 0, 5), [-30, 14], "INSERT HOLE Ø4.7 × 10.0")]},
         {"key": "B", "cut": (0, -75.0, -1), "view": "v:1,0,0:0,-1,0", "line": ((-75.0, 122.5, 0.0), (-75.0, -122.5, 0.0)), "look": [1, 0],
          "dims": [("v", (-75, -122.5, 0), (-75, -122.5, 28), 8, "28.0"), ("v", (-75, 122.5, 0), (-75, 122.5, 48), -8, "48.0")],
          "callouts": [((-75, -105, 25), [10, 10], "CONNECTOR WALL 6.0 (Z 22 TO 28)"),
@@ -218,19 +224,19 @@ FEATURES = {
     "1": [["Walls", "10.0 all round; cavity 190.0 × 225.0 (X ±95.00, Y ±112.50), 37.0 deep (Z 0 to 37)"],
           ["Face plate", "3.0 (Z 37 to 40)"],
           ["Side flanges", "8.0 thick, 17.0 wide (X ±105.00 to ±122.00), Z 0 to 8"],
-          ["Centre boss", "Ø9.0, Z 0 to 35.0, R2.0 fillet to the plate; hole A5 through it"],
-          ["Display bezel", "168.30 × 100.00, 2.0 high (4.0 wide round the recess), corners R2.0"],
-          ["Display recess, opening", "Recess 160.30 × 92.00 × 2.0 deep; opening 154.30 × 86.00 (3.0 lip); corners R2.0"],
-          ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0; key holes R1.5"]],
+          ["Key holes", "32, 18.50 × 17.50, 4 × 8 on a 21.00 grid with 5.0 gaps: X −78.50 to −36.50 | −10.50 to 52.50 | 78.50; Y −29.00 to −92.00"],
+          ["Encoder", "Hole C1 Ø7.50 at X 65.50, Y −7.75, through 1.5 of plate; pocket 16.00 × 16.00 × 1.5 behind on C1 (Z 37 to 38.5), R0.5"],
+          ["Display bezel", "174.30 × 106.00, 2.0 high (4.0 wide round the recess), corners R2.0"],
+          ["Display recess, opening", "Recess 166.30 × 98.00 × 2.0 deep; opening 158.30 × 90.00 (4.0 lip); centre X 0.00, Y 55.50"],
+          ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0; bezel R2.0; key holes R1.5"]],
     "2": [["Outline", "244.0 × 245.0 × 20.0; outer corners R5.0"],
-          ["Walls", "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50); centre bar 10.0 (Y −5.00 to 5.00)"],
-          ["Openings", "Two, 190.0 × 107.5: Y 5.00 to 112.50 and −112.50 to −5.00; corners R2.0"],
-          ["Tabs", "Ten, 6.0 thick (Z −6 to 0), corners R2.0; holes B1 to B10 through them"],
-          ["Upper tabs", "Left X −95.00 to −81.10, right X 75.79 to 95.00; Y 5.00 to 16.31 and 99.31 to 112.50; holes B1 to B4 (section C–C)"],
-          ["Lower tabs", "15.0 wide at X 0.00 and ±69.50; Y −17.00 to −5.00 and −112.50 to −94.00"]],
+          ["Walls", "Sides 27.0 (X ±95.00 to ±122.00); ends 10.0 (Y ±112.50 to ±122.50)"],
+          ["Openings", "190.0 × 225.0 below Z −6; at the top face two, 190.0 wide: Y −7.00 to 112.50 and −112.50 to −22.00"],
+          ["Centre plate", "6.0 thick (Z −6 to 0), Y −22.00 to −7.00; wings to Y 16.31 at X −95.00 to −78.50 and 75.79 to 95.00; B3 to B7"],
+          ["Upper tabs", "6.0 thick, Y 99.31 to 112.50; left X −95.00 to −81.10, right X 75.79 to 95.00; holes B1, B2 (section C–C)"],
+          ["Lower tabs", "6.0 thick, Y −112.50 to −99.00: centre 15.0 wide (X ±7.50), corners X ±78.50 to ±95.00; holes B8 to B10; R2.0 fillets"]],
     "3": [["Flange", "244.0 × 245.0, 8.0 thick (Z 0 to 8)"],
           ["Shell", "210.0 × 245.0 (X ±105.00) to Z 48.0; walls 10.0, cavity 190.0 × 225.0, 42.0 deep; back wall 6.0"],
-          ["Centre boss", "Ø20.0, Z 0 to 37.0, R5.0 fillet to the back wall; insert hole A5 in it"],
           ["Connector step (outside)", "Recessed to Z 28.0 over X 45.00 to 105.00, Y −122.50 to −22.50"],
           ["Connector step (inside)", "Floor at Z 22.0 over X 35.00 to 95.00, Y −112.50 to −12.50; wall 6.0"],
           ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0"]],
@@ -261,7 +267,7 @@ def sheet3(d, m, spdf):
 
 
 def key_centres(shape):
-    """Centres of the 25 key holes: the inner wires of the face (Z 40) that are 18.5 × 17.5."""
+    """Centres of the 32 key holes: the inner wires of the face (Z 40) that are 18.5 × 17.5."""
     from OCP.BRepAdaptor import BRepAdaptor_Surface
     from OCP.BRepBndLib import BRepBndLib
     from OCP.BRepTools import BRepTools
@@ -321,18 +327,24 @@ def main():
         "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "revisions": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
-        "doc_rev": {"3": "C"},
-        "doc_date": {"3": "2026-12-26"},
-        "doc_revisions": {"3": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
+        "doc_rev": {"1": "C", "2": "B", "3": "D"},
+        "doc_date": {"1": COVER_C, "2": NEW, "3": NEW},
+        "doc_revisions": {"1": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
+                                ["B", "32 key holes; encoder moved, pocket behind; larger window; no centre boss", NEW, "J. Kerman"],
+                                ["C", "Key holes in three blocks, 5 mm gaps; encoder hole and pocket 8 mm left", COVER_C, "J. Kerman"]],
+                          "2": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
+                                ["B", "Centre bar now a 6.0 plate; tabs moved for the wider keyboard; no centre hole", NEW, "J. Kerman"]],
+                          "3": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
                                 ["B", "Hole D flats 21.2 to 21.5 apart, for the USB-C panel mount", DATE, "J. Kerman"],
-                                ["C", "Hole D Ø22.0 to Ø24.0, flats 21.5 to 22.0 apart", "2026-12-26", "J. Kerman"]]},
+                                ["C", "Hole D Ø22.0 to Ø24.0, flats 21.5 to 22.0 apart", "2026-12-26", "J. Kerman"],
+                                ["D", "Centre boss and insert A5 removed: eight inserts", NEW, "J. Kerman"]]},
         "view_docs": {},
     }
     for d, P in PARTS.items():
         shape = kp.load(os.path.join(HERE, P["step"]))
         if d == "1":
             KEY_CENTRES = key_centres(shape)
-            assert len(KEY_CENTRES) == 25, KEY_CENTRES
+            assert len(KEY_CENTRES) == 32, KEY_CENTRES
         base = P["step"][:10]
         vpdf, hpdf = f"{base}_Views.pdf", f"{base}_Holes.pdf"
         # views PDF: front, right and bottom with hidden lines; holes PDF: front and iso without
@@ -346,16 +358,17 @@ def main():
                        [("sec" + sec["key"], sec["view"], None, sec["cut"]) for sec in SECTIONS[d]])["views"]
         notes = [COMMON_NOTE.format(step=P["step"]), COVER_FINISH if d == "1" else BLACK]
         if d == "3":
-            notes.append("Inserts: nine McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), "
-                         "fitted by the print service, one in each hole A1 to A9: square to the mating face, flush to "
-                         "0.2 mm below it. They take the nine enclosure screws (KC-01-2000).")
+            notes.append("Inserts: eight McMaster 93365A132 brass heat-set inserts for 6-32 screws (Ø5.5 × 6.35 mm), "
+                         "fitted by the print service, one in each hole A1 to A8: square to the mating face, flush to "
+                         "0.2 mm below it. They take the eight enclosure screws (KC-01-2000).")
             notes.append("C and D are the rear connector holes: C the USB-C panel mount (Adafruit 4218), D the RJ45 "
                          "coupler (PENGLIN PL173), each through the 6.0 mm wall with two flats parallel to Y.")
         elif d == "1":
-            notes.append("A: the nine enclosure screws, heads in the counterbores; B: the stand screws. Key holes and "
-                         "display window per the tables; the encoder hole C takes the encoder shaft (no nut).")
+            notes.append("A: the eight enclosure screws, heads in the counterbores; B: the stand screws. Key holes and "
+                         "display window per the tables; the encoder hole C takes the encoder shaft (no nut), its body "
+                         "in the pocket behind.")
         else:
-            notes.append("A: the nine enclosure screws and the eight stand screws pass through; B: the board standoff "
+            notes.append("A: the eight enclosure screws and the eight stand screws pass through; B: the board standoff "
                          "screws, through the 6.0 mm tabs, heads from the back.")
         notes.append(VIEWS_NOTE)
         notes = [f"{i}. {n}" for i, n in enumerate(notes, 1)]

@@ -107,12 +107,10 @@ static const uint16_t RE_TMP_VS = 22;                   // row pitch (skin -> co
 
 // ── Chute deployment (dynamic pressure) ──────────────────────────────────────────────
 // Current dynamic pressure q = 0.5*rho*v^2 (Pa); 0 outside the atmosphere.
-static inline float _reDynPressure() { return 0.5f * state.airDensity * state.surfaceVel * state.surfaceVel; }
+static inline float _reDynPressure() { return kdcDynPressure(state.airDensity, state.surfaceVel); }
 // Altitude-corrected safe-deploy airspeed (m/s) for a chute with the given max q, at
 // the current air density. Huge (effectively "any speed") in near-vacuum.
-static inline float _reChuteSafeSpeed(float maxQ) {
-  return (state.airDensity > 1e-6f) ? sqrtf(2.0f * maxQ / state.airDensity) : 1.0e6f;
-}
+static inline float _reChuteSafeSpeed(float maxQ) { return kdcChuteSafeSpeed(maxQ, state.airDensity); }
 // Deploy-safety tier for a chute: 0 = safe (green), 1 = caution (yellow), 2 = rip (red).
 static inline uint8_t _reChuteTier(float maxQ) {
   float q = _reDynPressure();
@@ -125,32 +123,11 @@ static inline uint8_t _reChuteTier(float maxQ) {
 // declared in KCMk1_InfoDisp.h so the auto-prototype for this helper sees the type.
 // Not static: the mission context ladder reuses this to decide when a re-entry is
 // pending, so the rule and the screen agree on what counts as one by construction.
-ReCorridor _reCorridor() {
-  ReCorridor c; c.valid = false; c.dangerLine = c.safeTop = c.atmoTop = 0.0f;
-  float atmoTop = currentBody.lowSpace;
-  if (!currentBody.hasAtmo || atmoTop <= 0.0f) return c;
-  float flyHigh    = currentBody.flyHigh;
-  float reentryAlt = currentBody.reentryAlt;
-  float escV       = currentBody.escapeVelocity;
-  float vCirc      = (escV > 1.0f) ? escV / 1.41421356f : 1.0f;   // ~circular low-orbit speed
-  float vFac       = constrain(state.surfaceVel / vCirc, 1.0f, 1.7f);
-  c.dangerLine = flyHigh * vFac;
-  c.safeTop    = min(reentryAlt * vFac, 0.92f * atmoTop);
-  if (c.safeTop < c.dangerLine) c.safeTop = c.dangerLine;
-  c.atmoTop = atmoTop;
-  c.valid   = true;
-  return c;
-}
+ReCorridor _reCorridor() { return kdcReCorridor(currentBody, state.surfaceVel); }
 
 // Classify a periapsis (ASL) into a corridor regime: 0 danger, 1 safe, 2 aerobrake,
-// 3 no-reentry, -1 n/a. Colours chosen to match the tape zones.
-int8_t _rePeRegime(const ReCorridor &c, float pe) {
-  if (!c.valid) return -1;
-  if (pe >= c.atmoTop)    return 3;
-  if (pe >= c.safeTop)    return 2;
-  if (pe >= c.dangerLine) return 1;
-  return 0;
-}
+// 3 no-reentry, -1 n/a (KerbalDisplayCommon kdcRePeRegime). Colours match the tape zones.
+int8_t _rePeRegime(const ReCorridor &c, float pe) { return kdcRePeRegime(c, pe); }
 static uint16_t _reRegimeColor(int8_t r) {
   switch (r) {
     case 3:  return TFT_LIGHT_GREY;   // no re-entry

@@ -13,7 +13,7 @@
        the ascent, a planned or running burn, IAS / MACH, rover CRUISE / FOLLOW, the
        landing throttle modes. Attitude-only modes stay.
      - The A/P disconnect (rotation stick button) drops everything (A/P DISC); demo and
-       MSTR RESET drop everything silently.
+       MSTR RST drop everything silently.
      - Stick and lever input disconnect nothing (control_links.h).
      - While any is engaged: the Annunciator's AUTOPILOT is lit, the sticks are ignored
        (ksp_frame.h), and SWITCH ERR does not check SAS (the modules change it).

@@ -511,10 +511,12 @@ static void _navUpdateAutopilot(KCM_TFT &tft, float hdg) {
       case 2: { int h = (int)lroundf(state.hpHdg) % 360; if (h < 0) h += 360;
                 mode[1] = "HDG"; snprintf(val[1], 16, "%03d\xB0", h); } break;
       case 3: mode[1] = "NAV"; snprintf(val[1], 16, "BRG"); break;
+      case 4: mode[1] = "RWY"; snprintf(val[1], 16, "CL"); break;          // 1.34.0: LAND's centreline
     }
     switch (state.hpThrMode) {
       case 1: mode[2] = "IAS";  snprintf(val[2], 16, "%.0f m/s", state.hpIas); break;
       case 2: mode[2] = "MACH"; snprintf(val[2], 16, "%.2f", state.hpMach); break;
+      case 3: mode[2] = "TOGA"; snprintf(val[2], 16, "%.0f%%", state.hpCmdThrottle * 100.0f); break;   // 1.34.0
     }
   }
   String sig = on ? "1" : "0";

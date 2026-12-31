@@ -15,8 +15,8 @@
 // from the numbers, so the banner, the console and the Sys Info STATUS frame
 // (bytes 25–27, I2C spec §15.4) cannot disagree.
 #define KCM_MASTER_VERSION_MAJOR 0
-#define KCM_MASTER_VERSION_MINOR 14
-#define KCM_MASTER_VERSION_PATCH 0
+#define KCM_MASTER_VERSION_MINOR 26
+#define KCM_MASTER_VERSION_PATCH 1
 #define KCM_VERSION_STR_(x) #x
 #define KCM_VERSION_STR(x)  KCM_VERSION_STR_(x)
 #define KCM_MASTER_VERSION KCM_VERSION_STR(KCM_MASTER_VERSION_MAJOR) "." \
@@ -82,6 +82,12 @@ static const uint8_t SYNC_INFODISP    = 0xAE;
 static const uint8_t SYNC_SYSINFO     = 0xAF;
 static const uint8_t SYNC_EXPANSION   = 0xA4;   // its 14-byte status read (I2C spec §15.5)
 static const uint8_t EXP_STATUS_LEN   = 14;
+static const uint8_t SYNC_PANEL_STATE = 0xA3;   // panel-state frame to the expansion (I2C spec §15.5, checklists)
+static const uint8_t PANEL_STATE_LEN  = 21;
+static const uint8_t SYNC_VERSIONS    = 0xB5;   // the units' firmware versions to the expansion (V91; 0.19.0)
+static const uint8_t VERSIONS_LEN     = 19;
+static const uint8_t SYNC_OPTIONS     = 0xB6;   // DAP sets, POINTING and FINISH to the expansion (0.20.0)
+static const uint8_t OPTIONS_LEN      = 52;     // [A2, master, InfoDisp 1, InfoDisp 2, Annunciator, ResourceDisp, Sys Info: 3 bytes each, 0xFF unknown]
 static const uint8_t SYNC_BACKLIGHT   = 0xB8;   // BACKLIGHT frame to each 7" display (I2C spec §15.3)
 static const uint8_t BACKLIGHT_LEN    = 4;      // [0xB8, flight %, standby %, 0]
 
@@ -113,6 +119,16 @@ static const uint8_t BL_STANDBY_PCT   = 20;
 #endif
 static const uint32_t I2C_CLOCK_HZ    = KCM_I2C_100KHZ ? 100000 : 400000;
 
+// The Expansion Module (expansion spec §4.4, master 0.17.0). 1, the default: the EXT link
+// is built in, and the expansion is found at boot or later, or reported EXPANSION NONE, so
+// this build serves a controller with or without one. 0: a controller that will never have
+// one. Nothing of the link is built: Wire1 is not started, the EXT_INT lines are left as
+// inputs, no panel-state, summary or BACKLIGHT frame goes out, the boot line reads
+// EXPANSION NOT BUILT and the `ext` command says so. Build with -DKCM_EXPANSION=0.
+#ifndef KCM_EXPANSION
+#define KCM_EXPANSION 1
+#endif
+
 // The EXT clock, on its own flag: the Cat6 link to the expansion (expansion spec E-13)
 // is a different path from the BUS's ribbons. Build with -DKCM_EXT_100KHZ=1 to drop it.
 #ifndef KCM_EXT_100KHZ
@@ -126,7 +142,7 @@ static const uint32_t EXT_I2C_CLOCK_HZ = KCM_EXT_100KHZ ? 100000 : 400000;
 // RST (pin 2) to the four 7" displays (and the planned expansion), through R15 (47 ohm).
 // Each display reads it with INPUT_PULLUP, so the line idles high on their pull-ups and
 // the master never drives it high: it pulls it low for RST_PULSE_MS, then releases it by
-// making the pin an input again. Pulsed at start-up (boot step 1) and on MSTR RESET; a
+// making the pin an input again. Pulsed at start-up (boot step 1) and on MSTR RST; a
 // display restarts its I2C target and redraws on the pulse (Preorder_Review 7.3.2).
 static const uint32_t RST_PULSE_MS           = 10;
 static const uint32_t SIMPIT_RETRY_MS        = 2000;   // handshake retry while KSP is down

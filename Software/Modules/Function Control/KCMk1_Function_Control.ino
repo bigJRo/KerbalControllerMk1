@@ -44,8 +44,8 @@
  *
  *              Switch Group 1 — discrete inputs (no LED), reported in the
  *              button-event payload bytes for inputs 16-23:
- *                KBC index 16 → MSTR     (OPER / RESET)
- *                KBC index 17 → DISP     (OPER / CLR)
+ *                KBC index 16 → MSTR     (OPER / RST)
+ *                KBC index 17 → DISPL    (OPER / CLR)
  *                KBC index 18 → SCE      (NORM / AUX)
  *                KBC index 19 → UPTLM    (INHIB / XMIT)
  *                KBC index 20 → LTG      (NORM / TEST)

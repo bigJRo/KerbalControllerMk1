@@ -12,7 +12,7 @@
                   Master reads via KCM_I2C_BUS.requestFrom(I2C_SLAVE_ADDR, I2C_PACKET_SIZE).
                   Pin returns HIGH after the onRequest handler fires.
      RST pin    : pin 1, INPUT_PULLUP (KCM_I2C_RST_PIN), the master's shared reset line.
-                  A low pulse (10 ms, at the master's start-up and on MSTR RESET)
+                  A low pulse (10 ms, at the master's start-up and on MSTR RST)
                   restarts the I2C target and redraws (onRstPulse); no reboot.
 
    Outbound packet (InfoDisp -> Master), I2C_PACKET_SIZE = 10 bytes:
@@ -21,7 +21,9 @@
                  bit 0 = simpitConnected
                  bit 1 = flightScene
                  bit 2 = demoMode
-                 bits 3-7 reserved (0)
+                 bit 3 = auto -- no screen latched by hand (contextSwitchAllowed()): the
+                         screen is the display's own choice (1.29.0, for the checklists)
+                 bits 4-7 reserved (0)
      Byte 2  : activeScreen  -- current ScreenType enum value
      Byte 3  : apCmdSeq   -- Ascent-AP command sequence (0 = no command pending;
                             otherwise 1..255, unique per queued command). The master
@@ -66,11 +68,14 @@
      0xA7  36 bytes  rover      flags, reason, reasonAge, 8 floats
      0xA8  52 bytes  orbital    flags, mode, phase, reason, reasonAge, 11 floats
      0xA9  44 bytes  landing    flags, mode, entry, reason, reasonAge, accelSource, 9 floats
-     0xAA   9 bytes  summary    ascent, aircraft, rover, orbital, landing flags; landing
+     0xAA  10 bytes  summary    ascent, aircraft, rover, orbital, landing flags; landing
                                 mode; landing entry  (#83); control group 1–6 (an
-                                8-byte summary from an older master reads as group 1)
+                                8-byte summary from an older master reads as group 1);
+                                byte 9 the count of MARKs taken on the expansion, mod 256
+                                (master 0.15.0, E-22; a 9-byte summary reads as no change)
    The master pushes the full frame only for the console on screen (activeScreen, byte 2
-   of the outbound packet), and the summary every cycle to BOTH units, so the A/P key,
+   of the outbound packet), the aircraft frame to Information Display 1 too while an
+   aircraft mode is engaged (AIRCRAFT's targets, E-23), and the summary every cycle to BOTH units, so the A/P key,
    the ladder's return to an engaged console and POWERED DESCENT's VERT indicator stay
    live off the consoles. The summary lands in its own buffer from the ISR: the master
    writes it back to back with a full frame, which would otherwise overwrite it in the
@@ -102,11 +107,13 @@
 #define I2C_HA_STATUS_SYNC 0xA6
 #define I2C_RA_STATUS_SIZE 36   // inbound:  Master -> InfoDisp rover hold-mode status push
 #define I2C_RA_STATUS_SYNC 0xA7
-#define I2C_OB_STATUS_SIZE 52   // inbound:  Master -> InfoDisp orbital autopilot status push
+#define I2C_OB_STATUS_SIZE 52   // inbound:  Master -> InfoDisp orbital autopilot status push (the master's first 52 bytes)
+#define I2C_OB_STATUS_SIZE_FULL 60   // the whole frame, as the expansion gets it (master 0.18.0); the rest unused here
 #define I2C_OB_STATUS_SYNC 0xA8
 #define I2C_LD_STATUS_SIZE 44   // inbound:  Master -> InfoDisp landing autopilot status push
 #define I2C_LD_STATUS_SYNC 0xA9
-#define I2C_SUM_STATUS_SIZE 9   // inbound:  Master -> InfoDisp autopilot summary, every cycle, both units
+#define I2C_SUM_STATUS_SIZE 10  // inbound:  Master -> InfoDisp autopilot summary, every cycle, both units
+#define I2C_SUM_STATUS_9    9   //           the summary before byte 9 (the MARK count, master 0.15.0)
 #define I2C_SUM_STATUS_OLD  8   //           the 8-byte summary before byte 8 (control group) was added
 #define I2C_SUM_STATUS_SYNC 0xAA
 #define I2C_PUSH_MAX       64   // one buffer for every full status push; dispatched by sync byte
@@ -144,6 +151,7 @@ static void fillI2CPacketBuffer(uint8_t *buf) {
   if (simpitConnected) flags |= (1 << 0);
   if (flightScene)     flags |= (1 << 1);
   if (demoMode)        flags |= (1 << 2);
+  if (contextSwitchAllowed()) flags |= (1 << 3);
   buf[0] = I2C_SYNC_BYTE;
   buf[1] = flags;
   buf[2] = inputTestIsOpen() ? inputTestScreenId() : (uint8_t)activeScreen;   // 18 while the input test screen is up
@@ -179,6 +187,7 @@ static volatile uint8_t pushLen = 0;
 static volatile bool    pushReady = false;
 static volatile uint8_t sumBuf[I2C_SUM_STATUS_SIZE];   // the summary's own buffer (#83)
 static volatile bool    sumReady = false;
+static volatile uint8_t sumLen   = 0;                       // 8, 9 or 10: byte 9 only from master 0.15.0
 
 static void processI2CCommand(const uint8_t *cmd) {
   uint8_t controlByte = cmd[0];
@@ -324,9 +333,12 @@ static void onI2CReceive(int numBytes) {
     for (int i = 0; i < numBytes; i++) tmp[i] = KCM_I2C_BUS.read();
     if (numBytes == KCM_I2C_BACKLIGHT_LEN && tmp[0] == KCM_I2C_SYNC_BACKLIGHT) {
       blLatch(tmp);
-    } else if ((numBytes == I2C_SUM_STATUS_SIZE || numBytes == I2C_SUM_STATUS_OLD) && tmp[0] == I2C_SUM_STATUS_SYNC) {
+    } else if ((numBytes == I2C_SUM_STATUS_SIZE || numBytes == I2C_SUM_STATUS_9 || numBytes == I2C_SUM_STATUS_OLD) &&
+               tmp[0] == I2C_SUM_STATUS_SYNC) {
       if (numBytes == I2C_SUM_STATUS_OLD) tmp[I2C_SUM_STATUS_OLD] = 1;      // older master: group 1
-      for (int i = 0; i < I2C_SUM_STATUS_SIZE; i++) sumBuf[i] = tmp[i];   // own buffer (#83)
+      const int n = (numBytes == I2C_SUM_STATUS_OLD) ? I2C_SUM_STATUS_9 : numBytes;   // the old form, padded
+      for (int i = 0; i < n; i++) sumBuf[i] = tmp[i];                      // own buffer (#83)
+      sumLen = (uint8_t)n;
       sumReady = true;
     } else {
       for (int i = 0; i < numBytes; i++) pushBuf[i] = tmp[i];
@@ -353,6 +365,7 @@ static void processApStatus(const uint8_t *buf) {
   state.apSoutherly  = (fl & 0x02) != 0;
   state.apRollEnable = (fl & 0x04) != 0;
   state.apPhase      = buf[2];
+  state.apProf       = buf[3];   // 1.35.0: bit 0 the spaceplane profile, bits 1-2 the loop (master 0.25.0)
 
   float f[9];
   memcpy(f, &buf[4], sizeof(f));   // 9 floats, bytes 4..39
@@ -381,6 +394,7 @@ static void processHaStatus(const uint8_t *buf) {
   state.hpThrMode   = buf[4];
   state.hpReason    = buf[5];
   state.hpReasonAge = buf[6];
+  state.hpTl        = buf[7];      // 1.34.0: TOGA and LAND's phases (master 0.24.0)
   float f[10];
   memcpy(f, &buf[8], sizeof(f));   // 10 floats, bytes 8..47
   state.hpAtt = f[0]; state.hpAoa = f[1]; state.hpVs = f[2]; state.hpAlt = f[3];
@@ -401,7 +415,7 @@ static void processRaStatus(const uint8_t *buf) {
 
 static void processObStatus(const uint8_t *buf) {
   state.obFlags = buf[1]; state.obMode = buf[2]; state.obPhase = buf[3];
-  state.obReason = buf[4]; state.obReasonAge = buf[5];
+  state.obReason = buf[4]; state.obReasonAge = buf[5]; state.obSub = buf[6];
   float f[11];
   memcpy(f, &buf[8], sizeof(f));   // 11 floats, bytes 8..51
   state.obTargetAp = f[0]; state.obTargetPe = f[1]; state.obTargetInc = f[2];
@@ -410,8 +424,9 @@ static void processObStatus(const uint8_t *buf) {
 }
 
 static void processLdStatus(const uint8_t *buf) {
-  state.ldFlags = buf[1]; state.ldMode = buf[2]; state.ldEntry = buf[3];
+  state.ldFlags = buf[1]; state.ldMode = buf[2]; state.ldEntry = buf[3] & 0x01; state.ldTgt = buf[3] & 0x3E;   // 1.32.0: bit 0 ENTRY, bits 1-5 TGT
   state.ldReason = buf[4]; state.ldReasonAge = buf[5]; state.ldAccelSource = buf[6];
+  state.ldOpts = buf[7]; state.ldOptsMs = millis();   // AUTO CHUTE / GEAR (master 0.21.0; 0 from older masters)
   float f[9];
   memcpy(f, &buf[8], sizeof(f));   // 9 floats, bytes 8..43
   state.ldDescRate = f[0]; state.ldHovrAlt = f[1]; state.ldTwr = f[2]; state.ldMargin = f[3];
@@ -421,7 +436,7 @@ static void processLdStatus(const uint8_t *buf) {
 // The summary: the flag bytes the panel needs outside the consoles, packed on the master
 // by the same helpers as the full frames, so applying them here agrees with whatever a
 // full frame last wrote. apArmed is the ascent frame's bit 0.
-static void processSummary(const uint8_t *buf) {
+static void processSummary(const uint8_t *buf, uint8_t len) {
   if (buf[0] != I2C_SUM_STATUS_SYNC) return;   // framing guard
   state.apArmed = (buf[1] & 0x01) != 0;
   state.hpFlags = buf[2];
@@ -432,6 +447,11 @@ static void processSummary(const uint8_t *buf) {
   state.ldEntry = buf[7];
   uint8_t g = (buf[8] >= 1 && buf[8] <= CAG_GROUPS) ? buf[8] : 1;
   if (g != state.ctrlGroup) { state.ctrlGroup = g; refreshCagIndicators(); }
+#if INFO_DISP_IS_MISSION_UNIT
+  if (len >= I2C_SUM_STATUS_SIZE) rovrMapMarks(buf[9]);   // the expansion's MARKs (E-22)
+#else
+  (void)len;
+#endif
 }
 
 // Dispatch a status push on its sync byte; a length mismatch is a framing error and is dropped.
@@ -440,7 +460,7 @@ static void processStatusPush(const uint8_t *buf, uint8_t len) {
     case I2C_AP_STATUS_SYNC: if (len == I2C_AP_STATUS_SIZE) processApStatus(buf); break;
     case I2C_HA_STATUS_SYNC: if (len == I2C_HA_STATUS_SIZE) processHaStatus(buf); break;
     case I2C_RA_STATUS_SYNC: if (len == I2C_RA_STATUS_SIZE) processRaStatus(buf); break;
-    case I2C_OB_STATUS_SYNC: if (len == I2C_OB_STATUS_SIZE) processObStatus(buf); break;
+    case I2C_OB_STATUS_SYNC: if (len == I2C_OB_STATUS_SIZE || len == I2C_OB_STATUS_SIZE_FULL) processObStatus(buf); break;
     case I2C_LD_STATUS_SYNC: if (len == I2C_LD_STATUS_SIZE) processLdStatus(buf); break;
     default: break;
   }
@@ -488,7 +508,7 @@ void setupI2CSlave() {
 
 /***************************************************************************************
    RST PULSE FROM THE MASTER
-   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RESET
+   The master pulls RST (pin 1) low for 10 ms at its start-up and on MSTR RST
    (Preorder_Review 7.3.2). The I2C target is started again; past the boot hold the
    current screen is redrawn as for DISPLAY_RESET; in the boot hold the packet is
    offered again with INT asserted, as setup() left it. No reboot: the Simpit link, the
@@ -522,7 +542,7 @@ void updateI2CState() {
   uint8_t cmd[I2C_CMD_SIZE];
   uint8_t push[I2C_PUSH_MAX];
   uint8_t sum[I2C_SUM_STATUS_SIZE];
-  uint8_t pushN = 0;
+  uint8_t pushN = 0, sumN = 0;
   bool haveCmd = false, havePush = false, haveSum = false;
   noInterrupts();
   if (i2cCmdReady) {
@@ -537,7 +557,8 @@ void updateI2CState() {
     havePush = true;
   }
   if (sumReady) {
-    for (uint8_t i = 0; i < I2C_SUM_STATUS_SIZE; i++) sum[i] = sumBuf[i];
+    sumN = sumLen;
+    for (uint8_t i = 0; i < sumN; i++) sum[i] = sumBuf[i];
     sumReady = false;
     haveSum = true;
   }
@@ -549,7 +570,7 @@ void updateI2CState() {
   // --- Apply inbound Ascent-AP status push (live mode only) ---
   if (havePush && push[0] == 0xAB) inputTestFrame(push, pushN);   // the input test frames, demo or not
   else if (havePush && !demoMode) processStatusPush(push, pushN);
-  if (haveSum  && !demoMode) processSummary(sum);   // after the full frame: the newer of the two
+  if (haveSum  && !demoMode) processSummary(sum, sumN);   // after the full frame: the newer of the two
 
   // --- Console command queue: expose next command, retire confirmed edits ---
   apPumpCommandQueue();

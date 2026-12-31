@@ -114,6 +114,8 @@ status push (§5). This separation means the console shows *delivered but not ye
 | `0x04` | `SET_LOFT` | exponent ~0.5–2.0 (float) | `apSetLoft(v)` |
 | `0x05` | `SET_ROLL` | degrees −180..180, **or `1e9` = disable** | see below |
 | `0x06` | `SET_MAXG` | g cap, `0.0` = off (float) | `apSetMaxG(v)` |
+| `0x07`–`0x0E` | *spaceplane settings* (master 0.25.0, from the expansion only) | CLIMB °, RUN ALT m, RUN Q kPa, FADE m/s², SW SPEED m/s, ZOOM °, ENGINE AG, INTAKE AG | `spSet*()` |
+| `0x0F` | `ARM_SPACEPLANE` (expansion only) | 1 arm, 0 disarm | `apArmSpaceplane(v != 0)` |
 | `0x10` | `ARM` | 0 | `apArm()` |
 | `0x11` | `DISARM` | 0 | `apDisarm()` |
 | `0x12`–`0x3A` | *hold-mode autopilot* (aircraft, rover) | see `Hold_Mode_Autopilot.md` §8.1 and `Mission_Autopilot.md` §8 | `hp*()` |
@@ -149,8 +151,11 @@ the master writes 40 bytes to `0x13`:
 Byte 0 : 0xA5          sync / framing byte
 Byte 1 : flags         bit0 armed, bit1 southerly, bit2 rollEnable
 Byte 2 : phase         0 IDLE, 1 VERTICAL, 2 GRAVITY TURN, 3 COAST,
-                       4 CIRCULARIZE, 5 COMPLETE, 6 ABORT
-Byte 3 : reserved      0x00
+                       4 CIRCULARIZE, 5 COMPLETE, 6 ABORT,
+                       7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH, 11 ZOOM (the spaceplane, master 0.25.0),
+                       12 WAIT (the launch window, master 0.23.0)
+Byte 3 : profile       0 before master 0.25.0; bit0 spaceplane, bits1-2 its loop (0 aircraft,
+                       1 blend, 2 rocket), bit3 HEAT, bit4 NO THRUST, bit5 AIRBORNE, bit6 RTO
 Bytes 4..39 : nine float32, little-endian, in this order:
    [0] targetAlt      m    (echo of accepted target apoapsis)
    [1] inclination    deg  (echo)

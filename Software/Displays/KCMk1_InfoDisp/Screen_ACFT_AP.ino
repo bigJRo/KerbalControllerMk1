@@ -118,7 +118,13 @@ const char *hpReasonLabel(uint8_t r) {
     case HP_REASON_ALIGN: return "ALIGN"; case HP_REASON_HANDOFF: return "HANDOFF";
     case HP_REASON_REPLAN: return "REPLANNED";
     case HP_REASON_AP_INHIB: return "A/P INHIB"; case HP_REASON_ENG_SAFE: return "ENG SAFE";
-    case HP_REASON_AP_DISC: return "A/P DISC"; default: return "";
+    case HP_REASON_AP_DISC: return "A/P DISC";
+    case HP_REASON_TOO_CLOSE: return "TOO CLOSE"; case HP_REASON_TGT_SOI: return "TGT SOI";
+    case HP_REASON_ALIGNED: return "ALIGNED"; case HP_REASON_FAR: return "FAR";
+    case HP_REASON_MATCH_FIRST: return "MATCH FIRST"; case HP_REASON_NO_ORBIT: return "NO ORBIT";
+    case HP_REASON_NO_AP: return "NO Ap"; case HP_REASON_PE_ATMO: return "Pe IN ATMOSPHERE";
+    case 33: return "ENG"; case 34: return "RTO"; case 35: return "NOT LINED UP"; case 36: return "UNSTABLE";   // 1.34.0
+    default: return "";
   }
 }
 

@@ -7,7 +7,7 @@ Draws two figures for Documents/Developer/Expansion_Module_Spec.md:
   Expansion_Block_Diagram   §4.1: the enclosure connectors, the Expansion Main
                             Board, the 7" panel, keyboard and encoder,
                             and every power, I2C, USB and signal path between them
-  Expansion_Keypad_Layout   §7.1: the 25 keys and the encoder on the 21 mm grid,
+  Expansion_Keypad_Layout   §7.1: the 32 keys (4 × 8) and the encoder on the 21 mm grid,
                             with matrix rows / columns and the LED chain order
 
 Writes the SVGs next to this script, and with --png also PNGs rendered by the
@@ -96,7 +96,7 @@ class Svg:
 def block_diagram():
     s = Svg(1400, 890)
     s.t(30, 30, "KCMk1 Expansion Module: block diagram", size=19, weight="bold", anchor="start")
-    s.t(30, 50, "Expansion Module Specification v0.13, §4.1. One board, one Teensy 4.1: it draws the 7\" display, reads the keypad and is the master's EXT target.",
+    s.t(30, 50, "Expansion Module Specification v0.51, §4.1. One board, one Teensy 4.1: it draws the 7\" display, reads the keypad and is the master's EXT target.",
         size=12, anchor="start", fill="#607d8b")
 
     # Enclosure panel connectors
@@ -171,9 +171,9 @@ def block_diagram():
     s.wire([(1092, 185), (1160, 185)], "bus")
 
     s.board(1160, 330, 1380, 520, "Keyboard Matrix PCB", "KC-01-2711 / 2712")
-    for k, line in enumerate(["25 × Kailh Choc V1", "25 × 1N4148W (anode on row)", "25 × SK6812MINI-EA",
-                              "4 × 7 matrix, 21 mm grid", "100 µF bulk at the connector",
-                              "PEC11R encoder (SW26), push"]):
+    for k, line in enumerate(["32 × Kailh Choc V1", "32 × 1N4148W (anode on row)", "32 × SK6812MINI-EA",
+                              "4 × 8 matrix, 21 mm grid", "100 µF bulk (C33)",
+                              "PEC11R encoder (SW33), push"]):
         s.t(1270, 400 + k * 18, line, size=11, fill="#37474f")
     s.wire([(1092, 385), (1160, 385)], "sig"); s.lbl(1136, 378, "ribbon", "sig", size=10)
 
@@ -185,114 +185,117 @@ def block_diagram():
 
 # --------------------------------------------------------------------------- keypad
 
-KEYS = [  # (row, col 1..7, legend lines, group)
-    (0, 1, ["PROG"], "fn"), (0, 2, ["HOLD"], "fn"), (0, 3, ["MENU"], "fn"), (0, 4, ["INFO"], "fn"),
-    (0, 5, ["MARK"], "fn"), (0, 6, ["PAGE"], "fn"),
-    (1, 1, ["VERB"], "vn"), (1, 2, ["+"], "num"), (1, 3, ["7"], "num"), (1, 4, ["8"], "num"),
-    (1, 5, ["9"], "num"), (1, 6, ["CLR"], "act"), (1, 7, ["ENTR"], "act"),
-    (2, 1, ["NOUN"], "vn"), (2, 2, ["−"], "num"), (2, 3, ["4"], "num"), (2, 4, ["5"], "num"),
-    (2, 5, ["6"], "num"), (2, 6, ["PRO"], "act"), (2, 7, ["RSET"], "act"),
-    (3, 2, ["0"], "num"), (3, 3, ["1"], "num"), (3, 4, ["2"], "num"), (3, 5, ["3"], "num"),
-    (3, 6, ["KEY", "REL"], "act"),
+KEYS = [  # (row 0..3, col 0..7, legend lines): SWn and LEDn at n = row * 8 + col + 1
+    (0, 0, ["A"]), (0, 1, ["B"]), (0, 2, ["C"]), (0, 3, ["ITEM"]),
+    (0, 4, ["1"]), (0, 5, ["2"]), (0, 6, ["3"]), (0, 7, ["RESUME"]),
+    (1, 0, ["FAULT", "SUMM"]), (1, 1, ["ACK"]), (1, 2, ["MSG", "RESET"]), (1, 3, ["EXEC"]),
+    (1, 4, ["4"]), (1, 5, ["5"]), (1, 6, ["6"]), (1, 7, ["CLEAR"]),
+    (2, 0, ["SYS", "SUMM"]), (2, 1, ["INFO"]), (2, 2, ["PAGE"]), (2, 3, ["OPS"]),
+    (2, 4, ["7"]), (2, 5, ["8"]), (2, 6, ["9"]), (2, 7, ["."]),
+    (3, 0, ["MENU"]), (3, 1, ["MARK"]), (3, 2, ["HOLD"]), (3, 3, ["SPEC"]),
+    (3, 4, ["−"]), (3, 5, ["0"]), (3, 6, ["+"]), (3, 7, ["PRO"]),
 ]
-GROUP = {
-    "fn":  ("#37474f", "#ffffff", "Function row"),
-    "vn":  ("#1565c0", "#ffffff", "VERB / NOUN"),
-    "num": ("#eceff1", "#212121", "Digits and sign"),
-    "act": ("#ffe0b2", "#4e342e", "Entry and action keys"),
-}
+CAP_BG, CAP_FG = "#455a64", "#ffffff"   # one keycap colour for all 32 (owner, 2026-12-30)
+GAP_MM = 5.0                            # the block gaps after column 3 and column 7 (owner, 2026-12-30)
+BLOCKS = [(0, 2, "Page and message keys"), (3, 6, "Entry block"), (7, 7, "Finishing keys")]
 
 
 def keypad():
     P = 104          # 21 mm grid pitch, ≈ 4.95 px per mm
-    CAP = 90         # keycap face (MBK caps are 17.5 × 16.5 mm; drawn square for clarity)
-    X0, Y0 = 150, 196
-    s = Svg(1200, 740)
-    s.t(30, 30, "KCMk1 Expansion Module: keypad layout", size=19, weight="bold", anchor="start")
-    s.t(30, 50, "Expansion Module Specification v0.13, §7.1. Seen from the front. 25 Kailh Choc V1 keys and one encoder on a 21 mm grid.",
+    MM = P / 21
+    G = GAP_MM * MM
+    colx = lambda c: X0 + c * P + G * ((c >= 3) + (c >= 7)) - G   # left edge of column c's 21 mm cell
+    CAP = 90         # keycap face (MBK caps are 17.45 × 16.45 mm; drawn square for clarity)
+    X0, Y0 = 150, 250
+    s = Svg(1400, 790)
+    s.t(30, 30, "KCMk1 Expansion Module: keyboard layout", size=19, weight="bold", anchor="start")
+    s.t(30, 50, "Expansion Module Specification v0.62, §7.1. Seen from the front. 32 Kailh Choc V1 keys in 4 rows of 8 "
+        "on a 21 mm grid in three blocks, 5 mm apart, and the encoder over the gap left of RESUME (owner's model, 2026-12-30; keyboard Rev D to come).",
         size=12, anchor="start", fill="#607d8b")
 
-    # Board outline (KC-01-2712, 147 × 100 mm, drawn to the same scale as the grid)
-    bw, bh = 147 * P / 21, 100 * P / 21
-    by0 = Y0 + 2 * P - bh / 2
-    s.rect(X0, by0, X0 + bw, by0 + bh, fill="#f5f7f8", stroke="#90a4ae", sw=1.4, r=10, dash="8 5")
+    # Board outline (180 × 112 mm, as Rev C), to scale; its position against the keys is approximate
+    bw, bh = 180 * MM, 112 * MM
+    bx0 = X0 + 4 * P - bw / 2
+    by0 = Y0 + 4 * P + 8 * MM - bh
+    s.rect(bx0, by0, bx0 + bw, by0 + bh, fill="#f5f7f8", stroke="#90a4ae", sw=1.4, r=10, dash="8 5")
 
-    for c in range(7):
-        cx = X0 + c * P + P / 2
-        s.t(cx, by0 - 34, "Col %d" % (c + 1), size=12, weight="bold", fill="#37474f")
-        s.t(cx, by0 - 16, "COL_%d" % c, size=11, fill="#2e7d32", weight="bold")
+    for c in range(8):
+        cx = colx(c) + P / 2
+        s.t(cx, by0 - 34, "Col %d" % c, size=12, weight="bold", fill="#37474f")
+        s.t(cx, by0 - 16, "COLUMN_%d" % c, size=10.5, fill="#2e7d32", weight="bold")
     for r in range(4):
         cy = Y0 + r * P + P / 2
-        s.t(X0 - 20, cy - 2, "Row %d" % r, size=12, weight="bold", anchor="end", fill="#37474f")
-        s.t(X0 - 20, cy + 14, "ROW_%d" % r, size=11, anchor="end", fill="#2e7d32", weight="bold")
+        s.t(bx0 - 16, cy - 2, "Row %d" % r, size=12, weight="bold", anchor="end", fill="#37474f")
+        s.t(bx0 - 16, cy + 14, "ROW_%d" % r, size=11, anchor="end", fill="#2e7d32", weight="bold")
 
-    led = 0
-    for row, col, leg, g in KEYS:
-        x = X0 + (col - 1) * P + (P - CAP) / 2
+    for row, col, leg in KEYS:
+        n = row * 8 + col + 1
+        x = colx(col) + (P - CAP) / 2
         y = Y0 + row * P + (P - CAP) / 2
-        if col in (1, 7) and row in (1, 2):   # DSKY stagger: VERB / NOUN and ENTR / RSET sit half a key lower
-            y += P / 2
-        bg, fg, _ = GROUP[g]
+        bg, fg = CAP_BG, CAP_FG
         s.rect(x, y, x + CAP, y + CAP, fill=bg, stroke="#263238", sw=1.4, r=9)
-        size = 30 if len(leg[0]) == 1 else (18 if len(leg) == 1 else 16)
+        size = 30 if len(leg[0]) == 1 else (15 if len(leg[0]) > 5 else 17)
         if len(leg) == 1:
             s.t(x + CAP / 2, y + CAP / 2 + size * 0.36 - 4, leg[0], size=size, weight="bold", fill=fg)
         else:
-            s.t(x + CAP / 2, y + CAP / 2 - 8, leg[0], size=size, weight="bold", fill=fg)
-            s.t(x + CAP / 2, y + CAP / 2 + 12, leg[1], size=size, weight="bold", fill=fg)
-        s.t(x + CAP - 6, y + CAP - 7, "LED %d" % led, size=9.5, anchor="end",
-            fill="#b0bec5" if g in ("fn", "vn") else "#78909c")
-        led += 1
+            s.t(x + CAP / 2, y + CAP / 2 - 9, leg[0], size=15, weight="bold", fill=fg)
+            s.t(x + CAP / 2, y + CAP / 2 + 10, leg[1], size=15, weight="bold", fill=fg)
+        s.t(x + 6, y + CAP - 7, "SW%d" % n, size=9.5, anchor="start", fill="#b0bec5")
+        s.t(x + CAP - 6, y + CAP - 7, "LED%d" % n, size=9.5, anchor="end", fill="#b0bec5")
 
-    # Encoder at row 0, col 7
-    ex, ey = X0 + 6 * P + P / 2, Y0 + P / 2
-    s.circle(ex, ey, 40, "#cfd8dc", sw=1.6)
-    s.circle(ex, ey, 26, "#78909c", stroke="#455a64", sw=1.2)
-    s.t(ex, ey + 5, "ENC", size=14, weight="bold", fill="#ffffff")
-    s.t(ex, ey + 56, "turn + push", size=10, fill="#455a64")
+    # Encoder SW33 midway over the gap between columns 7 and 8 (board x 155.5 mm, owner's model 2026-12-30),
+    # at the height of the Rev C model (the panel hole 4.6 mm above the row 0 key holes; design §2.4)
+    ex = (colx(6) + colx(7)) / 2 + P / 2
+    ey = Y0 + P / 2 - (17.5 / 2 + 4.6 + 3.75) * MM
+    s.circle(ex, ey, 7.9 * MM, "#cfd8dc", sw=1.6)
+    s.circle(ex, ey, 5 * MM, "#78909c", stroke="#455a64", sw=1.2)
+    s.t(ex, ey + 5, "SW33", size=12, weight="bold", fill="#ffffff")
+    s.t(ex - 8.5 * MM, ey + 4, "encoder: turn + push", size=11, anchor="end", fill="#455a64")
 
-    # Empty positions on row 3
     # Dimension: 21 mm pitch
     dy = by0 + bh + 26
-    s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (X0, dy, X0 + P, dy))
-    for xx in (X0, X0 + P):
-        s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xx, dy - 6, xx, dy + 6))
-    s.t(X0 + P / 2, dy + 18, "21 mm", size=11, fill="#607d8b", weight="bold")
-    s.t(X0 + bw / 2, dy + 18, "Keyboard Matrix PCB KC-01-2712, 147 × 100 mm (dashed)", size=11, fill="#607d8b")
+    def dim(xa, xb, text):
+        s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xa, dy, xb, dy))
+        for xx in (xa, xb):
+            s.o.append('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="#607d8b" stroke-width="1.2"/>' % (xx, dy - 6, xx, dy + 6))
+        s.t((xa + xb) / 2, dy + 18, text, size=11, fill="#607d8b", weight="bold")
+    dim(colx(0) + P / 2, colx(1) + P / 2, "21 mm")
+    dim(colx(2) + P / 2, colx(3) + P / 2, "26 mm")
+    dim(colx(6) + P / 2, colx(7) + P / 2, "26 mm")
+    s.t(bx0 + bw / 2, dy + 38, "Keyboard PCB 180 × 112 mm (dashed; position approximate). Key centres 11.5 to 168.5 mm across it",
+        size=11, fill="#607d8b")
+    for c0, c1, name in BLOCKS:
+        s.t((colx(c0) + colx(c1) + P) / 2, Y0 + 4 * P + 22, name, size=12, weight="bold", fill="#37474f")
 
     # Legend and notes
-    lx = X0 + bw + 50
-    s.t(lx, by0 + 4, "Key groups", size=14, weight="bold", anchor="start")
-    for i, g in enumerate(("fn", "vn", "num", "act")):
-        bg, fg, name = GROUP[g]
-        yy = by0 + 24 + i * 34
-        s.rect(lx, yy, lx + 24, yy + 24, fill=bg, stroke="#263238", sw=1.2, r=4)
-        s.t(lx + 34, yy + 17, name, size=12.5, anchor="start", fill="#37474f")
+    lx = bx0 + bw + 40
+    s.t(lx, by0 + 4, "Blocks", size=14, weight="bold", anchor="start")
+    for i, line in enumerate(("One keycap colour; the three blocks", "are set apart by 5 mm gaps: a 26 mm", "pitch across each gap, 21 mm within.")):
+        s.t(lx, by0 + 28 + i * 18, line, size=12, anchor="start", fill="#455a64")
     notes = [
-        ("Arrangement", True),
-        ("As on the Apollo DSKY: VERB / NOUN", False),
-        ("and ENTR / RSET sit half a key", False),
-        ("(10.5 mm) lower than the digit rows.", False),
-        ("Electrically they stay on ROW_1", False),
-        ("and ROW_2.", False),
+        ("Keying", True),
+        ("OPS nn PRO: a program. SPEC nn PRO:", False),
+        ("a page over it, RESUME back.", False),
+        ("ITEM n +value EXEC sets a row;", False),
+        ("ITEM n EXEC does its action.", False),
         ("", False),
         ("Matrix", True),
-        ("One 1N4148W diode per key.", False),
-        ("Columns driven low by the Teensy;", False),
-        ("rows read with pull-ups (§7.2).", False),
+        ("4 × 8, one 1N4148W diode per key,", False),
+        ("anode on the row. TCA8418 scanner:", False),
+        ("ROW0–3, COL0–7; key code", False),
+        ("row × 10 + column + 1 (§7.2).", False),
         ("", False),
         ("Backlight", True),
         ("SK6812MINI-EA per key, reverse", False),
-        ("mounted. Chained LED_0 (PROG) to", False),
-        ("LED_24 (KEY REL), left to right,", False),
-        ("top to bottom (§7.3).", False),
+        ("mounted. Chained LED1 (A) to", False),
+        ("LED32 (PRO), left to right,", False),
+        ("top to bottom: LEDn lights SWn (§7.3).", False),
         ("", False),
-        ("Keycaps", True),
-        ("MBK caps with custom legends", False),
-        ("(FKcaps). Spacing check: E-17.", False),
-        ("Encoder role: E-20.", False),
+        ("Encoder", True),
+        ("PEC11R on the keyboard PCB, outside", False),
+        ("the matrix (§7.5).", False),
     ]
-    yy = by0 + 176
+    yy = by0 + 150
     for text, head in notes:
         if text:
             s.t(lx, yy, text, size=13 if head else 12, weight="bold" if head else "normal",

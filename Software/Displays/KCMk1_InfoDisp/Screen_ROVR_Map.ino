@@ -27,6 +27,8 @@
        white square          where the trail began (START)
        violet diamond        the target; hollow and on the ring when beyond it
        sky dashed line       the rover autopilot's held heading (HDG mode)
+       orange crosses        the marks taken with the expansion's MARK key (1.28.0, E-22),
+                             numbered; the last RM_MARKS kept
      Side column, x 601..939 BRG (to the target), HOME (distance and bearing back to the
                              trail start), TRAIL (distance driven), DRIFT (ground track
                              minus heading: a skid); then the AUTOPILOT box while the
@@ -34,6 +36,13 @@
 
    Distance and time to the target are NOT here: Information Display 1's ROVER screen
    carries both, and this panel's partner should not repeat them (owner, 2026-12-05).
+
+   MARKS (1.28.0, Expansion_Module_Spec E-22). MARK on the expansion's P91 page goes to the
+   master, which counts it in byte 9 of the summary it sends every cycle; rovrMapMarks()
+   drops one mark at the rover's dead-reckoned position for each step of that count. A
+   count that jumps by more than RM_MARKS (a master restart, or this panel's own) only
+   takes the new count as its base. Marks need a trail to sit on, so none is taken off the
+   surface, and they are cleared with it.
 
    The map is repainted whole when what it shows changes by a pixel or a degree (the
    double buffer makes that flicker-free); the side values redraw on change.
@@ -61,6 +70,15 @@ static float    _rmPx = 0.0f, _rmPy = 0.0f; // the rover now
 static float    _rmTrail  = 0.0f;           // distance driven, m
 static uint32_t _rmLastMs = 0;
 
+// Marks from the expansion (E-22): positions on the trail's frame, numbered from 1.
+static const uint8_t RM_MARKS = 16;
+static float    _rmMx[RM_MARKS], _rmMy[RM_MARKS];
+static uint16_t _rmMn[RM_MARKS];             // each mark's number, as taken
+static uint8_t  _rmMarks = 0;
+static uint16_t _rmMarkNo = 0;               // the last number given
+static uint8_t  _rmMarkBase = 0;
+static bool     _rmMarkBaseValid = false;
+
 // Range: metres per ring, the smallest whose three rings hold what must be shown.
 static const float   RM_RINGS[] = { 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000 };
 static const uint8_t RM_NRINGS  = sizeof(RM_RINGS) / sizeof(RM_RINGS[0]);
@@ -74,7 +92,27 @@ static inline bool _rmOnSurface() {
 
 void rovrMapClear() {
   _rmCount = 0; _rmStep = RM_STEP_M; _rmPx = _rmPy = 0.0f; _rmTrail = 0.0f; _rmLastMs = 0;
+  _rmMarks = 0; _rmMarkNo = 0;
 }
+
+// The summary's MARK count (byte 9), every cycle. One mark per step, at the rover now.
+void rovrMapMarks(uint8_t count) {
+  if (!_rmMarkBaseValid) { _rmMarkBase = count; _rmMarkBaseValid = true; return; }
+  const uint8_t steps = (uint8_t)(count - _rmMarkBase);
+  _rmMarkBase = count;
+  if (steps == 0 || steps > RM_MARKS) return;          // none, or a restart: a new base only
+  if (_rmCount == 0) return;                           // no trail to mark (off the surface)
+  for (uint8_t i = 0; i < steps; i++) {
+    if (_rmMarks >= RM_MARKS) {                        // full: the oldest goes
+      for (uint8_t j = 1; j < RM_MARKS; j++) { _rmMx[j - 1] = _rmMx[j]; _rmMy[j - 1] = _rmMy[j]; _rmMn[j - 1] = _rmMn[j]; }
+      _rmMarks--;
+    }
+    _rmMx[_rmMarks] = _rmPx; _rmMy[_rmMarks] = _rmPy; _rmMn[_rmMarks] = ++_rmMarkNo;
+    _rmMarks++;
+  }
+}
+
+uint8_t rovrMapMarkCount() { return _rmMarks; }       // host tests
 
 static void _rmPush(float x, float y) {
   if (_rmCount >= RM_N) {                    // halve: every other point, the start kept
@@ -232,6 +270,19 @@ static void _rmRepaint(KCM_TFT &tft) {
     }
   }
 
+  // Marks (E-22): an orange cross, numbered, where the rover was at each MARK.
+  for (uint8_t i = 0; i < _rmMarks; i++) {
+    float sx, sy; _rmToScreen(_rmMx[i], _rmMy[i], k, sx, sy);
+    if (!_rmInMap(sx - 6, sy - 6) || !_rmInMap(sx + 6, sy + 6)) continue;
+    const int16_t x = (int16_t)sx, y = (int16_t)sy;
+    for (int8_t d = -1; d <= 1; d++) {
+      tft.drawLine(x - 6, y - 6 + d, x + 6, y + 6 + d, TFT_ORANGE);
+      tft.drawLine(x - 6, y + 6 + d, x + 6, y - 6 + d, TFT_ORANGE);
+    }
+    if (_rmInMap(sx + 34, sy - 16))
+      textLeft(tft, &Roboto_Black_12, x + 8, y - 18, 26, 14, String(_rmMn[i]), TFT_ORANGE, TFT_BLACK);
+  }
+
   // Heading line, then the autopilot's held heading over it.
   _rmRay(tft, state.heading, 24, RM_R, TFT_DARK_GREEN, false);
   _rmRay(tft, state.heading + 0.25f, 24, RM_R, TFT_DARK_GREEN, false);   // 2 px wide
@@ -281,6 +332,10 @@ static void _rmKeyRow(KCM_TFT &tft, int16_t y, uint8_t kind, const char *name) {
     case 1: for (int16_t d = 0; d < 16; d += 5) tft.fillRect(x + d, cy - 1, 2, 2, TFT_NEON_GREEN); break;
     case 2: _rmDiamond(tft, x + 7, cy, 7, TFT_VIOLET, true); break;
     case 3: tft.drawRect(x + 3, cy - 4, 9, 9, TFT_WHITE); break;
+    case 4: for (int8_t d = -1; d <= 1; d++) {                                      // mark
+              tft.drawLine(x + 2, cy - 5 + d, x + 12, cy + 5 + d, TFT_ORANGE);
+              tft.drawLine(x + 2, cy + 5 + d, x + 12, cy - 5 + d, TFT_ORANGE);
+            } break;
   }
   textLeft(tft, &Roboto_Black_16, x + 26, y + 2, RM_SW - 60, 20, String(name), KDC_LABEL_COLOR, TFT_BLACK);
 }
@@ -305,10 +360,11 @@ static void _rmUpdateAutopilot(KCM_TFT &tft) {
   _rmApSig = sig;
   tft.fillRect(RM_SX + 1, RM_AP_Y, RM_SW - 2, RM_AP_H, TFT_BLACK);
   if (!on) {
-    _rmKeyRow(tft, RM_AP_Y + 2,  0, "ROVER, HEADING LINE");
-    _rmKeyRow(tft, RM_AP_Y + 28, 1, "TRAIL DRIVEN");
-    _rmKeyRow(tft, RM_AP_Y + 54, 2, "TARGET");
-    _rmKeyRow(tft, RM_AP_Y + 80, 3, "TRAIL START");
+    _rmKeyRow(tft, RM_AP_Y + 0,  0, "ROVER, HEADING LINE");
+    _rmKeyRow(tft, RM_AP_Y + 22, 1, "TRAIL DRIVEN");
+    _rmKeyRow(tft, RM_AP_Y + 44, 2, "TARGET");
+    _rmKeyRow(tft, RM_AP_Y + 66, 3, "TRAIL START");
+    _rmKeyRow(tft, RM_AP_Y + 88, 4, "MARK (EXPANSION)");
     return;
   }
   tft.drawRect(RM_SX + 8, RM_AP_Y, RM_SW - 16, RM_AP_H, TFT_DARK_GREY);
@@ -325,10 +381,10 @@ static void _rmUpdateAutopilot(KCM_TFT &tft) {
 
 // ── Public entry points ───────────────────────────────────────────────────────────────
 struct RmSig {
-  uint8_t ring; int16_t hdg, rx, ry, tx, ty; uint16_t n; bool tgt; int16_t apHdg;
+  uint8_t ring; int16_t hdg, rx, ry, tx, ty; uint16_t n; bool tgt; int16_t apHdg; uint16_t mark;
   bool operator!=(const RmSig &o) const {
     return ring != o.ring || hdg != o.hdg || rx != o.rx || ry != o.ry || tx != o.tx
-        || ty != o.ty || n != o.n || tgt != o.tgt || apHdg != o.apHdg;
+        || ty != o.ty || n != o.n || tgt != o.tgt || apHdg != o.apHdg || mark != o.mark;
   }
 };
 static RmSig _rmSig;
@@ -359,6 +415,7 @@ void drawScreen_MAP(KCM_TFT &tft) {
   s.ty   = s.tgt ? (int16_t)lroundf(fminf(state.tgtDistance * k, (float)RM_R + 1) * cosf(state.tgtHeading * (PI / 180.0f))) : 0;
   s.n    = _rmCount;
   s.apHdg = (state.rvFlags & 0x02) ? (int16_t)lroundf(_rmWrap360(state.rvHdg)) : -1;
+  s.mark  = (uint16_t)(_rmMarkNo * 32 + _rmMarks);   // a new mark, or one dropped
   if (!_rmSigValid || s != _rmSig) { _rmRepaint(tft); _rmSig = s; _rmSigValid = true; }
 
   char b[32];

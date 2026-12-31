@@ -22,7 +22,7 @@ static uint32_t    g_lastLeverCmdMs, g_lastPrecCmdMs;
 static const char *const kEngName[] = { "SAFE", "ARMING", "ARMED" };
 
 const char *dropReasonName(DropReason why) {
-  static const char *const n[] = { "A/P INHIB", "ENG SAFE", "DEMO", "MSTR RESET", "A/P DISC" };
+  static const char *const n[] = { "A/P INHIB", "ENG SAFE", "DEMO", "MSTR RST", "A/P DISC" };
   return why <= DROP_AP_DISC ? n[why] : "?";
 }
 

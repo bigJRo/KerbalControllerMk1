@@ -31,6 +31,16 @@ struct LandingConfig {
   float    entryPlaneMach, entryPlaneQ;    // planes: below this Mach and above this q (Pa) ...
   float    maxControlDeflection;
   uint32_t telemetryTimeout;
+  // TGT (0.22.0, E-36; Expansion_Autopilot_Modes.md §10): fly sideways to a target while DESC or HOVR fly the vertical
+  float    tgtTilt;                        // deg: the lean limit (20; the last 10 m: tgtTiltLow)
+  float    tgtTiltLow;                     // deg, under tgtLowAlt radar
+  float    tgtLowAlt;                      // m radar: under it only the sideways speed is nulled
+  float    tgtHoldAlt, tgtHoldDist;        // m radar, m: DESC holds its height under the first until within the second
+  float    tgtOverDist, tgtOverSpeed;      // m, m/s: OVER
+  float    tgtFar;                         // m: beyond it an engage needs the FAR confirmation
+  float    tgtBeside;                      // m short of the target for BESIDE
+  float    tgtStick;                       // the rotation stick past this ends TGT
+  float    apprMin, apprMax;
   float    descMin, descMax, hovrMin, hovrMax, twrMin, twrMax, marginMin, marginMax, aoaMin, aoaMax, rollMin, rollMax;
 };
 
@@ -40,7 +50,14 @@ struct LandingStatus {
   bool    vertHold;             // the vertical hold is flying the attitude (SAS off by design)
   uint8_t reason, reasonAge, accelSource;
   float   descRate, hovrAlt, twrOverride, margin, entryAoa, entryRoll, ignitionAlt, accelEst, cmdThrottle;
+  uint8_t tgt;                  // LP_TGT_* bits (the landing frame's byte 3 above ENTRY's bit 0)
+  float   apprSpd, tgtDist, tgtTilt;   // m/s; m to the aim (horizontal); deg commanded
 };
+
+// TGT's state bits, as the landing frame's byte 3 carries them (bit 0 there is ENTRY)
+enum : uint8_t { LP_TGT_ON = 0x02, LP_TGT_BESIDE = 0x04, LP_TGT_WAIT = 0x08, LP_TGT_OVER = 0x10, LP_TGT_FAR = 0x20 };
+// ENGAGE_TGT's payload bits
+enum : uint8_t { LP_TGT_CMD_ON = 0x01, LP_TGT_CMD_BESIDE = 0x02, LP_TGT_CMD_FAR_OK = 0x04 };
 
 LandingConfig  lpDefaultConfig();
 void           lpInit();
@@ -48,6 +65,8 @@ LandingConfig &lpGetConfig();
 
 bool  lpEngage(uint8_t mode, bool on);        // LP_MODE_DESC / HOVR / BRAKE
 bool  lpEngageEntry(bool on);
+bool  lpEngageTgt(uint8_t bits);              // LP_TGT_CMD_*; 0 = off
+bool  lpSetApprSpd(float mps);
 void  lpDisconnectAll(uint8_t reason);
 void  lpDropThrottleModesReason(uint8_t reason);   // DESC / HOVR / BRAKE off (ENTRY stays)
 void  lpArbiterDropAttitude();
@@ -86,6 +105,12 @@ void lpIngestBody(float gravity, float flyHigh, const char *name, float radius =
 float lpBrakeIgnitionAlt(float radarAlt, float altSea, float velVertical, float velSurface,
                          float a, float gravity, float radius, float margin, float descRate, float latencyS);
 void lpIngestThrottle(float t01);
+void lpIngestTarget(bool available, float heading, float pitch, float distance);   // TARGETINFO's line of sight
+void lpIngestSrfVel(float heading, float pitch);                                    // ROTATION_DATA's surface velocity direction
+// TGT's lateral law, one step (exposed for the selftest): the aim (north, east) in m from the vessel and the
+// horizontal velocity (north, east) in m/s give the lean (deg from vertical) and its bearing.
+void  lpTgtLaw(float aimN, float aimE, float vN, float vE, float g, float apprSpd, float tiltMax, bool hold,
+               float *tilt, float *bearing);
 void lpVesselChanged();
 
 #endif  // LANDING_AUTOPILOT_H

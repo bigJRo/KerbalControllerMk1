@@ -1,5 +1,5 @@
 /***************************************************************************************
-   key_leds.h — the 25 key lights (SK6812MINI-EA chain on pin 28; spec §7.3, §7.6.5),
+   key_leds.h — the 32 key lights (SK6812MINI-EA chain on pin 28; spec §7.3, §7.6.5),
    under the firmware current cap (E-02).
 ****************************************************************************************/
 #pragma once

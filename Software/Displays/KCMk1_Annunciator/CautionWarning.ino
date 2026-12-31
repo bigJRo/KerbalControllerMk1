@@ -387,16 +387,10 @@ void updateCautionWarningState() {
   // GREEN  = q within the main chute deployment envelope (both safe).
   // q = 0.5 * airDensity * vel_surf^2 — altitude-correct and body-independent.
   {
-    ChuteEnvState newChuteState = chute_Off;
-    if (inAtmo) {
-      float q = 0.5f * state.airDensity * state.vel_surf * state.vel_surf;
-      if (q > CW_CHUTE_DROGUE_MAX_Q)
-        newChuteState = chute_Red;
-      else if (q > CW_CHUTE_MAIN_MAX_Q)
-        newChuteState = chute_Yellow;
-      else
-        newChuteState = chute_Green;
-    }
+    // The rule is KerbalDisplayCommon's kdcChuteEnvelope (v3.14.0), shared with the
+    // Expansion Module's P22 ENTRY page and its CHUTE FAST caution.
+    static const ChuteEnvState MAP[] = { chute_Off, chute_Red, chute_Yellow, chute_Green };
+    ChuteEnvState newChuteState = MAP[kdcChuteEnvelope(inAtmo, state.airDensity, state.vel_surf)];
     chuteEnvState = newChuteState;
     if (newChuteState != chute_Off)
       bitSet(cw, CW_CHUTE_ENV);

@@ -43,6 +43,23 @@ typedef ILI9341_t3_font_t tFont;
 #define INFO_DISP_IS_PFD_UNIT      (INFO_DISP_UNIT == 1)   // vehicle-type display
 #define INFO_DISP_IS_MISSION_UNIT  (INFO_DISP_UNIT == 2)   // mission-phase display
 
+/***************************************************************************************
+   EXPANSION CONSOLE  (1.28.0, Expansion_Module_Spec §4.4, E-16)
+   0 (the default): Information Display 2 keeps its autopilot consoles (ASC, ACAP, RVAP,
+     ORAP, LDAP) on the A/P key, and the ROVER MAP sits on the TGT key's ring after NAV.
+   1: the Expansion Module is the autopilot console. The consoles leave Information
+     Display 2: key 6 becomes MAP (the ROVER MAP), the TGT ring is TGT -> DOCK -> NAV
+     again, and no screen leads to a console. Set it once the expansion has passed its
+     bench checks; without an expansion, a unit built with 1 has no autopilot console
+     (HOLD still works, and the phase screens still show an engaged autopilot's modes and
+     marks, from the master's frames). Unit 1 has no consoles either way.
+****************************************************************************************/
+#ifndef INFO_DISP_EXPANSION_CONSOLE
+#define INFO_DISP_EXPANSION_CONSOLE 0
+#endif
+#define INFO_DISP_HAS_AP_CONSOLES  (INFO_DISP_IS_MISSION_UNIT && !INFO_DISP_EXPANSION_CONSOLE)
+#define INFO_DISP_MAP_ON_KEY6      (INFO_DISP_IS_MISSION_UNIT && INFO_DISP_EXPANSION_CONSOLE)
+
 
 /***************************************************************************************
    SCREEN TYPE ENUM
@@ -191,12 +208,12 @@ void switchToScreen(ScreenType s);
      MAJOR — incompatible structural changes (screen layout overhaul, new hardware)
      MINOR — new features added (new screen, new data source, new display element)
      PATCH — bug fixes, tuning, colour/label tweaks
-   This sketch requires KerbalDisplayCommon >= 3.13.0 (the standby screen with fallback; buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
+   This sketch requires KerbalDisplayCommon >= 3.14.0 (3.14.0: the shared flight rules; the standby screen with fallback; buffer formatters; the ² glyph; the RST and AUDIO_BUSY inputs)
    and KCMk1_SystemConfig >= 1.3.0 (KCM_HIGH_Q_PA; the backlight levels and BACKLIGHT frame),
    and KCM_Display >= 1.1.0 (kcmBacklight*)
 ****************************************************************************************/
 static const uint8_t SKETCH_VERSION_MAJOR = 1;
-static const uint8_t SKETCH_VERSION_MINOR = 27;  // 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
+static const uint8_t SKETCH_VERSION_MINOR = 35;  // 1.35.0: the spaceplane's phases 7-11 and the banner's SPACEPLANE (ascent frame byte 3, E-45); 1.34.0: TOGA and LAND (aircraft frame byte 7, lateral RWY, throttle TOGA, reasons 33-36; E-35, E-34); 1.33.0: ascent phase 12 WAIT and the banner's WINDOW T- (the launch window, E-37); 1.32.0: landing byte 3 split, ENTRY bit 0 and TGT bits 1-5 (E-36); 1.31.0: the banner's CHUTE and GEAR (landing frame byte 7, E-39); 1.30.0: orbital modes 5-8 (CIRC, MATCH, KILL REL, TRANSFER), reasons 25-32; 1.29.0: status byte 1 bit 3 AUTO; 1.28.0: AIRCRAFT targets, ROVER MAP marks, the expansion-console build; 1.27.0: ROVER MAP; 1.26.0: ORBIT planned orbit; 1.25.0: ASCENT trajectory profile; 1.24.0: an engaged autopilot keeps the phase screen, with its marks; 1.23.0: DE-ORBIT (gap G2), SPACECRAFT descent rows and STAGE cue; 1.22.0: routing gaps G1, G3, G4; 1.21.0: own standby screen per unit
 static const uint8_t SKETCH_VERSION_PATCH = 0;
 
 
@@ -364,7 +381,8 @@ struct AppState {
   // command channel. Actual Ap/Pe, g-force and SoI body reuse the existing fields
   // (apoapsis / periapsis / gForce / gameSOI).
   bool      apArmed        = false;   // autopilot engaged
-  uint8_t   apPhase        = 0;       // 0 IDLE,1 VERTICAL,2 GRAVITY TURN,3 COAST,4 CIRCULARIZE,5 COMPLETE,6 ABORT
+  uint8_t   apPhase        = 0;       // 0 IDLE,1 VERTICAL,2 GRAVITY TURN,3 COAST,4 CIRCULARIZE,5 COMPLETE,6 ABORT, 7-11 the spaceplane's, 12 WAIT
+  uint8_t   apProf         = 0;       // 1.35.0: ascent frame byte 3, bit 0 SPACEPLANE, bits 1-2 the loop
   float     apTargetAlt    = 0.0f;    // m   — commanded target apoapsis
   float     apInclination  = 0.0f;    // deg 0-180 (0 equatorial, 90 polar, >90 retrograde)
   bool      apSoutherly    = false;   // launch direction: false = N (ascending), true = S (descending)
@@ -375,7 +393,7 @@ struct AppState {
   float     apCmdPitch     = 0.0f;    // deg above horizon (commanded)
   float     apCmdHeading   = 0.0f;    // deg azimuth (commanded)
   float     apCmdThrottle  = 0.0f;    // 0..1 (commanded)
-  float     apDynPressure  = 0.0f;    // Pa (dynamic pressure)
+  float     apDynPressure  = 0.0f;    // Pa (dynamic pressure); in phase 12 WAIT the time to launch, s (1.33.0)
 
   // Hold-mode autopilot — status echoed from Controller_Main (HoldStatus over I2C, the
   // 44-byte aircraft frame and the 28-byte rover frame; Hold_Mode_Autopilot.md §8.2).
@@ -383,7 +401,8 @@ struct AppState {
   // fields above; only modes, setpoint echoes and reasons are carried here.
   uint8_t   hpPitchMode    = 0;       // 0 OFF, 1 ATT, 2 AOA, 3 V/S, 4 ALT
   uint8_t   hpLatMode      = 0;       // 0 OFF, 1 ROLL, 2 HDG
-  uint8_t   hpThrMode      = 0;       // 0 OFF, 1 IAS, 2 MACH
+  uint8_t   hpThrMode      = 0;       // 0 OFF, 1 IAS, 2 MACH, 3 TOGA (1.34.0)
+  uint8_t   hpTl           = 0;       // 1.34.0: aircraft frame byte 7, TOGA's phase bits 0-2, LAND's 4-6, bit 7 UNSTABLE
   uint8_t   hpFlags        = 0;       // bit0 anyEngaged, bit1 thrustEngaged, bit2 leverTouched, bit3 leverDriven, bit4 ascentArmed
   uint8_t   hpReason       = 0;       // last disconnect / refusal reason (HP_REASON_*)
   uint8_t   hpReasonAge    = 255;     // s since set (255 = none)
@@ -411,7 +430,8 @@ struct AppState {
 
   // Orbital autopilot — the 52-byte 0xA8 frame (Mission_Autopilot.md §8.1)
   uint8_t   obFlags        = 0;       // bit0 armed, bit1 executing, bit2 autoWarp, bit3 autoStage, bit4 target, bit5 node, bit6 appr
-  uint8_t   obMode         = 0;       // 0 none, 1 NODE, 2 AP, 3 PE, 4 INC
+  uint8_t   obMode         = 0;       // 0 none, 1 NODE, 2 AP, 3 PE, 4 INC, 5 CIRC, 6 MATCH, 7 KILL REL, 8 TRANSFER (1.30.0)
+  uint8_t   obSub          = 0;       // byte 6: CIRC 1 Ap / 2 Pe; MATCH 1 AN / 2 DN; KILL, TRANSFER flags (1.30.0)
   uint8_t   obPhase        = 0;       // 0 IDLE, 1 PLANNED, 2 ALIGN, 3 WARP READY, 4 WARP, 5 BURN, 6 DONE, 7 ABORT
   uint8_t   obReason       = 0;
   uint8_t   obReasonAge    = 255;
@@ -434,6 +454,9 @@ struct AppState {
   uint8_t   ldReason       = 0;
   uint8_t   ldReasonAge    = 255;
   uint8_t   ldAccelSource  = 0;       // 0 EST, 1 MEAS, 2 TWR
+  uint8_t   ldTgt          = 0;       // landing byte 3 bits 1-5 (master 0.22.0, E-36): 0x02 TGT on, 0x04 BESIDE, 0x08 WAIT, 0x10 OVER, 0x20 FAR
+  uint8_t   ldOpts         = 0;       // byte 7 (master 0.21.0, E-39): bit0 AUTO CHUTE armed, bit3 AUTO GEAR armed (the rest: fired, CHUTE SAFE)
+  uint32_t  ldOptsMs       = 0;       // millis() of the landing frame that brought it
   float     ldDescRate     = -3.0f;
   float     ldHovrAlt      = 50.0f;
   float     ldTwr          = 0.0f;    // 0 = measured / estimated
@@ -489,10 +512,9 @@ void rovrEnduranceService();
 void rovrEnduranceReset();
 
 
-// Re-entry corridor boundaries (metres ASL), used by the RE-ENTRY screen. Declared
-// here (not in the .ino) so Arduino's auto-generated prototypes for the helpers that
-// return it see the type. See Screen_LNDG_Reentry.ino for how the bands are derived.
-struct ReCorridor { float dangerLine, safeTop, atmoTop; bool valid; };
+// Re-entry corridor boundaries (metres ASL), used by the RE-ENTRY screen: ReCorridor and
+// its rule are KerbalDisplayCommon's (v3.14.0, kdcReCorridor), shared with the Expansion
+// Module's P22 ENTRY page so the two can never disagree.
 
 // Apsis-tape frame (metres ASL) for the circularisation screen's convergence tape:
 // the altitudes at the top and bottom of the scale and the tick spacing between them.
@@ -628,7 +650,10 @@ enum {
   HP_REASON_NO_NODE, HP_REASON_NO_TARGET, HP_REASON_SOI, HP_REASON_FUEL, HP_REASON_LANDED,
   HP_REASON_OTHER_AP, HP_REASON_FLARE, HP_REASON_ARRIVED, HP_REASON_ALIGN, HP_REASON_HANDOFF, HP_REASON_REPLAN,
   // KCMk1_Master interlocks (master design §11.4): 22, 23, 24
-  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC
+  HP_REASON_AP_INHIB, HP_REASON_ENG_SAFE, HP_REASON_AP_DISC,
+  // KCMk1_Master 0.18.0, the rendezvous modes: 25-32 (1.30.0)
+  HP_REASON_TOO_CLOSE, HP_REASON_TGT_SOI, HP_REASON_ALIGNED, HP_REASON_FAR, HP_REASON_MATCH_FIRST,
+  HP_REASON_NO_ORBIT, HP_REASON_NO_AP, HP_REASON_PE_ATMO
 };
 static const float AP_ROLL_OFF = 1.0e9f;   // roll-hold disable sentinel (outside +/-180)
 

@@ -1,11 +1,11 @@
 # Kerbal Controller Mk1 — I2C Protocol Specification
 
-**Version:** 2.27  
+**Version:** 2.39  
 **Status:** Released  
 **Project:** Kerbal Controller Mk1  
 **Organization:** Jeb's Controller Works  
 **Author:** J. Rostoker  
-**Date:** 2026-12-28
+**Date:** 2026-12-30
 
 ---
 
@@ -574,8 +574,8 @@ Every carrier's outbound packet begins with **byte 0 = its sync byte** (per the 
 | Carrier | Packet size | Layout reference |
 |---------|-------------|------------------|
 | Annunciator (0x10) | 6 bytes (flags + all 25 C&W bits across 4 bytes) | `KCMk1_Annunciator/README.md` |
-| Resource Display (0x11) | 4 bytes | `KCMk1_ResourceDisp/README.md` |
-| Info Display 1/2 (0x12/0x13) | 10 bytes (3 status + 7-byte Ascent-AP command frame) | `KCMk1_InfoDisp/README.md`, `Ascent_Autopilot_Interface.md` |
+| Resource Display (0x11) | 5 bytes; byte 4 is the preset the slots match (0 none, 1 SPC, 2 XPD, 3 SRF, 4 ACFT, 5 LSP, 6 ADV: every slot in the preset and every other resource of the preset known absent; 0 on EVA), ResourceDisp 3.18.0. The master reads 5 and accepts 4 from an older display, or one built with `RESOURCE_DISP_EXPANSION` 0 (3.19.0): preset unknown | `KCMk1_ResourceDisp/README.md` |
+| Info Display 1/2 (0x12/0x13) | 10 bytes (3 status + 7-byte Ascent-AP command frame). Status byte 1 bit 3: AUTO, the display chooses its own screen (InfoDisp 1.29.0; 0 from older firmware) | `KCMk1_InfoDisp/README.md`, `Ascent_Autopilot_Interface.md` |
 
 ### 15.3 Inbound Control Byte (Master → Carrier)
 
@@ -601,7 +601,7 @@ At power-on each carrier holds in `setup()` until the master sends `PROCEED` (`S
 |---------|-----------------|-------|
 | Annunciator (0x10) | 3 bytes (legacy), **6 bytes (rev-2 extended)**, or **9 bytes (rev-3)** | Rev-2 appends `modeFlags` (2 bytes) + `capValue` (1 byte). Rev-3 further appends **GPWS config** (1 byte) + **GPWS threshold bug** (int16, big-endian, 2 bytes — an altitude decision height, or a target range in rendezvous mode). `onI2CReceive()` accepts any of the three lengths so the master can be upgraded independently. The GPWS config byte reuses the **GPWS Input Panel (0x0B/0x2A) reported state-byte layout** — bits 1:0 = mode (0=OFF, 1=ACTIVE, 2=PROX), bit 2 = proxAlarm, bit 3 = rdvRadar — so the master relays it straight through to the Annunciator's GPWS voice-callout function. See `KCMk1_Annunciator/README.md`. |
 | Resource Display (0x11) | 2 bytes | controlByte + reserved |
-| Info Display 1/2 (0x12/0x13) | 2 bytes control/ack + status pushes dispatched by **sync byte** (any write ≥ 3 bytes): 40-byte `AscentStatus` (sync **0xA5**), 48-byte aircraft (sync **0xA6**), 36-byte rover (sync **0xA7**), 52-byte orbital (sync **0xA8**), 44-byte landing (sync **0xA9**), 9-byte summary (sync **0xAA**; byte 8 is the master's control group 1–6, for the CAG indicators — a display also accepts the older 8-byte summary as group 1), and on Info Display 1 the input test frames (sync **0xAB**, 40 and 24 bytes; below) | Byte 1 of the 2-byte command carries the console `ackSeq`. See `Ascent_Autopilot_Interface.md`, `Hold_Mode_Autopilot.md` §8 and `Mission_Autopilot.md` §8. The master pushes the full frame for the console on screen, or with no console on screen for the autopilot that is flying (master 0.12.0), to Info Display 2 only; the summary goes to both displays every 100 ms. |
+| Info Display 1/2 (0x12/0x13) | 2 bytes control/ack + status pushes dispatched by **sync byte** (any write ≥ 3 bytes): 40-byte `AscentStatus` (sync **0xA5**), 48-byte aircraft (sync **0xA6**), 36-byte rover (sync **0xA7**), 52-byte orbital (sync **0xA8**; the display also reads the expansion's 60-byte frame, InfoDisp 1.30.0), 44-byte landing (sync **0xA9**), 10-byte summary (sync **0xAA**; byte 8 is the master's control group 1–6, for the CAG indicators; byte 9 the count of the expansion's MARK presses mod 256, for the ROVER MAP's marks, master 0.15.0 — a display also accepts the older 9-byte summary, with no marks, and 8-byte summary, as group 1), and on Info Display 1 the input test frames (sync **0xAB**, 40 and 24 bytes; below) | Byte 1 of the 2-byte command carries the console `ackSeq`. See `Ascent_Autopilot_Interface.md`, `Hold_Mode_Autopilot.md` §8 and `Mission_Autopilot.md` §8. The master pushes the full frame for the console on screen, or with no console on screen for the autopilot that is flying (master 0.12.0), to Info Display 2 only; the summary goes to both displays every 100 ms. While an aircraft mode is engaged the aircraft frame (0xA6) also goes to Info Display 1 every 100 ms, for the AIRCRAFT screen's targets (master 0.15.0, InfoDisp 1.28.0). |
 
 The `requestType` nibble values and the boot `PROCEED` handshake are identical on all three implemented carriers; only the payload width and the panel-specific status/command fields differ.
 
@@ -733,6 +733,7 @@ The Expansion Module (`Expansion_Module_Spec.md`) is the controller's autopilot 
 | Master side | `Wire1`, SDA 17 / SCL 16, through the Ctrl Module's second LTC4311, the 50-pin IDC, the Extension board and the RJ45 link (Hardware Reference §8.4, §10) |
 | Expansion side | `Wire2` (Teensy 4.1 SDA2 = 25, SCL2 = 24), target address **0x15** |
 | Clock | **400 kHz**, as the main bus. A build flag `KCM_EXT_100KHZ` drops it to 100 kHz if the Cat6 bench check (expansion spec E-13) fails |
+| Build | The master builds this link with `KCM_EXPANSION` 1 (`config.h`, the default; master 0.17.0). Built with 0, Wire1 is never started and the expansion is never addressed |
 | EXT_INT_1 | Expansion → master, master pin 33, **active low**: the expansion holds it low while it has a command queued |
 | EXT_INT_2 | Master → expansion, master pin 32: spare. The master leaves it high |
 | RST | The 7" displays' reset (master pin 2) reaches the expansion on RJ45 pin 6: the boot pulse restarts it with the displays (§3.1) |
@@ -758,8 +759,11 @@ The master reads 14 bytes. Bytes 4–10 are the console command frame exactly as
 | Frame | Bytes | When |
 |---|---|---|
 | CONTROL `[controlByte, ackSeq]` | 2 | Every 100 ms, and at once to acknowledge a command. The control byte of §15.3, `requestType = PROCEED` on every write (bit 2 reserved, 0). `ackSeq` as for Information Display 2 (`Ascent_Autopilot_Interface.md` §3) |
-| Summary **0xAA** | 9 | Every 100 ms |
-| Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 52, 44 | Every 100 ms, the one for the program on screen (below) |
+| Summary **0xAA** | 9 | Every 100 ms. The Information Displays' 10th byte (MARK count) is not sent to the expansion. Byte 4 bit 7 (unused in the orbital flags) is set while POINTING holds (master 0.20.0), on the Information Displays' summary too |
+| Ascent **0xA5**, aircraft **0xA6**, rover **0xA7**, orbital **0xA8**, landing **0xA9** | 40, 48, 36, 60, 64 (orbital 60 from master 0.18.0: the closest approach in two more floats; the expansion still reads the 52-byte frame. Landing 52 from master 0.21.0: byte 7 the landing options and floats [9] MAIN AT, [10] GEAR AT; 64 from 0.22.0: byte 3 bits 1–5 TGT and floats [11] APPR SPD, [12] the distance to the aim, [13] the lean; the Information Displays still get its first 44, and the expansion 0.15.0 still reads 44 and 52) | Every 100 ms, the one for the program on screen (below) |
+| Panel state **0xA3** | 21 | Every 100 ms, demo included (below) |
+| Versions **0xB5** | 19 | When the expansion is found, then every 2 s (below; master 0.19.0) |
+| Options **0xB6** | 52 | Every 100 ms, after the panel state (below; master 0.20.0) |
 | BACKLIGHT **0xB8** | 4 | With the 7" carriers: every 2 s and at once on a change. The expansion sets its panel from it and scales the key lights by the same level, under their own cap (expansion spec E-02) |
 
 The status frames are the ones the master sends Information Display 2, packed by the same code. Which full frame goes out each 100 ms is chosen by the program byte:
@@ -767,22 +771,167 @@ The status frames are the ones the master sends Information Display 2, packed by
 | Program | Frame |
 |:-:|---|
 | P11 | Ascent 0xA5 |
-| P30 | Orbital 0xA8 |
+| P30, P35 | Orbital 0xA8 |
 | P63 | Landing 0xA9 |
 | P81 | Aircraft 0xA6 |
+| P82 | Aircraft 0xA6, then the P82 frame 0xA2 (master 0.24.0) |
 | P91 | Rover 0xA7 |
 | Any other (P00, the expansion's own programs) | The frame of the autopilot that is flying, chosen as for Information Display 2 (orbital, landing, aircraft, rover, ascent); none if nothing is armed or engaged |
 
 On an autopilot program while a **different** autopilot is flying, every fifth cycle (500 ms) carries the flying autopilot's frame instead, so the status strip across the top of every page (expansion spec §7.6.1) can name its modes and targets. The expansion keeps the last frame of each kind. While the expansion reports demo (flags bit 2), the master sends no status frames, as for the Information Displays.
 
+**Panel state 0xA3** (master 0.16.0, expansion 0.7.0)
+
+Every EXT cycle, demo included, after CONTROL, the master writes 21 bytes of panel state, for the checklists (expansion spec E-42, `Expansion_Checklists.md` §7). The expansion keeps the latest and counts a frame older than 1 s as none.
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA3** |
+| 1–2 | The 16 switches in `SwitchId` order (bit 0 of byte 1 = MSTR … bit 7 of byte 2 = AUDIO); 1 = on |
+| 3 | Known: bit 0 switches read, 1 CAG states reported, 2 action groups valid, 3 SAS mode valid, 4 GPWS reported, 5 Pre-Warp module present, 6 SWITCH ERR, 7 trim set |
+| 4 | Bits 0–1 the mode (0 rover, 1 plane, 2 spacecraft); bits 4–6 the control group 1–6 |
+| 5–8 | CAG 13–39 at the current group, uint32 LE, bit n = CAG 13 + n |
+| 9 | SAS mode (Simpit numbering; 255 off) |
+| 10 | Warp index |
+| 11 | GPWS: bits 0–1 the mode (0 off, 1 full, 2 callouts), bit 2 proximity, bit 3 radar |
+| 12–13 | GPWS threshold, int16 LE |
+| 14–15 | Pre-Warp lead, minutes, uint16 LE |
+| 16 | Simpit ACTIONSTATUS |
+| 17, 18 | Information Display 1 and 2's screens (§15.2 status byte 2; 0xFF unknown) |
+| 19 | Bit 0, 1: Display 1, 2 on AUTO; bit 2, 3: Display 1, 2 answering; bit 4: the Resource Display's preset known |
+| 20 | The Resource Display's preset (§15.2) |
+
+**Versions 0xB5** (master 0.19.0, expansion 0.11.0)
+
+When the master finds the expansion, and every 20th EXT cycle (2 s) after, it writes the firmware versions it knows, for the expansion's V91 (`Expansion_Verbs.md` §4.1). Each version is three bytes, major, minor, patch; 0xFF in all three means the master does not know it. The master reads its own and the System Info Display's (§15.4); it does not read the other 7" displays' versions, so those are 0xFF. (0xAB was first drafted for this frame, but it is the input-test frame of §15.3; 0xA0 to 0xA2 are kept for the sequencer, ascent-pages and P82 frames of `Expansion_Autopilot_Modes.md`.)
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xB5** |
+| 1–3 | The master |
+| 4–6 | Information Display 1 (0xFF) |
+| 7–9 | Information Display 2 (0xFF) |
+| 10–12 | The Annunciator (0xFF) |
+| 13–15 | The Resource Display (0xFF) |
+| 16–18 | The System Info Display |
+
+**Launch window 0xA1** (master 0.23.0, expansion 0.16.0)
+
+While the expansion shows OPS 11 and the launch window is on, the master writes it every EXT cycle after the ascent frame (expansion spec E-37, `Expansion_Autopilot_Modes.md` §9). 46 bytes:
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA1** |
+| 1 | The page it is for (11) |
+| 2 | Mode: 0 PLANE, 1 PHASE |
+| 3 | The side asked for: 0 off, 1 AN, 2 DN, 3 the nearer |
+| 4 | Flags: bit 0 on, 1 the DN window, 2 NO PASS, 3 PHASE, 4 PHASE not met, 5 ANY TIME, 6 LATE, 7 the plan stands |
+| 5 | Reserved, 0 |
+| 6–45 | float32 ×10: the target's angle ahead at the window (°), PHASE (echo), the phase error (°), the time to the window (s), the launch azimuth (°), the inclination left over (NO PASS, °), LEAD (echo, s), the windows looked at, the target's inclination (°), the target's angle ahead at insertion (°, NaN until a windowed launch reaches COMPLETE) |
+
+**Spaceplane 0xA1, page 12** (master 0.25.0, expansion 0.18.0)
+
+While the expansion shows OPS 12, the master writes the launch window's sync with page byte 12 every EXT cycle after the ascent frame (expansion spec E-45, `Expansion_Autopilot_Modes.md` §7). 46 bytes, the window frame's length; the expansion reads byte 1 to tell them apart:
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA1** |
+| 1 | The page it is for (12) |
+| 2 | The ascent's phase while the spaceplane profile is armed, else 0 |
+| 3 | As the ascent frame's byte 3 |
+| 4 | ENGINE AG, 0 OFF or 1–10 |
+| 5 | INTAKE AG, 0 OFF or 1–10 |
+| 6–7 | Reserved, 0 |
+| 8–43 | float32 ×9: CLIMB (°), RUN ALT (m), RUN Q (kPa), FADE (m/s²), SW SPEED (m/s), ZOOM (°) (echoes), the acceleration along the path with gravity's share taken out (m/s²), the skin temperature fraction (0–1), q (kPa) |
+| 44–45 | Reserved, 0 |
+
+The ascent frame **0xA5**'s byte 3 (0 before master 0.25.0): bit 0 the spaceplane profile, bits 1–2 its loop (0 aircraft, 1 blend, 2 rocket), bit 3 HEAT (SPEED RUN left over 90 % skin), bit 4 NO THRUST, bit 5 AIRBORNE (the last ARM_SPACEPLANE refused in the air), bit 6 RTO; bits 3–6 cleared at the next arm. Its byte 2 gains phases 7 TAKEOFF, 8 CLIMB, 9 SPEED RUN, 10 SWITCH, 11 ZOOM.
+
+**Sequencer 0xA0** (master 0.26.0, expansion 0.19.0)
+
+The master writes it every 100 ms (in the EXT cycle, after the program's frames) while a list is armed, while the expansion shows OPS 3, and for 2 s after any change (expansion spec E-40, `Expansion_Autopilot_Modes.md` §12). 10 bytes:
+
+| Byte | Field |
+|:-:|---|
+| 0 | Sync **0xA0** |
+| 1 | Flags: bit 0 ARMED, bit 1 DONE (every rule fired), bit 2 SEQ ERROR (the checksum did not match, or a rule was invalid), bit 3 REFUSED (armed under A/P INHIB) |
+| 2 | The count of rules held |
+| 3–4 | The fired mask, LE (bit n rule n+1) |
+| 5–6 | The blocked mask, LE |
+| 7 | The rule that fired last (0-based; 0xFF none) |
+| 8–9 | The Fletcher-16 checksum of the list held, LE |
+
+**TOGA and LAND 0xA2** (master 0.24.0, expansion 0.17.0)
+
+While the expansion shows OPS 82, the master writes it every EXT cycle after the aircraft frame (expansion spec E-35, E-34, `Expansion_Autopilot_Modes.md` §6, §8). 44 bytes:
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xA2** |
+| 1 | TOGA's phase: 0 off, 1 ROLL, 2 ROTATE, 3 CLIMB, 4 HANDOVER |
+| 2 | LAND's phase in bits 0–2 (0 off, 1 APPROACH, 2 FLARE, 3 ROLLOUT, 4 DONE); bit 7 UNSTABLE |
+| 3 | The stability check's first failing item: 0 none, 1 the centreline, 2 the slope, 3 the sink, 4 the speed, 5 the gear |
+| 4–43 | float32 ×10: VR (m/s), ROTATE (°), CLIMB (m/s), GEAR UP (m), FLARE (m), SINK (m/s), RWY HDG (°), the distance along the runway (m, negative before the threshold), off the centreline (m, right positive), the slope error (°, above positive); the last three 0 with no target |
+
+The aircraft frame **0xA6**'s byte 7 (0 before master 0.24.0) carries the same phases for every unit that gets it: TOGA's in bits 0–2, LAND's in bits 4–6, bit 7 UNSTABLE. Its lateral mode 4 is RWY (LAND's centreline) and its throttle mode 3 is TOGA (a fixed throttle, full or idle).
+
+**Options 0xB6** (master 0.20.0, expansion 0.13.0)
+
+Every EXT cycle the master writes the state of the options that only the expansion sets: the DAP sets, POINTING and the burn's FINISH (expansion spec E-48, `Expansion_Master_Options_Design.md`). Floats are float32 little-endian. The expansion keeps the latest and counts one older than 3 s as stale.
+
+| Byte | Field |
+|---|---|
+| 0 | Sync **0xB6** |
+| 1 | Flags: bit 0 DAP B in use, bit 1 POINTING engaged, bit 2 roll free, bit 3 FINISH offered, bit 4 FINISH armed (the re-plan left the burn armed for later) |
+| 2 | POINTING's last reason (as the hold reasons; 22 A/P INHIB …); 0 none |
+| 3 | Its age, s (255 with no reason) |
+| 4–7 | Target pitch, ° |
+| 8–11 | Target heading, ° |
+| 12–15 | Target roll, ° (0 while roll is free) |
+| 16–19 | Error, °: the larger of the nose's and the roll's |
+| 20–35 | Set A: AUTH (%), RATE (°/s), MAX-G (g, 0 off), BANK (°) |
+| 36–51 | Set B, the same |
+
 **Commands**
 
-Every console opcode of Information Display 2 is accepted from the expansion and goes through the same handler (`infodisp_link.cpp` `idlApply`): the engage rules (nothing engages under A/P INHIB; nothing that uses the throttle unless the ENGINE is ARMED; a console autopilot engaging releases HOLD), refusals printed on the KSP screen, nothing echoed for a refused command. The opcodes are in `Ascent_Autopilot_Interface.md` §4, `Hold_Mode_Autopilot.md` §8.1 and `Mission_Autopilot.md` §8; the rows that send each one are in expansion spec §7.6.4. Two differ:
+Every console opcode of Information Display 2 is accepted from the expansion and goes through the same handler (`infodisp_link.cpp` `idlApply`): the engage rules (nothing engages under A/P INHIB; nothing that uses the throttle unless the ENGINE is ARMED; a console autopilot engaging releases HOLD), refusals printed on the KSP screen, nothing echoed for a refused command. The opcodes are in `Ascent_Autopilot_Interface.md` §4, `Hold_Mode_Autopilot.md` §8.1 and `Mission_Autopilot.md` §8; the rows that send each one are in expansion spec §7.6.4. Two differ, and four are the expansion's own:
 
 | Op | Command | From the expansion |
 |---|---|---|
 | 0x12 | HOLD_AP_OFF | Acknowledged and ignored: there is no A/P OFF on the expansion (expansion spec D8) |
-| **0x60** | **MARK** | New. P91's MARK key: a rover waypoint at the vessel's position, which the master takes from its own Simpit data; the payload is 0. Until the ROVER MAP takes marks (expansion spec E-22) the master acknowledges it and does nothing more |
+| **0x60** | **MARK** | New. P91's MARK key: a rover waypoint at the vessel's position; the payload is 0. The master acknowledges it and adds one to the MARK count in byte 9 of the Information Displays' summary; Information Display 2 drops a mark on the ROVER MAP at its own dead-reckoned position for each step (master 0.15.0, InfoDisp 1.28.0, expansion spec E-22) |
+| **0x63** | **WARP_TO** | New (V55). Payload 1 Ap, 2 Pe, 3 the next manoeuvre node, 4 the SOI change, 5 the next morning: Simpit's `TIMEWARP_TO` to that instant. A negative payload is −seconds from now: `TIMEWARP_TO_NOW` with that delay (master 0.19.0, expansion spec E-46) |
+| **0x64** | **CAMERA** | New (V28, V29). Payload 0: the next camera mode (`CAMERA_NEXT_MODE`); 2–6: that flight camera mode (AUTO, FREE, ORBITAL, CHASE, LOCKED), Simpit's `CAMERA_CONTROL_MODE`. Any other value is not sent |
+| **0x65** | **ACTION_GROUP** | New (V26, V38). Payload 1–255: toggle that custom action group, KSP's number. −1 to −40: toggle that group within the control group now set on the panel, base + (control group − 1) × 40, so the master's own control group decides it |
+| **0x66** | **KEY** | New (V27). Payload = virtual key code (bits 0–7) + modifier × 256 (bits 8–10: 1 Shift, 2 Ctrl, 4 Alt) + 2048 for a 1 s hold (key down, then key up 1 s later). X and Z alone (throttle cut, full throttle) are refused while an autopilot holds the throttle |
+| **0x54**, **0x55** | **ENGAGE_AUTO_CHUTE**, **ENGAGE_AUTO_GEAR** | New (master 0.21.0, E-39). Payload 1 arm, 0 disarm. Arming is refused under A/P INHIB; neither flies the vessel, so arming does not release HOLD |
+| **0x56**, **0x57** | **SET_MAIN_AT**, **SET_GEAR_AT** | New. The radar height for the main chute (100–5,000 m) and the gear (20–2,000 m); out of range is refused |
+| **0x5F** | **ENGAGE_TGT** | New (master 0.22.0, E-36). Payload bits: 0 on, 1 BESIDE, 2 FAR confirmed; 0 = off. With nothing flying the vertical it engages HOVR first. Refused under ENTRY, with no target, and beyond 5 km without bit 2 (reason FAR) |
+| **0x61** | **SET_APPR_SPD** | New. TGT's approach speed, 1–50 m/s |
+| **0x07**–**0x0E** | **SET_CLIMB_PITCH**, **SET_RUN_ALT**, **SET_RUN_Q**, **SET_FADE**, **SET_SW_SPEED**, **SET_ZOOM**, **SET_ENGINE_AG**, **SET_INTAKE_AG** | New (master 0.25.0, E-45). 5–30°, 3,000–25,000 m, 10–80 kPa, 0.5–5 m/s², 800–2,200 m/s, 10–45°, 0–10, 0–10 (0 OFF) |
+| **0x0F** | **ARM_SPACEPLANE** | New. Payload 1 arm (on the ground under 5 m/s in an atmosphere; in the air refused, byte 3 AIRBORNE), 0 disarm. Arms over a rocket ascent; 0x10 ARM arms the rocket profile over a spaceplane one. The throttle live |
+| **0x17** | **ENGAGE_TOGA** | New (master 0.24.0, E-35). Payload 1 engage (the takeoff on the ground at under 5 m/s, the go-around in the air), 0 off (in ROLL a rejected takeoff, the throttle at idle 1.5 s). Needs an atmosphere; the throttle live |
+| **0x18**–**0x1B** | **SET_VR**, **SET_ROTATE**, **SET_CLIMB_VS**, **SET_GEAR_UP** | New. 20–300 m/s, 3–25°, 2–60 m/s, 10–500 m |
+| **0x1C** | **ENGAGE_LAND** | New (master 0.24.0, E-34). Payload 1 engage, 0 off. Needs a target within 50 km and the vessel in the air; RWY HDG is set to the bearing rounded to 10° |
+| **0x1D**–**0x1F** | **SET_FLARE**, **SET_SINK**, **SET_RWY_HDG** | New. 5–50 m, 0.3–3.0 m/s, 0–350° (rounded to 10°; during APPROACH refused more than 30° from the bearing, reason 35 NOT LINED UP) |
+| **0x3B** | **SET_WINDOW** | New (master 0.23.0, E-37). The launch window: 0 off, 1 the AN window, 2 the DN, 3 the nearer (or the one PHASE finds). Refused in the last 30 s |
+| **0x3C** | **SET_LEAD** | New. The launch's lead on the window, −300–300 s |
+| **0x3D** | **SET_WINDOW_MODE** | New. 0 PLANE, 1 PHASE |
+| **0x3E** | **SET_PHASE** | New. PHASE's angle ahead, −180–180° |
+| 0x10 | ARM | With WINDOW on (master 0.23.0): into the ascent's WAIT; payload 2 confirms NO PASS or NO PHASE, which payload 1 is refused on |
+| **0x67** | **FINISH** | New (master 0.20.0). While FINISH is offered (0xB6 bit 3): stage, then re-plan and restart the stopped burn; the payload is 0. Refused under A/P INHIB or with the throttle not live |
+| **0x68** | **DAP_SELECT** | New. Payload 0 set A, 1 set B; saved in the master's EEPROM |
+| **0x6A** | **POINT** | New. Payload 1 engage POINTING on the present targets, 0 disengage. Refused under A/P INHIB |
+| **0x6B**, **0x6C**, **0x6D** | **POINT_PITCH**, **_HDG**, **_ROLL** | New. The target pitch (−90–90°), heading (0–360°) and roll (−180–180°); a roll of 1e9 frees roll |
+| **0x6E** | **POINT_NOW** | New. The targets take the present attitude |
+| **0x70**–**0x77** | **DAP limits** | New. (op − 0x70) / 4 is the set (A, B), (op − 0x70) % 4 the limit: AUTH 10–100 %, RATE 0.5–20 °/s, MAX-G 0–20 g, BANK 5–60°. Out of range is refused |
+| **0x78** | **SEQ_CLEAR** | New (master 0.26.0). Disarms and empties the sequencer's list; payload 0 |
+| **0x79** | **SEQ_RULE_A** | New. Payload `index \| trigger << 4 \| cmp << 9 \| action << 17`: index 0–9, trigger 0–20, the comparison byte (bits 0–3 ABOVE, BELOW, RISES, FALLS, BECOMES, ENTERS, LEAVES, CHANGES; bit 6 the rule OFF; bit 7 THEN NEXT), action 0–10 |
+| **0x7A** | **SEQ_RULE_B** | New. The value (float) of the rule the last SEQ_RULE_A named |
+| **0x7B** | **SEQ_RULE_C** | New. `argument \| delay << 8` (delay 0–60 s) of that rule |
+| **0x7C** | **SEQ_ARM** | New. `count \| checksum << 4`: arms the list if its count and Fletcher-16 checksum (over 12-byte records: trigger, cmp byte, action, argument, delay, three zero, the value as a LE float) match what was received, else SEQ ERROR; refused under A/P INHIB (REFUSED). Payload 0 disarms |
+
+Opcodes 0x67–0x7C are accepted from the expansion only (Information Display 2 has none of these pages); a burn's new disconnect reason **33 ENG** (a flameout: felt thrust under a fifth of what the plan expected for 2 s) is in the orbital frame's reason byte. The four opcodes 0x63–0x66 reach KSP only while it is in flight with the Simpit link up, never in demo. A command that is not sent is still acknowledged, as a refused command is; the expansion shows nothing back from KSP for them except the action groups' state (Simpit's CAGSTATUS, which it reads itself).
 
 The master keeps a last-executed sequence number for each source, so the two consoles never acknowledge each other's commands. While both exist (expansion spec §4.4) the master takes commands from either, and the last one applied wins.
 
@@ -828,8 +977,20 @@ The master keeps a last-executed sequence number for each source, so the two con
 | 2.8 | 2026-06-28 | EVA module (type 0x07 / address 0x26) replaced by the **Auxiliary Control** module: the standalone 6-button EVA firmware was retired in favour of a standard 12-button KerbalButtonCore module (KC-01-1802). Type ID 0x07 renamed `KMC_TYPE_EVA_MODULE` → `KMC_TYPE_AUX_CTRL` (value unchanged); §8 registry row updated (now KerbalButtonCore v2.1, standard 4-byte payload / 7-byte packet); Auxiliary Control added to the §9.1 standard-module list and removed from the device-specific list; the obsolete EVA-only packet note (bits 0–5, encoder bytes) dropped. |
 | 2.9 | 2026-06-28 | §9 LED state table updated: added `KMC_LED_CUT` (0x7, static red state-machine terminal — previously defined in firmware but missing from this table) and the new `KMC_LED_ACTIVE_ALT` (0x8, second per-button active colour). Clarified gating: 0x3–0x7 are extended states (require `KMC_CAP_EXTENDED_STATES`); 0x8 `ACTIVE_ALT` is a core rendering state available regardless of capability — used by AUX CTRL's CP Toggle (ROSE Primary / CORAL Alternate). Backed by KerbalModuleCommon v1.6 / KerbalButtonCore v2.2. |
 | 2.25 | 2026-12-05 | §15.3 input test frames: screen 18 on Information Display 2 is the ROVER MAP (InfoDisp 1.27.0); the input test meaning is Information Display 1's alone, as the master already reads it. No protocol change. |
+| 2.27 | 2026-12-26 | §15.3: the Information Display summary (0xAA) grows to 10 bytes; byte 9 counts the expansion's MARK presses mod 256 (the expansion's own summary stays 9 bytes). The aircraft frame also goes to Information Display 1 while an aircraft mode is engaged. **§15.5:** 0x60 MARK now feeds that count. Master 0.15.0, InfoDisp 1.28.0 (expansion spec E-22, E-23) |
+| 2.28 | 2026-12-26 | §15.2: Information Display status byte 1 bit 3 is AUTO (InfoDisp 1.29.0); the Resource Display's status grows to 5 bytes, byte 4 the preset its slots match (ResourceDisp 3.18.0; the master accepts 4). **§15.5:** the 21-byte panel-state frame 0xA3 to the expansion every cycle, for the checklists (master 0.16.0, expansion 0.7.0, expansion spec E-42) |
+| 2.29 | 2026-12-27 | §15.2: a Resource Display built with `RESOURCE_DISP_EXPANSION` 0 sends the 4-byte status (ResourceDisp 3.19.0). §15.5: the master's `KCM_EXPANSION` build switch (master 0.17.0) |
+| 2.30 | 2026-12-28 | §15.5: the orbital frame 0xA8 to the expansion grows 52 → 60 bytes (the closest approach) and is sent on P35 as on P30; Information Display 2 still gets 52 and reads either. Opcodes `0x45`–`0x47` and `0x62` (CIRC, MATCH, KILL, TRANSFER) in the console command frame. Layouts in `Mission_Autopilot.md` §8 (master 0.18.0, expansion 0.10.0, InfoDisp 1.30.0) |
+| 2.31 | 2026-12-28 | §15.5: the 19-byte versions frame **0xB5** to the expansion (master 0.19.0, expansion 0.11.0); opcodes **0x63** WARP_TO, **0x64** CAMERA, **0x65** ACTION_GROUP and **0x66** KEY from the expansion's verbs, sent to KSP only in flight (expansion spec E-46, `Expansion_Verbs.md` §8) |
+| 2.32 | 2026-12-29 | §15.5: the 52-byte options frame **0xB6** to the expansion; opcodes **0x67** FINISH, **0x68** DAP_SELECT, **0x6A**–**0x6E** POINTING and **0x70**–**0x77** the DAP limits, from the expansion only; the burn's reason 33 ENG; summary byte 4 bit 7 POINTING (master 0.20.0, expansion 0.13.0; expansion spec E-48) |
+| 2.33 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 52 bytes for the expansion (byte 7 the landing options, floats [9] MAIN AT and [10] GEAR AT; the Information Displays still get 44, and it is sent while an option is armed); opcodes **0x54**–**0x57** AUTO CHUTE and AUTO GEAR (master 0.21.0, expansion 0.14.0, InfoDisp 1.31.0; expansion spec E-39) |
+| 2.39 | 2026-12-30 | §3.1: Switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). Numbered 2.27 on main (2026-12-28), renumbered at the merge because this branch had already used 2.27 (the 10-byte summary). |
+| 2.38 | 2026-12-30 | §15.5: the sequencer frame **0xA0** (10 bytes, while armed, OPS 3 shown, or 2 s after a change); opcodes **0x78**–**0x7C** SEQ_CLEAR, SEQ_RULE_A/B/C, SEQ_ARM, from the expansion only (master 0.26.0, expansion 0.19.0; expansion spec E-40) |
+| 2.37 | 2026-12-29 | §15.5: the spaceplane's **0xA1** page 12 (46 bytes, while OPS 12 is shown, after the ascent frame); the ascent frame's byte 3 (the profile, the loop, HEAT, NO THRUST, AIRBORNE, RTO) and phases 7–11; opcodes **0x07**–**0x0F** (master 0.25.0, expansion 0.18.0, InfoDisp 1.35.0; expansion spec E-45) |
+| 2.36 | 2026-12-29 | §15.5: the TOGA and LAND frame **0xA2** (44 bytes, while OPS 82 is shown, after the aircraft frame); the aircraft frame's byte 7 (the phases), lateral mode 4 RWY and throttle mode 3 TOGA; opcodes **0x17**–**0x1F**; reasons 34 RTO, 35 NOT LINED UP, 36 UNSTABLE (master 0.24.0, expansion 0.17.0, InfoDisp 1.34.0; expansion spec E-35, E-34) |
+| 2.35 | 2026-12-29 | §15.5: the launch window frame **0xA1** (46 bytes, while OPS 11 is shown with WINDOW on); opcodes **0x3B** SET_WINDOW, **0x3C** SET_LEAD, **0x3D** SET_WINDOW_MODE, **0x3E** SET_PHASE; ARM payload 2; the ascent frame's byte 1 bits 3–7 and phase 12 WAIT (master 0.23.0, expansion 0.16.0, InfoDisp 1.33.0; expansion spec E-37) |
+| 2.34 | 2026-12-29 | §15.5: the landing frame **0xA9** grows to 64 bytes for the expansion (byte 3 bits 1–5 TGT ON, BESIDE, WAIT, OVER, FAR above ENTRY's bit 0; floats [11]–[13]); `IDL_FRAME_MAX` 64; opcodes **0x5F** ENGAGE_TGT and **0x61** SET_APPR_SPD (master 0.22.0, expansion 0.15.0, InfoDisp 1.32.0; expansion spec E-36) |
 | 2.26 | 2026-12-23 | **§15.5 (new):** the Expansion Module on the EXT bus (owner's choices, 2026-12-23): target 0x15 on `Wire1`, 400 kHz with a 100 kHz build flag; a 14-byte status read (sync 0xA4: flags, program on screen, queue, the console command frame, firmware); CONTROL, summary, BACKLIGHT and the full status frame for the program on screen (or for the autopilot that is flying), every 100 ms; EXT_INT_1 for a read at once; the console opcodes plus 0x60 MARK, 0x12 ignored; presence and re-probe. **§15.1:** 0x15 added |
-| 2.27 | 2026-12-28 | §3.1: Switch names as engraved on panel A2 (owner, 2026-12-28): MSTR OPER / RST (was RESET) and DISPL (was DISP). |
 | 2.24 | 2026-12-05 | §3.1, §15.1: RST as built (`Preorder_Review.md` 7.3.2): open drain from the master (low 10 ms at start-up and on MSTR RESET, then released; master v0.11.0); a 7" carrier restarts its I2C target and display state on the pulse, without rebooting (was described as a full reboot, which no firmware did). §5: `CMD_BULB_TEST` lights the RGB pixels at the firmware cap (96 of 255, KerbalModuleCommon 1.10.0); current versions KerbalButtonCore 2.6.0, KerbalJoystickCore 2.5.0, Kerbal7SegmentCore 2.2.0, Throttle 2.6.0. No protocol change. |
 | 2.23 | 2026-11-27 | §5 note: the button modules report KerbalButtonCore 2.5.1 (the board pins became overridable per sketch; no protocol change). |
 | 2.22 | 2026-11-26 | **Firmware versions three-place on the bus, library and sketch.** §6: the identity packet grows 4 → 8 bytes; byte 4 is the library patch and bytes 5–7 the module sketch's own version, appended so the capability flags stay at byte 3. Which versions a module reports (the library's at 1/2/4 and the sketch's at 5–7 on a library-based module, each sketch passing its `SKETCH_VERSION_*` to its library; the sketch's in both places on Throttle and Dual Encoder), and the rule for shorter replies: a reader asks for 8 bytes, accepts 8, 5 or 4, treats a missing or 0xFF patch as unknown (shown X.Y) and a missing or 0xFF sketch version as unknown (shown -). §5.1, §12.1 and the §1 conformance note updated; §8 current versions are KerbalButtonCore 2.5.0, KerbalJoystickCore 2.4.0, Kerbal7SegmentCore 2.1.0 (reported 1.0 until now), Throttle 2.5.0, Dual Encoder 2.4.0, and each library module's sketch version (KerbalModuleCommon 1.9.0: `KMC_IDENTITY_SIZE` 8). §15.4: STATUS grows 27 → 28 bytes, byte 27 the master version's patch (master v0.10.5; the 27-byte form still accepted, shown as X.Y), and the Sys Info Display's status read grows 4 → 5 bytes with its patch (`KCMk1_SysInfo` v1.1.0; the master accepts 4). No other packet formats changed. |
