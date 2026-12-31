@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — Display Heritage Review (Design for Review)
 
 **Document:** design review of the four 7" displays against the real Apollo, Space Shuttle and Orion cockpits  
-**Version:** 0.2 (proposals checked against the verified cockpit catalogues)  
+**Version:** 0.3 (colour vocabulary decided; mission-clock source researched)  
 **Date:** 2026-12-31  
 **Status:** For the owner's review; nothing here is built  
 
@@ -51,19 +51,28 @@ Several findings are not one screen's feature but rules the real cockpits applie
 |---|---|---|---|---|
 | **R-1** | **Three alert classes, each with its own colour and sound.** Warning: red, MASTER ALARM and the alarm tone. Caution: amber, a caution tone, no MASTER ALARM. **Advisory: blue, a soft tone or none, never MASTER ALARM** | Shuttle C&W classes: class 2 is C&W with the tone and MASTER ALARM; class 3 is the alert with the **blue SM ALERT light** and its own tone. NASA-STD-3001 App. F: red warning, yellow caution, blue advisory. Apollo LM: LUNAR CONTACT lamps were blue | Good-news and for-information states (CONTACT on touchdown, O2 PRESENT, ORBIT STABLE) move out of the green and amber set into blue, so green keeps meaning "live / engaged" | Small (Annunciator colours and tones) |
 | **R-2** | **Limit marks after a value.** `↑` above a limit and `↓` below one, in the value's alert colour; `H` / `L` off the sensor's range; `M` missing | Shuttle DPS status characters (one character right of the value, double overbright). NASA-STD-3001: yellow or red ▲▼ after an out-of-limit value | Shape as well as colour, so the meaning survives a colour-blind reader and a washed-out screen. On every value row and bar label with a threshold | Small per screen |
-| **R-3** | **Stale data looks stale.** A value whose Simpit channel has stopped while the link is up turns **cyan** with an `M`. Flight values blank; resource values keep the last reading | NASA-STD-3001 App. F: cyan for missing or stale data. Shuttle: `M` blanks the value on GNC pages and keeps the last value on SM pages. Apollo LM: a red power-fail lamp beside each tape meter **blinks when its input signal is lost** | A frozen attitude ball or fuel figure no longer looks valid | Medium (per-channel age) |
+| **R-3** | **Stale data looks stale.** A value whose Simpit channel has stopped while the link is up dims to **grey** with an `M` after it (owner, 2026-12-31: cyan keeps its one meaning, target). Flight values blank; resource values keep the last reading | NASA-STD-3001 App. F: cyan for missing or stale data. Shuttle: `M` blanks the value on GNC pages and keeps the last value on SM pages. Apollo LM: a red power-fail lamp beside each tape meter **blinks when its input signal is lost** | A frozen attitude ball or fuel figure no longer looks valid | Medium (per-channel age) |
 | **R-4** | **Flash rates, synchronised.** New warning 3 Hz at 50 %; new caution 0.8 Hz between bright and dim. The flashing stops at acknowledgement, and all panels flash in phase from one clock | NASA-STD-3001 App. F | The four panels pulse together instead of beating against each other | Small, plus a shared tick from the master |
 | **R-5** | **Brightness hierarchy.** MASTER ALARM brightest; a lit tile at about a third of that; status chips dimmer still. With several tiles lit, each dims a little | Apollo LM lamp luminance: MASTER ALARM 150 ft-L; caution and warning lamps 30–60 ft-L with one lit, 12 ft-L with five lit; component cautions 8–18 ft-L | A screen with many faults stays readable, and MASTER ALARM stays the first thing seen | Small |
 | **R-6** | **Hazard stripes on commands that cannot be undone.** A black-and-yellow diagonal border on touch buttons such as the autopilot consoles' EXEC and GRAVITY TURN arm | Apollo LM: yellow and black 45° stripes on emergency controls. NASA-STD-3001: hazard-tape border on irreversible commands | Marks the one tap that commits | Small |
 | **R-7** | **Time is labelled and its quality shown.** `MET ddd/hh:mm:ss` wherever a time of day appears. When the time is estimated (always, here: §5), a small symbol before the digits says so | NASA-STD-3001 App. F time format. Apollo mission timers lit a tuning-fork symbol when running on their internal backup oscillator | Honest about the estimate | Small, once §5 is decided |
 | **R-8** | **One colour vocabulary.** Agree the meaning of cyan and magenta once, across all five screens (below) | Shuttle MEDS: magenta for targets and the airplane symbol. NASA-STD-3001: magenta for procedure- and system-directed items. Expansion Module today: cyan target, magenta planned course | The same colour means the same thing everywhere | Small per screen, owner decides the rule |
 
-**R-8 needs the owner's choice.** The real cockpits disagree with each other and with the Expansion Module on magenta:
+**R-8, decided (owner, 2026-12-31): the Expansion Module's rule, with one meaning per colour.**
 
-- **(a) Keep the Expansion Module's rule:** cyan target, magenta planned course, violet the target vessel. Bring the Information Display into line; it uses cyan for Ap and sky blue for the aircraft heading bug.
-- **(b) Adopt the NASA standard:** cyan becomes stale data, magenta becomes "the system wants you to look here", and targets move to white or a new colour. This changes the Expansion Module too.
+| Colour | Meaning |
+|---|---|
+| Green | Live, engaged |
+| Cyan | Target or set value (bugs, commanded values) — nothing else |
+| Magenta | Planned course or angle |
+| Violet | Target vessel |
+| Yellow | Own vessel symbol |
+| Amber | Caution |
+| Red | Warning, limit |
+| Blue | Advisory (new, R-1) |
+| Grey | Labels, and stale data with an `M` (R-3) |
 
-The recommendation is **(a)**, with cyan used for stale data only in the small `M` marks of R-3 and never for a whole field.
+The Information Display comes into line: Ap stops being cyan, and the aircraft heading bug becomes cyan. The NASA standard's cyan-for-stale rule was not taken, because it would give cyan two meanings here.
 
 ## 4. Proposals by Display
 
@@ -111,12 +120,34 @@ The recommendation is **(a)**, with cyan used for stale data only in the small `
 
 ## 5. Mission Time
 
-AN-2, AN-3, ID-12 and R-7 need a mission clock. Simpit sends no game time, so the Expansion Module's recorder estimates one by adding up real time × the warp rate (`Expansion_Flight_Recorder.md` §4). The decision is who keeps it:
+**Decided (owner, 2026-12-31): the master keeps the clock** and sends it to the four displays and the Expansion Module. The open question is where the master gets the time, because Simpit sends none.
 
-- **The master keeps it and sends it.** One clock, so every panel agrees, and the master already sees the warp state. It costs a field in an existing push.
-- **Each panel keeps its own.** No new traffic, but the panels can drift apart after long warps.
+**Sources considered.**
 
-The master is recommended, and the Expansion Module can then show the same clock. R-7's "estimated" symbol applies whichever way it goes.
+| Source | Exact? | Survives a controller restart, save reload, revert, vessel switch | Cost |
+|---|---|---|---|
+| Estimate: real time × warp rate | No; drifts at warp changes | No | None |
+| Estimate plus a log of each vessel's last MET (Expansion microSD) | No | Restart only; wrong after a reload or revert | Needs the Expansion fitted |
+| **Companion KSP plugin** sending game time on its own Simpit channel | Yes | Yes | A small C# add-on to write, build and install |
+| Change Simpit itself (fork or upstream pull request) | Yes | Yes | A fork tracks every Simpit release; upstream is on the Simpit team's schedule |
+
+**Research on the companion plugin (2026-12-31)**, from the Simpit Revamped plugin source (tag v2.3.1 and the `develop` branch) and the Arduino library 2.4.0:
+
+1. **Simpit makes a send event for every channel, used or not.** At start-up it creates `EventData<byte, object>` events named `toSerial0` to `toSerial254`, `onSerialReceived0`–`254` and `onSerialChannelForceSend0`–`254` (`KerbalSimpit.cs`, `initPorts`). KSP keeps named events in a global registry, and Simpit's own providers find theirs by name with `GameEvents.FindEvent<EventData<byte, object>>("toSerial" + id)`. Another add-on can find the same event the same way.
+2. **Any channel a device subscribes to is sent.** A device's REGISTER message adds that port's `sendPacket` to `toSerial<id>` for whatever id it names, without checking it against Simpit's list, then fires `onSerialChannelForceSend<id>` so the provider can send at once (`registerCallback`). `sendPacket` sends a `byte[]` payload as is, **up to 32 bytes** (`KSPSerialPort.cs`, `MaxPayloadSize`).
+3. **The device side is open too.** `registerChannel(byte)` takes any id, and the inbound handler hands every message type to the sketch's handler (`KerbalSimpit.cpp`).
+4. **Free ids.** Simpit uses outbound ids up to 60 (`INTERSECTS_MESSAGE`); 61–254 are unused. A high id (e.g. 200) leaves room for Simpit's own growth.
+5. **The game data exists.** `Planetarium.GetUniversalTime()` (UT), `Vessel.missionTime` and `Vessel.launchTime` (MET), and `Orbit.patchEndTransition` with `Orbit.EndUT` (when the vessel leaves the current SOI, which would also give T+SOI).
+6. **Build.** KSP 1.12 add-ons are .NET Framework class libraries built against the game's own `Assembly-CSharp.dll` and `UnityEngine*.dll` from the player's install (`KSP_x64_Data/Managed`), which cannot be redistributed. Simpit's `BUILDING.md` builds with Visual Studio and a `KSPDIR` variable; the community's KSPBuildTools package does the same with `dotnet`.
+
+**Proposed shape**, for the owner's review: a single-class add-on (`[KSPAddon(Startup.Instantly, true)]`, kept across scenes) that finds `toSerial200` once Simpit is up, and sends a 25-byte payload: UT (double), MET of the active vessel (double), UT of the next SOI change or 0 (double), flags (byte: in flight, MET valid, SOI change ahead). It sends when a device subscribes, once a second of real time, and at once on a warp change, vessel switch, scene change or game load. Commands from the master are not needed. The master estimates as today whenever channel 200 is silent and marks the time as estimated (R-7), so a controller without the add-on still works.
+
+**Risks.**
+- The by-name events are how Simpit is built inside, not a published interface. They are the same in 2.3.1 and `develop`, but a future Simpit could change them; the fallback estimate covers that.
+- No other mod was found that sends through Simpit this way, so this would be the first.
+- The add-on cannot be built or run in this repository's tools: it needs the game's DLLs and KSP itself. It would be built and tested on the owner's PC.
+
+**Version note.** The repository lists "Kerbal Simpit Revamped 2.4.0" (Hardware Reference §2). 2.4.0 is the Arduino library; the newest KSP 1 plugin release is **v2.3.1** (29 Sep 2023). This should be checked in the documentation consistency review.
 
 ## 6. Considered and Not Proposed
 
@@ -144,7 +175,11 @@ Mockups over the host renders can be drawn for any proposal before it is built, 
 
 ## 9. Owner's Answers
 
-None yet.
+| Date | Item | Answer |
+|---|---|---|
+| 2026-12-31 | R-8 colour vocabulary | The Expansion Module's rule, with cyan for target and set values only; stale data is grey with an `M` |
+| 2026-12-31 | §5 who keeps the clock | The master |
+| 2026-12-31 | §5 time source | Research the companion plugin before deciding |
 
 ## 10. References
 
@@ -153,4 +188,6 @@ The three catalogues (`Display_Heritage_Apollo.md`, `Display_Heritage_Shuttle.md
 - Apollo Operations Handbook, CSM Block II, Vol. 1, and LM-10 and subsequent, Vol. 1 (www.ibiblio.org/apollo).
 - Orbiter Displays Reference Guide, OI-27; STS 83-0020 Displays and Controls; JSC-11542, JSC-10559 and JSC-23266 Flight Procedures Handbooks; TD402B Caution and Warning; Shuttle Crew Operations Manual OI-28/29 (www.ibiblio.org/apollo/Shuttle).
 - NASA, [Crew Systems](https://www.nasa.gov/reference/crew-systems/); NASA-STD-3001 Vol. 2, Appendix F (display standard).
+- Kerbal Simpit Revamped plugin source, github.com/Simpit-team/KerbalSimpitRevamped (tag v2.3.1, branch `develop`); Arduino library 2.4.0, github.com/Simpit-team/KerbalSimpitRevamped-Arduino.
+- KSP API reference, anatid.github.io/XML-Documentation-for-the-KSP-API; KSPBuildTools, github.com/KSPModdingLibs/KSPBuildTools.
 - `Expansion_Page_Graphics.md`, `Expansion_Interface_Design.md`, `Expansion_Flight_Recorder.md` §4.
