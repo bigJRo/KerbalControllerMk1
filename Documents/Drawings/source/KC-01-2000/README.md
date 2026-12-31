@@ -8,7 +8,7 @@ drawing is involved.
 
 | File | What it is |
 |------|------------|
-| `KerbSKY Complete STP.zip` | The owner's Fusion assembly (KerbSKY Complete, 2026-12-29 08:39): the stands and their screws, and KerbSKY Main (boards, display, Teensy, hardware, rear connectors and the shells) in the unit frame. Only KerbSKY Main's parts are used. Until Rev B the source was `KerbSKY Main STP.zip` (2026-12-24), now in git history only |
+| `KerbSKY Complete STP.zip` | The owner's Fusion assembly (KerbSKY Complete, 2026-12-30 14:27; 2026-12-29 08:39 until Rev C): the stands and their screws, and KerbSKY Main (boards, display, Teensy, hardware, rear connectors and the shells) in the unit frame. Only KerbSKY Main's parts are used. Until Rev B the source was `KerbSKY Main STP.zip` (2026-12-24), now in git history only |
 | `make_drawings.py` | Builds the assembly and writes the view PDFs and `KC-01-2000.json` |
 | `KC-01-2000_Overall.pdf` | Front and right views (1:2) and the isometric view of the unit on its stands |
 | `KC-01-2000_Step1.pdf` … `Step6.pdf` | The exploded view of each assembly step |
@@ -54,6 +54,10 @@ maps, for layout work (balloons, tables, text) only.
 
 ## Changes
 
+- **2026-12-30:** Rev D, for the keys in three blocks (spec E-49), drawn from the owner's KerbSKY Complete
+  (2026-12-30 14:27): item 1 to the Cover Rev C (key holes in the blocks, the encoder hole moved) and item 5
+  to the keyboard Rev D (5 mm gaps, the encoder over the gap left of RESUME). Parts and quantities as Rev C
+  (checked against the model); the balloons as Rev C.
 - **2026-12-29:** Rev C, for the 32-key panel, drawn from the owner's KerbSKY Complete
   (2026-12-29 08:39): items 1, 2 and 3 to the Cover Rev B, Base Rev B and Back Rev D; item 5 the
   keyboard Rev C (32 keys, 180 × 112) and item 6 the main CCA Rev D; item 9 the 30 mm standoffs

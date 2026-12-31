@@ -6,11 +6,11 @@ make_drawings.py -- KC-01-2000 KerbSKY Final Assembly: views from the models and
     python3 ../../tools/kc_package.py KC-01-2000.json --out ../..
 
 Sources:
-  KerbSKY Complete STP.zip the owner's Fusion assembly (2026-12-29): the stands and their screws,
+  KerbSKY Complete STP.zip the owner's Fusion assembly (2026-12-30 14:27): the stands and their screws,
                            and KerbSKY Main (boards, display, hardware, connectors and the three
                            shells) in the unit frame (X right, Y up the panel, Z out of the panel
                            face; the Base's top face at Z = 0). Only KerbSKY Main's parts are used.
-  ../KC-01-2010/*.step     the released shells (KC-01-2011/2012/2013 Rev B, B, D), taken from this
+  ../KC-01-2010/*.step     the released shells (KC-01-2011/2012/2013 Rev C, B, D), taken from this
                            model and placed where it has them.
   ../KC-01-2020/*.step     the released stand, two per unit; the stand screws (91772A158, 6-32 x
                            1-3/4 in) seat in the Cover's flange counterbores (Z = 5), placed as in
@@ -51,11 +51,11 @@ S15, C15 = math.sin(math.radians(15)), math.cos(math.radians(15))
 # ----------------------------------------------------------------------------- parts list
 ITEMS = [
     # (pn, name, desc, qty)
-    ("KC-01-2011", "KerbSKY Cover", "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev B", 1),
+    ("KC-01-2011", "KerbSKY Cover", "Printed front shell, MJF PA12, grey, colour vapor smoothed; to KC-01-2011 Rev C", 1),
     ("KC-01-2012", "KerbSKY Base", "Printed internal frame, MJF PA12, dyed black; to KC-01-2012 Rev B", 1),
     ("KC-01-2013", "KerbSKY Back", "Printed back shell, MJF PA12, dyed black, eight heat-set inserts fitted by the print service; to KC-01-2013 Rev D", 1),
     ("KC-01-2020", "KerbSKY Stand", "Printed stand, MJF PA12, natural grey, four heat-set inserts fitted by the print service; to KC-01-2020 Rev A", 2),
-    ("KC-01-2710", "KerbSKY Keyboard Complete", "Keyboard CCA with its 32 key switches, keycaps and the encoder knob, to its own drawing package (Rev C); knob fitted in step 5", 1),
+    ("KC-01-2710", "KerbSKY Keyboard Complete", "Keyboard CCA with its 32 key switches, keycaps and the encoder knob, to its own drawing package (Rev D); knob fitted in step 5", 1),
     ("KC-01-2702", "7in TFT KerbSKY Unit", "Assembled main CCA (JLCPCB), to its drawings KC-01-2701 to KC-01-2704", 1),
     ("TEENSY41_NE_PINS", "Teensy 4.1 (With Headers)", "Teensy USB Board, Version 4.1, without Ethernet chip, with pins (PJRC); plugs into H1 and H2 of item 6", 1),
     ("ER-TFT070A2-6-5633", "ER-TFT070A2-6", "7 inch 1024x600 IPS TFT display with capacitive touch, pin header 8080, 5 V (BuyDisplay); its 2 x 20 header plugs into H3 of item 6", 1),
@@ -661,7 +661,7 @@ def main():
         print("step", n, "done", flush=True)
     notes = [
         "1. KerbSKY (the expansion module) final assembly, drawn from the owner's Fusion model (KerbSKY Complete, "
-        "2026-12-29) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list "
+        "2026-12-30 14:27) with the released shells and stands. Sheet 1: the unit on its stands; sheet 2: parts list "
         "and notes; sheets 3 to 8: assembly steps 1 to 6 in order, each listing the items it fits.",
         "2. Items 1 to 6 are made to their own drawing packages; the heat-set inserts in items 3 and 4 are fitted "
         "by the print service (their part drawings).",
@@ -674,10 +674,10 @@ def main():
         "name": "KerbSKY Final Assembly",
         "title": "KerbSKY Final Assembly",
         "subtitle": "Kerbal Controller Mk1 · KerbSKY",
-        "rev": "C",
+        "rev": "D",
         "board_version": "KerbSKY",
         "version_label": "Unit",
-        "date": "2026-12-29",
+        "date": "2026-12-30",
         "status": "RELEASED",
         "created_by": "J. Rostoker",
         "approved_by": "J. Kerman",
@@ -690,7 +690,8 @@ def main():
         "doc_name": {"0": "KerbSKY Final Assembly"},
         "revisions": [["A", "Initial release (drawn from the models)", "2026-12-25", "J. Kerman"],
                       ["B", "Item 3 to KC-01-2013 Rev C (hole D Ø24.0, flats 22.0)", "2026-12-26", "J. Kerman"],
-                      ["C", "32-key panel: items 1 to 3, 5 and 6 to new revisions; 30 mm standoffs; 8 shell screws", "2026-12-29", "J. Kerman"]],
+                      ["C", "32-key panel: items 1 to 3, 5 and 6 to new revisions; 30 mm standoffs; 8 shell screws", "2026-12-29", "J. Kerman"],
+                      ["D", "Keys in three blocks (E-49): item 1 to KC-01-2011 Rev C, item 5 to KC-01-2710 Rev D", "2026-12-30", "J. Kerman"]],
         "view_docs": {"0": {"pdf": "KC-01-2000_Overall.pdf", "line_scale": 1.0, "notes": notes,
                             "parts": [{"qty": q, "pn": pn, "name": nm, "desc": ds} for pn, nm, ds, q in ITEMS],
                             "sheets": sheets}},
