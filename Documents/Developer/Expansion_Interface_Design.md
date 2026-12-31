@@ -22,7 +22,7 @@ Crew Dragon's style of automation is already the expansion's sequencer (E-40) an
 
 | Today (0.11.0) | This design |
 |---|---|
-| 25 keys and the encoder in a DSKY layout, VERB and NOUN offset half a key | **32 keys in 4 rows of 8** and the encoder above the top-right key (§2) |
+| 25 keys and the encoder in a DSKY layout, VERB and NOUN offset half a key | **32 keys in 4 rows of 8** in three blocks, and the encoder over the gap left of RESUME (§2) |
 | PROG nn ENTR | **OPS nn PRO** (§3.2) |
 | VERB nn [NOUN nn] ENTR, and three registers R1–R3 | **SPEC nn PRO**: a whole page over the current one, **RESUME** back (§3.3) |
 | NOUN nn highlights a row; digits and ENTR set it; PRO acts | **ITEM n +value EXEC** sets row n; **ITEM n EXEC** does its action (§3.4) |
@@ -61,7 +61,7 @@ The eight columns fall into three blocks:
 - **Columns 4–7, the entry block.** This is the Shuttle keyboard's lower part: ITEM, EXEC, OPS and SPEC down the left of the digits, and − 0 + along the bottom.
 - **Column 8, the finishing keys.** RESUME, CLEAR, the decimal point and PRO, with PRO in the bottom-right corner, where the hand ends an entry.
 
-The **encoder** stands above RESUME, between the keyboard and the screen. It is at the top right, clear of the digits and of PRO, and the nearest key to it (RESUME) is one that is safe to brush.
+The **encoder** stands at the top right, between the keyboard and the screen, over the gap between the entry block and RESUME (spec E-49; above RESUME until the Rev D keyboard, moved to clear the cover's corner screw). It is clear of the digits and of PRO, and the nearest keys to it (3 and RESUME) are safe to brush.
 
 ### 2.2 The keys
 

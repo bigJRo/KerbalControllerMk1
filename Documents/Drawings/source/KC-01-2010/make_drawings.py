@@ -25,6 +25,7 @@ import kc_printed as kp                                            # noqa: E402
 K1, K2 = 0.5, 0.6          # sheet 1 (all views) and sheet 2 (holes) scales
 DATE = "2026-12-25"
 NEW = "2026-12-29"     # Cover B, Base B, Back D: the 32-key panel (owner's model of 2026-12-29)
+COVER_C = "2026-12-30"  # Cover C: key blocks with 5 mm gaps, encoder moved (owner's model of 2026-12-30 14:27; E-49)
 
 COMMON_NOTE = ("The model {step} is the master for all geometry; dimensions here are for inspection. "
                "General tolerance: the print service's standard for MJF (about ±0.3 mm).")
@@ -179,9 +180,9 @@ SECTIONS = {
          "dims": [("h", (-105, -7.75, 40), (-95, -7.75, 40), -6, "10.0"), ("h", (-122, -7.75, 0), (-105, -7.75, 0), 6, "17.0"),
                   ("v", (-122, -7.75, 0), (-122, -7.75, 8), -6, "8.0"), ("v", (122, -7.75, 0), (122, -7.75, 40), 8, "40.0"),
                   ("v", (122, -7.75, 0), (122, -7.75, 42), 18, "42.0"), ("v", (-50, -7.75, 0), (-50, -7.75, 37), 0, "37.0"),
-                  ("h", (65.5, -7.75, 37), (81.5, -7.75, 37), 10, "16.0")],
+                  ("h", (57.5, -7.75, 37), (73.5, -7.75, 37), 10, "16.0")],
          "callouts": [((-70, -7.75, 38.5), [8, -10], "FACE PLATE 3.0"),
-                      ((73.5, -7.75, 39.2), [24, -22], ["ENCODER HOLE C1 Ø7.5 THROUGH 1.5 OF PLATE;",
+                      ((65.5, -7.75, 39.2), [24, -22], ["ENCODER HOLE C1 Ø7.5 THROUGH 1.5 OF PLATE;",
                                                           "POCKET 16.0 × 16.0 × 1.5 DEEP BEHIND, R0.5 CORNERS"])]},
         {"key": "B", "cut": (0, 0.0, 1), "view": "v:-1,0,0:0,-1,0", "line": ((0.0, 122.5, 40.0), (0.0, -122.5, 40.0)), "look": [1, 0],
          "dims": [("h", (0, 122.5, 40), (0, 112.5, 40), -6, "10.0"), ("v", (0, -122.5, 0), (0, -122.5, 40), 8, "40.0"),
@@ -223,8 +224,8 @@ FEATURES = {
     "1": [["Walls", "10.0 all round; cavity 190.0 × 225.0 (X ±95.00, Y ±112.50), 37.0 deep (Z 0 to 37)"],
           ["Face plate", "3.0 (Z 37 to 40)"],
           ["Side flanges", "8.0 thick, 17.0 wide (X ±105.00 to ±122.00), Z 0 to 8"],
-          ["Key holes", "32, 18.50 × 17.50 on a 21.00 grid, 4 rows × 8 columns: X ±10.50 to ±73.50, Y −29.00 to −92.00"],
-          ["Encoder", "Hole C1 Ø7.50 at X 73.50, Y −7.75, through 1.5 of plate; pocket 16.00 × 16.00 × 1.5 behind (Z 37 to 38.5), R0.5"],
+          ["Key holes", "32, 18.50 × 17.50, 4 × 8 on a 21.00 grid with 5.0 gaps: X −78.50 to −36.50 | −10.50 to 52.50 | 78.50; Y −29.00 to −92.00"],
+          ["Encoder", "Hole C1 Ø7.50 at X 65.50, Y −7.75, through 1.5 of plate; pocket 16.00 × 16.00 × 1.5 behind on C1 (Z 37 to 38.5), R0.5"],
           ["Display bezel", "174.30 × 106.00, 2.0 high (4.0 wide round the recess), corners R2.0"],
           ["Display recess, opening", "Recess 166.30 × 98.00 × 2.0 deep; opening 158.30 × 90.00 (4.0 lip); centre X 0.00, Y 55.50"],
           ["Corners", "Outer vertical edges and flange corners R5.0; cavity corners R2.0; bezel R2.0; key holes R1.5"]],
@@ -326,10 +327,11 @@ def main():
         "doc_title": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "doc_name": {d: "KerbSKY " + PARTS[d]["name"] for d in "123"},
         "revisions": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"]],
-        "doc_rev": {"1": "B", "2": "B", "3": "D"},
-        "doc_date": {"1": NEW, "2": NEW, "3": NEW},
+        "doc_rev": {"1": "C", "2": "B", "3": "D"},
+        "doc_date": {"1": COVER_C, "2": NEW, "3": NEW},
         "doc_revisions": {"1": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
-                                ["B", "32 key holes; encoder moved, pocket behind; larger window; no centre boss", NEW, "J. Kerman"]],
+                                ["B", "32 key holes; encoder moved, pocket behind; larger window; no centre boss", NEW, "J. Kerman"],
+                                ["C", "Key holes in three blocks, 5 mm gaps; encoder hole and pocket 8 mm left", COVER_C, "J. Kerman"]],
                           "2": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],
                                 ["B", "Centre bar now a 6.0 plate; tabs moved for the wider keyboard; no centre hole", NEW, "J. Kerman"]],
                           "3": [["A", "Initial release (drawn from the STEP model)", DATE, "J. Kerman"],

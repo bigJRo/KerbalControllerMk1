@@ -1,6 +1,6 @@
 /***************************************************************************************
    keys.h — the 32 keys and the encoder as one event stream (keypad.cpp). 0.12.0 (E-47,
-   Expansion_Interface_Design.md §2): a 4 × 8 keyboard, the encoder above RESUME.
+   Expansion_Interface_Design.md §2): a 4 × 8 keyboard, the encoder over the gap left of RESUME.
    Key ids follow the LED chain and the switches (SW1–SW32, LED1–LED32): left to right,
    top to bottom, so a key's id is also its matrix position (row × 8 + column).
 

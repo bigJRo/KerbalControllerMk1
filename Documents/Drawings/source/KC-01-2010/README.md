@@ -4,7 +4,7 @@
 
 Part control drawings for the KerbSKY (expansion module) printed shells, titled "KerbSKY
 Cover", "KerbSKY Base" and "KerbSKY Back" (owner, 2026-12-25). Drawn from the owner's Fusion
-models (2026-12-24; from 2026-12-29 the shells of `KerbSKY Complete.step`, for the 32-key panel):
+models (2026-12-24; from 2026-12-29 the shells of `KerbSKY Complete.step`, for the 32-key panel; the Cover from the model of 2026-12-30 14:27):
 
 | Drawing | Part | Size (mm) | Colour and finish |
 |---|---|---|---|
@@ -60,6 +60,13 @@ changed model gives others.
 
 ## Changes
 
+- **2026-12-30:** **KC-01-2011 Cover Rev C**, from the shell of the owner's `KerbSKY Complete.step`
+  (2026-12-30 14:27; spec E-49), for the Rev D keyboard. The key holes are in three blocks with 5.0 mm gaps,
+  as the keycaps are one colour: X −78.5, −57.5, −36.5 | −10.5, 10.5, 31.5, 52.5 | 78.5 (were ±10.5 to
+  ±73.5 on one 21.0 grid), Y as before. The encoder hole C1 (Ø7.5) moves to X 65.5, Y −7.75 (was 73.5), with
+  its 16.0 × 16.0 × 1.5 pocket centred on it. Nothing else changed: placed in the part frame, the model's
+  previous shell matches the Rev B model exactly (volume, area, faces and inertia). Base and Back
+  unchanged (their files regenerate the same).
 - **2026-12-29:** the 32-key panel, from the shells of the owner's `KerbSKY Complete.step`
   (2026-12-29 08:39):
   - **KC-01-2011 Cover Rev B:** 32 key holes (4 × 8 on a 21.0 grid, X ±10.5 to ±73.5, Y −29.0 to
