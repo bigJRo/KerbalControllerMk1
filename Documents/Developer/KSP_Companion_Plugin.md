@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — KSP Companion Plugin (Design for Review)
 
 **Document:** design of a small KSP 1 add-on that sends game values Simpit does not, over Simpit's own link  
-**Version:** 0.2 (subscription plan decided)  
+**Version:** 0.3 (all open questions answered)  
 **Date:** 2027-01-01  
 **Status:** For the owner's review; nothing is built  
 **Related:** `Display_Heritage_Review.md` §5 (the mission clock), `Master_Firmware_Design.md`, `Mission_Autopilot.md`, `Hold_Mode_Autopilot.md`, `Expansion_Flight_Recorder.md` §4  
@@ -47,7 +47,7 @@ Everything keeps working. A device that gets no answer from the plugin (§3.6) u
 
 ### 2.4 Risks
 
-- **Not a published interface.** The by-name events are how Simpit is built inside. They are the same in 2.3.1 and `develop`, and they are what Simpit's own providers use, but a future Simpit could change them. The fallback of §2.3 covers that. The owner could ask the Simpit team (forum or Discord) whether they mean to keep them.
+- **Not a published interface.** The by-name events are how Simpit is built inside. They are the same in 2.3.1 and `develop`, and they are what Simpit's own providers use, but a future Simpit could change them. The fallback of §2.3 covers that. The owner chose not to ask the Simpit team (2027-01-01).
 - **First of its kind.** No other mod was found that sends through Simpit this way.
 - **Not buildable here.** The plugin needs KSP's own DLLs to build and KSP to run; it is built and tested on the owner's PC (§9). Its byte encoding is kept in plain C# that can be tested without KSP.
 - **The KSP names in §5 are to be checked in the build.** They come from the KSP API reference and Simpit's source; a few (marked *check*) are from memory of the API and must be confirmed against KSP 1.12.
@@ -455,13 +455,13 @@ Recommended in four steps, each useful alone:
 3. **3 Position, 3b Impact, 4a–4c Target.** The maps, landing, rendezvous.
 4. **2b Aerodynamics, 2d Authority, 4d Docking, 3c Waypoint, 3d Biome.**
 
-### 8.2 Open questions for the owner
+### 8.2 Questions for the owner (all answered)
 
 1. **Who subscribes to what.** Decided (owner, 2027-01-01): direct subscription; §7.2.
 2. **Channel base.** Decided (owner, 2027-01-01): 200, a setting on both sides (§3.1).
 3. **Name and place.** Decided (owner, 2027-01-01): `KCMk1Companion` (the DLL and `GameData/KCMk1Companion/`), source in `Software/KCMk1_Companion/` (C#), MIT like the rest of the repository.
 4. **Distribution.** Decided (owner, 2027-01-01): a zip of `GameData/KCMk1Companion/` attached to this repository's releases. SpaceDock or CKAN only if other builders want it.
-5. **Asking the Simpit team** whether the by-name events are meant to stay (§2.4).
+5. **Asking the Simpit team** whether the by-name events are meant to stay. Decided (owner, 2027-01-01): not asked; the fallback of §2.3 covers a change.
 
 ### 8.3 Without the plugin
 
@@ -490,7 +490,7 @@ Recommended in four steps, each useful alone:
 
 ## 10. Revision Plan
 
-When the owner has answered the rest of §8.2, step 1 is built (the plugin and the master's receiving side, with the fixtures).
+All of §8.2 is answered. Next, step 1 is built (the plugin and the master's receiving side, with the fixtures).
 
 ## 11. Later
 
@@ -513,6 +513,7 @@ Considered with the owner and left for later: science ready, part count, sunrise
 | 2027-01-01 | Channel base | 200 (channels 200–216), a setting in the plugin and in each device |
 | 2027-01-01 | Name | `KCMk1Companion`; source in `Software/KCMk1_Companion/`; MIT |
 | 2027-01-01 | Distribution | A zip in this repository's releases |
+| 2027-01-01 | Simpit team | Not asked; rely on the fallback |
 
 ## 13. References
 
