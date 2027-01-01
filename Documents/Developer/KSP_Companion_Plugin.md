@@ -460,7 +460,7 @@ Recommended in four steps, each useful alone:
 1. **Who subscribes to what.** Decided (owner, 2027-01-01): direct subscription; §7.2.
 2. **Channel base.** Decided (owner, 2027-01-01): 200, a setting on both sides (§3.1).
 3. **Name and place.** Decided (owner, 2027-01-01): `KCMk1Companion` (the DLL and `GameData/KCMk1Companion/`), source in `Software/KCMk1_Companion/` (C#), MIT like the rest of the repository.
-4. **Distribution.** A zip in the repository's releases for now; SpaceDock or CKAN later, if ever.
+4. **Distribution.** Decided (owner, 2027-01-01): a zip of `GameData/KCMk1Companion/` attached to this repository's releases. SpaceDock or CKAN only if other builders want it.
 5. **Asking the Simpit team** whether the by-name events are meant to stay (§2.4).
 
 ### 8.3 Without the plugin
@@ -512,6 +512,7 @@ Considered with the owner and left for later: science ready, part count, sunrise
 | 2027-01-01 | Subscription | Each display and the Expansion subscribes directly to what it draws; the master to what its logic needs, and sends its estimated clock over I2C only while the plugin is absent (§7.2) |
 | 2027-01-01 | Channel base | 200 (channels 200–216), a setting in the plugin and in each device |
 | 2027-01-01 | Name | `KCMk1Companion`; source in `Software/KCMk1_Companion/`; MIT |
+| 2027-01-01 | Distribution | A zip in this repository's releases |
 
 ## 13. References
 
