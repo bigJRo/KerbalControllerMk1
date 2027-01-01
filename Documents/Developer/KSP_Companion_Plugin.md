@@ -1,7 +1,7 @@
 # Kerbal Controller Mk1 — KSP Companion Plugin (Design for Review)
 
 **Document:** design of a small KSP 1 add-on that sends game values Simpit does not, over Simpit's own link  
-**Version:** 0.1  
+**Version:** 0.2 (subscription plan decided)  
 **Date:** 2027-01-01  
 **Status:** For the owner's review; nothing is built  
 **Related:** `Display_Heritage_Review.md` §5 (the mission clock), `Master_Firmware_Design.md`, `Mission_Autopilot.md`, `Hold_Mode_Autopilot.md`, `Expansion_Flight_Recorder.md` §4  
@@ -427,7 +427,22 @@ That worst case never occurs (4d and 2b are not sent together in practice, and m
 
 ### 7.2 The displays and the Expansion
 
-See §8.2.
+**Direct subscription** (owner, 2027-01-01). Each 7" display and the Expansion subscribes on its own Simpit port to the channels it draws, and gets the game's value with no I2C traffic. The master subscribes to what its own logic needs. The same value reaches every device from the same game frame, so the panels agree without the master relaying it.
+
+| Device | Channels | For |
+|---|---|---|
+| Master | 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 212, 213, 214, 215, 216 | The autopilots and arbiter, the sequencer, the Time Control keys (SOI, the **>** limit), display sleep on pause, the clock fallback |
+| Annunciator | 200, 201, 202, 203, 204, 208, 216 | MET and fault-log times, MAX on TIMEWARP, SOI cues, flameout, the GPWS look-ahead, chute state, CONTACT, talkbacks |
+| Information Display 1 (vehicle) | 200, 201, 202, 204, 206, 208, 216 | MET, TWR and thrust, rate pointers, position, status |
+| Information Display 2 (mission phase) | 200, 201, 202, 203, 204, 205, 208, 209, 210, 211, 212, 213, 214, 215, 216 | Every phase screen: SOI, impact, waypoint, target, docking |
+| Resource Display | 200, 202 | Rates in game time, in sunlight |
+| Expansion | 200, 201, 202, 203, 204, 205, 208, 209, 210, 211, 212, 213, 214, 216 | The recorder, the programs and nouns, the sequencer's display |
+
+The two Information Displays run the same firmware; each subscribes by its unit role (`INFO_DISP_UNIT`). Lists are a starting point and follow the features as they are built.
+
+**The clock without the plugin.** Each device sees for itself whether the plugin is there (§3.6). While it is absent, the master sends its estimated clock over I2C, as review §5 decided, and the displays use it, marked estimated (R-7). When the plugin is present the master stops sending it and every device reads 202.
+
+**Pause.** The master still sends CMD_SLEEP and CMD_WAKE on pause, now driven by 202's paused flag, so the panels that do not subscribe to 202 sleep too.
 
 ## 8. Fallbacks and Open Questions
 
@@ -442,7 +457,7 @@ Recommended in four steps, each useful alone:
 
 ### 8.2 Open questions for the owner
 
-1. **Who subscribes to what.** Every 7" display and the Expansion has its own Simpit port (§2.2), so each could subscribe to the channels it draws, getting the game's value directly with no I2C traffic. The master still keeps the clock for the fallback (review §5: "the master keeps it"). Recommended: **the displays and the Expansion subscribe directly to what they draw; the master subscribes to what its logic needs, and sends its estimated clock over I2C only while the plugin is absent.**
+1. **Who subscribes to what.** Decided (owner, 2027-01-01): direct subscription; §7.2.
 2. **Channel base.** 200 is proposed (§3.1). It is a setting on both sides.
 3. **Name and place.** The plugin as `KCMk1Companion`, its source in `Software/KCMk1_Companion/` (C#), MIT like the rest of the repository.
 4. **Distribution.** A zip in the repository's releases for now; SpaceDock or CKAN later, if ever.
@@ -475,7 +490,7 @@ Recommended in four steps, each useful alone:
 
 ## 10. Revision Plan
 
-When the owner has answered §8.2, the next version adds the chosen subscription plan, then step 1 is built (the plugin and the master's receiving side, with the fixtures).
+When the owner has answered the rest of §8.2, step 1 is built (the plugin and the master's receiving side, with the fixtures).
 
 ## 11. Later
 
@@ -494,6 +509,7 @@ Considered with the owner and left for later: science ready, part count, sunrise
 | 2027-01-01 | 3, 3b–3d | Position with slope and terrain ahead; predicted impact; active waypoint; biome name (no situation byte) |
 | 2027-01-01 | 4a–4d | Target identity, orbit, closest approach, docking alignment |
 | 2027-01-01 | 5 | Parachutes, docking port, ground contact, deployables, next stage. No control level (in Simpit) |
+| 2027-01-01 | Subscription | Each display and the Expansion subscribes directly to what it draws; the master to what its logic needs, and sends its estimated clock over I2C only while the plugin is absent (§7.2) |
 
 ## 13. References
 
