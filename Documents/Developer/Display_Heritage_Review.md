@@ -147,6 +147,8 @@ The Information Display comes into line: Ap stops being cyan, and the aircraft h
 - No other mod was found that sends through Simpit this way, so this would be the first.
 - The add-on cannot be built or run in this repository's tools: it needs the game's DLLs and KSP itself. It would be built and tested on the owner's PC.
 
+**Design.** The plugin's full design, with every message the owner chose on 2027-01-01, is `KSP_Companion_Plugin.md` (for review).
+
 **Version note.** The repository lists "Kerbal Simpit Revamped 2.4.0" (Hardware Reference §2). 2.4.0 is the Arduino library; the newest KSP 1 plugin release is **v2.3.1** (29 Sep 2023). This should be checked in the documentation consistency review.
 
 ## 6. Considered and Not Proposed
