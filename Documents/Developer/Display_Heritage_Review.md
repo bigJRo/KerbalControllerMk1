@@ -1,8 +1,8 @@
 # Kerbal Controller Mk1 — Display Heritage Review (Design for Review)
 
 **Document:** design review of the four 7" displays against the real Apollo, Space Shuttle and Orion cockpits  
-**Version:** 0.3 (colour vocabulary decided; mission-clock source researched)  
-**Date:** 2026-12-31  
+**Version:** 0.4 (display rules decided; mission clock from the companion plugin)  
+**Date:** 2027-01-01  
 **Status:** For the owner's review; nothing here is built  
 
 ---
@@ -47,15 +47,17 @@ The palette is green live, amber caution and red limit, with grey labels on blac
 
 Several findings are not one screen's feature but rules the real cockpits applied everywhere. Adopting them as one standard across the four displays and the Expansion Module would give the most consistency for the least drawing. The NASA display standard (NASA-STD-3001 App. F) states most of them explicitly; the Shuttle and Apollo show them in use.
 
+**Owner's decisions (2027-01-01):** R-1 to R-6 are **not adopted**, R-7 is **adopted** as revised below, and R-8 was decided on 2026-12-31. The reasons are in §9.
+
 | # | Rule | From | What it means here | Effort |
 |---|---|---|---|---|
-| **R-1** | **Three alert classes, each with its own colour and sound.** Warning: red, MASTER ALARM and the alarm tone. Caution: amber, a caution tone, no MASTER ALARM. **Advisory: blue, a soft tone or none, never MASTER ALARM** | Shuttle C&W classes: class 2 is C&W with the tone and MASTER ALARM; class 3 is the alert with the **blue SM ALERT light** and its own tone. NASA-STD-3001 App. F: red warning, yellow caution, blue advisory. Apollo LM: LUNAR CONTACT lamps were blue | Good-news and for-information states (CONTACT on touchdown, O2 PRESENT, ORBIT STABLE) move out of the green and amber set into blue, so green keeps meaning "live / engaged" | Small (Annunciator colours and tones) |
-| **R-2** | **Limit marks after a value.** `↑` above a limit and `↓` below one, in the value's alert colour; `H` / `L` off the sensor's range; `M` missing | Shuttle DPS status characters (one character right of the value, double overbright). NASA-STD-3001: yellow or red ▲▼ after an out-of-limit value | Shape as well as colour, so the meaning survives a colour-blind reader and a washed-out screen. On every value row and bar label with a threshold | Small per screen |
-| **R-3** | **Stale data looks stale.** A value whose Simpit channel has stopped while the link is up dims to **grey** with an `M` after it (owner, 2026-12-31: cyan keeps its one meaning, target). Flight values blank; resource values keep the last reading | NASA-STD-3001 App. F: cyan for missing or stale data. Shuttle: `M` blanks the value on GNC pages and keeps the last value on SM pages. Apollo LM: a red power-fail lamp beside each tape meter **blinks when its input signal is lost** | A frozen attitude ball or fuel figure no longer looks valid | Medium (per-channel age) |
-| **R-4** | **Flash rates, synchronised.** New warning 3 Hz at 50 %; new caution 0.8 Hz between bright and dim. The flashing stops at acknowledgement, and all panels flash in phase from one clock | NASA-STD-3001 App. F | The four panels pulse together instead of beating against each other | Small, plus a shared tick from the master |
-| **R-5** | **Brightness hierarchy.** MASTER ALARM brightest; a lit tile at about a third of that; status chips dimmer still. With several tiles lit, each dims a little | Apollo LM lamp luminance: MASTER ALARM 150 ft-L; caution and warning lamps 30–60 ft-L with one lit, 12 ft-L with five lit; component cautions 8–18 ft-L | A screen with many faults stays readable, and MASTER ALARM stays the first thing seen | Small |
-| **R-6** | **Hazard stripes on commands that cannot be undone.** A black-and-yellow diagonal border on touch buttons such as the autopilot consoles' EXEC and GRAVITY TURN arm | Apollo LM: yellow and black 45° stripes on emergency controls. NASA-STD-3001: hazard-tape border on irreversible commands | Marks the one tap that commits | Small |
-| **R-7** | **Time is labelled and its quality shown.** `MET ddd/hh:mm:ss` wherever a time of day appears. When the time is estimated (always, here: §5), a small symbol before the digits says so | NASA-STD-3001 App. F time format. Apollo mission timers lit a tuning-fork symbol when running on their internal backup oscillator | Honest about the estimate | Small, once §5 is decided |
+| **R-1** (not adopted) | **Three alert classes, each with its own colour and sound.** Warning: red, MASTER ALARM and the alarm tone. Caution: amber, a caution tone, no MASTER ALARM. **Advisory: blue, a soft tone or none, never MASTER ALARM** | Shuttle C&W classes: class 2 is C&W with the tone and MASTER ALARM; class 3 is the alert with the **blue SM ALERT light** and its own tone. NASA-STD-3001 App. F: red warning, yellow caution, blue advisory. Apollo LM: LUNAR CONTACT lamps were blue | Good-news and for-information states (CONTACT on touchdown, O2 PRESENT, ORBIT STABLE) move out of the green and amber set into blue, so green keeps meaning "live / engaged" | Small (Annunciator colours and tones) |
+| **R-2** (not adopted) | **Limit marks after a value.** `↑` above a limit and `↓` below one, in the value's alert colour; `H` / `L` off the sensor's range; `M` missing | Shuttle DPS status characters (one character right of the value, double overbright). NASA-STD-3001: yellow or red ▲▼ after an out-of-limit value | Shape as well as colour, so the meaning survives a colour-blind reader and a washed-out screen. On every value row and bar label with a threshold | Small per screen |
+| **R-3** (not adopted) | **Stale data looks stale.** A value whose Simpit channel has stopped while the link is up dims to **grey** with an `M` after it (owner, 2026-12-31: cyan keeps its one meaning, target). Flight values blank; resource values keep the last reading | NASA-STD-3001 App. F: cyan for missing or stale data. Shuttle: `M` blanks the value on GNC pages and keeps the last value on SM pages. Apollo LM: a red power-fail lamp beside each tape meter **blinks when its input signal is lost** | A frozen attitude ball or fuel figure no longer looks valid | Medium (per-channel age) |
+| **R-4** (not adopted) | **Flash rates, synchronised.** New warning 3 Hz at 50 %; new caution 0.8 Hz between bright and dim. The flashing stops at acknowledgement, and all panels flash in phase from one clock | NASA-STD-3001 App. F | The four panels pulse together instead of beating against each other | Small, plus a shared tick from the master |
+| **R-5** (not adopted) | **Brightness hierarchy.** MASTER ALARM brightest; a lit tile at about a third of that; status chips dimmer still. With several tiles lit, each dims a little | Apollo LM lamp luminance: MASTER ALARM 150 ft-L; caution and warning lamps 30–60 ft-L with one lit, 12 ft-L with five lit; component cautions 8–18 ft-L | A screen with many faults stays readable, and MASTER ALARM stays the first thing seen | Small |
+| **R-6** (not adopted) | **Hazard stripes on commands that cannot be undone.** A black-and-yellow diagonal border on touch buttons such as the autopilot consoles' EXEC and GRAVITY TURN arm | Apollo LM: yellow and black 45° stripes on emergency controls. NASA-STD-3001: hazard-tape border on irreversible commands | Marks the one tap that commits | Small |
+| **R-7** (adopted) | **Mission time in one format, marked when estimated.** `T+h:mm:ss`, the flight recorder's format, with days as the game counts them (`T+2d 04:33:10`; a day is 6 h on the Kerbin calendar, 24 h on the Earth one, from plugin message 1a). A `~` before it while the time is the master's estimate, i.e. only without the companion plugin (`~T+1:02:03`) | NASA-STD-3001 App. F labels every time. Apollo mission timers lit a tuning-fork symbol when running on their backup oscillator | One clock reads the same on every screen, and an estimate says so | Small |
 | **R-8** | **One colour vocabulary.** Agree the meaning of cyan and magenta once, across all five screens (below) | Shuttle MEDS: magenta for targets and the airplane symbol. NASA-STD-3001: magenta for procedure- and system-directed items. Expansion Module today: cyan target, magenta planned course | The same colour means the same thing everywhere | Small per screen, owner decides the rule |
 
 **R-8, decided (owner, 2026-12-31): the Expansion Module's rule, with one meaning per colour.**
@@ -69,8 +71,8 @@ Several findings are not one screen's feature but rules the real cockpits applie
 | Yellow | Own vessel symbol |
 | Amber | Caution |
 | Red | Warning, limit |
-| Blue | Advisory (new, R-1) |
-| Grey | Labels, and stale data with an `M` (R-3) |
+| Blue | Advisory, only where the Annunciator already uses it (O2 PRESENT, CONTACT); no new class (R-1 not adopted) |
+| Grey | Labels |
 
 The Information Display comes into line: Ap stops being cyan, and the aircraft heading bug becomes cyan. The NASA standard's cyan-for-stale rule was not taken, because it would give cyan two meanings here.
 
@@ -116,11 +118,28 @@ The Information Display comes into line: Ap stops being cyan, and the aircraft h
 | **RD-1** | **Consumables ladder in TTE.** A horizontal bar per resource from now to its time to empty, on one logarithmic axis (1 min to 100 days), the soonest at the top, with a tick for the next event that matters (T+IGN, T+Ap) | Apollo 13's consumables tracking (time remaining against time needed) | Which resource runs out first, and whether before the next event | TTE (already worked out); T+IGN and T+Ap from the master | Medium |
 | **RD-2** | **Normal bands and limits on the bars.** A thin green band beside each bar for its normal range and red ticks at its limits, as well as the reserve bug | Apollo CM fuel-cell meters with green normal-range bands; Shuttle MEDS subsystem meters with a green normal band and red limits (both confirmed) | Whether a level is normal, read from the shape, not from memory | The panel's thresholds | Small |
 | **RD-3** | **Fuel / oxidizer balance.** For the current stage: LF and OX as two digital percentages with a centre unbalance needle (INC / DEC halves, a shaded normal band). It shows when the mixture drifts from the engine's ratio, which the PROP RATIO tile only flags | Apollo CM propellant utilization gauging (confirmed): twin quantities and an unbalance needle with INC / DEC halves | The cause behind PROP RATIO, and how far off it is | LF and OX (stage) | Small |
-| **RD-4** | **Limit marks and stale data** on every bar: R-2 and R-3 applied | Shuttle status characters; NASA-STD-3001 | A missing resource no longer reads as a real 0 | Slot ages | Small |
+| **RD-4** | *Withdrawn: it applied R-2 and R-3, which were not adopted* | — | — | — | — |
+
+### 4.5 Data from the Companion Plugin
+
+The plugin (`KSP_Companion_Plugin.md`, GitHub #144) gives several proposals exact data where this review assumed an estimate:
+
+| Proposal | Plugin message | What it gives |
+|---|---|---|
+| AN-2, AN-3, ID-12 | 1a Time | The mission clock and alert times, exact |
+| AN-4 | 5 Vessel status | The real state of gear, panels, antennas and radiators for the talkback stripes |
+| AN-5 | 5 Vessel status, 2 Propulsion | CONTACT from ground contact; the low-fuel rule with actual throttle |
+| ID-1 | 2c Angular rates | The rate pointers, without differencing attitude |
+| ID-4, ID-5 | 2 Propulsion, 2b Aerodynamics | Thrust and mass for PRESS TO ORBIT and the predictors; drag for the predictor circles |
+| ID-7 | 2b Aerodynamics | Drag behind the entry g trace |
+| ID-8 | 2 Propulsion, 3 Position, 3b Impact | T/W and the thrust pair exact; ground height where the vessel will land |
+| ID-9 | 4d Docking alignment | The port axis errors and offsets the standoff cross needs |
+| ID-10 | 4c Closest approach | Closest approach for the R against Ṙ plot |
+| RD-1 | 1a Time, 1b SOI change | Game time for the ladder; the next SOI change as an event tick |
 
 ## 5. Mission Time
 
-**Decided (owner, 2026-12-31): the master keeps the clock** and sends it to the four displays and the Expansion Module. The open question is where the master gets the time, because Simpit sends none.
+**Decided (owner, 2026-12-31): the master keeps the clock.** **Source (2027-01-01): the companion KSP plugin**, message 1a, which every display and the Expansion reads directly (`KSP_Companion_Plugin.md` §4.1, §7.2; GitHub #144). Without the plugin, the master's estimate (real time × warp) goes to the displays over I2C, marked `~` (R-7). The research that led there follows.
 
 **Sources considered.**
 
@@ -140,7 +159,7 @@ The Information Display comes into line: Ap stops being cyan, and the aircraft h
 5. **The game data exists.** `Planetarium.GetUniversalTime()` (UT), `Vessel.missionTime` and `Vessel.launchTime` (MET), and `Orbit.patchEndTransition` with `Orbit.EndUT` (when the vessel leaves the current SOI, which would also give T+SOI).
 6. **Build.** KSP 1.12 add-ons are .NET Framework class libraries built against the game's own `Assembly-CSharp.dll` and `UnityEngine*.dll` from the player's install (`KSP_x64_Data/Managed`), which cannot be redistributed. Simpit's `BUILDING.md` builds with Visual Studio and a `KSPDIR` variable; the community's KSPBuildTools package does the same with `dotnet`.
 
-**Proposed shape**, for the owner's review: a single-class add-on (`[KSPAddon(Startup.Instantly, true)]`, kept across scenes) that finds `toSerial200` once Simpit is up, and sends a 25-byte payload: UT (double), MET of the active vessel (double), UT of the next SOI change or 0 (double), flags (byte: in flight, MET valid, SOI change ahead). It sends when a device subscribes, once a second of real time, and at once on a warp change, vessel switch, scene change or game load. Commands from the master are not needed. The master estimates as today whenever channel 200 is silent and marks the time as estimated (R-7), so a controller without the add-on still works.
+**Proposed shape:** superseded by the plugin design (below).
 
 **Risks.**
 - The by-name events are how Simpit is built inside, not a published interface. They are the same in 2.3.1 and `develop`, but a future Simpit could change them; the fallback estimate covers that.
@@ -162,15 +181,15 @@ The Information Display comes into line: Ap stops being cyan, and the aircraft h
 
 ## 7. Checks Before Building
 
-1. **R-3:** what each screen shows today when one channel stops while the link stays up (the standby splash covers a lost link). Use the render harness with a channel held stale.
+1. ~~R-3~~: not needed (R-3 not adopted).
 2. **ID-2 and ID-11:** that the master's aircraft frame carries the commanded attitude, the NAV course and the GS angle to the Information Display. ACFTAP shows the targets, so it is likely.
 3. **AN-6:** the rule against the manual latch (`contextSwitchAllowed()`): an auto-page that overrides a screen the pilot chose must give it back after the reset.
-4. **R-1 and R-4:** the Annunciator's tones, and the master's time base for a shared flash clock.
+4. ~~R-1 and R-4~~: not needed (neither adopted).
 
 ## 8. Recommended Order
 
 1. **Small, on one panel each:** ID-8's Bingo, ID-4 (PRESS TO ORBIT), ID-6 (burn block), AN-1 (C&W memory), AN-4 (talkbacks), AN-5 (phase-aware alarms), RD-2 (normal bands).
-2. **The two decisions:** the colour vocabulary (R-8) and the mission clock (§5). Together they unlock R-1 to R-7, AN-2, AN-3 and ID-12.
+2. **Decided:** the colour vocabulary (R-8), the rules (R-1 to R-7) and the mission clock (§5). AN-2, AN-3 and ID-12 wait on step 1 of the companion plugin for their clock.
 3. **The highest piloting value:** ID-1 (needles), ID-9 (docking alignment), ID-2 (velocity vector).
 
 Mockups over the host renders can be drawn for any proposal before it is built, as was done for the Expansion Module's pages.
@@ -182,6 +201,14 @@ Mockups over the host renders can be drawn for any proposal before it is built, 
 | 2026-12-31 | R-8 colour vocabulary | The Expansion Module's rule, with cyan for target and set values only; stale data is grey with an `M` |
 | 2026-12-31 | §5 who keeps the clock | The master |
 | 2026-12-31 | §5 time source | Research the companion plugin before deciding |
+| 2027-01-01 | §5 time source | The companion plugin (`KSP_Companion_Plugin.md`, #144); the master's estimate without it |
+| 2027-01-01 | R-1 | Not adopted: the Annunciator keeps its colours and its sounds as they are |
+| 2027-01-01 | R-2 | Not adopted: the direction is plain from the label or the sign; off-scale markers are already dimmed (InfoDisp 1.0.7); cells would need widening |
+| 2027-01-01 | R-3 | Not adopted: Simpit sends a channel only when it changes (`GenericProvider.cs`), so a quiet channel is normal; link loss and missing data are already shown. RD-4 withdrawn |
+| 2027-01-01 | R-4 | Not adopted: the Annunciator stays steady; the Resource Display keeps its own 2 Hz, 3 s flash |
+| 2027-01-01 | R-5 | Not adopted: MASTER ALARM's size and place already make it dominant; the backlight levels cover night use |
+| 2027-01-01 | R-6 | Not adopted: ABORT and STAGE already have hardware arming switches; every touch command can be undone |
+| 2027-01-01 | R-7 | Adopted: `T+h:mm:ss` with days by the game's calendar, `~` while estimated |
 
 ## 10. References
 
